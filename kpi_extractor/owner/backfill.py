@@ -21,11 +21,9 @@ from pathlib import Path
 from ..documents.document import parse_document
 from .foreign import interim_reviews, plain_text, results_releases
 from .derive import CHECKED, Evidence, LineResult, derive_line, derive_total, sources_from
-from .refresh import OwnerRefresh, _day, differs
+from .refresh import _QUARTERS, OwnerRefresh, _day, differs
 from .resolve import facts_of
 from .sources import GroupMapping, parse_sources
-
-_QUARTERS = ("Q1", "Q2", "Q3", "Q4")
 
 
 class Filings:
@@ -124,7 +122,8 @@ def derive_company(symbol: str, spec: dict, rows: list[dict], filings: Filings, 
         releases = [filings.evidence(r, ref) for r in quarters if (ref := filings.near(_day(r["period_end"]), "earnings_release"))]
         reports = [filings.evidence(r, ref) for r in quarters if r["fiscal_period"] != "Q4" and r.get("method") != "derived"
                    and (ref := filings.near(_day(r["period_end"]), "periodic_report"))]
-        if key in annual:
+        if key in annual or line.cadence == "half":
+            # A half-year line's code source is its annual report's year: its H1 is read by hand, its H2 is FY less H1.
             reports = [filings.evidence(r, ref) for r in years if (ref := filings.near(_day(r["period_end"]), "periodic_report"))]
             releases = []
         prior = existing.lines.get(key) if existing else None

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from ..documents.document import Document, clean
-from .refresh import OwnerLine, _day
+from .refresh import OwnerLine, _day, period_kind
 from .resolve import ONE, Fact, _amount, _covers, _first_data_row, resolve_table, resolve_xbrl, row_label
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
 
@@ -51,7 +51,8 @@ class Evidence:
 
     @property
     def duration(self) -> str:
-        return "fy" if self.row["fiscal_period"] == "FY" else "quarter"
+        """The span its figure covers: "quarter", "half" (H1, H2) or "fy"."""
+        return period_kind(self.row["fiscal_period"])
 
     @property
     def value(self) -> float:

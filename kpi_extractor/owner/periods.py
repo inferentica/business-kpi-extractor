@@ -1,0 +1,125 @@
+"""The periods and records the owner-locked refresh (owner/refresh.py) works in: quarters (Q1-Q4), halves (H1, H2) and
+fiscal years, and what one run plans for them."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
+
+from ..sources.base import FilingRef
+from .resolve import Found
+from .sources import LineMapping
+
+
+_SAME_PERIOD = timedelta(days=10)
+_NEXT_QUARTER = (60, 125)  # days from one quarter's end to the next's
+_QUARTERS = ("Q1", "Q2", "Q3", "Q4")
+_HALVES = ("H1", "H2")
+_NEXT_HALF = (150, 215)  # days from one half's end to the next's
+_NEXT_YEAR = (350, 380)  # days from one year's end to the next's
+
+
+def period_kind(fiscal_period: str) -> str:
+    """What a stored period covers: "quarter" (Q1-Q4), "half" (H1, H2) or "fy"."""
+    if fiscal_period == "FY":
+        return "fy"
+    return "half" if fiscal_period in _HALVES else "quarter"
+
+
+@dataclass
+class HandRead:
+    """One entry in the owner's "new quarter to read by hand" queue (business_kpi_hand_reads)."""
+    group_key: str
+    kpi_key: str  # "" for a whole table (a basis change)
+    fiscal_year: str
+    fiscal_period: str
+    period_end: str | None
+    kind: str  # hand | unmapped | missing | basis | differs | gap
+    reason: str
+    accession: str | None = None
+    source_url: str | None = None
+
+    def record(self) -> dict:
+        return {**asdict(self), "reason": self.reason[:500]}
+
+
+@dataclass
+class FilingOutcome:
+    ref: FilingRef
+    status: str
+    notes: list[str]
+    fiscal_year: str | None = None
+    fiscal_period: str | None = None
+    period_end: date | None = None
+
+
+@dataclass
+class OwnerPlan:
+    rows: list[dict] = field(default_factory=list)
+    hand: list[HandRead] = field(default_factory=list)
+    filings: list[FilingOutcome] = field(default_factory=list)
+    log: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Period:
+    fiscal_year: str
+    fiscal_period: str
+    end: date
+
+    @property
+    def label(self) -> str:
+        return f"{self.fiscal_period} {self.fiscal_year}" if self.fiscal_period != "FY" else f"FY {self.fiscal_year}"
+
+    def following(self, end: date) -> "Period":
+        if self.fiscal_period in _HALVES:
+            if self.fiscal_period == "H1":
+                return Period(self.fiscal_year, "H2", end)
+            return Period(str(int(self.fiscal_year) + 1), "H1", end)
+        index = _QUARTERS.index(self.fiscal_period)
+        if index == 3:
+            return Period(str(int(self.fiscal_year) + 1), "Q1", end)
+        return Period(self.fiscal_year, _QUARTERS[index + 1], end)
+
+@dataclass
+class Reading:
+    found: Found
+    origin: str  # release | report | derived
+    ref: FilingRef | None
+    where: str
+    scale: float = 1.0
+
+
+@dataclass
+class _Docs:
+    """The filings one period is read from."""
+    release: FilingRef | None = None
+    report: FilingRef | None = None
+    nine_months: FilingRef | None = None  # the year's Q3 report, for Q4 = FY less nine months
+    # Whether the period's report is still to come when only its release is here: a U.S. filer's 10-Q or 10-K, a
+    # foreign filer's 20-F after its fourth quarter or its interim 6-K report; not a foreign filer's other quarters.
+    report_expected: bool = True
+
+    @property
+    def annual(self) -> bool:
+        return self.report is not None and self.report.form.upper().startswith(("10-K", "20-F", "40-F"))
+
+    def newest(self) -> FilingRef:
+        return self.report or self.release  # type: ignore[return-value]
+
+
+def _day(text) -> date:
+    return date.fromisoformat(str(text)[:10])
+
+
+def is_interim(ref: FilingRef | None) -> bool:
+    """A foreign filer's interim report: a 6-K read as its quarter's report (owner/foreign.py)."""
+    return ref is not None and ref.role == "periodic_report" and ref.form.upper() == "6-K"
+
+
+def report_source(mapping: LineMapping, ref: FilingRef | None):
+    """The line's source in this report: its `interim` one in an interim 6-K report, where it has one."""
+    return mapping.interim if is_interim(ref) and mapping.interim is not None else mapping.report
+
+
+def differs(a: float, b: float) -> bool:
+    return abs(a - b) > max(1.0, 1e-4 * max(abs(a), abs(b)))

@@ -10,6 +10,8 @@ repeats. So finding is a job of its own, and every finding waits for the owner t
 - differs: a filed figure for a stored line and period that is not the stored one;
 - q4_basis: a 10-K's year and its Q3 report's nine months that do not carry the same lines, so Q4 = FY less nine months
   would mix bases.
+A half-year table (stored as H1/H2) has no quarters: it is never checked for missing quarters or a Q4 basis, and a
+half-year report's figures are compared with its halves.
 A figure equal to one already stored for the same period, under any key, is a repeat and is never listed. Segment
 income is the reportable segments only: operating income by any other member is not a finding.
 
@@ -29,7 +31,7 @@ from pathlib import Path
 from ..sources.base import FilingRef
 from ..xbrl.model import REVENUE_CONCEPTS
 from .derive import WRAPPERS
-from .refresh import _QUARTERS, OwnerRefresh, _day, differs
+from .refresh import _QUARTERS, OwnerRefresh, _day, differs, period_kind
 from .resolve import ONE, Fact, _covers, resolve_xbrl
 from .sources import XbrlSource, parse_sources
 
@@ -97,6 +99,7 @@ class GapFinder:
         self.lines = {**OwnerRefresh(symbol, spec, values, {}, facts=lambda r: None, document=lambda r: None).lines(),
                       **OwnerRefresh(symbol, spec, values, {}, facts=lambda r: None, document=lambda r: None).lines(annual=True)}
         self.mapped = {key: m.report for key, m in self.sources.lines.items() if isinstance(m.report, XbrlSource)}
+        self.half_groups = {line.group for line in self.lines.values() if line.cadence == "half"}
         self.ignore = set(WRAPPERS) | {member for source in self.mapped.values() for member in source.ignore}
 
     def _period(self, end: date, annual: bool) -> tuple[str, str]:
@@ -125,8 +128,8 @@ class GapFinder:
         if not facts or report.period_end is None:
             return []
         annual = report.form.upper().startswith(("10-K", "20-F", "40-F"))
-        end, duration = report.period_end, "fy" if annual else "quarter"
-        year, period = self._period(end, annual)
+        year, period = self._period(report.period_end, annual)
+        end, duration = report.period_end, "fy" if annual else "half" if period_kind(period or "Q1") == "half" else "quarter"
         stored = self._stored_values(end, annual)
         mapped_sets = {frozenset(s.members.items()) for s in self.mapped.values()}
         tables = self._tables()
@@ -181,6 +184,8 @@ class GapFinder:
             return []
         for key, source in self.mapped.items():
             group = key.split(".")[0]
+            if group in self.half_groups:
+                continue  # a half-year table has no Q4 to derive
             in_year = resolve_xbrl(facts, source, end, "fy").status == ONE
             in_nine = resolve_xbrl(nine_months, source, nine_end, "ytd").status == ONE
             have = groups.setdefault(group, (set(), set()))
