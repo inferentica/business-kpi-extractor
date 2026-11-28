@@ -73,8 +73,9 @@ def _day(text) -> date | None:
         return None
 
 
-# Days a duration covers: a quarter (13 or 14 weeks), a year to date past the first quarter, a fiscal year (52 or 53 weeks).
-_SPANS = {"quarter": (75, 105), "ytd": (150, 300), "fy": (350, 380)}
+# Days a duration covers: a quarter (13 or 14 weeks), a year to date past the first quarter, a half year (26 or 27
+# weeks), a fiscal year (52 or 53 weeks).
+_SPANS = {"quarter": (75, 105), "ytd": (150, 300), "half": (170, 195), "fy": (350, 380)}
 
 
 def _covers(fact: Fact, end: date, duration: str, instant: bool) -> bool:

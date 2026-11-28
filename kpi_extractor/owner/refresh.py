@@ -17,81 +17,32 @@ that already exist; every existing period stays as the owner left it. So, for ea
 - A foreign filer's interim 6-K report is its quarter's report (a line's `interim` source, else its `report`), and
   its Q3 one gives Q4's nine months. A line read only from a report waits for it only where one will come (a 10-Q
   after its 8-K, a 20-F after the fourth quarter's 6-K, a filer's interim 6-K report); otherwise it is read by hand.
+- A half-year line (its stored sub-annual rows are H1/H2: BHP) is never read for a quarter. Its half-year report (a 6-K
+  without XBRL) queues H1 by hand; its annual report adds FY from the line's source and H2 = FY less the stored H1, or,
+  with no H1 stored, queues H2 by hand.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Callable
 
 from ..documents.document import Document
 from ..sources.base import FilingRef
+from .halves import HalfYears, _merged
+from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
+                      Reading, _Docs, _day, differs, is_interim, period_kind, report_source)
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource, parse_sources
 
 OWNER_MODEL = "owner"
 CODE_NOTE = "read by code from the owner's line sources (no AI)"
 _DONE = {"processed", "needs_review", "skipped"}
-_SAME_PERIOD = timedelta(days=10)
-_NEXT_QUARTER = (60, 125)  # days from one quarter's end to the next's
 _CURRENT = timedelta(days=200)  # a line with no figure this long before the newest quarter has stopped reporting
-_QUARTERS = ("Q1", "Q2", "Q3", "Q4")
 
 
 def is_owner_spec(spec: dict | None) -> bool:
     return bool(spec) and spec.get("model") == OWNER_MODEL
-
-
-@dataclass
-class HandRead:
-    """One entry in the owner's "new quarter to read by hand" queue (business_kpi_hand_reads)."""
-    group_key: str
-    kpi_key: str  # "" for a whole table (a basis change)
-    fiscal_year: str
-    fiscal_period: str
-    period_end: str | None
-    kind: str  # hand | unmapped | missing | basis | differs | gap
-    reason: str
-    accession: str | None = None
-    source_url: str | None = None
-
-    def record(self) -> dict:
-        return {**asdict(self), "reason": self.reason[:500]}
-
-
-@dataclass
-class FilingOutcome:
-    ref: FilingRef
-    status: str
-    notes: list[str]
-    fiscal_year: str | None = None
-    fiscal_period: str | None = None
-    period_end: date | None = None
-
-
-@dataclass
-class OwnerPlan:
-    rows: list[dict] = field(default_factory=list)
-    hand: list[HandRead] = field(default_factory=list)
-    filings: list[FilingOutcome] = field(default_factory=list)
-    log: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class Period:
-    fiscal_year: str
-    fiscal_period: str
-    end: date
-
-    @property
-    def label(self) -> str:
-        return f"{self.fiscal_period} {self.fiscal_year}" if self.fiscal_period != "FY" else f"FY {self.fiscal_year}"
-
-    def following(self, end: date) -> "Period":
-        index = _QUARTERS.index(self.fiscal_period)
-        if index == 3:
-            return Period(str(int(self.fiscal_year) + 1), "Q1", end)
-        return Period(self.fiscal_year, _QUARTERS[index + 1], end)
 
 
 @dataclass
@@ -109,53 +60,13 @@ class OwnerLine:
     def breakdown(self) -> bool:
         return self.template.get("group_kind") == "revenue_breakdown"
 
-
-@dataclass
-class Reading:
-    found: Found
-    origin: str  # release | report | derived
-    ref: FilingRef | None
-    where: str
-    scale: float = 1.0
-
-
-@dataclass
-class _Docs:
-    """The filings one period is read from."""
-    release: FilingRef | None = None
-    report: FilingRef | None = None
-    nine_months: FilingRef | None = None  # the year's Q3 report, for Q4 = FY less nine months
-    # Whether the period's report is still to come when only its release is here: a U.S. filer's 10-Q or 10-K, a
-    # foreign filer's 20-F after its fourth quarter or its interim 6-K report; not a foreign filer's other quarters.
-    report_expected: bool = True
-
     @property
-    def annual(self) -> bool:
-        return self.report is not None and self.report.form.upper().startswith(("10-K", "20-F", "40-F"))
-
-    def newest(self) -> FilingRef:
-        return self.report or self.release  # type: ignore[return-value]
+    def cadence(self) -> str:
+        """The line's series, read from its newest stored row: "quarter", "half" or (an annual-only line) "fy"."""
+        return period_kind(self.template["fiscal_period"])
 
 
-def _day(text) -> date:
-    return date.fromisoformat(str(text)[:10])
-
-
-def is_interim(ref: FilingRef | None) -> bool:
-    """A foreign filer's interim report: a 6-K read as its quarter's report (owner/foreign.py)."""
-    return ref is not None and ref.role == "periodic_report" and ref.form.upper() == "6-K"
-
-
-def report_source(mapping: LineMapping, ref: FilingRef | None):
-    """The line's source in this report: its `interim` one in an interim 6-K report, where it has one."""
-    return mapping.interim if is_interim(ref) and mapping.interim is not None else mapping.report
-
-
-def differs(a: float, b: float) -> bool:
-    return abs(a - b) > max(1.0, 1e-4 * max(abs(a), abs(b)))
-
-
-class OwnerRefresh:
+class OwnerRefresh(HalfYears):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
@@ -189,10 +100,11 @@ class OwnerRefresh:
                 lines[key] = OwnerLine(value["group_key"], value["kpi_key"], dict(value), end)
         return lines
 
-    def current_lines(self) -> dict[str, OwnerLine]:
+    def current_lines(self, cadence: str | None = None) -> dict[str, OwnerLine]:
         """The owner's lines still reporting: a figure within about two quarters of the newest (Dell's VMware, spun off in
-        2021, is a line of the history, not one a new filing is read for)."""
-        lines = self.lines()
+        2021, is a line of the history, not one a new filing is read for). `cadence` keeps the quarterly or half-year
+        lines only, each measured against its own newest."""
+        lines = {key: line for key, line in self.lines().items() if cadence is None or line.cadence == cadence}
         if not lines:
             return {}
         newest = max(line.last_end for line in lines.values())
@@ -215,16 +127,8 @@ class OwnerRefresh:
 
     # --- the run ----------------------------------------------------------------------------------------------------
 
-    def plan(self, reports: list[FilingRef], releases: list[FilingRef]) -> OwnerPlan:
-        plan = OwnerPlan()
-        lines = self.lines()
-        latest = self._latest(lines)
-        if self.sources_problem:
-            plan.log.append(f"{self.symbol}: {self.sources_problem}; every line goes to the hand-reading queue")
-        if latest is None:
-            plan.log.append(f"{self.symbol}: owner-built list with no owner-decided quarter; nothing to add to")
-            return plan
-        current = self.current_lines()
+    def _clusters(self, reports: list[FilingRef], releases: list[FilingRef]) -> list[list[FilingRef]]:
+        """The run's new filings, grouped by the period they end."""
         candidates = sorted((ref for ref in [*releases, *reports] if ref.period_end and self._pending(ref)),
                             key=lambda ref: (ref.period_end, ref.role != "earnings_release", ref.filed))
         clusters: list[list[FilingRef]] = []
@@ -233,7 +137,31 @@ class OwnerRefresh:
                 clusters[-1].append(ref)
             else:
                 clusters.append([ref])
-        for cluster in clusters:
+        return clusters
+
+    def plan(self, reports: list[FilingRef], releases: list[FilingRef]) -> OwnerPlan:
+        plan = OwnerPlan()
+        lines = self.lines()
+        quarterly = {key: line for key, line in lines.items() if line.cadence == "quarter"}
+        halves = {key: line for key, line in lines.items() if line.cadence == "half"}
+        latest = self._latest(quarterly)
+        if self.sources_problem:
+            plan.log.append(f"{self.symbol}: {self.sources_problem}; every line goes to the hand-reading queue")
+        if latest is None and not halves:
+            plan.log.append(f"{self.symbol}: owner-built list with no owner-decided quarter; nothing to add to")
+            return plan
+        if latest is not None:
+            self._plan_quarters(plan, reports, releases, quarterly, latest)
+        if halves:
+            # Lines the annual report alone gives go with the half-year lines' year when no quarterly line reads it.
+            self._plan_halves(plan, reports, releases, halves, with_annual=latest is None)
+            plan.filings = _merged(plan.filings)
+        return plan
+
+    def _plan_quarters(self, plan: OwnerPlan, reports: list[FilingRef], releases: list[FilingRef],
+                       lines: dict[str, OwnerLine], latest: Period) -> None:
+        current = self.current_lines("quarter")
+        for cluster in self._clusters(reports, releases):
             docs = _Docs(release=next((r for r in reversed(cluster) if r.role == "earnings_release"), None),
                          report=next((r for r in reversed(cluster) if r.role == "periodic_report"), None))
             end = docs.newest().period_end
@@ -264,7 +192,6 @@ class OwnerRefresh:
             self._period(plan, period, docs, current)
             if period.end > latest.end:
                 latest = period
-        return plan
 
     def _period(self, plan: OwnerPlan, period: Period, docs: _Docs, lines: dict[str, OwnerLine]) -> None:
         start = (len(plan.rows), len(plan.hand))
@@ -378,6 +305,9 @@ class OwnerRefresh:
         ref = docs.release if origin == "release" else docs.report
         if ref is None:
             return None
+        if origin == "derived" and period.fiscal_period == "H2":
+            return self._second_half(source, period, docs, self._first_half_total(group, period.fiscal_year),
+                                     why_not=f"no H1 {period.fiscal_year} figures are stored for {group}")
         if origin == "derived":
             nine = mapping.interim_total if not isinstance(mapping.interim_total, LineRef) else None
             return self._fourth(LineMapping(report=source, interim=nine), period, docs)
@@ -538,7 +468,10 @@ class OwnerRefresh:
         found, template, ref = reading.found, line.template, reading.ref
         held = found.status == MANY or held_why is not None
         notes = [f"{CODE_NOTE}: {period.label} from {reading.where}"]
-        if reading.origin == "derived":
+        if reading.origin == "derived" and period.fiscal_period == "H2":
+            notes = [f"{CODE_NOTE}: H2 {period.fiscal_year} = FY {period.fiscal_year} ({ref.form}) less H1 "
+                     f"{period.fiscal_year} (stored): {reading.where}"]
+        elif reading.origin == "derived":
             notes = [f"{CODE_NOTE}: Q4 {period.fiscal_year} = FY {period.fiscal_year} (10-K) less nine months (Q3 report): "
                      f"{reading.where}"]
         if found.status == MANY:
