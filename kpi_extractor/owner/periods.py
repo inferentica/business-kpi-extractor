@@ -58,6 +58,8 @@ class OwnerPlan:
     hand: list[HandRead] = field(default_factory=list)
     filings: list[FilingOutcome] = field(default_factory=list)
     log: list[str] = field(default_factory=list)
+    # Old lines' figures a stored reprint replaces (owner/replaced.py): {group_key, kpi_key, fiscal_year, fiscal_period, note}.
+    retire: list[dict] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

@@ -402,6 +402,9 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         for line in plan.log:
             self.log(line)
         self.store.write(plan.rows)
+        if plan.retire:  # only after the reprint is stored: the control plane refuses a retirement without it
+            self.store.retire(plan.retire)
+            self.log(f"{self.symbol}: {len(plan.retire)} replaced figures retired by their reprint")
         self.store.file([FilingReading(outcome.ref, outcome.status, period_end=outcome.period_end,
                                        fiscal_year=outcome.fiscal_year, fiscal_period=outcome.fiscal_period,
                                        spec_version=state["spec"].get("version"), notes=outcome.notes)
