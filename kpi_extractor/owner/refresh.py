@@ -20,6 +20,8 @@ that already exist; every existing period stays as the owner left it. So, for ea
 - A half-year line (its stored sub-annual rows are H1/H2: BHP) is never read for a quarter. Its half-year report (a 6-K
   without XBRL) queues H1 by hand; its annual report adds FY from the line's source and H2 = FY less the stored H1, or,
   with no H1 stored, queues H2 by hand.
+- A reorganized table whose spec records the old lines it replaced (names.<group>.replaced, owner/replaced.py): a new
+  filing's year-ago column fills the new lines for a period the old lines still hold, and the old figures are retired.
 """
 from __future__ import annotations
 
@@ -32,6 +34,7 @@ from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
                       Reading, _Docs, _day, differs, is_interim, period_kind, report_source)
+from .replaced import Reprints
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource, parse_sources
 
@@ -66,7 +69,7 @@ class OwnerLine:
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears):
+class OwnerRefresh(HalfYears, Reprints):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
@@ -104,7 +107,10 @@ class OwnerRefresh(HalfYears):
         """The owner's lines still reporting: a figure within about two quarters of the newest (Dell's VMware, spun off in
         2021, is a line of the history, not one a new filing is read for). `cadence` keeps the quarterly or half-year
         lines only, each measured against its own newest."""
-        lines = {key: line for key, line in self.lines().items() if cadence is None or line.cadence == cadence}
+        # A line a reorganization replaced (owner/replaced.py) gets no new period: its replacing lines do.
+        gone = {(entry.group, kpi) for entries in self.replaced.values() for entry in entries for kpi in entry.lines}
+        lines = {key: line for key, line in self.lines().items() if (cadence is None or line.cadence == cadence)
+                 and (line.group, line.kpi) not in gone}
         if not lines:
             return {}
         newest = max(line.last_end for line in lines.values())
@@ -156,6 +162,7 @@ class OwnerRefresh(HalfYears):
             # Lines the annual report alone gives go with the half-year lines' year when no quarterly line reads it.
             self._plan_halves(plan, reports, releases, halves, with_annual=latest is None)
             plan.filings = _merged(plan.filings)
+        self._retirements(plan, {ref.accession: ref for ref in [*reports, *releases]})
         return plan
 
     def _plan_quarters(self, plan: OwnerPlan, reports: list[FilingRef], releases: list[FilingRef],
@@ -204,6 +211,7 @@ class OwnerRefresh(HalfYears):
             if dates:
                 period = Period(period.fiscal_year, period.fiscal_period, _day(max(set(dates), key=dates.count)))
         waiting = self._settle(plan, period, readings, lines, existing, readonly, docs, "quarter")
+        self._reprint(plan, period, docs, lines, "quarter")
         if docs.annual and docs.report.period_end:
             year = Period(period.fiscal_year, "FY", docs.report.period_end)
             fy_existing = self._rows_in(year.fiscal_year, "FY", lines)
@@ -215,6 +223,7 @@ class OwnerRefresh(HalfYears):
             fy_readings = {key: self._year(line, year, docs) for key, line in fy_lines.items()}
             self._settle(plan, year, fy_readings, fy_lines, fy_existing,
                          any(row.get("owner_decision") for row in fy_existing.values()), docs, "fy", quiet=set(lines))
+            self._reprint(plan, year, docs, fy_lines, "fy")
         rows, hand = len(plan.rows) - start[0], len(plan.hand) - start[1]
         held = sum(1 for row in plan.rows[start[0]:] if row["validation_status"] == "needs_review")
         notes = [f"owner-locked refresh, {period.label}: {rows} figures written ({held} held), {hand} to read by hand"]

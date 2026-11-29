@@ -193,6 +193,12 @@ class CompanyStore:
         for start in range(0, len(entries), 200):
             self.control.call("store", symbol=self.symbol, filings=[], values=[], handReads=entries[start:start + 200])
 
+    def retire(self, items: list[dict]) -> None:
+        """Old lines' figures a stored reprint replaces (owner/replaced.py), sent after the reprint's rows: the control plane
+        owner-rejects each with its note and removes the new lines' stale marks (public.kpi_retire_replaced)."""
+        for start in range(0, len(items), 200):
+            self.control.call("store", symbol=self.symbol, filings=[], values=[], retire=items[start:start + 200])
+
     def gap_findings(self, entries: list[dict]) -> None:
         """What an owner-built company's new reports give beyond its owner tables (owner/finder.py), for the owner to
         check: kept apart in business_kpi_gap_findings, never in the figures or Review."""
