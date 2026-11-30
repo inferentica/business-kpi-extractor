@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: What to score - the golden set (whole pipeline) or each prompt on its own (evals/prompts.json)
+        description: What to score - the golden set (whole pipeline) or each prompt on its own (evals/prompts.json); archive-backfill scores nothing, it fills the filing archive of owner-built companies
         required: true
         default: golden
         type: choice
@@ -17,8 +17,9 @@ on:
           - code-reads
           - ocr-probe
           - lists
+          - archive-backfill
       symbols:
-        description: For a trial - comma-separated tickers to read as new companies (nothing is stored); for code-reads, the companies whose releases code reads again with no AI
+        description: For a trial - comma-separated tickers to read as new companies (nothing is stored); for code-reads, the companies whose releases code reads again with no AI; for archive-backfill, empty means every owner-built company
         required: false
         type: string
       quarters:
@@ -78,6 +79,11 @@ on:
         required: false
         type: boolean
         default: false
+      archive_write:
+        description: For archive-backfill - archive what is missing (off - report it only, downloading no filing)
+        required: false
+        type: boolean
+        default: false
       platform:
         description: Where the golden set runs - x64 on the runner itself, or arm64 inside the worker image (Dockerfile), as on Oracle's ARM machines
         required: false
@@ -112,7 +118,7 @@ concurrency:
 
 jobs:
   evaluate:
-    if: inputs.platform != 'arm64-image'
+    if: inputs.platform != 'arm64-image' && inputs.suite != 'archive-backfill'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -198,10 +204,49 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # Fills the SEC filing archive for owner-built companies (kpi_extractor/ops/archive_backfill.py): no AI, nothing stored
+  # in the database. It runs here because the control plane signs in only this workflow and Extract. One at a time, so
+  # SEC sees one reader; a run stopped by the time limit is started again and fetches only what is still missing.
+  archive-backfill:
+    if: inputs.suite == 'archive-backfill'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: archive-backfill
+      cancel-in-progress: false
+    env:
+      BUSINESS_KPI_WORKFLOW_URL: ${{ vars.BUSINESS_KPI_WORKFLOW_URL || 'https://uyctfctddoknjchvtmyy.supabase.co/functions/v1/business-kpi-workflow' }}
+      SEC_USER_AGENT: TradeTracker admin@inferentica.com
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          python-version: "3.12"
+          activate-environment: true
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+      - run: uv pip install '.[test]'
+      # As in Extract: a commit that breaks the tests writes nothing.
+      - run: pytest -q -x
+      - name: Report or archive the filings owner-built companies cite
+        # Inputs reach the command as environment variables, never as interpolated shell text.
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
+          WRITE: ${{ inputs.archive_write && '--write' || '' }}
+        run: python -m kpi_extractor.ops.archive_backfill --symbols "$SYMBOLS" $WRITE
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: archive-backfill-${{ github.run_id }}
+          path: eval-results
+          if-no-files-found: ignore
+          retention-days: 30
+
   # The golden set inside the worker image on an ARM runner: what Oracle's Ampere workers would run, with its peak memory
   # and a real OCR read (the chart tests use recorded OCR words).
   evaluate-image:
-    if: inputs.platform == 'arm64-image'
+    if: inputs.platform == 'arm64-image' && inputs.suite != 'archive-backfill'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
     steps:

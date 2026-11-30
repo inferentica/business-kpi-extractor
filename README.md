@@ -55,6 +55,11 @@ existing lines, each read by code from the line's stored source (`business_kpi_s
 cell), with no AI at all; periods the owner decided are read-only, and what code cannot place goes to the owner's
 hand-reading queue. See `owner_sources/README.md`.
 
+Their lists are built outside the pipeline, so their filings are not archived by building them. `Evaluate` with
+`suite=archive-backfill` reports which cited filings the archive lacks, and with `archive_write` stores their XBRL and
+earnings documents (`kpi_extractor/ops/archive_backfill.py`). It only fetches what is missing, so it can be run again
+after new companies are built.
+
 ## Accuracy
 
 `evals/golden.json` holds hand-verified values (XBRL, derived Q4, TSMC's quarterly report tables, release KPIs). The
