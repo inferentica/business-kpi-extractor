@@ -14,7 +14,7 @@ from datetime import date
 
 from ..documents.document import Document, clean
 from .refresh import OwnerLine, _day, period_kind
-from .resolve import ONE, Fact, _amount, _covers, _first_data_row, resolve_table, resolve_xbrl, row_label
+from .resolve import MANY, ONE, Fact, _amount, _anchored, _covers, _dates, _duration, _first_data_row, _text, resolve_table, resolve_xbrl, row_label
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
 
 # Members a filer adds around the same figure in some filings and not others (Dell's segment facts carry
@@ -96,19 +96,57 @@ def xbrl_candidates(evidence: Evidence) -> list[XbrlSource]:
     return sorted(found, key=lambda source: (len(source.members), -len(source.ignore)))
 
 
+_BAD_ANCHOR = re.compile(
+    r"@|https?://|\bwww\.|\.(?:com|org|net|io|gov)\b|^(?:com|org|net|io|gov)\b"
+    r"|\bin (?:millions|thousands|billions)\b|\bunaudited\b|\bpercent\b"
+    r"|\b(?:investor relations|for more information|press release|media contact)\b"
+    r"|\b\d{3}[-.)\s]+\d{3}[-.\s]+\d{4}\b|^%\s*change$",
+    re.I,
+)
+_COMPANY_ONLY = re.compile(r"^[\w&,\-'\s]+\b(?:Inc|Corp|Corporation|Company|Co|Ltd|LLC|PLC|Group|Holdings)\.?$", re.I)
+_CAPTION_HINT = re.compile(
+    r"\b(?:statements?|segments?|disaggregation|revenues?|sales|operating|income|reconciliation"
+    r"|schedules?|supplemental|summary|results|geograph\w*|products?|metrics|highlights|balance|cash flows?)\b",
+    re.I,
+)
+
+
 def _anchors(table, document: Document) -> list[str]:
-    """Words before or atop a table that could name it: its caption's phrases, the last one first."""
+    """Words before or atop a table that could name it: its own closest caption first, rejecting contact footers."""
     context = clean(table.context[-240:])
     phrases = [clean(part) for part in re.split(r"[.;:()\n]|\s{2,}|(?<=[a-z])\s(?=[A-Z]{2,}\b)", context)]
     phrases = [p for p in phrases if 2 <= len(p.split()) <= 9 and re.search(r"[A-Za-z]{3}", p)
-               and not re.search(r"\bin (millions|thousands|billions)\b|unaudited|percent", p, re.I)]
+               and not _BAD_ANCHOR.search(p)
+               and not (len(p.split()) <= 4 and _COMPANY_ONLY.fullmatch(p) and not _CAPTION_HINT.search(p))]
     header = [clean(cell) for row in table.rows[:_first_data_row(table)] for cell in row if cell and len(cell.split()) >= 2
-              and not re.search(r"\d{4}|months|weeks|ended", cell, re.I)]
-    out = []
+              and not re.search(r"\d{4}|months|weeks|ended", cell, re.I) and not _BAD_ANCHOR.search(cell)]
+    seen: list[str] = []
     for phrase in [*reversed(phrases), *header]:
-        if phrase not in out:
-            out.append(phrase)
-    return out[:8]
+        if phrase not in seen:
+            seen.append(phrase)
+    # Prefer real table captions closest to this table over generic prose or column headers.
+    ranked = sorted(
+        enumerate(seen),
+        key=lambda item: (
+            0 if _CAPTION_HINT.search(item[1]) else 1,
+            item[0],
+        ),
+    )
+    return [phrase for _, phrase in ranked[:8]]
+
+
+def _col_label(table, col: int) -> str | None:
+    """The column's own non-date label when several columns share one date/duration ("United States", "International")."""
+    for row in reversed(table.rows[:_first_data_row(table)]):
+        if col >= len(row):
+            continue
+        cell = _text(row[col])
+        if not cell or _dates(cell) or _duration(cell) or re.fullmatch(r"[\d$,.%()\-\s]+", cell):
+            continue
+        if re.search(r"\bin (?:millions|thousands|billions)\b|\bunaudited\b", cell, re.I):
+            continue
+        return cell
+    return None
 
 
 def _section_of(table, row_index: int) -> str | None:
@@ -138,7 +176,7 @@ def table_candidates(evidence: Evidence) -> list[TableSource]:
         for index, row in enumerate(table.rows):
             if not row or not row_label(row[0]):
                 continue
-            for cell in row[1:]:
+            for col, cell in enumerate(row[1:], start=1):
                 amount = _amount(cell)
                 if amount is None:
                     continue
@@ -146,13 +184,24 @@ def table_candidates(evidence: Evidence) -> list[TableSource]:
                     if not _same(amount * scale, evidence.value, scale):
                         continue
                     label = row_label(row[0])
+                    section = _section_of(table, index)
                     for anchor in _anchors(table, document):
-                        source = TableSource(anchor=re.escape(anchor), row=re.escape(label), section=_section_of(table, index),
+                        source = TableSource(anchor=re.escape(anchor), row=re.escape(label), section=section,
                                              scale=scale)
                         got = resolve_table(document, source, evidence.end, evidence.duration)
                         if got.status == ONE and _same(got.value, evidence.value, scale) and source not in found:
                             found.append(source)
                             break
+                        if got.status == MANY:
+                            col_lbl = _col_label(table, col)
+                            if col_lbl:
+                                col_pat = rf"(?<!\w){re.escape(col_lbl)}(?!\w)"
+                                source2 = TableSource(anchor=re.escape(anchor), row=re.escape(label), section=section,
+                                                      column_header=col_pat, scale=scale)
+                                got2 = resolve_table(document, source2, evidence.end, evidence.duration)
+                                if got2.status == ONE and _same(got2.value, evidence.value, scale) and source2 not in found:
+                                    found.append(source2)
+                                    break
     return found
 
 

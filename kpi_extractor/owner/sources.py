@@ -60,6 +60,9 @@ class TableSource(_Strict):
     row: str
     # The column: by its header's date and duration ("Three Months Ended / October 30, 2026") when None, or this index.
     column: int | None = None
+    # Text (a regular expression, case-insensitive) in the column's header when several columns share one date and
+    # duration (a segment table with "United States | International | Total" under one "Three Months Ended" date).
+    column_header: str | None = None
     # What the table's figures are in: 1e6 for "(in millions)". A table declaring another scale is a basis change.
     scale: float = 1.0
     sign: Literal[1, -1] = 1
