@@ -26,7 +26,7 @@ from .documents.document import Document, parse_document
 from .owner.finder import GapFinder, run_findings
 from .owner.guard import NoAi
 from .owner.foreign import interim_reviews, plain_text, results_releases
-from .owner.refresh import OwnerRefresh, is_owner_spec
+from .owner.refresh import NOT_RESULTS, OwnerRefresh, is_owner_spec
 from .owner.resolve import facts_of
 from .domain.fiscal import with_first_year
 from .sources import source as filing_source
@@ -128,6 +128,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self.quarters = quarters
         # Earnings releases cost AI to read, so they keep the run's window; 10-Qs and 10-Ks are read by code from XBRL
         # and may reach further back (report_quarters).
+        self._today = today or date.today()
         self.since = (today or date.today()) - timedelta(days=92 * quarters + 120)
         self.reports_since = (today or date.today()) - timedelta(days=92 * max(quarters, report_quarters or 0) + 120)
         self.log = log
@@ -388,7 +389,8 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         # other furnished filing would take the AI, so only 8-K Item 2.02 releases besides.
         reports = sorted(reports + self.source.interim_reports(company, self.reports_since - timedelta(days=300),
                                                                known_urls, self.archive), key=lambda ref: ref.filed)
-        listed = self._earnings_releases(company, earlier, self.since - timedelta(days=300), [], known_urls)
+        passed: list[FilingRef] = []
+        listed = self._earnings_releases(company, earlier, self.since - timedelta(days=300), passed, known_urls)
         # Interim reports without XBRL (Nebius's operating and financial review): their quarter's report, not a release.
         reports = sorted(reports + interim_reviews(listed, reports, self._owner_texts), key=lambda ref: ref.filed)
         releases = sorted([ref for ref in listed if ref.confirmed] + results_releases(
@@ -411,6 +413,19 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
                          for outcome in plan.filings], Counter(row["source_accession"] for row in plan.rows))
         self.store.hand_reads([entry.record() for entry in plan.hand])
         self.result.hand_reads = len(plan.hand)
+        # Every recent 6-K looked at is recorded, as the AI path does: one with no exhibit or outside the earnings weeks as
+        # passed over, one the code found to be no results or report as NOT_RESULTS. Unrecorded, Review counted each
+        # unread for 30 days (STM's and HSBC's share buyback notices, 2026-12-01).
+        used = {ref.accession for ref in [*reports, *releases]} | {outcome.ref.accession for outcome in plan.filings}
+        for ref in passed:
+            if ref.accession not in self.filings and ref.accession not in used:
+                self.store.record(FilingReading(ref, "skipped", notes=[_PASSED_OVER], counted=False))
+        recent = self._today - timedelta(days=35)
+        for ref in listed:
+            stored = self.filings.get(ref.accession)
+            if (ref.form.upper() == "6-K" and not ref.confirmed and ref.accession not in used and ref.filed >= recent
+                    and stored is None):
+                self.store.record(FilingReading(ref, "skipped", notes=[NOT_RESULTS], counted=False))
         # The finder: what the new reports give beyond the owner tables, for the owner to check. It writes no figure.
         findings = run_findings(GapFinder(self.symbol, state["spec"], state.get("values") or []), reports, fresh,
                                 refresh._facts_of)

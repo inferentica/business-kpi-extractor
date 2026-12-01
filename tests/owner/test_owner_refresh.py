@@ -11,7 +11,7 @@ import pytest
 
 from kpi_extractor.documents.document import parse_document
 from kpi_extractor.owner.guard import AiRefused, NoAi
-from kpi_extractor.owner.refresh import OwnerRefresh
+from kpi_extractor.owner.refresh import NOT_RESULTS, OwnerRefresh
 from kpi_extractor.owner.resolve import facts_of
 from kpi_extractor.pipeline import SymbolPipeline
 from kpi_extractor.sources.base import FilingRef
@@ -303,3 +303,60 @@ def test_dell_release_whose_segment_table_is_gone_builds_nothing_from_it():
                         document=lambda ref: changed).plan([], [release])
     assert {r["group_key"] for r in plan.rows} == {"rev_type"}
     assert {h.group_key for h in plan.hand if h.kind == "basis"} == {"segments", "isg_lines", "csg_lines", "segment_income"}
+
+
+def test_the_owner_path_records_6ks_it_looked_at_so_review_does_not_count_them_unread():
+    # STM's share buyback 6-K (2026-11-30) was opened, found to be no results, and left unrecorded: Review flagged it.
+    notice = FilingRef("acc-notice", "6-K", date(2026, 10, 28), "earnings_release", "https://www.sec.gov/n.htm",
+                       period_end=date(2026, 9, 30), exhibits=["ex99"], confirmed=False)
+    bare = FilingRef("acc-bare", "6-K", date(2026, 10, 25), "earnings_release", "https://www.sec.gov/b.htm", confirmed=False)
+    old = FilingRef("acc-old", "6-K", date(2026, 8, 1), "earnings_release", "https://www.sec.gov/o.htm",
+                    period_end=date(2026, 6, 30), exhibits=["ex99"], confirmed=False)
+
+    class Control:
+        def __init__(self):
+            self.calls = []
+
+        def call(self, operation, **payload):
+            self.calls.append((operation, payload))
+            return {}
+
+        def ai(self, *args, **kwargs):
+            raise AssertionError("AI called")
+
+    class Source:
+        language = "en"
+
+        def earnings_releases(self, company, since, archive, passed, known_urls):
+            if passed is not None:
+                passed.append(bare)
+            return [notice, old]
+
+        def interim_reports(self, *args, **kwargs):
+            return []
+
+        def exhibit_html(self, exhibit):
+            return "<p>STMicroelectronics announces the repurchase of 157,538 ordinary shares</p>"
+
+        def tagged_facts(self, ref, archive=None):
+            return SimpleNamespace(facts=SimpleNamespace(to_dataframe=lambda: pd.DataFrame([
+                _fact(700.0, "2026-07-01", "2026-09-30", seg="fake:AlphaMember"),
+                _fact(500.0, "2026-07-01", "2026-09-30", seg="fake:BetaMember"),
+                _fact(1200.0, "2026-07-01", "2026-09-30")])), entity_info={})
+
+    control = Control()
+    pipeline = SymbolPipeline(control, "FAKE", quarters=4, force=False, log=lambda *_: None, source=Source(),
+                              today=date(2026, 11, 1))
+    pipeline.profile = SimpleNamespace(name="Fake", fiscal_year_end="1231", foreign=True, cik=1)
+    stored = _stored()
+    pipeline.store.load(stored, [{"accession": "acc-2026Q2", "status": "processed"}])
+    state = {"spec": {"model": "owner", "version": 3, "sources": SOURCES}, "values": stored, "ownerRejected": []}
+    pipeline._run_owner(state, None, [], {}, [_report()])
+    filed = {f["accession"]: f for operation, payload in control.calls if operation == "store" for f in payload.get("filings", [])}
+    assert filed["acc-notice"]["status"] == "skipped"
+    assert filed["acc-bare"]["status"] == "skipped"
+    assert "acc-old" not in filed  # outside the 35 days Review looks back over: left as it was
+    # A notice recorded this way is looked at again, so a results 6-K confirmed later by its report is still read.
+    refresh = OwnerRefresh("FAKE", {"model": "owner", "sources": SOURCES}, stored,
+                           {"acc-notice": {"status": "skipped", "notes": [NOT_RESULTS]}}, facts=lambda r: None, document=lambda r: None)
+    assert refresh._pending(notice)
