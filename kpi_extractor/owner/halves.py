@@ -142,7 +142,7 @@ class HalfYears:
         held = sum(1 for row in plan.rows[start[0]:] if row["validation_status"] == "needs_review")
         notes.insert(0, f"owner-locked refresh, {period.label}: {rows} figures written ({held} held), {queued} to read by hand")
         if readonly:
-            notes.append("the period is owner-decided: nothing in it was changed")
+            notes.append("the period is owner-decided: its figures were kept, only lines with no figure were filled")
         for ref in (ref for ref in (docs.release, docs.report) if ref is not None):
             plan.filings.append(FilingOutcome(ref, "needs_review" if queued or held else "processed", notes,
                                               period.fiscal_year, period.fiscal_period, period.end))

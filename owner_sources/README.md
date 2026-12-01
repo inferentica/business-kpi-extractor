@@ -7,8 +7,9 @@ scheduled refresh reaches one, it takes the owner-locked path (`kpi_extractor/ow
    AI is shut for the whole run: an AI or OCR call fails it (`owner/guard.py`). The database refuses another model's list
    over an owner list, and any change to its groups or names that is not your own edit (`business_kpi_owner_spec_guard`).
 2. **Only the new period.** A filing whose period is the quarter after the newest stored one adds that quarter, and a 10-K
-   adds the year's FY rows and Q4 = FY less the Q3 report's nine months. A period with any owner-decided row is
-   read-only: nothing in it is inserted, updated, re-flagged or rejected.
+   adds the year's FY rows and Q4 = FY less the Q3 report's nine months. In a period with any owner-decided row,
+   every stored figure stays as it is (a filing that differs goes to the hand pass); a line with no figure in it yet is
+   filled by code only when verified (one figure, its table tied), else queued for hand reading (since 2026-12-01).
 3. **Each line from its stored source, by code.** `business_kpi_specs.sources` holds, per line, its release table cell
    (anchor text, row label, the quarter's column by its header date, scale) and/or its 10-Q/10-K source (XBRL concept,
    exact member set, wrapper members ignored; or a report table cell). Per group it holds the total the lines add up to.

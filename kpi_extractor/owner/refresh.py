@@ -4,8 +4,10 @@ The owner's decision (2026-11-25): keep the refresh running, but a new filing on
 that already exist; every existing period stays as the owner left it. So, for each new filing:
 - Its period is the quarter after the newest stored one (or that newest quarter itself, for a 10-Q following its release).
   Anything else (a skipped quarter) goes to the owner's hand pass.
-- A period holding any owner-decided row is read-only: nothing is inserted, updated or re-flagged in it. A later filing
-  that gives a figure differently, or gives one the owner left out, becomes a hand-reading entry instead.
+- In a period holding any owner-decided row, every stored figure stays as it is: a later filing that gives one
+  differently becomes a hand-reading entry. A line with no figure in it yet is filled by code like any new period, but
+  only when its figure is verified (one figure, its table tied); a held one goes to the hand pass instead (owner,
+  2026-12-01: a release read by hand must not keep its report's figures out, Walmart's and Rubrik's Q3 FY2027).
 - Each line is read only from its stored source (owner/sources.py), by code; no AI is ever called. A line without a
   source, or one only a person can read (a figure in prose), goes to the hand-reading queue.
 - A figure is verified only when its source gives exactly one figure and its breakdown adds up to its total; otherwise it
@@ -228,7 +230,7 @@ class OwnerRefresh(HalfYears, Reprints):
         held = sum(1 for row in plan.rows[start[0]:] if row["validation_status"] == "needs_review")
         notes = [f"owner-locked refresh, {period.label}: {rows} figures written ({held} held), {hand} to read by hand"]
         if readonly:
-            notes.append("the period is owner-decided: nothing in it was changed")
+            notes.append("the period is owner-decided: its figures were kept, only lines with no figure were filled")
         if waiting:
             notes.append(f"{len(waiting)} lines wait for the {period.label} report: {', '.join(sorted(waiting))}")
         refs = [ref for ref in (docs.release, docs.report) if ref is not None]
@@ -340,7 +342,7 @@ class OwnerRefresh(HalfYears, Reprints):
             mapping = self.sources.line(line.group, line.kpi)
             if mapping is None or (mapping.release is None and mapping.report is None and mapping.interim is None):
                 # A quarterly line's own quarter queues it once; its FY row then waits with it.
-                if not readonly and key not in existing and key not in quiet:
+                if key not in existing and key not in quiet:
                     reason = mapping.hand if mapping and mapping.hand else "no source is mapped for this line"
                     hand(line.group, line.kpi, "hand" if mapping and mapping.hand else "unmapped",
                          f"{reason}: read {line.template.get('kpi_label') or line.kpi} for {period.label} by hand")
@@ -355,7 +357,7 @@ class OwnerRefresh(HalfYears, Reprints):
                 # Read only from a report, and none comes for this quarter (a foreign filer's results 6-K alone): not left
                 # waiting where nothing would ever read it.
                 unread.add(key)
-                if not readonly and key not in existing and key not in quiet:
+                if key not in existing and key not in quiet:
                     hand(line.group, line.kpi, "hand", f"its source is the quarter's report, and none is filed for "
                          f"{period.label}: read {line.template.get('kpi_label') or line.kpi} by hand")
             else:
@@ -377,7 +379,7 @@ class OwnerRefresh(HalfYears, Reprints):
             basis += [f"{key} is missing from the filing ({missing[key][0]})" for key in members
                       if key in missing and not missing[key][1]]
         if basis:
-            if not readonly:
+            if not readonly or any(key not in existing for key in members):
                 hand(group, "", "basis", f"basis change, nothing built for {group} in {period.label}: " + "; ".join(basis))
             return
         parts = [chosen[key] for key in members if key in chosen]
@@ -398,7 +400,7 @@ class OwnerRefresh(HalfYears, Reprints):
             # total leave nothing out.
             new = self._new_members(group, members, docs, period, duration) if total is None else []
             if new:
-                if not readonly:
+                if not readonly or any(key not in existing for key in members):
                     hand(group, "", "basis", f"basis change, nothing built for {group} in {period.label}: the filing tags "
                          f"members no line maps, and no total ties the lines: {', '.join(new[:6])}")
                 return
@@ -412,7 +414,7 @@ class OwnerRefresh(HalfYears, Reprints):
                 scale = max([reading.scale for reading in parts] + [total.scale])
                 tolerance = max(0.51 * scale * (len(parts) + 1), 1e-6 * abs(total.found.value))
                 if abs(summed - total.found.value) > tolerance:
-                    if not readonly:
+                    if not readonly or any(key not in existing for key in members):
                         hand(group, "", "basis", f"basis change, nothing built for {group} in {period.label}: the lines "
                              f"add up to {summed:,.0f}, the total is {total.found.value:,.0f}")
                     return
@@ -423,7 +425,7 @@ class OwnerRefresh(HalfYears, Reprints):
             label = line.template.get("kpi_label") or line.kpi
             stored = existing.get(key)
             if key in missing:
-                if not readonly and stored is None:
+                if stored is None:
                     hand(line.group, line.kpi, "missing", f"{label} is not in the filing where its source points "
                          f"({missing[key][0]}); read it by hand or mark it not reported")
                 continue
@@ -435,13 +437,16 @@ class OwnerRefresh(HalfYears, Reprints):
                 if reading.found.status == ONE and any(differs(r.found.value, reading.found.value) for r in others):
                     line_held = (f"held: the release gives {others[0].found.value:,.0f}, the report "
                                  f"{reading.found.value:,.0f}, and no total ties either")
-            if readonly or (stored and stored.get("owner_decision")):
-                if reading.found.status == ONE and stored is not None and differs(reading.found.value, float(stored["value"])):
+            if stored is not None and (readonly or stored.get("owner_decision")):
+                if reading.found.status == ONE and differs(reading.found.value, float(stored["value"])):
                     hand(line.group, line.kpi, "differs", f"{reading.where} gives {reading.found.value:,.0f}; the "
                          f"owner-decided figure is {float(stored['value']):,.0f}", reading.ref)
-                elif reading.found.status == ONE and stored is None:
-                    hand(line.group, line.kpi, "missing", f"the owner-decided {period.label} has no figure for {label}; "
-                         f"{reading.where} gives {reading.found.value:,.0f}", reading.ref)
+                continue
+            if readonly and (reading.found.status != ONE or line_held):
+                # A line the owner-decided period has no figure for is filled only when its figure is verified.
+                why = line_held or reading.found.reason or "its source gives more than one figure"
+                hand(line.group, line.kpi, "missing", f"the owner-decided {period.label} has no figure for {label}; "
+                     f"{reading.where} gives one, not verified ({why})", reading.ref)
                 continue
             if stored is not None and not self._gives_way(stored, reading, docs):
                 continue
