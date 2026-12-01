@@ -43,6 +43,10 @@ from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
 OWNER_MODEL = "owner"
 CODE_NOTE = "read by code from the owner's line sources (no AI)"
 _DONE = {"processed", "needs_review", "skipped"}
+# A foreign filer's 6-K the refresh opened that is neither its quarter's results nor its report (a share buyback notice):
+# recorded so Review does not count it unread, yet looked at again each run, since a results 6-K is confirmed only once
+# its report is filed (owner/foreign.py) (STM's and HSBC's buyback notices, 2026-12-01).
+NOT_RESULTS = "owner-locked refresh: a 6-K that is not its quarter's results or report, read by code (no AI)"
 _CURRENT = timedelta(days=200)  # a line with no figure this long before the newest quarter has stopped reporting
 
 
@@ -131,7 +135,8 @@ class OwnerRefresh(HalfYears, Reprints):
 
     def _pending(self, ref: FilingRef) -> bool:
         stored = self.filings.get(ref.accession)
-        return not stored or stored.get("status") not in _DONE
+        return (not stored or stored.get("status") not in _DONE
+                or (stored.get("status") == "skipped" and NOT_RESULTS in (stored.get("notes") or [])))
 
     # --- the run ----------------------------------------------------------------------------------------------------
 
