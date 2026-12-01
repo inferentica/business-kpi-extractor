@@ -243,16 +243,24 @@ def _columns(table: Table) -> dict[int, tuple[list[date], str | None, str]]:
     return columns
 
 
-def _pick_columns(table: Table, end: date, duration: str, instant: bool) -> list[int]:
+def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None) -> list[int]:
     columns = _columns(table)
     dated = {col: info for col, info in columns.items() if any(abs((day - end).days) <= 6 for day in info[0])}
     if instant:
-        return sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter"))[:1]
-    wanted = sorted(col for col, info in dated.items() if info[1] == duration)
-    if wanted:
-        return wanted
-    # A table of one duration names none in its header ("October 30, 2026 | October 31, 2025"): its dated column.
-    return sorted(dated) if dated and all(info[1] is None for info in columns.values()) else []
+        picked = sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter"))
+    else:
+        wanted = sorted(col for col, info in dated.items() if info[1] == duration)
+        if wanted:
+            picked = wanted
+        elif dated and all(info[1] is None for info in columns.values()):
+            # A table of one duration names none in its header ("October 30, 2026 | October 31, 2025"): its dated column.
+            picked = sorted(dated)
+        else:
+            picked = []
+    if column_header and picked:
+        pattern = re.compile(column_header, re.I)
+        picked = [col for col in picked if pattern.search(columns[col][2])]
+    return picked[:1] if instant else picked
 
 
 def _anchored(document: Document, anchor: str) -> list[Table]:
@@ -287,7 +295,9 @@ def _rows(table: Table, source: TableSource) -> list[int]:
 
 
 def resolve_table(document: Document | None, source: TableSource, end: date, duration: str) -> Found:
-    locator = {"anchor": source.anchor, "row_pattern": source.row, **({"section": source.section} if source.section else {})}
+    locator = {"anchor": source.anchor, "row_pattern": source.row,
+               **({"section": source.section} if source.section else {}),
+               **({"column_header": source.column_header} if source.column_header else {})}
     if document is None:
         return Found(NONE, reason="the document could not be read", locator=locator, basis=True)
     tables = _anchored(document, source.anchor)
@@ -298,7 +308,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
         rows = _rows(table, source)
         if not rows:
             continue
-        columns = [source.column] if source.column is not None else _pick_columns(table, end, duration, source.instant)
+        columns = ([source.column] if source.column is not None
+                   else _pick_columns(table, end, duration, source.instant, source.column_header))
         if not columns:
             without_column += 1
             continue

@@ -66,3 +66,48 @@ def test_a_hand_written_mapping_is_checked_and_kept_never_replaced():
     result = derive_line(_line(), [Evidence(_row("2027", "Q3", "2026-10-30", 41974e6), None, None, document)], [],
                          LineMapping(release=mine))
     assert result.mapping.release == mine and result.checked == 1
+
+
+def test_anchors_reject_contact_footers_and_columns_select_pivoted_segments():
+    html = """<html><body>
+    <p>Contact: investor.relations@example.com Example, Inc. Consolidated Statements of Income (In thousands) (Unaudited)</p>
+    <table>
+      <tr><td></td><td colspan="2">Three Months Ended October 31,</td></tr>
+      <tr><td></td><td>2026</td><td>2025</td></tr>
+      <tr><td>Service revenues</td><td>$ 1,020,882</td><td>$ 991,845</td></tr>
+      <tr><td>Vehicle sales</td><td>190,062</td><td>163,185</td></tr>
+    </table>
+    <p>""" + ("Consolidated Balance Sheets and Consolidated Statements of Cash Flows supplemental notes. " * 6) + """Example, Inc. Segments Information (In thousands) (Unaudited)</p>
+    <table>
+      <tr><td></td><td colspan="3">Three Months Ended October 31, 2026</td></tr>
+      <tr><td></td><td>United States</td><td>International</td><td>Total</td></tr>
+      <tr><td>Service revenues</td><td>$ 863,462</td><td>$ 157,420</td><td>$ 1,020,882</td></tr>
+      <tr><td>Vehicle sales</td><td>113,571</td><td>76,491</td><td>190,062</td></tr>
+      <tr><td>Total service revenues and vehicle sales</td><td>977,033</td><td>233,911</td><td>1,210,944</td></tr>
+      <tr><td>Operating income</td><td>$ 303,643</td><td>$ 60,781</td><td>$ 364,424</td></tr>
+    </table>
+    </body></html>"""
+    document = parse_document(html, "https://www.sec.gov/ex99.htm")
+
+    # 1. Income statement line anchors on the real caption, never the email/contact footer.
+    svc = table_candidates(Evidence(_row("2027", "Q1", "2026-10-31", 1020882e3), None, None, document))
+    assert svc
+    assert svc[0].anchor == "Consolidated\\ Statements\\ of\\ Income"
+
+    # 2. Column-pivoted segment lines derive a column_header and resolve uniquely.
+    from kpi_extractor.owner.resolve import ONE, resolve_table
+    for val, expected_col, expected_row in [
+        (863462e3, "United States", "Service revenues"),
+        (157420e3, "International", "Service revenues"),
+        (977033e3, "United States", "Total service revenues and vehicle sales"),
+        (233911e3, "International", "Total service revenues and vehicle sales"),
+        (303643e3, "United States", "Operating income"),
+        (60781e3, "International", "Operating income"),
+    ]:
+        cands = table_candidates(Evidence(_row("2027", "Q1", "2026-10-31", val), None, None, document))
+        assert cands, f"no candidate for {expected_row} / {expected_col}"
+        src = cands[0]
+        assert src.column_header is not None and expected_col.replace(" ", "\\ ") in src.column_header
+        assert "Segments" in src.anchor
+        got = resolve_table(document, src, date(2026, 10, 31), "quarter")
+        assert got.status == ONE and got.value == val
