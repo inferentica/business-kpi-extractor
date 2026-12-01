@@ -173,13 +173,33 @@ def test_a_mapped_member_missing_from_a_breakdown_flags_it_and_marks_nothing_na(
     assert any(h.kind == "basis" and "segments.beta is missing" in h.reason for h in plan.hand)
 
 
-def test_an_owner_decided_period_is_read_only_and_a_differing_report_goes_to_the_hand_pass():
+def test_an_owner_decided_period_keeps_its_figures_and_a_differing_report_goes_to_the_hand_pass():
     stored = _stored() + [_owner_row("segments", "alpha", "2026", "Q3", "2026-09-30", 690.0),
                           _owner_row("segments", "beta", "2026", "Q3", "2026-09-30", 500.0)]
     plan = _refresh(values=stored).plan([_report()], [])
     assert plan.rows == []
-    assert [(h.kpi_key, h.kind) for h in plan.hand] == [("alpha", "differs")]
-    assert "the period is owner-decided: nothing in it was changed" in plan.filings[0].notes
+    # The backlog has no Q3 figure yet: it is queued for its hand reading like in any new period.
+    assert sorted((h.kpi_key, h.kind) for h in plan.hand) == [("alpha", "differs"), ("backlog", "hand")]
+    assert "the period is owner-decided: its figures were kept, only lines with no figure were filled" in plan.filings[0].notes
+
+
+def test_an_owner_decided_period_fills_a_line_it_has_no_figure_for_when_the_table_ties():
+    # Walmart's Q3 FY2027 (2026-12-01): the release was read by hand, then its 10-Q's figures were all kept out.
+    stored = _stored() + [_owner_row("segments", "alpha", "2026", "Q3", "2026-09-30", 700.0)]
+    plan = _refresh(values=stored).plan([_report()], [])
+    assert _keys(plan.rows) == [("segments", "beta", "2026", "Q3")]
+    assert plan.rows[0]["value"] == 500.0 and plan.rows[0]["validation_status"] == "verified"
+    assert not [h for h in plan.hand if h.group_key == "segments"]
+
+
+def test_an_owner_decided_period_fills_nothing_when_the_table_no_longer_ties():
+    facts = _q3_facts(alpha=700.0, beta=500.0)
+    facts = [f for f in facts if not (f.dims == frozenset() and f.start == date(2026, 7, 1))] + facts_of(pd.DataFrame(
+        [_fact(1280.0, "2026-07-01", "2026-09-30")]))
+    stored = _stored() + [_owner_row("segments", "alpha", "2026", "Q3", "2026-09-30", 700.0)]
+    plan = _refresh(values=stored, facts=lambda ref: facts).plan([_report()], [])
+    assert not [r for r in plan.rows if r["group_key"] == "segments"]
+    assert any(h.kind == "basis" and "add up to 1,200" in h.reason for h in plan.hand)
 
 
 def test_only_a_release_figure_of_the_newest_period_gives_way_to_its_report():
