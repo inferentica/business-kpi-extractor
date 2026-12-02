@@ -26,6 +26,27 @@ or a different set of periods. Its maximum delta and the old summary are shown
 separately. For example, the Meta Other revenue packet includes FY2020 Q4
 (885 → 168), whose delta is larger than the archived summary.
 
+Version 0.2.0 contains 43 scorable cases and 71 source-backed pairs. Each
+case has one or more verified overlapping disclosures. This coverage can
+differ from the original observation list, including for cases that summarized
+multiple years or accounting changes. The historical labels and outcomes are
+unchanged. Examples of independently documented relationship differences:
+
+- Alibaba combined Cloud Intelligence with T-Head. The paired Q1 values differ
+  by only RMB 20 million and the issuer identifies a merger.
+- American Tower explicitly expanded the U.S. and Asia segment geographies to
+  add Canada and Australia. Historical amounts were carried forward unchanged.
+- Bank of America's 11.0% and 11.6% are contemporaneous Basel 3 transition and
+  fully phased-in ratios using different risk approaches.
+- Intuit moved platform costs out of Consumer segment operating income. Its
+  reconciliations explain the changes in the comparative years.
+
+Goldman Sachs originally included the USD 305 billion NN Investment Partners
+acquisition in Q2 2022 net inflows of USD 300 billion. The Q2 2023 exhibit
+reports the acquisition separately and prints USD 5 billion of net outflows for
+the same prior-year quarter. [Original Q2 2022 exhibit](https://www.sec.gov/Archives/edgar/data/886982/000119312522195706/d322190dex991.htm),
+[Q2 2023 comparative](https://www.sec.gov/Archives/edgar/data/886982/000119312523189212/d523443dex991.htm).
+
 Use the evidence-backed cases for development regressions. Do not treat the
 historical binary labels as typed relationship labels, particularly where the
 historical description includes changes to cost allocation or regulatory
