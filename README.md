@@ -69,6 +69,9 @@ prompt on its own against `evals/prompts.json` (Review against planted wrong cel
 jumps, Select against the tables known figures came from); with `lists=fresh` it also scores the lists Propose writes
 against the ones the owner edited, and counts groups the owner removed that come back (`evals/removed_groups.json`).
 
+The [metric identity regression set](evals/identity_transitions.md) replays the historical 5% baseline
+and scores versioned resolver predictions against source-backed relationship labels offline.
+
 ## Layout
 
 - `kpi_extractor/`: `sec.py` (filings), `xbrl.py`, `document.py` (tables, text, numbers, outlines), `ai.py` (tasks,

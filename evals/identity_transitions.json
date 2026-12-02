@@ -1,0 +1,1838 @@
+{
+  "dataset_version": "0.1.0",
+  "source_roster_date": "2026-12-02",
+  "expected_case_count": 43,
+  "sources": {
+    "meta-2020-q4": {
+      "accession": "0001326801-21-000011",
+      "form": "8-K",
+      "document": "fb-12312020xexhibit991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680121000011/fb-12312020xexhibit991.htm"
+    },
+    "meta-2021-q1": {
+      "accession": "0001326801-21-000031",
+      "form": "8-K",
+      "document": "fb-03312021xexhibit991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680121000031/fb-03312021xexhibit991.htm"
+    },
+    "meta-2021-q2": {
+      "accession": "0001326801-21-000047",
+      "form": "8-K",
+      "document": "fb-06302021xexhibit991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680121000047/fb-06302021xexhibit991.htm"
+    },
+    "meta-2021-q3": {
+      "accession": "0001326801-21-000062",
+      "form": "8-K",
+      "document": "fb-09302021xexhibit991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680121000062/fb-09302021xexhibit991.htm"
+    },
+    "meta-2021-q4": {
+      "accession": "0001326801-22-000015",
+      "form": "8-K",
+      "document": "fb-12312021xexhibit991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680122000015/fb-12312021xexhibit991.htm"
+    },
+    "meta-2017-10k": {
+      "accession": "0001326801-18-000009",
+      "form": "10-K",
+      "document": "fb-12312017x10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680118000009/fb-12312017x10k.htm"
+    },
+    "meta-2018-10k": {
+      "accession": "0001326801-19-000009",
+      "form": "10-K",
+      "document": "fb-12312018x10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680119000009/fb-12312018x10k.htm"
+    },
+    "adbe-2019-10k": {
+      "accession": "0000796343-20-000013",
+      "form": "10-K",
+      "document": "adbe10kfy19.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634320000013/adbe10kfy19.htm"
+    },
+    "adbe-2020-10k": {
+      "accession": "0000796343-21-000004",
+      "form": "10-K",
+      "document": "adbe-20201127.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634321000004/adbe-20201127.htm"
+    },
+    "dpz-2023-10k": {
+      "accession": "0000950170-24-019725",
+      "form": "10-K",
+      "document": "dpz-20231231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1286681/000095017024019725/dpz-20231231.htm"
+    },
+    "dpz-2024-10k": {
+      "accession": "0000950170-25-025223",
+      "form": "10-K",
+      "document": "dpz-20241229.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1286681/000095017025025223/dpz-20241229.htm"
+    },
+    "baba-2025-q4": {
+      "accession": "0001104659-25-049400",
+      "form": "6-K",
+      "document": "tm2515233d1_ex99-1.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465925049400/tm2515233d1_ex99-1.htm"
+    },
+    "baba-2026-q1": {
+      "accession": "0001104659-25-085638",
+      "form": "6-K",
+      "document": "tm2524743d1_ex99-1.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465925085638/tm2524743d1_ex99-1.htm"
+    },
+    "baba-2026-q4": {
+      "accession": "0001104659-26-060224",
+      "form": "6-K",
+      "document": "tm2614494d1_ex99-1.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465926060224/tm2614494d1_ex99-1.htm"
+    },
+    "baba-2023-q1": {
+      "accession": "0001104659-22-086110",
+      "form": "6-K",
+      "document": "tm2222585d1_ex99-1.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465922086110/tm2222585d1_ex99-1.htm"
+    },
+    "baba-2024-q1": {
+      "accession": "0001104659-23-089768",
+      "form": "6-K",
+      "document": "tm2323406d1_ex99-1.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465923089768/tm2323406d1_ex99-1.htm"
+    },
+    "goog-2022-10k": {
+      "accession": "0001652044-23-000016",
+      "form": "10-K",
+      "document": "goog-20221231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000016/goog-20221231.htm"
+    },
+    "goog-2023-10k": {
+      "accession": "0001652044-24-000022",
+      "form": "10-K",
+      "document": "goog-20231231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+    },
+    "goog-2023-q4": {
+      "accession": "0001652044-24-000014",
+      "form": "8-K",
+      "document": "googexhibit991q42023.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000014/googexhibit991q42023.htm"
+    },
+    "app-2023-10k": {
+      "accession": "0001751008-24-000012",
+      "form": "10-K",
+      "document": "app-20231231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100824000012/app-20231231.htm"
+    },
+    "app-2024-10k": {
+      "accession": "0001751008-25-000018",
+      "form": "10-K",
+      "document": "app-20241231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000018/app-20241231.htm"
+    },
+    "gis-2024-q1": {
+      "accession": "0001193125-23-238038",
+      "form": "8-K",
+      "document": "d488103dex99.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/40704/000119312523238038/d488103dex99.htm"
+    },
+    "gis-2025-q1": {
+      "accession": "0001193125-24-221059",
+      "form": "8-K",
+      "document": "d805015dex99.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/40704/000119312524221059/d805015dex99.htm"
+    },
+    "jci-2021-10k": {
+      "accession": "0000833444-21-000046",
+      "form": "10-K",
+      "document": "jci-20210930.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/833444/000083344421000046/jci-20210930.htm"
+    },
+    "jci-2022-10k": {
+      "accession": "0000833444-22-000043",
+      "form": "10-K",
+      "document": "jci-20220930.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/833444/000083344422000043/jci-20220930.htm"
+    }
+  },
+  "cases": [
+    {
+      "id": "ADBE-geo-round",
+      "symbol": "ADBE",
+      "transition": "Americas/APAC/EMEA 2019 ($K -> $M rounding)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Rounding",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.057",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Americas / EMEA / APAC",
+          "definition": "Geographic revenue attributed by customer location.",
+          "reporting_basis": "FY2019 geographic reporting presented in USD thousands."
+        },
+        "new": {
+          "label": "Americas / EMEA / APAC",
+          "definition": "Geographic revenue attributed by customer location.",
+          "reporting_basis": "FY2020 geographic comparative presented in USD millions."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "The same geographic table is presented with the same regions. All three annual values round to the amounts in the comparative; the thousands-to-millions change is display precision.",
+          "locations": [
+            {
+              "source": "adbe-2019-10k",
+              "section": "Notes to Consolidated Financial Statements, Revenue by geographic area"
+            },
+            {
+              "source": "adbe-2020-10k",
+              "section": "Notes to Consolidated Financial Statements, Revenue by geographic area"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "6,505,906",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-10k",
+                "section": "Notes to Consolidated Financial Statements, Revenue by geographic area",
+                "row": "Total Americas",
+                "column": "2019"
+              }
+            },
+            "new": {
+              "printed_value": "6,506",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-10k",
+                "section": "Notes to Consolidated Financial Statements, Revenue by geographic area",
+                "row": "Total Americas",
+                "column": "2019"
+              }
+            },
+            "line": "Total Americas"
+          },
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,975,243",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-10k",
+                "section": "Notes to Consolidated Financial Statements, Revenue by geographic area",
+                "row": "EMEA",
+                "column": "2019"
+              }
+            },
+            "new": {
+              "printed_value": "2,975",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-10k",
+                "section": "Notes to Consolidated Financial Statements, Revenue by geographic area",
+                "row": "Total EMEA",
+                "column": "2019"
+              }
+            },
+            "line": "EMEA"
+          },
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,690,148",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-10k",
+                "section": "Notes to Consolidated Financial Statements, Revenue by geographic area",
+                "row": "APAC",
+                "column": "2019"
+              }
+            },
+            "new": {
+              "printed_value": "1,690",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-10k",
+                "section": "Notes to Consolidated Financial Statements, Revenue by geographic area",
+                "row": "Total APAC",
+                "column": "2019"
+              }
+            },
+            "line": "APAC"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ADBE-dm-round",
+      "symbol": "ADBE",
+      "transition": "Digital Media 2019 ($K -> $M rounding)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Rounding",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.020",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Digital Media",
+          "definition": "Creative and Document Cloud segment revenue.",
+          "reporting_basis": "Original segment results, USD thousands."
+        },
+        "new": {
+          "label": "Digital Media",
+          "definition": "Creative and Document Cloud segment revenue.",
+          "reporting_basis": "FY2019 comparative in the FY2020 segment presentation, USD millions."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "The same segment retains Creative and Document Cloud. The reclassification disclosure identifies a transfer between the other two segments, and the displayed figures match at whole-million precision.",
+          "locations": [
+            {
+              "source": "adbe-2020-10k",
+              "section": "Notes to Consolidated Financial Statements, Reclassifications"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "7,706,983",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-10k",
+                "section": "Notes to Consolidated Financial Statements, segment results, Fiscal 2019",
+                "row": "Revenue",
+                "column": "Digital Media"
+              }
+            },
+            "new": {
+              "printed_value": "7,707",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-10k",
+                "section": "Notes to Consolidated Financial Statements, segment results, Fiscal 2019",
+                "row": "Revenue",
+                "column": "Digital Media"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ADBE-pa-round",
+      "symbol": "ADBE",
+      "transition": "Publishing & Adv Q1-Q3 2019 ($K -> $M rounding)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Rounding",
+        "overlap_count": 3,
+        "max_abs_relative_delta_pct": "0.832",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "APP-adv-rename",
+      "symbol": "APP",
+      "transition": "Software Platform -> Advertising",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Software Platform",
+          "definition": "Revenue from the software platform segment, including its advertising solutions.",
+          "reporting_basis": "Reportable segment revenue."
+        },
+        "new": {
+          "label": "Advertising",
+          "definition": "Revenue from the same platform segment after the issuer renamed it.",
+          "reporting_basis": "Reportable segment revenue."
+        },
+        "reference": {
+          "relationship": "RENAMED",
+          "rationale": "The FY2024 filing states that the rename did not change the composition of the segment. The overlapping annual revenue values agree.",
+          "locations": [
+            {
+              "source": "app-2024-10k",
+              "section": "Note 14. Segments"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2022-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,049,167",
+              "scale": 1000,
+              "location": {
+                "source": "app-2023-10k",
+                "section": "Management’s Discussion and Analysis, Comparison of Our Results of Operations, Revenue",
+                "row": "Software Platform Revenue",
+                "column": "2022"
+              }
+            },
+            "new": {
+              "printed_value": "1,049,167",
+              "scale": 1000,
+              "location": {
+                "source": "app-2024-10k",
+                "section": "Management’s Discussion and Analysis, Comparison of Our Results of Operations, Revenue",
+                "row": "Advertising Revenue",
+                "column": "2022"
+              }
+            }
+          },
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,841,762",
+              "scale": 1000,
+              "location": {
+                "source": "app-2023-10k",
+                "section": "Management’s Discussion and Analysis, Comparison of Our Results of Operations, Revenue",
+                "row": "Software Platform Revenue",
+                "column": "2023"
+              }
+            },
+            "new": {
+              "printed_value": "1,841,762",
+              "scale": 1000,
+              "location": {
+                "source": "app-2024-10k",
+                "section": "Management’s Discussion and Analysis, Comparison of Our Results of Operations, Revenue",
+                "row": "Advertising Revenue",
+                "column": "2023"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AMT-us-rename",
+      "symbol": "AMT",
+      "transition": "U.S. -> U.S. & Canada; Asia -> Asia-Pacific",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "DPZ-us-rename",
+      "symbol": "DPZ",
+      "transition": "Domestic Stores -> U.S. Stores",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GIS-pet-rename",
+      "symbol": "GIS",
+      "transition": "Pet -> North America Pet",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Pet",
+          "definition": "Net sales of pet food and treats in the North America pet business.",
+          "reporting_basis": "Operating segment net sales."
+        },
+        "new": {
+          "label": "North America Pet",
+          "definition": "Net sales of pet food and treats in the North America pet business.",
+          "reporting_basis": "Operating segment net sales."
+        },
+        "reference": {
+          "relationship": "RENAMED",
+          "rationale": "The issuer explicitly says the name change had no impact on prior-year results and that pet results outside North America are in International.",
+          "locations": [
+            {
+              "source": "gis-2025-q1",
+              "section": "North America Pet Segment"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2024-Q1",
+            "unit": "USD",
+            "old": {
+              "printed_value": "579.9",
+              "scale": 1000000,
+              "location": {
+                "source": "gis-2024-q1",
+                "section": "Operating Segment Results",
+                "row": "Pet, net sales",
+                "column": "Aug. 27, 2023"
+              }
+            },
+            "new": {
+              "printed_value": "579.9",
+              "scale": 1000000,
+              "location": {
+                "source": "gis-2025-q1",
+                "section": "Operating Segment Results",
+                "row": "North America Pet, net sales",
+                "column": "Aug. 27, 2023"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "GOOGL-other-rename",
+      "symbol": "GOOGL",
+      "transition": "Google Other -> Google Subscriptions, Platforms & Devices (Q4 2023)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Google other",
+          "definition": "Nonadvertising revenue from Google Services including subscriptions, platforms and devices.",
+          "reporting_basis": "Disaggregated revenue by type."
+        },
+        "new": {
+          "label": "Google subscriptions, platforms, and devices",
+          "definition": "Nonadvertising revenue from Google Services including subscriptions, platforms and devices.",
+          "reporting_basis": "Disaggregated revenue by type."
+        },
+        "reference": {
+          "relationship": "RENAMED",
+          "rationale": "The earnings release identifies Google other as the former label. The annual comparative rows preserve the amounts and revenue categories.",
+          "locations": [
+            {
+              "source": "goog-2023-q4",
+              "section": "Q4 2023 Supplemental Information, revenue by type, footnote 1"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2021-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "28,032",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2022-10k",
+                "section": "Note 2. Revenues, Disaggregated Revenues",
+                "row": "Google other",
+                "column": "2021"
+              }
+            },
+            "new": {
+              "printed_value": "28,032",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2023-10k",
+                "section": "Note 2. Revenues, Disaggregated Revenues",
+                "row": "Google subscriptions, platforms, and devices",
+                "column": "2021"
+              }
+            }
+          },
+          {
+            "period": "2022-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "29,055",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2022-10k",
+                "section": "Note 2. Revenues, Disaggregated Revenues",
+                "row": "Google other",
+                "column": "2022"
+              }
+            },
+            "new": {
+              "printed_value": "29,055",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2023-10k",
+                "section": "Note 2. Revenues, Disaggregated Revenues",
+                "row": "Google subscriptions, platforms, and devices",
+                "column": "2022"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "GOOGL-net-rename",
+      "symbol": "GOOGL",
+      "transition": "Google Network Members properties -> Google Network (2018-19)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Rename + Minor FX/Reclass",
+        "overlap_count": 3,
+        "max_abs_relative_delta_pct": "0.342",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GOOGL-geo-reclass",
+      "symbol": "GOOGL",
+      "transition": "APAC/EMEA/Other Americas (2018-19 hedging attribution)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Minor Reclass",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "1.043",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "LVS-macao-discops",
+      "symbol": "LVS",
+      "transition": "Macao & Marina Bay Sands (Las Vegas disc ops 2021)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Continuing Segment",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "MSFT-xbox-rename",
+      "symbol": "MSFT",
+      "transition": "Gaming -> Xbox (FY2025 comparative)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "MSFT-dyn-rename",
+      "symbol": "MSFT",
+      "transition": "Dynamics -> Dynamics Products & Cloud Services",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pure Rename",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.000",
+        "rounding_match": true,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "COF-npl-round",
+      "symbol": "COF",
+      "transition": "Nonperforming Loan Rate (0.35% -> 0.4% decimal rounding)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Pct Rounding",
+        "overlap_count": 9,
+        "max_abs_relative_delta_pct": "14.286",
+        "rounding_match": true,
+        "decision": "SEPARATE",
+        "error": "FALSE_SPLIT"
+      },
+      "evidence": null
+    },
+    {
+      "id": "SCHW-margin-sign",
+      "symbol": "SCHW",
+      "transition": "Margin Loan Balances (+81B -> -81B sign convention)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Sign Convention",
+        "overlap_count": 15,
+        "max_abs_relative_delta_pct": "200.000",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": "FALSE_SPLIT"
+      },
+      "evidence": null
+    },
+    {
+      "id": "BAC-cet1-restat",
+      "symbol": "BAC",
+      "transition": "CET1 Ratio (11.0% -> 11.6% phase-in/basis update)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Regulatory Restatement",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "5.455",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": "FALSE_SPLIT"
+      },
+      "evidence": null
+    },
+    {
+      "id": "INTU-seg-cost",
+      "symbol": "INTU",
+      "transition": "Segment OI (annual platform cost allocation >5%)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Cost Allocation Restatement",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "8.500",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": "FALSE_SPLIT"
+      },
+      "evidence": null
+    },
+    {
+      "id": "BABA-cloud-2026",
+      "symbol": "BABA",
+      "transition": "Cloud Intelligence -> AI Cloud & Compute (FY2026 Q1-Q2)",
+      "historical": {
+        "reference_continuity": true,
+        "category": "Rename + Minor Reclass",
+        "overlap_count": 2,
+        "max_abs_relative_delta_pct": "0.226",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "BABA-gcec-ebita",
+      "symbol": "BABA",
+      "transition": "Taobao & Tmall -> Alibaba China E-commerce EBITA (Ele.me + Fliggy added)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change (<5% False Merge!)",
+        "overlap_count": 5,
+        "max_abs_relative_delta_pct": "4.807",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "Taobao and Tmall Group",
+          "definition": "Adjusted EBITA of the predecessor group.",
+          "reporting_basis": "Pre-combination segment reporting."
+        },
+        "new": {
+          "label": "Alibaba China E-commerce Group",
+          "definition": "Adjusted EBITA of the combined group including the former Taobao and Tmall Group, Ele.me and Fliggy.",
+          "reporting_basis": "Post-combination segment reporting."
+        },
+        "reference": {
+          "relationship": "MERGED",
+          "rationale": "The Q1 FY2026 release discloses a strategic combination of three businesses. The FY2026 March quarter release prints the FY2025 comparative on the combined scope.",
+          "locations": [
+            {
+              "source": "baba-2026-q1",
+              "section": "Business and Strategic Updates, strategic combination"
+            },
+            {
+              "source": "baba-2026-q4",
+              "section": "March Quarter Segment Results, adjusted EBITA by segment"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2025-Q4",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "41,749",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2025-q4",
+                "section": "March Quarter Segment Results, adjusted EBITA by segment",
+                "row": "Taobao and Tmall Group",
+                "column": "Three months ended March 31, 2025 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "39,742",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2026-q4",
+                "section": "March Quarter Segment Results, adjusted EBITA by segment",
+                "row": "Alibaba China E-commerce Group",
+                "column": "Three months ended March 31, 2025 (RMB)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "BABA-tlsg-rev",
+      "symbol": "BABA",
+      "transition": "Local Consumer Services -> Local Services Group (ext -> gross inter-seg)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<5% False Merge!)",
+        "overlap_count": 5,
+        "max_abs_relative_delta_pct": "4.693",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "Local consumer services",
+          "definition": "Local consumer services revenue allocated to the old segment table.",
+          "reporting_basis": "Old presentation ties directly to consolidated revenue without a separate inter-segment adjustment line."
+        },
+        "new": {
+          "label": "Local Services Group",
+          "definition": "Local Services Group revenue in the reorganized segment table.",
+          "reporting_basis": "New presentation reports before consolidation adjustments, primarily inter-segment adjustments."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The issuer expressly changed the measurement basis before consolidation adjustments. The June 2022 comparative was reclassified to the reorganized presentation.",
+          "locations": [
+            {
+              "source": "baba-2024-q1",
+              "section": "June Quarter Segment Results, paragraph preceding the segment revenue table"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-Q1",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "10,632",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2023-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "Local consumer services",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "11,131",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2024-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "Local Services Group",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "BABA-acm-rev",
+      "symbol": "BABA",
+      "transition": "China Commerce Retail CM -> TTG CM (ext -> gross inter-seg)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<5% False Merge!)",
+        "overlap_count": 12,
+        "max_abs_relative_delta_pct": "1.852",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "Customer management",
+          "definition": "Customer management revenue allocated to the old segment table.",
+          "reporting_basis": "Old presentation ties directly to consolidated revenue without a separate inter-segment adjustment line."
+        },
+        "new": {
+          "label": "Customer management",
+          "definition": "Customer management revenue in the reorganized segment table.",
+          "reporting_basis": "New presentation reports before consolidation adjustments, primarily inter-segment adjustments."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The issuer expressly changed the measurement basis before consolidation adjustments. The June 2022 comparative was reclassified to the reorganized presentation.",
+          "locations": [
+            {
+              "source": "baba-2024-q1",
+              "section": "June Quarter Segment Results, paragraph preceding the segment revenue table"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-Q1",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "72,263",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2023-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "Customer management",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "72,425",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2024-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "Customer management",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "BABA-aie-rev",
+      "symbol": "BABA",
+      "transition": "Intl Commerce Retail -> AIDC Intl E-commerce (ext -> gross inter-seg)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<5% False Merge!)",
+        "overlap_count": 7,
+        "max_abs_relative_delta_pct": "2.347",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "International commerce retail",
+          "definition": "International commerce retail revenue allocated to the old segment table.",
+          "reporting_basis": "Old presentation ties directly to consolidated revenue without a separate inter-segment adjustment line."
+        },
+        "new": {
+          "label": "International commerce retail",
+          "definition": "International commerce retail revenue in the reorganized segment table.",
+          "reporting_basis": "New presentation reports before consolidation adjustments, primarily inter-segment adjustments."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The issuer expressly changed the measurement basis before consolidation adjustments. The June 2022 comparative was reclassified to the reorganized presentation.",
+          "locations": [
+            {
+              "source": "baba-2024-q1",
+              "section": "June Quarter Segment Results, paragraph preceding the segment revenue table"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-Q1",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "10,524",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2023-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "International commerce retail",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "10,742",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2024-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "International commerce retail",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "BABA-cccw-rev",
+      "symbol": "BABA",
+      "transition": "China Commerce Wholesale (ext -> gross inter-seg)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<5% False Merge!)",
+        "overlap_count": 5,
+        "max_abs_relative_delta_pct": "3.017",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "China commerce wholesale",
+          "definition": "China commerce wholesale revenue allocated to the old segment table.",
+          "reporting_basis": "Old presentation ties directly to consolidated revenue without a separate inter-segment adjustment line."
+        },
+        "new": {
+          "label": "China commerce wholesale",
+          "definition": "China commerce wholesale revenue in the reorganized segment table.",
+          "reporting_basis": "New presentation reports before consolidation adjustments, primarily inter-segment adjustments."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The issuer expressly changed the measurement basis before consolidation adjustments. The June 2022 comparative was reclassified to the reorganized presentation.",
+          "locations": [
+            {
+              "source": "baba-2024-q1",
+              "section": "June Quarter Segment Results, paragraph preceding the segment revenue table"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-Q1",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "4,958",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2023-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "China commerce wholesale",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "5,094",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2024-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "China commerce wholesale",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "BABA-cicw-rev",
+      "symbol": "BABA",
+      "transition": "Intl Commerce Wholesale (ext -> gross inter-seg)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<5% False Merge!)",
+        "overlap_count": 5,
+        "max_abs_relative_delta_pct": "2.055",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "International commerce wholesale",
+          "definition": "International commerce wholesale revenue allocated to the old segment table.",
+          "reporting_basis": "Old presentation ties directly to consolidated revenue without a separate inter-segment adjustment line."
+        },
+        "new": {
+          "label": "International commerce wholesale",
+          "definition": "International commerce wholesale revenue in the reorganized segment table.",
+          "reporting_basis": "New presentation reports before consolidation adjustments, primarily inter-segment adjustments."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The issuer expressly changed the measurement basis before consolidation adjustments. The June 2022 comparative was reclassified to the reorganized presentation.",
+          "locations": [
+            {
+              "source": "baba-2024-q1",
+              "section": "June Quarter Segment Results, paragraph preceding the segment revenue table"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-Q1",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "4,927",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2023-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "International commerce wholesale",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "4,979",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2024-q1",
+                "section": "June Quarter Segment Results, Revenue by segment",
+                "row": "International commerce wholesale",
+                "column": "Three months ended June 30, 2022 (RMB)"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DPZ-sc-asu2023",
+      "symbol": "DPZ",
+      "transition": "Supply Chain Revenue (gross -> external under ASU 2023-07)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<5% False Merge!)",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "4.950",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "Supply Chain",
+          "definition": "Supply chain revenue before eliminating sales to Company-owned stores.",
+          "reporting_basis": "Gross segment revenue with intersegment elimination reported separately."
+        },
+        "new": {
+          "label": "Supply chain",
+          "definition": "Supply chain revenue after eliminating sales to Company-owned stores.",
+          "reporting_basis": "External revenue in the consolidated income statement."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The audited statements reconcile gross FY2023 Supply Chain sales to external sales using the separately disclosed intersegment amount. Both bases are available in the issuer filings.",
+          "locations": [
+            {
+              "source": "dpz-2023-10k",
+              "section": "Segment Information, intersegment revenues discussion"
+            },
+            {
+              "source": "dpz-2024-10k",
+              "section": "Segment Information, intersegment revenues discussion"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,829,224",
+              "scale": 1000,
+              "location": {
+                "source": "dpz-2023-10k",
+                "section": "Segment Information, Revenues",
+                "row": "2023",
+                "column": "Supply Chain"
+              }
+            },
+            "new": {
+              "printed_value": "2,715,009",
+              "scale": 1000,
+              "location": {
+                "source": "dpz-2024-10k",
+                "section": "Consolidated Statements of Income, Revenues",
+                "row": "Supply chain",
+                "column": "December 31, 2023"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "LVS-prop-asu2023",
+      "symbol": "LVS",
+      "transition": "Continuing Properties Revenue (gross -> external under ASU 2023-07)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (<0.5% False Merge!)",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "0.450",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": null
+    },
+    {
+      "id": "LVS-ferry-asu2023",
+      "symbol": "LVS",
+      "transition": "Ferry Operations Revenue (gross -> external under ASU 2023-07)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Basis Change (>5%)",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "23.800",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "LVS-casino-asc606",
+      "symbol": "LVS",
+      "transition": "Casino Revenue (ASC 606 eliminated promotional allowances)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Accounting Basis Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "9.700",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "ADBE-dx-2020",
+      "symbol": "ADBE",
+      "transition": "Digital Experience (Advertising Cloud moved out FY2020 Q4)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "12.824",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Digital Experience",
+          "definition": "Digital Experience segment revenue including Adobe Advertising Cloud.",
+          "reporting_basis": "Original segment results, USD thousands."
+        },
+        "new": {
+          "label": "Digital Experience",
+          "definition": "Digital Experience segment revenue after moving Adobe Advertising Cloud out.",
+          "reporting_basis": "FY2019 comparative in the FY2020 segment presentation, USD millions."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The issuer disclosed a transfer of Adobe Advertising Cloud from Digital Experience into Publishing and Advertising, and recast FY2019.",
+          "locations": [
+            {
+              "source": "adbe-2020-10k",
+              "section": "Notes to Consolidated Financial Statements, Reclassifications"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "3,206,169",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-10k",
+                "section": "Notes to Consolidated Financial Statements, segment results, Fiscal 2019",
+                "row": "Revenue",
+                "column": "Digital Experience"
+              }
+            },
+            "new": {
+              "printed_value": "2,795",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-10k",
+                "section": "Notes to Consolidated Financial Statements, segment results, Fiscal 2019",
+                "row": "Revenue",
+                "column": "Digital Experience"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ADBE-pa-2020",
+      "symbol": "ADBE",
+      "transition": "Publishing & Advertising (Advertising Cloud moved in FY2020 Q4)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "164.063",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Publishing",
+          "definition": "Publishing segment revenue on its original product scope.",
+          "reporting_basis": "Original segment results, USD thousands."
+        },
+        "new": {
+          "label": "Publishing and Advertising",
+          "definition": "Publishing plus Adobe Advertising Cloud revenue.",
+          "reporting_basis": "FY2019 comparative in the FY2020 segment presentation, USD millions."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The issuer disclosed a transfer of Adobe Advertising Cloud from Digital Experience into Publishing and Advertising, and recast FY2019.",
+          "locations": [
+            {
+              "source": "adbe-2020-10k",
+              "section": "Notes to Consolidated Financial Statements, Reclassifications"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "258,145",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-10k",
+                "section": "Notes to Consolidated Financial Statements, segment results, Fiscal 2019",
+                "row": "Revenue",
+                "column": "Publishing"
+              }
+            },
+            "new": {
+              "printed_value": "669",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-10k",
+                "section": "Notes to Consolidated Financial Statements, segment results, Fiscal 2019",
+                "row": "Revenue",
+                "column": "Publishing and Advertising"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "META-other-rl",
+      "symbol": "META",
+      "transition": "Other Revenue (Reality Labs broken out Q4 2021)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "76.022",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Other",
+          "definition": "Consolidated revenue outside advertising, including the activities later reported as Reality Labs.",
+          "reporting_basis": "Consolidated revenue category before the Q4 2021 segment change."
+        },
+        "new": {
+          "label": "Other revenue",
+          "definition": "Family of Apps non-advertising revenue, excluding Reality Labs.",
+          "reporting_basis": "Family of Apps revenue in the two-segment structure."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The issuer introduced Family of Apps and Reality Labs as separate segments. In all four overlapping quarters the original Other row reconciles to Family of Apps Other plus Reality Labs.",
+          "locations": [
+            {
+              "source": "meta-2021-q4",
+              "section": "New Financial Reporting Segment Structure and Operating Results"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2020-Q4",
+            "unit": "USD",
+            "old": {
+              "printed_value": "885",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2020-q4",
+                "section": "Fourth Quarter 2020 Financial Highlights",
+                "row": "Other",
+                "column": "Three months ended December 31, 2020"
+              }
+            },
+            "new": {
+              "printed_value": "168",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q4",
+                "section": "Segment Information",
+                "row": "Other revenue",
+                "column": "Three months ended December 31, 2020"
+              }
+            }
+          },
+          {
+            "period": "2021-Q1",
+            "unit": "USD",
+            "old": {
+              "printed_value": "732",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q1",
+                "section": "First Quarter 2021 Financial Highlights",
+                "row": "Other",
+                "column": "Three months ended March 31, 2021"
+              }
+            },
+            "new": {
+              "printed_value": "198",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q4",
+                "section": "Segment Information",
+                "row": "Other revenue",
+                "column": "Three months ended March 31, 2021"
+              }
+            }
+          },
+          {
+            "period": "2021-Q2",
+            "unit": "USD",
+            "old": {
+              "printed_value": "497",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q2",
+                "section": "Second Quarter 2021 Financial Highlights",
+                "row": "Other",
+                "column": "Three months ended June 30, 2021"
+              }
+            },
+            "new": {
+              "printed_value": "192",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q4",
+                "section": "Segment Information",
+                "row": "Other revenue",
+                "column": "Three months ended June 30, 2021"
+              }
+            }
+          },
+          {
+            "period": "2021-Q3",
+            "unit": "USD",
+            "old": {
+              "printed_value": "734",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q3",
+                "section": "Third Quarter 2021 Financial Highlights",
+                "row": "Other",
+                "column": "Three months ended September 30, 2021"
+              }
+            },
+            "new": {
+              "printed_value": "176",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2021-q4",
+                "section": "Segment Information",
+                "row": "Other revenue",
+                "column": "Three months ended September 30, 2021"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "META-row-geo",
+      "symbol": "META",
+      "transition": "Outside US -> Rest of World (4-region split FY2018)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "84.550",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": {
+        "old": {
+          "label": "Rest of the world",
+          "definition": "Revenue attributed to customers outside the United States.",
+          "reporting_basis": "Two geographic buckets, United States and all other countries."
+        },
+        "new": {
+          "label": "Rest of World",
+          "definition": "Residual geographic region after US & Canada, Europe and Asia-Pacific.",
+          "reporting_basis": "Four-region geographic reporting."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The tables define different complements of the other regions. The 2018 filing retrospectively separates Canada, Europe and Asia-Pacific from the old outside-US scope.",
+          "locations": [
+            {
+              "source": "meta-2017-10k",
+              "section": "Notes to Consolidated Financial Statements, geographic revenue table"
+            },
+            {
+              "source": "meta-2018-10k",
+              "section": "Notes to Consolidated Financial Statements, geographic revenue table"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "15,059",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2017-10k",
+                "section": "Notes to Consolidated Financial Statements, geographic revenue table",
+                "row": "Rest of the world",
+                "column": "2016"
+              }
+            },
+            "new": {
+              "printed_value": "2,377",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2018-10k",
+                "section": "Notes to Consolidated Financial Statements, geographic revenue table",
+                "row": "Rest of World",
+                "column": "2016"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "22,919",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2017-10k",
+                "section": "Notes to Consolidated Financial Statements, geographic revenue table",
+                "row": "Rest of the world",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "3,541",
+              "scale": 1000000,
+              "location": {
+                "source": "meta-2018-10k",
+                "section": "Notes to Consolidated Financial Statements, geographic revenue table",
+                "row": "Rest of World",
+                "column": "2017"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "GOOGL-other-nest",
+      "symbol": "GOOGL",
+      "transition": "Google Other (Nest moved in FY2018)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change (5.09% boundary)",
+        "overlap_count": 1,
+        "max_abs_relative_delta_pct": "5.085",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GOOGL-other-cloud",
+      "symbol": "GOOGL",
+      "transition": "Google Other (Google Cloud broken out FY2019)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 3,
+        "max_abs_relative_delta_pct": "36.994",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GOOGL-ob-nest",
+      "symbol": "GOOGL",
+      "transition": "Other Bets (Nest moved out FY2018)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "61.258",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GS-ib-2019",
+      "symbol": "GS",
+      "transition": "Investment Banking (2019 segment realignment)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 2,
+        "max_abs_relative_delta_pct": "9.129",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GS-ps-2025",
+      "symbol": "GS",
+      "transition": "Platform Solutions (2025 reclassification)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "12.279",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "GS-aus-2022",
+      "symbol": "GS",
+      "transition": "Total AUS Net Inflows (acquisition excluded, +300B -> -5B)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Definition Change + Sign Flip",
+        "overlap_count": 1,
+        "max_abs_relative_delta_pct": "101.667",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "AMT-apac-india",
+      "symbol": "AMT",
+      "transition": "Asia-Pacific (India moved to discontinued ops Q3 2024)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "5.700",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "JCI-emea-2022",
+      "symbol": "JCI",
+      "transition": "EMEA/LA (FY2022 reorganization, exactly +5.0%)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change (exact 5.0% boundary)",
+        "overlap_count": 4,
+        "max_abs_relative_delta_pct": "5.000",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": {
+        "old": {
+          "label": "Building Solutions EMEA/LA",
+          "definition": "Segment net sales before transfer of Marine activity from other segments.",
+          "reporting_basis": "Pre-FY2022 segment membership."
+        },
+        "new": {
+          "label": "Building Solutions EMEA/LA",
+          "definition": "Segment net sales including Marine activity transferred from Asia Pacific and Global Products.",
+          "reporting_basis": "FY2022 segment membership applied retrospectively."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The issuer reports a transfer effective October 1, 2021. The label stayed the same, but the comparative segment now includes Marine activity previously assigned elsewhere.",
+          "locations": [
+            {
+              "source": "jci-2022-10k",
+              "section": "Notes to Consolidated Financial Statements, Segment Information, Marine transfer"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2020-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "3,440",
+              "scale": 1000000,
+              "location": {
+                "source": "jci-2021-10k",
+                "section": "Notes to Consolidated Financial Statements, Segment Information, Net Sales",
+                "row": "Building Solutions EMEA/LA",
+                "column": "2020"
+              }
+            },
+            "new": {
+              "printed_value": "3,613",
+              "scale": 1000000,
+              "location": {
+                "source": "jci-2022-10k",
+                "section": "Notes to Consolidated Financial Statements, Segment Information, Net Sales",
+                "row": "Building Solutions EMEA/LA",
+                "column": "2020"
+              }
+            }
+          },
+          {
+            "period": "2021-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "3,727",
+              "scale": 1000000,
+              "location": {
+                "source": "jci-2021-10k",
+                "section": "Notes to Consolidated Financial Statements, Segment Information, Net Sales",
+                "row": "Building Solutions EMEA/LA",
+                "column": "2021"
+              }
+            },
+            "new": {
+              "printed_value": "3,884",
+              "scale": 1000000,
+              "location": {
+                "source": "jci-2022-10k",
+                "section": "Notes to Consolidated Financial Statements, Segment Information, Net Sales",
+                "row": "Building Solutions EMEA/LA",
+                "column": "2021"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ENTG-scem-2016",
+      "symbol": "ENTG",
+      "transition": "Electronic Materials -> SCEM (2016 reorg)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Change (<5% False Merge!)",
+        "overlap_count": 3,
+        "max_abs_relative_delta_pct": "3.337",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": null
+    },
+    {
+      "id": "MSFT-ic-oi",
+      "symbol": "MSFT",
+      "transition": "Intelligent Cloud OI (FY2017-2022 segment realignments)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope/Cost Realignment",
+        "overlap_count": 12,
+        "max_abs_relative_delta_pct": "13.654",
+        "rounding_match": false,
+        "decision": "SEPARATE",
+        "error": null
+      },
+      "evidence": null
+    },
+    {
+      "id": "MSFT-ic-rev",
+      "symbol": "MSFT",
+      "transition": "Intelligent Cloud Revenue (FY2017-2022 segment realignments)",
+      "historical": {
+        "reference_continuity": false,
+        "category": "Scope Realignment (<5%!)",
+        "overlap_count": 8,
+        "max_abs_relative_delta_pct": "4.466",
+        "rounding_match": false,
+        "decision": "CONTINUE",
+        "error": "FALSE_MERGE"
+      },
+      "evidence": null
+    }
+  ]
+}
