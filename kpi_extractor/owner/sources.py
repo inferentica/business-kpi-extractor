@@ -47,6 +47,16 @@ class XbrlSource(_Strict):
     sign: Literal[1, -1] = 1
     # A balance (backlog) rather than a flow: an instant fact at the period's end.
     instant: bool = False
+    # What the fact is multiplied by to give the stored figure: 100 for a percent line tagged as a fraction (SharkNinja's
+    # ConcentrationRiskPercentage1 0.619 is the stored 61.9). Left out of the stored JSON when 1.
+    scale: float = Field(default=1.0, exclude_if=lambda value: value == 1.0)
+
+    @field_validator("scale")
+    @classmethod
+    def _positive(cls, value: float) -> float:
+        if value <= 0:
+            raise ValueError("scale must be positive")
+        return value
 
 
 class TableSource(_Strict):
@@ -67,6 +77,15 @@ class TableSource(_Strict):
     scale: float = 1.0
     sign: Literal[1, -1] = 1
     instant: bool = False
+    # What the row holds. "amount" (left out of the stored JSON): the table's figures at its declared scale. "count": a
+    # figure the table's "in millions" does not cover, as printed times `scale` (Rivian's "Production volume" under
+    # "(in millions, except production and delivery volumes)", Dollar Tree's store counts, its sales per square foot).
+    # "percent": a percent cell as printed (4.6 for "4.6%", -10.1 for "(10.1)%"). Neither is checked against the table's
+    # declared scale.
+    unit: Literal["amount", "count", "percent"] = Field(default="amount", exclude_if=lambda value: value == "amount")
+    # The column's duration where it is not the period's own: Dollar Tree's sales per square foot is printed under "52
+    # Weeks Ended" in every quarter's release, so its quarter's figure is the 52 weeks to the quarter's end ("fy").
+    span: Literal["quarter", "ytd", "fy"] | None = None
 
     @field_validator("scale")
     @classmethod

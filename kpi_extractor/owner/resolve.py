@@ -35,6 +35,7 @@ class Fact:
     dims: frozenset  # (axis, member) local names
     value: float
     precision: float = 1.0  # what the figure is rounded to (decimals -6: a million)
+    unit: str | None = None  # its unit_ref ("usd", "pure", "number")
 
 
 def facts_of(frame) -> list[Fact]:
@@ -51,8 +52,9 @@ def facts_of(frame) -> list[Fact]:
             continue
         dims = frozenset((_axis_name(column), local_name(str(row[column]))) for column in columns
                          if row.get(column) is not None and not (isinstance(row[column], float) and math.isnan(row[column])))
+        unit = row.get("unit_ref")
         facts.append(Fact(local_name(str(row["concept"])), _day(row.get("period_start")), end, dims, float(value),
-                          _precision(row.get("decimals"))))
+                          _precision(row.get("decimals")), str(unit) if isinstance(unit, str) else None))
     return facts
 
 
@@ -97,9 +99,11 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
     concepts, ignore = set(source.concepts), set(source.ignore)
     matched = [fact for fact in facts if fact.concept in concepts and _covers(fact, end, duration, source.instant)
                and _members(fact, ignore) == source.members]
-    values = sorted({round(fact.value, 2) for fact in matched})
-    ordered = list(dict.fromkeys(round(source.sign * fact.value, 2) for fact in matched))
-    locator = {"concepts": source.concepts, "members": source.members, "duration": "instant" if source.instant else duration}
+    # A fraction-tagged percent is scaled before it is rounded: 0.619 x 100 is 61.9, where 0.619 rounded is 0.62.
+    values = sorted({round(fact.value * source.scale, 2) for fact in matched})
+    ordered = list(dict.fromkeys(round(source.sign * fact.value * source.scale, 2) for fact in matched))
+    locator = {"concepts": source.concepts, "members": source.members, "duration": "instant" if source.instant else duration,
+               **({"scale": source.scale} if source.scale != 1.0 else {})}
     if not values:
         return Found(NONE, reason=f"no {'/'.join(source.concepts)} fact for {_member_text(source.members)} "
                                   f"({locator['duration']} to {end.isoformat()})", locator=locator)
@@ -107,7 +111,7 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
         return Found(MANY, reason=f"{len(values)} different {'/'.join(source.concepts)} facts for "
                                   f"{_member_text(source.members)}: {', '.join(f'{v:,.0f}' for v in values[:4])}", locator=locator,
                      candidates=ordered)
-    fact = next(fact for fact in matched if round(fact.value, 2) == values[0])
+    fact = next(fact for fact in matched if round(fact.value * source.scale, 2) == values[0])
     return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "precision": fact.precision,
                                                          "start": fact.start.isoformat() if fact.start else None})
 
@@ -174,6 +178,20 @@ def _amount(text: str | None) -> float | None:
     return None if parsed is None or parsed.percent else parsed.value
 
 
+def _percent(text: str | None) -> float | None:
+    """A percent cell as printed: 4.6 for "4.6%", -10.1 for "(10.1)%" or "-10.1%"; a plain number in a percent row too
+    (a "%" column header leaves the sign off its cells)."""
+    text = _INVISIBLE.sub("", text or "")
+    if not text.strip() or _DASH.match(text.strip()):
+        return None
+    parsed = parse_number(text)
+    return None if parsed is None or parsed.scale_word else parsed.value
+
+
+def _cell(text: str | None, unit: str) -> float | None:
+    return _percent(text) if unit == "percent" else _amount(text)
+
+
 def _dates(text: str) -> list[date]:
     found = []
     # Cells whose words run together ("Three Months EndedSeptember 30"): a capital after a small letter starts a word.
@@ -205,9 +223,18 @@ def _duration(text: str) -> str | None:
 
 def _first_data_row(table: Table) -> int:
     for index, row in enumerate(table.rows):
-        if row and row_label(row[0]) and any(_amount(cell) is not None and parse_number(cell) for cell in row[1:]):
+        if row and row_label(row[0]) and any(_amount(cell) is not None and parse_number(cell) for cell in row[1:]) \
+                and not _years_row(row):
             return index
     return len(table.rows)
+
+
+def _years_row(row: list[str]) -> bool:
+    """A header row with a label of its own: "(in millions, except production and delivery volumes) | 2025 | 2026 | $
+    Change" (Rivian's MD&A), its only figures the columns' years."""
+    cells = [_text(cell) for cell in row[1:] if _text(cell)]
+    return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
+        and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
 
 
 def _spans_right(cell: str) -> bool:
@@ -216,12 +243,33 @@ def _spans_right(cell: str) -> bool:
     return bool(cell) and bool(_duration(cell) or not _dates(cell)) and not _YEAR_ONLY.fullmatch(cell)
 
 
-def _columns(table: Table) -> dict[int, tuple[list[date], str | None, str]]:
+def _subheader(row: list[str]) -> bool:
+    """A header row among a table's figures: no label, and nothing but durations, dates and years in its cells (Dollar
+    Tree's "52 Weeks Ended / October 31, 2026" over its sales per square foot, below its 13- and 39-week store counts)."""
+    cells = [_text(cell) for cell in row[1:] if _text(cell)]
+    return bool(row) and not row_label(row[0]) and bool(cells) and all(
+        _duration(cell) or _dates(cell) or _YEAR_ONLY.fullmatch(cell) for cell in cells)
+
+
+def _header_rows(table: Table, row: int | None = None) -> list[list[str]]:
+    """The header a row's figures sit under: the table's own, or the nearest run of sub-header rows above the row."""
+    first = _first_data_row(table)
+    if row is not None:
+        for index in range(row - 1, first, -1):
+            if _subheader(table.rows[index]):
+                start = index
+                while start - 1 > first and _subheader(table.rows[start - 1]):
+                    start -= 1
+                return table.rows[start:index + 1]
+    return table.rows[:first]
+
+
+def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date], str | None, str]]:
     """Each column's header: the dates in its own cells, the duration its spanning header names, and its text. A blank
     cell of a header row takes the nearest cell to its left that spans over it, so a header split over rows reads in
     their order: "Three months ended September 30," over the columns, "2025 | 2026" in each (Chevron's 10-Q, Nebius's
     6-K review), and a units row after the years ("(in millions of U.S. dollars)") does not come between them."""
-    header = [[_text(cell) for cell in row] for row in table.rows[:_first_data_row(table)]]
+    header = [[_text(cell) for cell in cells] for cells in _header_rows(table, row)]
     width = max((len(row) for row in table.rows), default=0)
     columns = {}
     for col in range(1, width):
@@ -243,8 +291,9 @@ def _columns(table: Table) -> dict[int, tuple[list[date], str | None, str]]:
     return columns
 
 
-def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None) -> list[int]:
-    columns = _columns(table)
+def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None,
+                  row: int | None = None) -> list[int]:
+    columns = _columns(table, row)
     dated = {col: info for col, info in columns.items() if any(abs((day - end).days) <= 6 for day in info[0])}
     if instant:
         picked = sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter"))
@@ -304,25 +353,28 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
     if not tables:
         return Found(NONE, reason=f"no table found under {source.anchor!r} (layout changed?)", locator=locator, basis=True)
     cells, scales, without_column = [], set(), 0
+    duration = source.span or duration
     for table in tables:
         rows = _rows(table, source)
         if not rows:
             continue
-        columns = ([source.column] if source.column is not None
-                   else _pick_columns(table, end, duration, source.instant, source.column_header))
-        if not columns:
-            without_column += 1
-            continue
         declared = table.declared_scale() or document.default_scale()
         for row in rows:
+            columns = ([source.column] if source.column is not None
+                       else _pick_columns(table, end, duration, source.instant, source.column_header, row))
+            if not columns:
+                without_column += 1
+                continue
             for col in columns:
-                amount = _amount(table.cell(row, col))
+                amount = _cell(table.cell(row, col), source.unit)
                 if amount is None:
                     continue
-                if declared and abs(declared - source.scale) > 1e-9 * source.scale:
+                # A count or percent row is outside the table's declared scale ("in millions, except production and
+                # delivery volumes"): only an amount row is checked against it.
+                if source.unit == "amount" and declared and abs(declared - source.scale) > 1e-9 * source.scale:
                     scales.add(declared)
                     continue
-                dates, _, header = _columns(table).get(col, ([], None, ""))
+                dates, _, header = _columns(table, row).get(col, ([], None, ""))
                 near = min(dates, key=lambda day: abs((day - end).days), default=None)
                 cells.append((round(amount * source.scale * source.sign, 2), {
                     "table": table.id, "row": row, "col": col, "row_label": row_label(table.rows[row][0]),
