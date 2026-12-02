@@ -111,3 +111,58 @@ def test_anchors_reject_contact_footers_and_columns_select_pivoted_segments():
         assert "Segments" in src.anchor
         got = resolve_table(document, src, date(2026, 10, 31), "quarter")
         assert got.status == ONE and got.value == val
+
+
+def test_backfill_total_pairs_checks_all_members_and_falls_back_to_period_sum():
+    from kpi_extractor.owner.backfill import _total_pairs
+    from kpi_extractor.owner.derive import derive_total
+
+    q2 = facts_of(pd.DataFrame([
+        _fact(2171.5e6, "2026-05-03", "2026-08-01", "mrvl:DataCenterMember"),
+        _fact(567.8e6, "2026-05-03", "2026-08-01", "mrvl:CommunicationsAndOtherMember"),
+        _fact(2739.3e6, "2026-05-03", "2026-08-01"),
+    ]))
+    q1 = facts_of(pd.DataFrame([
+        _fact(1832.7e6, "2026-02-01", "2026-05-02", "mrvl:DataCenterMember"),
+        _fact(585.1e6, "2026-02-01", "2026-05-02", "mrvl:CommunicationsAndOtherMember"),
+        _fact(2417.8e6, "2026-02-01", "2026-05-02"),
+    ]))
+
+    def mk(kpi, year, period, end, val, loc=None):
+        return {
+            "group_key": "end_market", "group_kind": "revenue_breakdown", "kpi_key": kpi,
+            "fiscal_year": year, "fiscal_period": period, "period_end": end, "value": val,
+            "owner_decision": "confirmed", "validation_status": "verified", "locator": loc or {},
+        }
+
+    # Case 1: only second member carries locator.total (first member lacks it).
+    rows_partial = [
+        mk("dc", "2027", "Q2", "2026-08-01", 2171.5e6),
+        mk("comm_other", "2027", "Q2", "2026-08-01", 567.8e6, {"total": 2739.3e6}),
+        mk("dc", "2027", "Q1", "2026-05-02", 1832.7e6),
+        mk("comm_other", "2027", "Q1", "2026-05-02", 585.1e6, {"total": 2417.8e6}),
+    ]
+    ev_partial = {
+        "end_market.dc": {"report": [Evidence(rows_partial[0], None, q2, None), Evidence(rows_partial[2], None, q1, None)]},
+        "end_market.comm_other": {"report": [Evidence(rows_partial[1], None, q2, None), Evidence(rows_partial[3], None, q1, None)]},
+    }
+    pairs1 = _total_pairs("end_market", ["end_market.dc", "end_market.comm_other"], ev_partial, rows_partial, "report")
+    assert len(pairs1) == 2
+    tot1 = derive_total("end_market", {}, pairs1, {}, "report", None)
+    assert tot1 == XbrlSource(concepts=["Revenues"], members={}, ignore=[])
+
+    # Case 2: neither recent quarter carries locator.total -> falls back to confirmed period sum.
+    rows_none = [
+        mk("dc", "2027", "Q2", "2026-08-01", 2171.5e6),
+        mk("comm_other", "2027", "Q2", "2026-08-01", 567.8e6),
+        mk("dc", "2027", "Q1", "2026-05-02", 1832.7e6),
+        mk("comm_other", "2027", "Q1", "2026-05-02", 585.1e6),
+    ]
+    ev_none = {
+        "end_market.dc": {"report": [Evidence(rows_none[0], None, q2, None), Evidence(rows_none[2], None, q1, None)]},
+        "end_market.comm_other": {"report": [Evidence(rows_none[1], None, q2, None), Evidence(rows_none[3], None, q1, None)]},
+    }
+    pairs2 = _total_pairs("end_market", ["end_market.dc", "end_market.comm_other"], ev_none, rows_none, "report")
+    assert [round(t) for _, t in pairs2] == [2739300000, 2417800000]
+    tot2 = derive_total("end_market", {}, pairs2, {}, "report", None)
+    assert tot2 == XbrlSource(concepts=["Revenues"], members={}, ignore=[])
