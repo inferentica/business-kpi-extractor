@@ -110,6 +110,37 @@ def _quarter_rows(rows: list[dict], key: str) -> list[dict]:
     return sorted(own, key=lambda r: r["period_end"], reverse=True)
 
 
+def _total_pairs(group: str, members: list[str], evidence_of: dict[str, dict[str, list[Evidence]]],
+                 rows: list[dict], origin: str) -> list[tuple[Evidence, float]]:
+    """Total evidence for a group: locator.total across all members (not just the first), else confirmed period sums for breakdowns."""
+    pairs: list[tuple[Evidence, float]] = []
+    seen: set[tuple[str, str]] = set()
+    for key in members:
+        for item in evidence_of[key][origin]:
+            period_key = (str(item.row["fiscal_year"]), str(item.row["fiscal_period"]))
+            total = (item.row.get("locator") or {}).get("total")
+            if total is not None and period_key not in seen:
+                seen.add(period_key)
+                pairs.append((item, float(total)))
+    if pairs or not any(r.get("group_key") == group and r.get("group_kind") == "revenue_breakdown" for r in rows):
+        return pairs
+    # Fall back to the sum of confirmed sibling values per period when recent non-derived rows lack locator.total.
+    by_period: dict[tuple[str, str], dict[str, float]] = {}
+    for r in rows:
+        if r.get("group_key") == group and r.get("owner_decision") == "confirmed" and r.get("validation_status") == "verified":
+            pk = (str(r["fiscal_year"]), str(r["fiscal_period"]))
+            by_period.setdefault(pk, {})[f"{group}.{r['kpi_key']}"] = float(r["value"])
+    member_set = set(members)
+    for key in members:
+        for item in evidence_of[key][origin]:
+            pk = (str(item.row["fiscal_year"]), str(item.row["fiscal_period"]))
+            if pk in seen or not member_set.issubset(by_period.get(pk, {})):
+                continue
+            seen.add(pk)
+            pairs.append((item, sum(by_period[pk][m] for m in members)))
+    return pairs
+
+
 def derive_company(symbol: str, spec: dict, rows: list[dict], filings: Filings, existing=None, log=print):
     refresh = OwnerRefresh(symbol, spec, rows, {}, facts=lambda ref: None, document=lambda ref: None)
     quarterly, annual = refresh.current_lines(), refresh.lines(annual=True)
@@ -136,12 +167,7 @@ def derive_company(symbol: str, spec: dict, rows: list[dict], filings: Filings, 
         members = [key for key in results if key.startswith(f"{group}.")]
         totals = {}
         for origin in ("release", "report"):
-            pairs = []
-            for key in members[:1]:
-                for item in evidence_of[key][origin]:
-                    total = (item.row.get("locator") or {}).get("total")
-                    if total is not None:
-                        pairs.append((item, float(total)))
+            pairs = _total_pairs(group, members, evidence_of, rows, origin)
             parts = {k: v[origin] for k, v in evidence_of.items()}
             prior = existing.groups.get(group) if existing else None
             totals[origin] = derive_total(group, parts, pairs, {}, origin, prior)
