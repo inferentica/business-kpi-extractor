@@ -14,7 +14,8 @@ With that record, and only with it:
 - Once a new line holds a verified figure for a period an old line it replaces also holds, the old figure is retired:
   owner-rejected with a note naming the reprinting filing, and the new lines' marks for the period removed
   (public.kpi_retire_replaced, which refuses anything the record does not cover). Never deleted.
-A company without a record is refreshed exactly as before.
+A replacement with `preserve_history: true` excludes predecessor lines from current refresh and skips comparative
+reprints and retirements. Existing records retain the default reprint policy.
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ class Replacement:
     since: str
     lines: frozenset[str]  # the old lines replaced
     by: frozenset[str]  # the new lines replacing them (continuing lines are in neither)
+    preserve_history: bool = False
 
 
 def replacements(spec: dict | None) -> dict[str, list[Replacement]]:
@@ -48,7 +50,8 @@ def replacements(spec: dict | None) -> dict[str, list[Replacement]]:
             lines = frozenset(k for k in entry.get("lines") or [] if isinstance(k, str) and k)
             by = frozenset(k for k in entry.get("by") or [] if isinstance(k, str) and k)
             if lines and by and not lines & by:
-                out.setdefault(group, []).append(Replacement(group, str(entry.get("since") or ""), lines, by))
+                out.setdefault(group, []).append(Replacement(
+                    group, str(entry.get("since") or ""), lines, by, entry.get("preserve_history") is True))
     return out
 
 
@@ -77,6 +80,8 @@ class Reprints:
         ago_year = str(int(period.fiscal_year) - 1)
         for group, entries in sorted(self.replaced.items()):
             for entry in entries:
+                if entry.preserve_history:
+                    continue
                 stored = self._standing(group, ago_year, period.fiscal_period)
                 old = {kpi: row for kpi, row in stored.items() if kpi in entry.lines}
                 # Only a period wholly on the old lines: one the new lines partly hold is the owner's (Review flags it).
@@ -165,7 +170,7 @@ class Reprints:
             if row["validation_status"] != "verified":
                 continue
             for entry in self.replaced.get(row["group_key"], []):
-                if row["kpi_key"] not in entry.by:
+                if entry.preserve_history or row["kpi_key"] not in entry.by:
                     continue
                 for kpi, old in sorted(self._standing(row["group_key"], row["fiscal_year"], row["fiscal_period"]).items()):
                     key = (row["group_key"], kpi, row["fiscal_year"], row["fiscal_period"])
