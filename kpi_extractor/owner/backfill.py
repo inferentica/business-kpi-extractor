@@ -22,8 +22,8 @@ from ..documents.document import parse_document
 from .foreign import interim_reviews, plain_text, results_releases
 from .derive import CHECKED, Evidence, LineResult, derive_line, derive_total, sources_from
 from .refresh import _QUARTERS, OwnerRefresh, _day, differs
-from .resolve import facts_of
-from .sources import GroupMapping, parse_sources
+from .resolve import facts_of, new_members
+from .sources import GroupMapping, XbrlSource, parse_sources
 
 
 class Filings:
@@ -172,8 +172,30 @@ def derive_company(symbol: str, spec: dict, rows: list[dict], filings: Filings, 
             prior = existing.groups.get(group) if existing else None
             totals[origin] = derive_total(group, parts, pairs, {}, origin, prior)
         fy_rows = any(r["fiscal_period"] == "FY" and r["group_key"] == group for r in rows)
-        groups[group] = GroupMapping(release_total=totals["release"], report_total=totals["report"], fy_rows=fy_rows)
+        known = _known_members(group, members, results, evidence_of, rows, existing)
+        groups[group] = GroupMapping(release_total=totals["release"], report_total=totals["report"], known_members=known,
+                                     fy_rows=fy_rows)
     return results, groups
+
+
+def _known_members(group: str, members: list[str], results: dict[str, LineResult], evidence_of: dict, rows: list[dict],
+                   existing) -> list[str]:
+    """A metric group's members its newest report already tags beside its lines (SharkNinja's North America and Europe
+    shares beside its US and UK lines): a chosen few KPIs, never a whole, so only a member tagged later is new. A
+    breakdown's are left for the owner: a member it does not map may be a line it lacks."""
+    prior = existing.groups.get(group) if existing else None
+    if prior is not None and prior.known_members:
+        return prior.known_members
+    if any(r.get("group_key") == group and r.get("group_kind") != "metric" for r in rows):
+        return []
+    sources = [m.report for key in members if (m := results[key].mapping) is not None and isinstance(m.report, XbrlSource)
+               and not m.report.instant]
+    newest = next((e for key in members for e in evidence_of[key]["report"][:1] if e.facts), None)
+    if not sources or newest is None:
+        return []
+    found = new_members(newest.facts, sources, [], newest.end, newest.duration)
+    return sorted({member for entry in found for member in entry.split(" + ")}
+                  - {member for source in sources for member in source.members.values()})
 
 
 def replay(symbol: str, spec: dict, rows: list[dict], filings: Filings) -> dict:

@@ -48,6 +48,7 @@ _DONE = {"processed", "needs_review", "skipped"}
 # its report is filed (owner/foreign.py) (STM's and HSBC's buyback notices, 2026-12-01).
 NOT_RESULTS = "owner-locked refresh: a 6-K that is not its quarter's results or report, read by code (no AI)"
 _CURRENT = timedelta(days=200)  # a line with no figure this long before the newest quarter has stopped reporting
+_SHARES = ("percent", "ratio")  # units that do not add up over quarters
 
 
 def is_owner_spec(spec: dict | None) -> bool:
@@ -278,9 +279,15 @@ class OwnerRefresh(HalfYears, Reprints):
             out.append(self._read(mapping.release, docs.release, period.end, "quarter", "release"))
         source = report_source(mapping, docs.report)
         if docs.report is not None and source is not None:
-            balance = mapping.balance or getattr(source, "instant", False)
+            # A figure over its own span (Dollar Tree's sales per square foot, the 52 weeks to the quarter's end) is read
+            # as it stands, like a balance.
+            balance = mapping.balance or getattr(source, "instant", False) or getattr(source, "span", None) is not None
             if not docs.annual or balance:
                 out.append(self._read(source, docs.report, period.end, "quarter", "report"))
+            elif line.template.get("unit") in _SHARES:
+                # A share is no sum: the year's 61.4% less nine months' is no fourth quarter. A person reads it.
+                out.append(Reading(Found(NONE, reason="a percent's fourth quarter is not the year less nine months"),
+                                   "derived", docs.report, f"{docs.report.form} {docs.report.accession}"))
             else:
                 out.append(self._fourth(mapping, period, docs))
         return out
