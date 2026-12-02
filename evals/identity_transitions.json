@@ -1,5 +1,5 @@
 {
-  "dataset_version": "0.1.0",
+  "dataset_version": "0.2.0",
   "source_roster_date": "2026-12-02",
   "expected_case_count": 43,
   "sources": {
@@ -152,6 +152,252 @@
       "form": "10-K",
       "document": "jci-20220930.htm",
       "url": "https://www.sec.gov/Archives/edgar/data/833444/000083344422000043/jci-20220930.htm"
+    },
+    "goog-2017-10k": {
+      "accession": "0001652044-18-000007",
+      "form": "10-K",
+      "document": "goog10-kq42017.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204418000007/goog10-kq42017.htm"
+    },
+    "goog-2018-10k": {
+      "accession": "0001652044-19-000004",
+      "form": "10-K",
+      "document": "goog10-kq42018.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204419000004/goog10-kq42018.htm"
+    },
+    "goog-2019-10k": {
+      "accession": "0001652044-20-000008",
+      "form": "10-K",
+      "document": "goog10-k2019.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204420000008/goog10-k2019.htm"
+    },
+    "dpz-2017-10k": {
+      "accession": "0001193125-18-049576",
+      "form": "10-K",
+      "document": "d531906d10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1286681/000119312518049576/d531906d10k.htm"
+    },
+    "dpz-2018-10k": {
+      "accession": "0001193125-19-046191",
+      "form": "10-K",
+      "document": "d696297d10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1286681/000119312519046191/d696297d10k.htm"
+    },
+    "adbe-2019-q2": {
+      "accession": "0000796343-19-000142",
+      "form": "10-Q",
+      "document": "adbe10qq219.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634319000142/adbe10qq219.htm"
+    },
+    "adbe-2020-q2": {
+      "accession": "0000796343-20-000143",
+      "form": "10-Q",
+      "document": "adbe10qq220.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634320000143/adbe10qq220.htm"
+    },
+    "lvs-2020-q4": {
+      "accession": "0001300514-21-000029",
+      "form": "8-K",
+      "document": "lvs_ex991x12312020.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1300514/000130051421000029/lvs_ex991x12312020.htm"
+    },
+    "lvs-2021-q4": {
+      "accession": "0001300514-22-000004",
+      "form": "8-K",
+      "document": "lvs_ex991x12312021.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1300514/000130051422000004/lvs_ex991x12312021.htm"
+    },
+    "lvs-2024-10k": {
+      "accession": "0001300514-25-000040",
+      "form": "10-K",
+      "document": "lvs-20241231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1300514/000130051425000040/lvs-20241231.htm"
+    },
+    "msft-2025-10k": {
+      "accession": "0000950170-25-100235",
+      "form": "10-K",
+      "document": "msft-20250630.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm"
+    },
+    "msft-fy27-recast": {
+      "accession": "0001193125-26-380280",
+      "form": "8-K",
+      "document": "d291965dex991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526380280/d291965dex991.htm"
+    },
+    "msft-2017-10k": {
+      "accession": "0001564590-17-014900",
+      "form": "10-K",
+      "document": "msft-10k_20170630.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000156459017014900/msft-10k_20170630.htm"
+    },
+    "msft-2017-restated": {
+      "accession": "0001193125-17-247395",
+      "form": "8-K",
+      "document": "d410488dex991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312517247395/d410488dex991.htm"
+    },
+    "amt-2023-q3": {
+      "accession": "0001053507-23-000158",
+      "form": "8-K",
+      "document": "pressreleaseq32023.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350723000158/pressreleaseq32023.htm"
+    },
+    "amt-2024-q3": {
+      "accession": "0001053507-24-000128",
+      "form": "8-K",
+      "document": "pressreleaseq32024.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350724000128/pressreleaseq32024.htm"
+    },
+    "entg-2016-q2": {
+      "accession": "0001193125-16-659133",
+      "form": "8-K",
+      "document": "d232320dex991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1101302/000119312516659133/d232320dex991.htm"
+    },
+    "entg-2016-10k": {
+      "accession": "0001101302-17-000005",
+      "form": "10-K",
+      "document": "entg-12312016x10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1101302/000110130217000005/entg-12312016x10k.htm"
+    },
+    "entg-2017-q1": {
+      "accession": "0001101302-17-000011",
+      "form": "8-K",
+      "document": "entg2017q1ex991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1101302/000110130217000011/entg2017q1ex991.htm"
+    },
+    "gs-2024-10k": {
+      "accession": "0000886982-25-000005",
+      "form": "10-K",
+      "document": "gs-20241231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698225000005/gs-20241231.htm"
+    },
+    "gs-2025-10k": {
+      "accession": "0000886982-26-000091",
+      "form": "10-K",
+      "document": "gs-20251231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000091/gs-20251231.htm"
+    },
+    "gs-2025-recast": {
+      "accession": "0000886982-26-000004",
+      "form": "8-K",
+      "document": "gs-20260107.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000004/gs-20260107.htm"
+    },
+    "baba-2027-q1": {
+      "accession": "0001104659-26-099220",
+      "form": "6-K",
+      "document": "tm2623667d1_ex99-1.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465926099220/tm2623667d1_ex99-1.htm"
+    },
+    "amt-2019-10k": {
+      "accession": "0001053507-20-000028",
+      "form": "10-K",
+      "document": "amt1231201910k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350720000028/amt1231201910k.htm"
+    },
+    "amt-2020-10k": {
+      "accession": "0001053507-21-000026",
+      "form": "10-K",
+      "document": "amt-20201231.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350721000026/amt-20201231.htm"
+    },
+    "goog-2019-q1": {
+      "accession": "0001652044-19-000015",
+      "form": "10-Q",
+      "document": "goog10-qq12019.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204419000015/goog10-qq12019.htm"
+    },
+    "goog-2020-q1": {
+      "accession": "0001652044-20-000021",
+      "form": "10-Q",
+      "document": "goog-20200331.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204420000021/goog-20200331.htm"
+    },
+    "msft-2023-10k": {
+      "accession": "0000950170-23-035122",
+      "form": "10-K",
+      "document": "msft-20230630.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017023035122/msft-20230630.htm"
+    },
+    "msft-2024-10k": {
+      "accession": "0000950170-24-087843",
+      "form": "10-K",
+      "document": "msft-20240630.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000095017024087843/msft-20240630.htm"
+    },
+    "bac-2017-q1": {
+      "accession": "0000070858-17-000025",
+      "form": "10-Q",
+      "document": "bac-331201710xq.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/70858/000007085817000025/bac-331201710xq.htm"
+    },
+    "lvs-2017-10k": {
+      "accession": "0001300514-18-000022",
+      "form": "10-K",
+      "document": "lvs-20171231x10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1300514/000130051418000022/lvs-20171231x10k.htm"
+    },
+    "lvs-2018-10k": {
+      "accession": "0001300514-19-000021",
+      "form": "10-K",
+      "document": "lvs-20181231x10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/1300514/000130051419000021/lvs-20181231x10k.htm"
+    },
+    "gs-2018-10k": {
+      "accession": "0001193125-19-050198",
+      "form": "10-K",
+      "document": "d669877d10k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000119312519050198/d669877d10k.htm"
+    },
+    "gs-2019-segment-recast": {
+      "accession": "0001193125-20-002365",
+      "form": "8-K",
+      "document": "d860810d8k.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000119312520002365/d860810d8k.htm"
+    },
+    "cof-2020-q1": {
+      "accession": "0000927628-20-000173",
+      "form": "10-Q",
+      "document": "cof-03312020x10q.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/927628/000092762820000173/cof-03312020x10q.htm"
+    },
+    "intu-2023-10k": {
+      "accession": "0000896878-23-000034",
+      "form": "10-K",
+      "document": "intu-20230731.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687823000034/intu-20230731.htm"
+    },
+    "intu-2024-10k": {
+      "accession": "0000896878-24-000039",
+      "form": "10-K",
+      "document": "intu-20240731.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687824000039/intu-20240731.htm"
+    },
+    "schw-2025-q3-release": {
+      "accession": "0000316709-25-000046",
+      "form": "8-K",
+      "document": "a3q25exhibit991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/316709/000031670925000046/a3q25exhibit991.htm"
+    },
+    "schw-2025-q3-10q": {
+      "accession": "0000316709-25-000051",
+      "form": "10-Q",
+      "document": "schw-20250930.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/316709/000031670925000051/schw-20250930.htm"
+    },
+    "gs-2022-q2-release": {
+      "accession": "0001193125-22-195706",
+      "form": "8-K",
+      "document": "d322190dex991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000119312522195706/d322190dex991.htm"
+    },
+    "gs-2023-q2-release": {
+      "accession": "0001193125-23-189212",
+      "form": "8-K",
+      "document": "d523443dex991.htm",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000119312523189212/d523443dex991.htm"
     }
   },
   "cases": [
@@ -347,7 +593,62 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Publishing",
+          "definition": "Revenue of the Publishing segment before the Advertising Cloud transfer.",
+          "reporting_basis": "Original segment disclosure in USD thousands."
+        },
+        "new": {
+          "label": "Publishing",
+          "definition": "Revenue of the Publishing segment before the Advertising Cloud transfer.",
+          "reporting_basis": "Pre-transfer FY2020 comparative in USD millions."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "Both reports present Publishing as the separate legacy segment. The later FY2020 annual filing dates the Advertising Cloud transfer to Q4 2020, after this comparative. The printed 70 million is outside nearest-million rounding of 70,587 thousand; the cause of the sub-million difference is unspecified.",
+          "locations": [
+            {
+              "source": "adbe-2019-q2",
+              "section": "Notes to Consolidated Financial Statements, Segment Information"
+            },
+            {
+              "source": "adbe-2020-q2",
+              "section": "Note 2. Revenue, Segment Information"
+            },
+            {
+              "source": "adbe-2020-10k",
+              "section": "Notes to Consolidated Financial Statements, Reclassifications"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-Q2",
+            "unit": "USD",
+            "old": {
+              "printed_value": "70,587",
+              "scale": 1000,
+              "location": {
+                "source": "adbe-2019-q2",
+                "section": "Segment Information, three months ended May 31, 2019",
+                "row": "Revenue",
+                "column": "Publishing"
+              }
+            },
+            "new": {
+              "printed_value": "70",
+              "scale": 1000000,
+              "location": {
+                "source": "adbe-2020-q2",
+                "section": "Segment Information, three months ended May 31, 2019",
+                "row": "Revenue",
+                "column": "Publishing"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "APP-adv-rename",
@@ -448,7 +749,80 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "U.S. / Asia",
+          "definition": "Property revenue within the prior U.S. and Asia segment geographies.",
+          "reporting_basis": "Pre-InSite Acquisition geography."
+        },
+        "new": {
+          "label": "U.S. & Canada / Asia-Pacific",
+          "definition": "Property revenue for the expanded segments including acquired Canadian and Australian operations, respectively.",
+          "reporting_basis": "Post-InSite Acquisition geography."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The issuer describes a rename and specifies that it reflects adding Canada and Australia to the respective segments. It affected no prior-period figures. Matching historical cells cannot establish unchanged prospective geographic scope.",
+          "locations": [
+            {
+              "source": "amt-2020-10k",
+              "section": "Item 1. Business, Overview, InSite Acquisition and reportable segments"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "4,188.7",
+              "scale": 1000000,
+              "location": {
+                "source": "amt-2019-10k",
+                "section": "MD&A, Results of Operations, Revenue, Property",
+                "row": "U.S.",
+                "column": "2019"
+              }
+            },
+            "new": {
+              "printed_value": "4,188.7",
+              "scale": 1000000,
+              "location": {
+                "source": "amt-2020-10k",
+                "section": "MD&A, Results of Operations, Revenue, Property",
+                "row": "U.S. & Canada",
+                "column": "2019"
+              }
+            },
+            "line": "U.S."
+          },
+          {
+            "period": "2019-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,217.0",
+              "scale": 1000000,
+              "location": {
+                "source": "amt-2019-10k",
+                "section": "MD&A, Results of Operations, Revenue, Property",
+                "row": "Asia",
+                "column": "2019"
+              }
+            },
+            "new": {
+              "printed_value": "1,217.0",
+              "scale": 1000000,
+              "location": {
+                "source": "amt-2020-10k",
+                "section": "MD&A, Results of Operations, Revenue, Property",
+                "row": "Asia-Pacific",
+                "column": "2019"
+              }
+            },
+            "line": "Asia"
+          }
+        ]
+      }
     },
     {
       "id": "DPZ-us-rename",
@@ -463,7 +837,82 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Domestic Stores",
+          "definition": "Segment revenues from the U.S. franchised and company-owned store operations.",
+          "reporting_basis": "Reportable segment revenues."
+        },
+        "new": {
+          "label": "U.S. Stores",
+          "definition": "Segment revenues from the U.S. franchised and company-owned store operations.",
+          "reporting_basis": "Reportable segment revenues."
+        },
+        "reference": {
+          "relationship": "RENAMED",
+          "rationale": "Both filings define the segment by the same store operations and report the same 2016 and 2017 segment revenue figures. The other segment columns and the intersegment treatment match for the captured rows.",
+          "locations": [
+            {
+              "source": "dpz-2017-10k",
+              "section": "Segment Information, reportable segment definitions"
+            },
+            {
+              "source": "dpz-2018-10k",
+              "section": "Segment Information, reportable segment definitions"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "751,284",
+              "scale": 1000,
+              "location": {
+                "source": "dpz-2017-10k",
+                "section": "Segment Information, Revenues",
+                "row": "2016",
+                "column": "Domestic Stores"
+              }
+            },
+            "new": {
+              "printed_value": "751,284",
+              "scale": 1000,
+              "location": {
+                "source": "dpz-2018-10k",
+                "section": "Segment Information, Revenues",
+                "row": "2016",
+                "column": "U.S. Stores"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "842,233",
+              "scale": 1000,
+              "location": {
+                "source": "dpz-2017-10k",
+                "section": "Segment Information, Revenues",
+                "row": "2017",
+                "column": "Domestic Stores"
+              }
+            },
+            "new": {
+              "printed_value": "842,233",
+              "scale": 1000,
+              "location": {
+                "source": "dpz-2018-10k",
+                "section": "Segment Information, Revenues",
+                "row": "2017",
+                "column": "U.S. Stores"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GIS-pet-rename",
@@ -626,7 +1075,82 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Google Network Members’ properties revenues",
+          "definition": "Advertising revenue on partner properties participating in AdMob, AdSense and Google Ad Manager.",
+          "reporting_basis": "FY2018 revenue disaggregation."
+        },
+        "new": {
+          "label": "Google Network Members’ properties",
+          "definition": "Advertising revenue on partner properties participating in AdMob, AdSense and Google Ad Manager.",
+          "reporting_basis": "FY2019 presentation with selected prior amounts reclassified."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "Both controlling annual filings describe the same partner inventory and programs. The label change here drops the word revenues from the table row. The filings identify general reclassification, with no stated change to the network advertising definition.",
+          "locations": [
+            {
+              "source": "goog-2018-10k",
+              "section": "MD&A, Google Network Members’ properties revenues definition"
+            },
+            {
+              "source": "goog-2019-10k",
+              "section": "MD&A, Google advertising revenues, Google Network Members’ properties definition"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "17,587",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google Network Members' properties revenues",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "17,616",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google Network Members' properties",
+                "column": "2017"
+              }
+            }
+          },
+          {
+            "period": "2018-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "19,982",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google Network Members' properties revenues",
+                "column": "2018"
+              }
+            },
+            "new": {
+              "printed_value": "20,010",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google Network Members' properties",
+                "column": "2018"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GOOGL-geo-reclass",
@@ -641,7 +1165,109 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "EMEA / APAC / Other Americas",
+          "definition": "Regional revenues on the original presentation with hedging effects in the regional figures.",
+          "reporting_basis": "Customer-address geography including hedging effects."
+        },
+        "new": {
+          "label": "EMEA / APAC / Other Americas",
+          "definition": "Regional revenues with hedging gains and losses presented separately.",
+          "reporting_basis": "Customer-address geography excluding the separately reported hedge row."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The names and region definitions stay fixed. The older regional numbers reconcile to consolidated revenue without a separate hedge row, while the new table presents 137 million in hedging gains separately. The three regional adjustments net to 137 million.",
+          "locations": [
+            {
+              "source": "goog-2019-q1",
+              "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses"
+            },
+            {
+              "source": "goog-2020-q1",
+              "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2019-Q1",
+            "unit": "USD",
+            "old": {
+              "printed_value": "11,791",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-q1",
+                "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses",
+                "row": "EMEA",
+                "column": "Three months ended March 31, 2019"
+              }
+            },
+            "new": {
+              "printed_value": "11,668",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2020-q1",
+                "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses",
+                "row": "EMEA",
+                "column": "Three months ended March 31, 2019"
+              }
+            },
+            "line": "EMEA"
+          },
+          {
+            "period": "2019-Q1",
+            "unit": "USD",
+            "old": {
+              "printed_value": "6,112",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-q1",
+                "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses",
+                "row": "APAC",
+                "column": "Three months ended March 31, 2019"
+              }
+            },
+            "new": {
+              "printed_value": "6,096",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2020-q1",
+                "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses",
+                "row": "APAC",
+                "column": "Three months ended March 31, 2019"
+              }
+            },
+            "line": "APAC"
+          },
+          {
+            "period": "2019-Q1",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,904",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-q1",
+                "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses",
+                "row": "Other Americas",
+                "column": "Three months ended March 31, 2019"
+              }
+            },
+            "new": {
+              "printed_value": "1,906",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2020-q1",
+                "section": "Revenue Recognition, revenues disaggregated by geography based on customer addresses",
+                "row": "Other Americas",
+                "column": "Three months ended March 31, 2019"
+              }
+            },
+            "line": "Other Americas"
+          }
+        ]
+      }
     },
     {
       "id": "LVS-macao-discops",
@@ -656,7 +1282,130 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Macao Operations / Marina Bay Sands",
+          "definition": "Reported revenues of the continuing Macao and Singapore property groups.",
+          "reporting_basis": "Property revenue in the former consolidated presentation."
+        },
+        "new": {
+          "label": "Macao Operations / Marina Bay Sands",
+          "definition": "Reported revenues of the same Macao and Singapore property groups.",
+          "reporting_basis": "Property revenue after presenting Las Vegas as discontinued."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "The issuer moved Las Vegas Operating Properties to discontinued operations. The Macao and Marina Bay Sands property figures and their scopes remain intact in the two presentations.",
+          "locations": [
+            {
+              "source": "lvs-2021-q4",
+              "section": "Earnings release, Las Vegas Operating Properties discontinued operations"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2020-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,707",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2020-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Macao Operations",
+                "column": "Year ended December 31, 2020"
+              }
+            },
+            "new": {
+              "printed_value": "1,707",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2021-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Macao Operations",
+                "column": "Year ended December 31, 2020"
+              }
+            },
+            "line": "Macao Operations"
+          },
+          {
+            "period": "2020-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,261",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2020-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Marina Bay Sands",
+                "column": "Year ended December 31, 2020"
+              }
+            },
+            "new": {
+              "printed_value": "1,261",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2021-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Marina Bay Sands",
+                "column": "Year ended December 31, 2020"
+              }
+            },
+            "line": "Marina Bay Sands"
+          },
+          {
+            "period": "2020-Q4",
+            "unit": "USD",
+            "old": {
+              "printed_value": "675",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2020-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Macao Operations",
+                "column": "Three months ended December 31, 2020"
+              }
+            },
+            "new": {
+              "printed_value": "675",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2021-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Macao Operations",
+                "column": "Three months ended December 31, 2020"
+              }
+            },
+            "line": "Macao Operations"
+          },
+          {
+            "period": "2020-Q4",
+            "unit": "USD",
+            "old": {
+              "printed_value": "345",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2020-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Marina Bay Sands",
+                "column": "Three months ended December 31, 2020"
+              }
+            },
+            "new": {
+              "printed_value": "345",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2021-q4",
+                "section": "Net Revenues and Adjusted Property EBITDA, Net Revenues",
+                "row": "Marina Bay Sands",
+                "column": "Three months ended December 31, 2020"
+              }
+            },
+            "line": "Marina Bay Sands"
+          }
+        ]
+      }
     },
     {
       "id": "MSFT-xbox-rename",
@@ -671,7 +1420,58 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Gaming",
+          "definition": "Product and service revenue from Xbox hardware and content and services.",
+          "reporting_basis": "FY2025 product revenue disaggregation."
+        },
+        "new": {
+          "label": "XBOX",
+          "definition": "Revenue from Xbox hardware and Xbox content and services.",
+          "reporting_basis": "FY27 product presentation."
+        },
+        "reference": {
+          "relationship": "RENAMED",
+          "rationale": "The 10-K defines Gaming around Xbox hardware and content and services. The FY27 presentation says Xbox is unchanged and reports the same FY2025 amount in the product table.",
+          "locations": [
+            {
+              "source": "msft-2025-10k",
+              "section": "Segment Information and Geographic Data, Gaming definition"
+            },
+            {
+              "source": "msft-fy27-recast",
+              "section": "FY27 Segment changes and resulting new product and service reporting updates, Devices and Consumer"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2025-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "23,455",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2025-10k",
+                "section": "Revenue classified by significant product and service offerings",
+                "row": "Gaming",
+                "column": "2025"
+              }
+            },
+            "new": {
+              "printed_value": "23,455",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-fy27-recast",
+                "section": "Products and Service Offerings Revenue As Reported",
+                "row": "XBOX",
+                "column": "2025 Fiscal Year"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "MSFT-dyn-rename",
@@ -686,7 +1486,82 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Dynamics",
+          "definition": "Revenue from Dynamics 365 and Dynamics on-premises ERP and CRM applications.",
+          "reporting_basis": "FY2023 product and service offering revenue."
+        },
+        "new": {
+          "label": "Dynamics products and cloud services",
+          "definition": "Revenue from Dynamics 365 and Dynamics on-premises ERP and CRM applications.",
+          "reporting_basis": "FY2024 product and service offering revenue."
+        },
+        "reference": {
+          "relationship": "RENAMED",
+          "rationale": "The FY2023 metrics definition already names the same products and cloud services; FY2024 uses that expanded label in the product table and carries the prior figures unchanged.",
+          "locations": [
+            {
+              "source": "msft-2023-10k",
+              "section": "MD&A, Metrics, Dynamics products and cloud services revenue growth"
+            },
+            {
+              "source": "msft-2024-10k",
+              "section": "MD&A, Metrics, Dynamics products and cloud services revenue growth"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2022-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "4,687",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2023-10k",
+                "section": "Segment Information and Geographic Data, Revenue classified by significant product and service offerings",
+                "row": "Dynamics",
+                "column": "2022"
+              }
+            },
+            "new": {
+              "printed_value": "4,687",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2024-10k",
+                "section": "Segment Information and Geographic Data, Revenue classified by significant product and service offerings",
+                "row": "Dynamics products and cloud services",
+                "column": "2022"
+              }
+            }
+          },
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "5,437",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2023-10k",
+                "section": "Segment Information and Geographic Data, Revenue classified by significant product and service offerings",
+                "row": "Dynamics",
+                "column": "2023"
+              }
+            },
+            "new": {
+              "printed_value": "5,437",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2024-10k",
+                "section": "Segment Information and Geographic Data, Revenue classified by significant product and service offerings",
+                "row": "Dynamics products and cloud services",
+                "column": "2023"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "COF-npl-round",
@@ -701,7 +1576,58 @@
         "decision": "SEPARATE",
         "error": "FALSE_SPLIT"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Total nonperforming loans held for investment",
+          "definition": "Total nonperforming loans as a percentage of total period-end held-for-investment loans.",
+          "reporting_basis": "Reported to two decimal places in the credit quality table."
+        },
+        "new": {
+          "label": "Nonperforming Loans, % of Total loans held for investment",
+          "definition": "Total nonperforming loans as a percentage of total period-end held-for-investment loans.",
+          "reporting_basis": "Reported to one decimal place in the Notes to Consolidated Financial Statements."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "Both tables use the same March 31, 2020 date, total nonperforming loan numerator of 923 million, and held-for-investment denominator. The two rates differ in printed precision.",
+          "locations": [
+            {
+              "source": "cof-2020-q1",
+              "section": "Table 26. Nonperforming Loans and Other Nonperforming Assets"
+            },
+            {
+              "source": "cof-2020-q1",
+              "section": "Note 3. Loans, Table 3.2. 90+ Day Delinquent Loans Accruing Interest and Nonperforming Loans"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2020-Q1",
+            "unit": "PERCENT",
+            "old": {
+              "printed_value": "0.35",
+              "scale": 1,
+              "location": {
+                "source": "cof-2020-q1",
+                "section": "Table 26. Nonperforming Loans and Other Nonperforming Assets",
+                "row": "Total nonperforming loans held for investment",
+                "column": "March 31, 2020, Rate"
+              }
+            },
+            "new": {
+              "printed_value": "0.4",
+              "scale": 1,
+              "location": {
+                "source": "cof-2020-q1",
+                "section": "Note 3. Loans, Table 3.2. 90+ Day Delinquent Loans Accruing Interest and Nonperforming Loans",
+                "row": "% of Total loans held for investment",
+                "column": "March 31, 2020, Nonperforming Loans"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "SCHW-margin-sign",
@@ -716,7 +1642,58 @@
         "decision": "SEPARATE",
         "error": "FALSE_SPLIT"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Margin balances",
+          "definition": "Period-end outstanding client margin lending shown as positive principal.",
+          "reporting_basis": "Lender balance convention."
+        },
+        "new": {
+          "label": "Margin loans outstanding",
+          "definition": "The same period-end client margin loans shown as a deduction in calculating client assets.",
+          "reporting_basis": "Client asset table sign convention."
+        },
+        "reference": {
+          "relationship": "SAME",
+          "rationale": "The release describes a positive 97.2 billion margin balance and shows (97.2) as an offset to client assets. The 10-Q confirms the positive figure and period end. The negative display does not indicate loan contraction.",
+          "locations": [
+            {
+              "source": "schw-2025-q3-release",
+              "section": "Client and Business Highlights"
+            },
+            {
+              "source": "schw-2025-q3-release",
+              "section": "Growth in Client Assets and Accounts"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2025-Q3",
+            "unit": "USD",
+            "old": {
+              "printed_value": "97.2",
+              "scale": 1000000000,
+              "location": {
+                "source": "schw-2025-q3-10q",
+                "section": "MD&A, client margin loan balances at September 30",
+                "row": "Client margin loans",
+                "column": "September 30, 2025"
+              }
+            },
+            "new": {
+              "printed_value": "(97.2)",
+              "scale": 1000000000,
+              "location": {
+                "source": "schw-2025-q3-release",
+                "section": "Growth in Client Assets and Accounts",
+                "row": "Margin loans outstanding",
+                "column": "2025 Third Quarter"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "BAC-cet1-restat",
@@ -731,7 +1708,54 @@
         "decision": "SEPARATE",
         "error": "FALSE_SPLIT"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Common equity tier 1 capital ratio",
+          "definition": "CET1 capital divided by risk-weighted assets using the Basel 3 Advanced Approaches and transition rules.",
+          "reporting_basis": "Basel 3 transition basis."
+        },
+        "new": {
+          "label": "Common equity tier 1 capital ratio",
+          "definition": "Fully phased-in CET1 capital estimate divided by risk-weighted assets using the Basel 3 Standardized Approach.",
+          "reporting_basis": "Basel 3 fully phased-in estimate."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The bank reports both values in the same table for March 31, 2017. The numerator, risk weights and phase-in assumptions differ. The two values are distinct regulatory presentations rather than a correction within one approach.",
+          "locations": [
+            {
+              "source": "bac-2017-q1",
+              "section": "Table 9. Bank of America Corporation Regulatory Capital under Basel 3"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2017-Q1",
+            "unit": "PERCENT",
+            "old": {
+              "printed_value": "11.0",
+              "scale": 1,
+              "location": {
+                "source": "bac-2017-q1",
+                "section": "Table 9. Bank of America Corporation Regulatory Capital under Basel 3",
+                "row": "Common equity tier 1 capital ratio",
+                "column": "March 31, 2017, Transition, Advanced Approaches"
+              }
+            },
+            "new": {
+              "printed_value": "11.6",
+              "scale": 1,
+              "location": {
+                "source": "bac-2017-q1",
+                "section": "Table 9. Bank of America Corporation Regulatory Capital under Basel 3",
+                "row": "Common equity tier 1 capital ratio",
+                "column": "March 31, 2017, Fully Phased-in, Standardized Approach"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "INTU-seg-cost",
@@ -746,7 +1770,78 @@
         "decision": "SEPARATE",
         "error": "FALSE_SPLIT"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Consumer segment operating income",
+          "definition": "Consumer segment net revenue less segment costs including certain platform technology expenses.",
+          "reporting_basis": "Pre-August 2023 allocation."
+        },
+        "new": {
+          "label": "Consumer segment operating income",
+          "definition": "Consumer segment net revenue less segment costs after certain platform technology expenses move to corporate.",
+          "reporting_basis": "Restated under the FY2024 allocation."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "Intuit identifies platform technology functions whose costs were shifted from Consumer to other corporate expenses. The 150 million and 168 million reallocations exactly bridge the printed FY2022 and FY2023 operating income pairs.",
+          "locations": [
+            {
+              "source": "intu-2024-10k",
+              "section": "MD&A, Results of Operations, Segment Results, Consumer"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2022-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,483",
+              "scale": 1000000,
+              "location": {
+                "source": "intu-2023-10k",
+                "section": "MD&A, Results of Operations, Segment Results, Consumer",
+                "row": "Segment operating income",
+                "column": "2022"
+              }
+            },
+            "new": {
+              "printed_value": "2,633",
+              "scale": 1000000,
+              "location": {
+                "source": "intu-2024-10k",
+                "section": "MD&A, Results of Operations, Segment Results, Consumer",
+                "row": "Segment operating income",
+                "column": "2022"
+              }
+            }
+          },
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,707",
+              "scale": 1000000,
+              "location": {
+                "source": "intu-2023-10k",
+                "section": "MD&A, Results of Operations, Segment Results, Consumer",
+                "row": "Segment operating income",
+                "column": "2023"
+              }
+            },
+            "new": {
+              "printed_value": "2,875",
+              "scale": 1000000,
+              "location": {
+                "source": "intu-2024-10k",
+                "section": "MD&A, Results of Operations, Segment Results, Consumer",
+                "row": "Segment operating income",
+                "column": "2023"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "BABA-cloud-2026",
@@ -761,7 +1856,54 @@
         "decision": "CONTINUE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Cloud Intelligence Group",
+          "definition": "Segment revenue of Cloud Intelligence Group before combination with the chip business.",
+          "reporting_basis": "FY2026 Q1 original segment results."
+        },
+        "new": {
+          "label": "AI Cloud and Compute Services",
+          "definition": "Segment revenue of Cloud Intelligence Group combined with T-Head.",
+          "reporting_basis": "FY2027 Q1 comparative under new segment reporting."
+        },
+        "reference": {
+          "relationship": "MERGED",
+          "rationale": "The first FY2027 report states that Cloud Intelligence Group and T-Head were combined. The FY2026 Q1 comparative therefore covers a wider group even though the paired reported values are close. The original roster names FY2026 periods, which are comparatives to the later change.",
+          "locations": [
+            {
+              "source": "baba-2027-q1",
+              "section": "Business and Strategic Updates, strategic combinations"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2026-Q1",
+            "unit": "CNY",
+            "old": {
+              "printed_value": "33,398",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2026-q1",
+                "section": "June Quarter Segment Results, revenue by segment",
+                "row": "Cloud Intelligence Group",
+                "column": "Three months ended June 30, 2025 (RMB)"
+              }
+            },
+            "new": {
+              "printed_value": "33,418",
+              "scale": 1000000,
+              "location": {
+                "source": "baba-2027-q1",
+                "section": "June Quarter Segment Results, revenue by segment",
+                "row": "AI Cloud and Compute Services",
+                "column": "Three months ended June 30, 2025 (RMB)"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "BABA-gcec-ebita",
@@ -1218,7 +2360,80 @@
         "decision": "CONTINUE",
         "error": "FALSE_MERGE"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "The Venetian Macao / Marina Bay Sands",
+          "definition": "Property revenue including intersegment transactions.",
+          "reporting_basis": "Before intersegment eliminations."
+        },
+        "new": {
+          "label": "The Venetian Macao / Marina Bay Sands",
+          "definition": "Property revenue after removing intersegment transactions.",
+          "reporting_basis": "Segment net revenues excluding intersegment revenues."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The same segment table explicitly reports net revenues and net revenues before intersegment eliminations as distinct amounts, with intersegment revenues as the bridge. These are two disclosed bases for the same period.",
+          "locations": [
+            {
+              "source": "lvs-2024-10k",
+              "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,682",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2024-10k",
+                "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023",
+                "row": "Net revenues before intersegment eliminations",
+                "column": "The Venetian Macao"
+              }
+            },
+            "new": {
+              "printed_value": "2,675",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2024-10k",
+                "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023",
+                "row": "Net revenues",
+                "column": "The Venetian Macao"
+              }
+            },
+            "line": "The Venetian Macao"
+          },
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "3,849",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2024-10k",
+                "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023",
+                "row": "Net revenues before intersegment eliminations",
+                "column": "Marina Bay Sands"
+              }
+            },
+            "new": {
+              "printed_value": "3,845",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2024-10k",
+                "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023",
+                "row": "Net revenues",
+                "column": "Marina Bay Sands"
+              }
+            },
+            "line": "Marina Bay Sands"
+          }
+        ]
+      }
     },
     {
       "id": "LVS-ferry-asu2023",
@@ -1233,7 +2448,55 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Ferry Operations and Other",
+          "definition": "Property revenue including intersegment transactions.",
+          "reporting_basis": "Before intersegment eliminations."
+        },
+        "new": {
+          "label": "Ferry Operations and Other",
+          "definition": "Property revenue after removing intersegment transactions.",
+          "reporting_basis": "Segment net revenues excluding intersegment revenues."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The same segment table explicitly reports net revenues and net revenues before intersegment eliminations as distinct amounts, with intersegment revenues as the bridge. These are two disclosed bases for the same period.",
+          "locations": [
+            {
+              "source": "lvs-2024-10k",
+              "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "105",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2024-10k",
+                "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023",
+                "row": "Net revenues before intersegment eliminations",
+                "column": "Ferry Operations and Other"
+              }
+            },
+            "new": {
+              "printed_value": "80",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2024-10k",
+                "section": "Note 20, Segment Information, Segment Net Revenues, year ended December 31, 2023",
+                "row": "Net revenues",
+                "column": "Ferry Operations and Other"
+              }
+            },
+            "line": "Ferry Operations and Other"
+          }
+        ]
+      }
     },
     {
       "id": "LVS-casino-asc606",
@@ -1248,7 +2511,78 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Casino",
+          "definition": "Consolidated casino revenue before the separately presented promotional allowances line.",
+          "reporting_basis": "Pre-ASC 606 reporting."
+        },
+        "new": {
+          "label": "Casino",
+          "definition": "Consolidated casino revenue after reallocating promotional allowances and accounting for loyalty points under ASC 606.",
+          "reporting_basis": "ASC 606 on a full retrospective basis."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The FY2018 revenue note explicitly explains that ASC 606 eliminated the separate promotional allowances line and primarily deducted that amount from casino revenue. It also changed loyalty accounting. The recast values differ for both captured years.",
+          "locations": [
+            {
+              "source": "lvs-2018-10k",
+              "section": "Note 3. Revenue, Initial Adoption of New Revenue Recognition Standard"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "8,771",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2017-10k",
+                "section": "Consolidated Statements of Operations, Revenues",
+                "row": "Casino",
+                "column": "2016"
+              }
+            },
+            "new": {
+              "printed_value": "7,886",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2018-10k",
+                "section": "Consolidated Statements of Operations, Revenues",
+                "row": "Casino",
+                "column": "2016"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "10,058",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2017-10k",
+                "section": "Consolidated Statements of Operations, Revenues",
+                "row": "Casino",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "9,086",
+              "scale": 1000000,
+              "location": {
+                "source": "lvs-2018-10k",
+                "section": "Consolidated Statements of Operations, Revenues",
+                "row": "Casino",
+                "column": "2017"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "ADBE-dx-2020",
@@ -1611,7 +2945,78 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Google other revenues",
+          "definition": "Google nonadvertising revenue before the Nest transfer.",
+          "reporting_basis": "Original reporting before the Q1 2018 Nest transfer."
+        },
+        "new": {
+          "label": "Google other revenues",
+          "definition": "Google nonadvertising revenue including Nest hardware.",
+          "reporting_basis": "FY2018 reporting structure applied retrospectively."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The FY2018 filing explicitly says Nest joined Google hardware, its revenue moved into Google other, and prior segment figures were recast.",
+          "locations": [
+            {
+              "source": "goog-2018-10k",
+              "section": "MD&A, Results of Operations, segment descriptions and Nest transfer"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "10,080",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2017-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other revenues",
+                "column": "2016"
+              }
+            },
+            "new": {
+              "printed_value": "10,601",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other revenues",
+                "column": "2016"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "14,277",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2017-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other revenues",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "15,003",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other revenues",
+                "column": "2017"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GOOGL-other-cloud",
@@ -1626,7 +3031,82 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Google other revenues",
+          "definition": "Google nonadvertising revenue including cloud offerings.",
+          "reporting_basis": "FY2018 disaggregation."
+        },
+        "new": {
+          "label": "Google other",
+          "definition": "Google nonadvertising revenue after separate Google Cloud disclosure.",
+          "reporting_basis": "FY2019 disaggregation."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "FY2018 identifies cloud offerings in Google other; FY2019 displays Cloud separately alongside a narrower Google other. The FY2018 comparative reconciles 14,063 plus 5,838 to 19,901, near the previous 19,906. The source record preserves that residual.",
+          "locations": [
+            {
+              "source": "goog-2018-10k",
+              "section": "MD&A, Google other revenues"
+            },
+            {
+              "source": "goog-2019-10k",
+              "section": "MD&A, Google other revenues and Google Cloud revenues"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "15,003",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other revenues",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "10,914",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other",
+                "column": "2017"
+              }
+            }
+          },
+          {
+            "period": "2018-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "19,906",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other revenues",
+                "column": "2018"
+              }
+            },
+            "new": {
+              "printed_value": "14,063",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2019-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Google other",
+                "column": "2018"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GOOGL-ob-nest",
@@ -1641,7 +3121,78 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Other Bets revenues",
+          "definition": "Other Bets segment revenue including Nest.",
+          "reporting_basis": "Original reporting before the Q1 2018 Nest transfer."
+        },
+        "new": {
+          "label": "Other Bets revenues",
+          "definition": "Other Bets revenue after moving Nest into Google.",
+          "reporting_basis": "FY2018 reporting structure applied retrospectively."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The FY2018 filing explicitly says Nest joined Google hardware, its revenue moved into Google other, and prior segment figures were recast.",
+          "locations": [
+            {
+              "source": "goog-2018-10k",
+              "section": "MD&A, Results of Operations, segment descriptions and Nest transfer"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "809",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2017-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Other Bets revenues",
+                "column": "2016"
+              }
+            },
+            "new": {
+              "printed_value": "288",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Other Bets revenues",
+                "column": "2016"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "1,203",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2017-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Other Bets revenues",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "477",
+              "scale": 1000000,
+              "location": {
+                "source": "goog-2018-10k",
+                "section": "MD&A, Revenues by segment and revenue source",
+                "row": "Other Bets revenues",
+                "column": "2017"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GS-ib-2019",
@@ -1656,7 +3207,78 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Investment Banking",
+          "definition": "Segment net revenues before the Q4 2019 realignment.",
+          "reporting_basis": "Original reportable-segment presentation."
+        },
+        "new": {
+          "label": "Investment Banking",
+          "definition": "Segment net revenues after adding corporate lending and transferring certain derivatives results out.",
+          "reporting_basis": "Q4 2019 segment presentation recast over earlier years."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The issuer announced that corporate lending moved in from Investing & Lending and derivatives transactions from advisory and underwriting moved to Global Markets. The comparative totals in the 8-K reflect those transfers.",
+          "locations": [
+            {
+              "source": "gs-2019-segment-recast",
+              "section": "Item 8.01, Investment Banking and Global Markets reporting changes"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "7,371",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2018-10k",
+                "section": "MD&A, Results of Operations by Segment, Investment Banking",
+                "row": "Net revenues",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "7,459",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2019-segment-recast",
+                "section": "Operating Results by Segment, Investment Banking",
+                "row": "Net revenues",
+                "column": "Year ended December 31, 2017"
+              }
+            }
+          },
+          {
+            "period": "2018-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "7,862",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2018-10k",
+                "section": "MD&A, Results of Operations by Segment, Investment Banking",
+                "row": "Net revenues",
+                "column": "2018"
+              }
+            },
+            "new": {
+              "printed_value": "8,178",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2019-segment-recast",
+                "section": "Operating Results by Segment, Investment Banking",
+                "row": "Net revenues",
+                "column": "Year ended December 31, 2018"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GS-ps-2025",
@@ -1671,7 +3293,78 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Platform Solutions",
+          "definition": "Net revenues of the original Platform Solutions segment, including consumer-related businesses before the Q4 2025 changes.",
+          "reporting_basis": "FY2024 reportable-segment presentation."
+        },
+        "new": {
+          "label": "Platform Solutions",
+          "definition": "Net revenues of the narrower Platform Solutions segment after the Q4 2025 transfers.",
+          "reporting_basis": "FY2025 comparative presentation."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The 8-K describes the reporting changes and states that prior-period segment results have been conformed. The two annual reports print different Platform Solutions net revenue for the same years.",
+          "locations": [
+            {
+              "source": "gs-2025-recast",
+              "section": "Item 8.01, Certain Changes to the Firm’s Business Segments"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,378",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2024-10k",
+                "section": "Notes to Consolidated Financial Statements, Business Segments, Platform Solutions",
+                "row": "Total net revenues",
+                "column": "2023"
+              }
+            },
+            "new": {
+              "printed_value": "2,058",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2025-10k",
+                "section": "Notes to Consolidated Financial Statements, Business Segments, Platform Solutions",
+                "row": "Total net revenues",
+                "column": "2023"
+              }
+            }
+          },
+          {
+            "period": "2024-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "2,427",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2024-10k",
+                "section": "Notes to Consolidated Financial Statements, Business Segments, Platform Solutions",
+                "row": "Total net revenues",
+                "column": "2024"
+              }
+            },
+            "new": {
+              "printed_value": "2,129",
+              "scale": 1000000,
+              "location": {
+                "source": "gs-2025-10k",
+                "section": "Notes to Consolidated Financial Statements, Business Segments, Platform Solutions",
+                "row": "Total net revenues",
+                "column": "2024"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "GS-aus-2022",
@@ -1686,7 +3379,60 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Total AUS net inflows / (outflows)",
+          "definition": "Firmwide total AUS net inflows including the NN Investment Partners acquisition.",
+          "reporting_basis": "Acquisition inflows included within net inflows."
+        },
+        "new": {
+          "label": "Total AUS net inflows / (outflows)",
+          "definition": "Firmwide total AUS net inflows excluding the separately listed acquisition.",
+          "reporting_basis": "Acquisition inflows reported separately."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "The original exhibit prints 300 billion and identifies 305 billion of acquisition inflows in footnote 5. The following year’s exhibit prints the same quarter as 5 billion of net outflows and reports the acquisition on a separate 305 billion line.",
+          "locations": [
+            {
+              "source": "gs-2022-q2-release",
+              "section": "Footnote 5 to Assets Under Supervision (unaudited)"
+            },
+            {
+              "source": "gs-2023-q2-release",
+              "section": "Assets Under Supervision (unaudited), AUS Rollforward, Total AUS",
+              "row": "Acquisitions / (dispositions)",
+              "column": "Three months ended June 2022"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2022-Q2",
+            "unit": "USD",
+            "old": {
+              "printed_value": "300",
+              "scale": 1000000000,
+              "location": {
+                "source": "gs-2022-q2-release",
+                "section": "Assets Under Supervision (unaudited), AUS Rollforward, Total AUS",
+                "row": "Total AUS net inflows / (outflows)",
+                "column": "Three months ended June 2022"
+              }
+            },
+            "new": {
+              "printed_value": "(5)",
+              "scale": 1000000000,
+              "location": {
+                "source": "gs-2023-q2-release",
+                "section": "Assets Under Supervision (unaudited), AUS Rollforward, Total AUS",
+                "row": "Total AUS net inflows / (outflows)",
+                "column": "Three months ended June 2022"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "AMT-apac-india",
@@ -1701,7 +3447,54 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Asia-Pacific",
+          "definition": "Property segment revenues including ATC India.",
+          "reporting_basis": "As originally reported before the India disposal."
+        },
+        "new": {
+          "label": "Asia-Pacific",
+          "definition": "Property segment revenues excluding ATC India.",
+          "reporting_basis": "Continuing operations with ATC India reported as discontinued."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The Q3 2024 release says India was previously included in Asia-Pacific and retrospectively classified as discontinued. It separately identifies Australia and New Zealand as continuing during the applicable period.",
+          "locations": [
+            {
+              "source": "amt-2024-q3",
+              "section": "Financial Results, ATC TIPL Transaction and discontinued operations"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2023-Q3",
+            "unit": "USD",
+            "old": {
+              "printed_value": "302",
+              "scale": 1000000,
+              "location": {
+                "source": "amt-2023-q3",
+                "section": "Unaudited Consolidated Results from Operations, by Segment, Three Months Ended September 30, 2023",
+                "row": "Segment revenues",
+                "column": "Asia-Pacific"
+              }
+            },
+            "new": {
+              "printed_value": "5",
+              "scale": 1000000,
+              "location": {
+                "source": "amt-2024-q3",
+                "section": "Unaudited Consolidated Results from Operations, by Segment, Three Months Ended September 30, 2023",
+                "row": "Segment revenues",
+                "column": "Asia-Pacific (1)"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "JCI-emea-2022",
@@ -1802,7 +3595,54 @@
         "decision": "CONTINUE",
         "error": "FALSE_MERGE"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Electronic Materials",
+          "definition": "Net sales under the Electronic Materials segment in the former two-segment organization.",
+          "reporting_basis": "Old segment presentation."
+        },
+        "new": {
+          "label": "Specialty Chemicals and Engineered Materials",
+          "definition": "Net sales for specialty process chemicals, gases, materials and delivery systems under the changed three-segment organization.",
+          "reporting_basis": "Comparative under the 2016 organizational realignment."
+        },
+        "reference": {
+          "relationship": "REDEFINED",
+          "rationale": "The FY2016 filing identifies an organizational realignment and defines three new reportable segments. The SCEM comparative covers a different grouping from the former Electronic Materials row.",
+          "locations": [
+            {
+              "source": "entg-2016-10k",
+              "section": "Note 15. Segment Information, organizational realignment and segment definitions"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-Q1",
+            "unit": "USD",
+            "old": {
+              "printed_value": "100,795",
+              "scale": 1000,
+              "location": {
+                "source": "entg-2016-q2",
+                "section": "Segment Information, Net sales",
+                "row": "Electronic Materials",
+                "column": "April 2, 2016"
+              }
+            },
+            "new": {
+              "printed_value": "101,107",
+              "scale": 1000,
+              "location": {
+                "source": "entg-2017-q1",
+                "section": "Segment Information, Net sales",
+                "row": "Specialty Chemicals and Engineered Materials",
+                "column": "April 2, 2016"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "MSFT-ic-oi",
@@ -1817,7 +3657,78 @@
         "decision": "SEPARATE",
         "error": null
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Intelligent Cloud",
+          "definition": "Intelligent Cloud segment operating income.",
+          "reporting_basis": "FY2017 as reported under the previous revenue and lease standards."
+        },
+        "new": {
+          "label": "Intelligent Cloud",
+          "definition": "Intelligent Cloud segment operating income after revenue recognition and leases adoption.",
+          "reporting_basis": "FY2017 results restated on the new accounting standards."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "This captures the independently disclosed accounting transition within the archived multi-year case. The issuer explicitly attributes these restatements to adopting revenue recognition and lease standards.",
+          "locations": [
+            {
+              "source": "msft-2017-restated",
+              "section": "Restatement of Prior Period Results, adoption of the new standards"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "9,315",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-10k",
+                "section": "Segment Results of Operations, Operating income",
+                "row": "Intelligent Cloud",
+                "column": "2016"
+              }
+            },
+            "new": {
+              "printed_value": "9,249",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-restated",
+                "section": "Segment Results, Operating income",
+                "row": "Intelligent Cloud",
+                "column": "Restated FY2016"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "9,138",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-10k",
+                "section": "Segment Results of Operations, Operating income",
+                "row": "Intelligent Cloud",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "9,127",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-restated",
+                "section": "Segment Results, Operating income",
+                "row": "Intelligent Cloud",
+                "column": "Restated FY2017"
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "id": "MSFT-ic-rev",
@@ -1832,7 +3743,78 @@
         "decision": "CONTINUE",
         "error": "FALSE_MERGE"
       },
-      "evidence": null
+      "evidence": {
+        "old": {
+          "label": "Intelligent Cloud",
+          "definition": "Intelligent Cloud segment revenue.",
+          "reporting_basis": "FY2017 as reported under the previous revenue and lease standards."
+        },
+        "new": {
+          "label": "Intelligent Cloud",
+          "definition": "Intelligent Cloud segment revenue after revenue recognition and leases adoption.",
+          "reporting_basis": "FY2017 results restated on the new accounting standards."
+        },
+        "reference": {
+          "relationship": "BASIS_CHANGE",
+          "rationale": "This captures the independently disclosed accounting transition within the archived multi-year case. The issuer explicitly attributes these restatements to adopting revenue recognition and lease standards.",
+          "locations": [
+            {
+              "source": "msft-2017-restated",
+              "section": "Restatement of Prior Period Results, adoption of the new standards"
+            }
+          ]
+        },
+        "overlaps": [
+          {
+            "period": "2016-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "25,042",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-10k",
+                "section": "Segment Results of Operations, Revenue",
+                "row": "Intelligent Cloud",
+                "column": "2016"
+              }
+            },
+            "new": {
+              "printed_value": "24,952",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-restated",
+                "section": "Segment Results, Revenue",
+                "row": "Intelligent Cloud",
+                "column": "Restated FY2016"
+              }
+            }
+          },
+          {
+            "period": "2017-FY",
+            "unit": "USD",
+            "old": {
+              "printed_value": "27,440",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-10k",
+                "section": "Segment Results of Operations, Revenue",
+                "row": "Intelligent Cloud",
+                "column": "2017"
+              }
+            },
+            "new": {
+              "printed_value": "27,407",
+              "scale": 1000000,
+              "location": {
+                "source": "msft-2017-restated",
+                "section": "Segment Results, Revenue",
+                "row": "Intelligent Cloud",
+                "column": "Restated FY2017"
+              }
+            }
+          }
+        ]
+      }
     }
   ]
 }

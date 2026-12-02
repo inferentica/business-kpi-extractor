@@ -13,9 +13,11 @@ def test_archived_baseline_replays_and_excludes_pending_cases():
     assert baseline(dataset)["historical_outcomes"] == {
         "CORRECT_CONTINUE": 14, "CORRECT_SEPARATE": 14, "FALSE_MERGE": 11, "FALSE_SPLIT": 4,
     }
+    assert all(case["evidence"] is not None for case in dataset["cases"])
+    assert len(export_inputs(dataset)["cases"]) == 43
+    dataset["cases"][0]["evidence"] = None
     exported = export_inputs(dataset)
     ready_ids = {case["id"] for case in dataset["cases"] if case["evidence"] is not None}
-    assert 0 < len(ready_ids) < 43
     assert {case["id"] for case in exported["cases"]} == ready_ids
     assert all("reference" not in case and "historical" not in case for case in exported["cases"])
 
