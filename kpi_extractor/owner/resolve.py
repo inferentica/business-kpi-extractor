@@ -148,7 +148,9 @@ _FOOTNOTE = re.compile(r"\s*(\((?:[a-z]{1,2}|\d{1,2})\)|\*+|†|‡)(?=\s|$|:)",
 _DASH = re.compile(r"^\(?\s*[-–—]+\s*\)?$")
 _MONTHS = {name: index + 1 for index, name in enumerate(
     "january february march april may june july august september october november december".split())}
-_DATE = re.compile(r"\b(?P<month>[A-Za-z]{3,9})\.? (?P<day>\d{1,2}),? (?P<year>(?:19|20)\d{2})\b"
+# "March 27,2021" (Tractor Supply's releases) leaves out the space after the comma; a comma or a space must still part
+# day from year, so "March 272021" is not a date.
+_DATE = re.compile(r"\b(?P<month>[A-Za-z]{3,9})\.? ?(?P<day>\d{1,2})(?:, ?| )(?P<year>(?:19|20)\d{2})\b"
                    r"|\b(?P<m>\d{1,2})/(?P<d>\d{1,2})/(?P<y>(?:19|20)?\d{2})\b")
 _YEAR_ONLY = re.compile(r"\s*(19|20)\d{2}\s*")
 _YTD = re.compile(r"\b(six|nine|26|39|twenty-six|thirty-nine)[- ](months|weeks)\b|year[- ]to[- ]date|\bytd\b", re.I)
