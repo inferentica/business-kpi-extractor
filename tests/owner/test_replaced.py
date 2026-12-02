@@ -1,6 +1,7 @@
 """Reorganized tables in the owner-locked refresh (owner/replaced.py): with a replacement record, a new filing's year-ago
 column reprints a period the old lines still hold on the new lines, and the old figures are retired with a note.
 Without one, nothing changes."""
+from copy import deepcopy
 from datetime import date
 
 import pandas as pd
@@ -80,6 +81,23 @@ def test_a_reprint_fills_the_new_lines_and_retires_the_old_figures_with_a_note()
         {"group_key": "segments", "kpi_key": kpi, "fiscal_year": "2025", "fiscal_period": "Q3",
          "note": "Replaced by the reprint on the new segments in 10-Q acc-2026Q3 (filed 2026-10-30)"} for kpi in ("old_a", "old_b")]
     assert plan.hand == []
+
+
+def test_preserved_replacements_refresh_only_the_new_period():
+    names = deepcopy(RECORD)
+    names["segments"]["replaced"][0]["preserve_history"] = True
+    stored = _stored([_row("old_a", "2026Q2", 300.0), _row("old_b", "2026Q2", 200.0)])
+    snapshot = deepcopy(stored)
+
+    plan = _plan(names=names, values=stored)
+
+    assert _written(plan) == [
+        ("keep", "2026Q3", 550.0, "verified"),
+        ("new_x", "2026Q3", 380.0, "verified"),
+        ("new_y", "2026Q3", 170.0, "verified"),
+    ]
+    assert plan.hand == [] and plan.retire == []
+    assert stored == snapshot
 
 
 def test_without_a_record_the_refresh_is_as_before():
