@@ -31,29 +31,36 @@ INCOME = _line("CECONY Electric Operating Income", "Operating Income by Segment"
 @pytest.mark.parametrize("concept", ["SegmentExpenditureAdditionToLongLivedAssets", "AllowanceForBorrowedFundsUsedDuringConstruction",
                                      "EnvironmentalRemediationExpense", "IncomeTaxExpenseBenefit", "DepreciationAndAmortization"])
 def test_a_member_fact_of_another_measure_is_no_revenue_line(concept):
-    problems = source_problems(GAS, _fact(concept, StatementBusinessSegmentsAxis="ConsolidatedEdisonCompanyofNewYorkInc.Member"))
+    problems = source_problems(GAS, _fact(concept, StatementBusinessSegmentsAxis="ConsolidatedEdisonCompanyofNewYorkInc.Member"), concept=True)
     assert any("is not the measure of the line" in problem for problem in problems), problems
 
 
 def test_a_mislabelled_member_still_passes_when_the_concept_is_the_lines_measure():
     # CECONY's gas revenue is tagged on OilAndGasPurchasedMember; Revenues on a revenue line is still its gas revenue.
     assert not source_problems(GAS, _fact("Revenues", ProductOrServiceAxis="OilAndGasPurchasedMember",
-                                          LegalEntityAxis="ConsolidatedEdisonCompanyofNewYorkInc.Member"))
-    assert not source_problems(GAS, _fact("RevenueFromContractWithCustomerExcludingAssessedTax", ProductOrServiceAxis="GasMember"))
-    assert not source_problems(INCOME, _fact("OperatingIncomeLoss", StatementBusinessSegmentsAxis="ElectricMember"))
+                                          LegalEntityAxis="ConsolidatedEdisonCompanyofNewYorkInc.Member"), concept=True)
+    assert not source_problems(GAS, _fact("RevenueFromContractWithCustomerExcludingAssessedTax", ProductOrServiceAxis="GasMember"), concept=True)
+    assert not source_problems(INCOME, _fact("OperatingIncomeLoss", StatementBusinessSegmentsAxis="ElectricMember"), concept=True)
 
 
-def test_an_income_concept_is_no_revenue_line_and_the_reverse():
-    assert source_problems(GAS, _fact("OperatingIncomeLoss", StatementBusinessSegmentsAxis="GasMember"))
-    assert source_problems(INCOME, _fact("Revenues", StatementBusinessSegmentsAxis="ElectricMember"))
+def test_a_stored_source_is_not_judged_by_its_concept():
+    # 157 owner stocks' stored member sources (KMI's ProfitLoss, MELI's Revenues, IBM's pre-tax income) must keep reading.
+    assert not source_problems(GAS, _fact("SegmentExpenditureAdditionToLongLivedAssets", ProductOrServiceAxis="GasMember"))
+    assert not source_problems(_line("Natural Gas Pipelines", "Segment EBDA", group="seg_eb"),
+                               _fact("ProfitLoss", StatementBusinessSegmentsAxis="NaturalGasPipelinesMember"))
+
+
+def test_a_measure_concept_passes_for_a_line_whose_label_names_another_measure():
+    fintech = _line("Fintech Services and Financial Income", "Revenue by Type", group="revenue_type")
+    assert not source_problems(fintech, _fact("Revenues", ProductOrServiceAxis="FintechMember"), concept=True)
 
 
 def test_a_concept_that_names_the_line_or_its_group_passes():
     ebitda = _line("Nebius (AI Cloud)", "Segment Adjusted EBITDA", group="segment_income")
-    assert not source_problems(ebitda, _fact("AdjustedEbitda", StatementBusinessSegmentsAxis="NebiusSegmentMember"))
+    assert not source_problems(ebitda, _fact("AdjustedEbitda", StatementBusinessSegmentsAxis="NebiusSegmentMember"), concept=True)
     capex = _line("CECONY Electric capital expenditures", "Capital Expenditures by Segment", kind="metric")
-    assert not source_problems(capex, _fact("CapitalExpendituresIncurredButNotYetPaid", StatementBusinessSegmentsAxis="ElectricMember"))
-    assert not source_problems(GAS, _fact("SegmentExpenditureAdditionToLongLivedAssets", ProductOrServiceAxis="GasMember"),
+    assert not source_problems(capex, _fact("CapitalExpendituresIncurredButNotYetPaid", StatementBusinessSegmentsAxis="ElectricMember"), concept=True)
+    assert not source_problems(GAS, _fact("SegmentExpenditureAdditionToLongLivedAssets", ProductOrServiceAxis="GasMember"), concept=True,
                                named="the owner's check")
 
 
@@ -61,7 +68,7 @@ def test_a_line_that_states_no_measure_takes_a_revenue_concept_only():
     other = _line("Corporate and All Other", "Key metrics", kind="metric", group="kpi_operating")
     assert not source_problems(other, _fact("RevenueFromContractWithCustomerExcludingAssessedTax",
                                             ConsolidationItemsAxis="CorporateAndReconcilingItemsMember"))
-    assert source_problems(other, _fact("EnvironmentalRemediationExpense", ConsolidationItemsAxis="CorporateAndReconcilingItemsMember"))
+    assert source_problems(other, _fact("EnvironmentalRemediationExpense", ConsolidationItemsAxis="CorporateAndReconcilingItemsMember"), concept=True)
 
 
 # --- bug 4: a source proven on the newest quarter alone is never kept ------------------------------------------------------

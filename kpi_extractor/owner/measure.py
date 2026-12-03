@@ -1,32 +1,24 @@
-"""A member fact's concept against its line (owner/validate.py's name check for facts on members)."""
+"""A member fact's concept against its line, checked where a source is found anew (owner/derive.py's XBRL candidates).
+
+A source already stored is not re-judged by it: the filer's member and concept names for a stored line vary too much
+(a regression over 157 owner stocks held 200 right figures when it was applied to stored sources)."""
 from __future__ import annotations
 
 import re
 
-# What a concept measures, from its name: the families a line's own words can state.
-_CONCEPT_COST = re.compile(r"Cost|Expense|Purchase|Deferred|Receivable|Payable|Liabilit|Tax|Depreciation|Amortization", re.I)
-_CONCEPT_FAMILIES = [
-    ("income", re.compile(r"IncomeLoss|ProfitLoss|OperatingIncome|NetIncome|Earnings|Profit|Margin|Income", re.I)),
-    ("revenue", re.compile(r"Revenue|Sales", re.I)),
-]
-_LINE_FAMILIES = [
-    ("income", re.compile(r"\b(?:income|profit|earnings|margin|ebitda|ebit|loss)\b", re.I)),
-    ("revenue", re.compile(r"\b(?:revenues?|sales|bookings|net sales)\b|revenue_breakdown", re.I)),
-]
-
-
-def _family(text: str, families, concept: bool) -> str | None:
-    if concept and _CONCEPT_COST.search(text) and not re.search(r"Revenue", text):
-        return None
-    return next((name for name, pattern in families if pattern.search(text)), None)
+# A concept that is no measure of a part's size: costs, taxes (a cost's name wins: CostOfRevenue is no revenue).
+_NOT_A_MEASURE = re.compile(r"^(?:CostOf|IncomeTax|Tax)|Expenses?$|Costs?$|Cost[A-Z]|Payments?To|Proceeds|Assets?$|Liabilit"
+                            r"|Deferred|Receivable|Payable|Allowance|Depreciation|Amortization|Remediation|Expenditure", re.I)
+# What a part's size is measured as: revenue, income, earnings, a share or ratio.
+_MEASURE = re.compile(r"Revenue|Sales|Income|Profit|Earnings|Ebit|Margin|Percent|Ratio|Rate|Growth|Volume|Units|Quantity"
+                      r"|Customers|Count|Number|Subscribers|Members|Backlog|Bookings", re.I)
 
 
 def concept_problem(line: dict, source) -> str | None:
-    """A member fact's concept against its line: the concept shares a word with the line (label, key, group), or both are
-    the same measure, a revenue concept for a revenue line, an income concept for an income line, whatever member the
-    filer tagged the part with (ED's CECONY Gas revenue is on OilAndGasPurchasedMember, still its gas revenue). A line
-    that states no measure takes a revenue or income concept; any other concept (capital expenditure, AFUDC, a cost)
-    must share a word with the line."""
+    """A member fact's concept against its line: it shares a word with the line (label, key, group), or is a measure of a
+    part's size (revenue, income, a ratio, a count) and no cost, tax, asset or expenditure. ED's segment revenue lines
+    found `SegmentExpenditureAdditionToLongLivedAssets`, AFUDC and `EnvironmentalRemediationExpense` facts equal to
+    them; CECONY Gas's revenue on `OilAndGasPurchasedMember` is still revenue, whatever the member is called."""
     from .validate import _line_text, _split_camel, affinity, specific
     concept = " ".join(_split_camel(c) for c in source.concepts)
     label, group = _line_text(line), str(line.get("group_label") or "")
@@ -35,11 +27,7 @@ def concept_problem(line: dict, source) -> str | None:
     # The group names the measure too ("Segment Adjusted EBITDA" over lines named for their segments).
     if specific(group) and specific(concept) and affinity(group, concept):
         return None
-    # The family the line states: its label, else its group's label, else the kind of group.
-    line_family = next((family for text in (label, group, str(line.get("group_kind") or ""))
-                        if (family := _family(text, _LINE_FAMILIES, False))), None)
-    concept_family = _family(" ".join(source.concepts), _CONCEPT_FAMILIES, True)
-    if concept_family and line_family in (None, concept_family):
-        # A line that states no measure ("Corporate and All Other") takes a revenue or income concept, never another.
+    names = " ".join(source.concepts)
+    if _MEASURE.search(names) and not _NOT_A_MEASURE.search(names):
         return None
     return f"its fact {' / '.join(source.concepts)} is not the measure of the line {label!r}"

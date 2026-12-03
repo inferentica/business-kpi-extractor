@@ -140,7 +140,7 @@ def xbrl_candidates(evidence: Evidence) -> list[XbrlSource]:
     for fact in evidence.facts:
         if _covers(fact, evidence.end, evidence.duration, False) and (scale := _fact_scale(fact, evidence)) is not None:
             for variant in _xbrl_variants(fact, scale):
-                if variant not in found and not source_problems(evidence.row, variant):
+                if variant not in found and not source_problems(evidence.row, variant, concept=True):
                     found.append(variant)
     # The fewest members first (the plain total before a member that happens to equal it).
     return sorted(found, key=lambda source: (len(source.members), -len(source.ignore)))
