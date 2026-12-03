@@ -25,6 +25,7 @@ import re
 from ..documents.document import Document, Table, TextBlock, clean
 from ..rules.scale import _TABLE_SCALE, _body_scale, _column_scale, _row_scale, _row_scale_words
 from ..rules.table import _heading, _nearest_heading
+from .measure import concept_problem
 from .resolve import _DASH, _first_data_row, row_label
 from .sources import TableSource, XbrlSource
 
@@ -303,15 +304,17 @@ def _kind_problems(line: dict, source) -> list[str]:
     return problems
 
 
-def _name_problem(line: dict, source, context: str = "", column: str = "") -> str | None:
+def _name_problem(line: dict, source, context: str = "", column: str = "", concept: bool = False) -> str | None:
     if line.get("total") or not _line_text(line).strip():
         # A group's total is named for its group; a line with no label has no name to check.
         return None
     if isinstance(source, XbrlSource):
         if source.members:
             # A fact on a member is the filer's own tag for a part: standard members ("ProductMember", "Sales Channel
-            # Through Intermediary") name lines in the filer's words, so only its kind is checked.
-            return None
+            # Through Intermediary") name lines in the filer's words, so the member is not checked, but its concept is:
+            # it must be the line's measure where a source is found anew (owner/measure.py; ED's capital expenditure and AFUDC
+            # facts took segments' revenue lines).
+            return concept_problem(line, source) if concept else None
         row = _row_text(source)
     else:
         row = _row_text(source)
@@ -333,13 +336,14 @@ def kind_problems(line: dict, source) -> list[str]:
     return _kind_problems(line, source) if source is not None else []
 
 
-def source_problems(line: dict, source, named: str | None = None, context: str = "", column: str = "") -> list[str]:
+def source_problems(line: dict, source, named: str | None = None, context: str = "", column: str = "",
+                    concept: bool = False) -> list[str]:
     """What a source fails on its own: per-share or share rows for other lines, units that do not fit, and (unless the
     owner `named` it) a row that shares no word with the line (nor does its column)."""
     if source is None:
         return []
     problems = _kind_problems(line, source)
-    if not named and (problem := _name_problem(line, source, context, column)):
+    if not named and (problem := _name_problem(line, source, context, column, concept)):
         problems.append(problem)
     return problems
 

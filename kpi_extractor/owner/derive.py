@@ -16,7 +16,7 @@ from ..documents.document import Document, clean
 from .refresh import OwnerLine, _day, period_kind
 from ..rules.scale import _PER_UNIT_KPI, _row_scale
 from .resolve import (MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration, _first_data_row, _percent,
-                      _text, resolve_table, resolve_xbrl, row_label)
+                      _SCALE_LABEL, _text, resolve_table, resolve_xbrl, row_label)
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
 from .validate import cell_of, check, kind_problems, source_problems, stated_scales, tolerance
 
@@ -77,6 +77,8 @@ def _same(a: float, b: float, scale: float = 1.0) -> bool:
 # A stored percent (61.9) and the figure a source gives: printed to one decimal, so within a tenth. The half-unit
 # tolerance of amounts would take any fact within half a point for a share.
 PERCENT_TOLERANCE = 0.1
+# The most a cell may differ from the stored figure it is taken to give, as a share of it, however coarse its scale.
+PROOF_GAP = 0.02
 
 
 def _percent_line(evidence: Evidence) -> bool:
@@ -94,7 +96,11 @@ def _matches(got, evidence: Evidence, source, document: Document | None = None) 
     if isinstance(source, XbrlSource):
         return _same(got.value, evidence.value)
     located = cell_of(document, got)
-    return abs(got.value - evidence.value) <= tolerance(located[3] if located else None, source.scale, evidence.value)
+    gap = abs(got.value - evidence.value)
+    # A cell printed to a few digits at a large scale holds a stored figure to more digits only by rounding it: "2" (millions)
+    # is no 1,650,000 (ED's O&R firm gas deliveries against Con Edison Transmission's income tax). Within 2% of it, or exact.
+    return gap <= tolerance(located[3] if located else None, source.scale, evidence.value) \
+        and (gap == 0 or gap <= PROOF_GAP * abs(evidence.value))
 
 
 def _near(value: float, stored: float, cell: str, scale: float) -> bool:
@@ -134,7 +140,7 @@ def xbrl_candidates(evidence: Evidence) -> list[XbrlSource]:
     for fact in evidence.facts:
         if _covers(fact, evidence.end, evidence.duration, False) and (scale := _fact_scale(fact, evidence)) is not None:
             for variant in _xbrl_variants(fact, scale):
-                if variant not in found and not source_problems(evidence.row, variant):
+                if variant not in found and not source_problems(evidence.row, variant, concept=True):
                     found.append(variant)
     # The fewest members first (the plain total before a member that happens to equal it).
     return sorted(found, key=lambda source: (len(source.members), -len(source.ignore)))
@@ -162,6 +168,10 @@ def _anchors(table, document: Document) -> list[str]:
     """Words before or atop a table that could name it: its own closest caption first, rejecting contact footers."""
     context = clean(table.context[-240:])
     phrases = [clean(part) for part in re.split(r"[.;:()\n]|\s{2,}|(?<=[a-z])\s(?=[A-Z]{2,}\b)", context)]
+    # A sentence caption names its table before the period it covers: "CECONY’s electric sales and deliveries for the
+    # three months ended September 30, 2026 compared with the 2025 period were" is that table in every quarter's report.
+    # (the page number printed before it, "63 O&R’s electric sales and deliveries", is no part of its name)
+    phrases += [clean(re.sub(r"^[\d\s]+(?=\D)", "", clean(part.split(" for the ")[0]))) for part in phrases if _PERIOD_CAPTION.search(part)]
     phrases = [p for p in phrases if 2 <= len(p.split()) <= 9 and re.search(r"[A-Za-z]{3}", p)
                and not _BAD_ANCHOR.search(p)
                and not (len(p.split()) <= 4 and _COMPANY_ONLY.fullmatch(p) and not _CAPTION_HINT.search(p))]
@@ -191,6 +201,7 @@ def _anchors(table, document: Document) -> list[str]:
     return [phrase for _, phrase in ranked[:8]] + dated[:2]
 
 
+_PERIOD_CAPTION = re.compile(r" for the (?:three|six|nine|twelve|\d+) months? ended\b|\bfor the (?:quarter|year|period) ended\b", re.I)
 _PERIOD_WORDS = re.compile(r"\b(?:first|second|third|fourth)\s+quarter\b|\b(?:fiscal\s+)?(?:19|20)\d{2}\b|\bQ[1-4]\b", re.I)
 
 
@@ -216,7 +227,10 @@ def _col_label(table, col: int) -> str | None:
         cell = _text(row[col])
         if not cell or _dates(cell) or _duration(cell) or re.fullmatch(r"[\d$,.%()\-\s]+", cell):
             continue
-        if re.search(r"\bin (?:millions|thousands|billions)\b|\bunaudited\b", cell, re.I):
+        # A cell that only declares the scale ("(in millions)", "$ in millions"), not one that names the column and its
+        # unit ("Revenues in Millions (a)", Con Edison's MD&A sales tables).
+        if _SCALE_LABEL.fullmatch(cell) or re.match(r"\(?\s*(?:[$€£]\s*)?in\s+(?:millions|thousands|billions)\b", cell, re.I) \
+                or re.search(r"\bunaudited\b", cell, re.I):
             continue
         return cell
     return None
@@ -354,16 +368,29 @@ def proven(candidates: list, evidence: list[Evidence]) -> tuple[object | None, i
     return None, 0
 
 
-def _prove(pool: list, evidence: list[Evidence], what: str, notes: list[str]) -> tuple[object | None, int]:
+def _prove(pool: list, evidence: list[Evidence], what: str, notes: list[str], fresh: bool = False) -> tuple[object | None, int]:
     """The first source in the pool that gives every stored figure checked; failing that, one that gives the newest
-    (a line renamed or restated before it: Dell's "Corporate and other" took two lines' place in FY2025)."""
+    several, at least two (a line renamed or restated before them: Dell's "Corporate and other" took two lines' place in
+    FY2025). A source proven on the newest quarter alone is never stored: one cell or fact can equal one figure by
+    chance (ED's capital expenditure and AFUDC facts equalled segment revenues), so that line goes to the hand reads.
+    A source found anew (`fresh`) is no proof either where every figure checked is the same: any equal cell or fact
+    gives it (ED's NYPA revenue of 1 in each quarter equalled Con Edison Transmission's)."""
+    if fresh and len(evidence) > 1 and len({round(item.value, 4) for item in evidence}) == 1:
+        notes.append(f"every stored figure checked for the {what} is the same ({evidence[0].value:,.4g}): any equal figure "
+                     "gives it, no source is proven; the line is read by hand")
+        return None, 0
     source, checked = proven(pool, evidence)
-    if source is None and len(evidence) > 1:
-        source, checked = proven(pool, evidence[:1])
-        if source is not None:
-            notes.append(f"{what} checked on the newest quarter only: {len(evidence) - 1} earlier ones differ")
+    if source is None:
+        for newest in range(len(evidence) - 1, 1, -1):
+            source, checked = proven(pool, evidence[:newest])
+            if source is not None:
+                notes.append(f"{what} checked on the newest {newest} quarters only: {len(evidence) - newest} earlier ones differ")
+                break
     if source is None:
         notes.append(f"no {what} gives the stored figures ({len(evidence)} checked)")
+        if len(evidence) > 1 and proven(pool, evidence[:1])[0] is not None:
+            notes.append(f"a {what} gives only the newest quarter's figure: a proof on one quarter is not kept, "
+                         "the line is read by hand")
     return source, checked
 
 
@@ -390,11 +417,11 @@ def derive_line(line: OwnerLine, releases: list[Evidence], reports: list[Evidenc
     if reports:
         def found():
             pool = [c for e in reports[:1] for c in xbrl_candidates(e)]
-            source, checked = _prove(pool, reports, "XBRL fact", []) if pool else (None, 0)
+            source, checked = _prove(pool, reports, "XBRL fact", [], True) if pool else (None, 0)
             if source is None:
                 # A figure the report prints but does not tag (Chevron's production, its 10-Q's segment table): its cell.
                 source, checked = _prove([c for e in reports[:1] for c in table_candidates(e)], reports,
-                                         "XBRL fact or report table cell", result.notes)
+                                         "XBRL fact or report table cell", result.notes, True)
             return source, checked
         report, checked = _side(existing.report if existing else None, reports, "report source", result.notes, hand, found)
         result.checked += checked
@@ -425,7 +452,7 @@ def _side(stored, evidence: list[Evidence], what: str, notes: list[str], hand: b
     found = search()
     if isinstance(found, tuple):
         return found
-    return _prove(found, evidence, what, notes)
+    return _prove(found, evidence, what, notes, True)
 
 
 def _valid(line: OwnerLine, mapping: LineMapping, notes: list[str]) -> LineMapping:

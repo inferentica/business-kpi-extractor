@@ -83,6 +83,8 @@ class Filings:
             except Exception as error:  # noqa: BLE001
                 self.log(f"  {ref.accession}: not read ({type(error).__name__})")
                 document = None
+            if document is not None:
+                document.set_period(ref.period_end)
             self._documents[ref.accession] = document
         return self._documents[ref.accession]
 

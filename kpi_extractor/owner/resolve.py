@@ -224,15 +224,39 @@ def _duration(text: str) -> str | None:
 
 
 # A row label that only declares the table's scale: Levi's "($ millions)".
-_SCALE_LABEL = re.compile(r"\(\s*(?:(?:[A-Z]{0,3}\$|€|£|¥)\s*|(?:dollars |amounts )?in )?(?:thousands|millions|billions)\s*\)", re.I)
+# "($ millions)", "($ in millions)" (Live Nation's release), "(in $ millions)", "(US$ in thousands)".
+_CURRENCY = r"(?:[A-Z]{0,3}\$|€|£|¥)"
+# Con Edison's "(Millions of Dollars)" too.
+_SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |amounts )?in\s+)?(?:{_CURRENCY}\s*)?"
+                          r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
+# The label of a header row that names no scale: Con Edison's MD&A sales tables.
+_HEADER_LABEL = re.compile(r"description|line item|item|caption", re.I)
 
 
 def _first_data_row(table: Table) -> int:
     for index, row in enumerate(table.rows):
         if row and row_label(row[0]) and any(_amount(cell) is not None and parse_number(cell) for cell in row[1:]) \
-                and not _years_row(row) and not _scale_dates_row(row):
+                and not _years_row(row) and not _scale_dates_row(row) and not _dated_header_row(row):
             return index
     return len(table.rows)
+
+
+# A column heading that leads with its year: "2026 Total", "2026-2025 Variation".
+_YEAR_HEADING = re.compile(r"(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?(?:\s+[^\d]+)?")
+
+
+def _dated_header_row(row: list[str]) -> bool:
+    """A header row whose cells that hold digits are all dates or year headings, under a scale or header label (any other
+    label, "Maturity date", is a row of the table's figures): Con Edison's
+    "Description | September 30, 2026 | September 30, 2025 | Variation | PercentVariation", a "($ in millions) |
+    September 30,2026 | ..." row, "(Millions of Dollars) | Electric | Gas | 2026 Total | 2025 Total". The days of the
+    month and the years in it would otherwise read as its first figures, and the table's columns would get no date."""
+    label = row_label(row[0]) if row else ""
+    if not (_SCALE_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
+        return False
+    figures = [_text(cell) for cell in row[1:] if re.search(r"\d", _text(cell))]
+    return bool(figures) and all(_DATE.fullmatch(cell) or _YEAR_HEADING.fullmatch(cell) for cell in figures) \
+        and any(_DATE.fullmatch(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
 
 
 def _years_row(row: list[str]) -> bool:
@@ -305,6 +329,7 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
     width = max((len(row) for row in table.rows), default=0)
     columns = {}
     aligned = _misaligned_from(header, width)
+    corner = " ".join(row[0] for row in header if row and _dates(row[0]))
     for col in range(1, width):
         own_cells = [row[col] if col < len(row) else "" for row in header]
         own = " ".join(cell for cell in own_cells if cell)
@@ -320,8 +345,28 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
         spans = " ".join(cell for cell in dict.fromkeys(spanning) if cell not in own)
         text = " ".join(ordered)
         dates = (_dates(own) or _dates(text) or _dates(f"{spans} {own}")) if col < aligned else []
-        columns[col] = (dates, _duration(f"{spans} {own}"), clean(f"{spans} {own}"))
+        # The caption nearest the figures names the duration: "Third quarter" over "2026 | 2025", not the table's title
+        # above it ("Third quarter and year-to-date 2026 vs. 2025").
+        duration = next((found for cell in reversed(ordered) if (found := _duration(cell))), None) \
+            or _duration(f"{spans} {own}")
+        if not dates and corner and col < aligned:
+            # A header fused into the label cell: "As of and for the Year Ended December 31, 2025(Millions of Dollars)".
+            dates, duration = _dates(corner), duration or _duration(corner)
+        if not dates and duration and table.period_end:
+            year = next((int(cell) for cell in reversed(own_cells) if _YEAR_ONLY.fullmatch(cell)), None)
+            if year and col < aligned:
+                dates = [_in_year(table.period_end, year)]
+        columns[col] = (dates, duration, clean(f"{spans} {own}"))
     return columns
+
+
+def _in_year(period: date, year: int) -> date:
+    """The filing's own period of report moved to another year ("2025" beside "2026" in a report for September 30, 2026
+    is September 30, 2025); a 29 February moves to the 28th."""
+    try:
+        return period.replace(year=year)
+    except ValueError:
+        return period.replace(year=year, day=28)
 
 
 def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None,
