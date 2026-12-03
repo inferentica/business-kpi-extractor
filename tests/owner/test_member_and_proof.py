@@ -121,6 +121,13 @@ def test_a_sentence_caption_gives_its_table_name_without_its_period():
     assert "CECONY’s electric sales and deliveries" in anchors
 
 
+def test_the_page_number_before_a_caption_is_no_part_of_its_name():
+    table = Table("T79", "ows: 61 O&R’s electric sales and deliveries for the three months ended June 30, 2026 compared "
+                         "with the 2025 period were:", [["Description", "June 30, 2026"], ["Residential", "1"]])
+    anchors = _anchors(table, Document(source_url="x", tables={"T79": table}, order=["T79"]))
+    assert "O&R’s electric sales and deliveries" in anchors and not any(a[0].isdigit() for a in anchors)
+
+
 def test_a_column_named_with_its_unit_is_a_column_label_but_a_scale_line_is_not():
     table = Table("T", "", [["", "Revenues in Millions (a)", "(in millions)"], ["", "September 30, 2026", "September 30, 2026"],
                             ["Residential", "1,806", "9"]])
@@ -139,3 +146,23 @@ def test_a_cell_printed_to_a_few_digits_is_no_proof_of_a_much_more_exact_figure(
     source = TableSource(anchor="x", row="Con Edison Transmission", scale=1e6)
     assert not derive._matches(got, evidence, source, document)
     assert derive._matches(Found(ONE, 1_650_000.0, locator={"table": "T", "row": 1, "col": 1}), evidence, source, document)
+
+
+# --- a Q4 whose year or nine months give two figures -----------------------------------------------------------------------
+
+def test_a_fourth_quarter_whose_year_gives_two_figures_is_not_derived_rather_than_held_without_a_figure():
+    from types import SimpleNamespace
+
+    from kpi_extractor.owner.periods import Period, Reading, _Docs
+    from kpi_extractor.owner.refresh import OwnerRefresh
+    from kpi_extractor.owner.resolve import MANY, NONE, Found
+    from kpi_extractor.owner.sources import LineMapping, TableSource
+
+    ref = SimpleNamespace(form="10-K", period_end=date(2025, 12, 31), role="periodic_report")
+    q3 = SimpleNamespace(form="10-Q", period_end=date(2025, 9, 30), role="periodic_report")
+    refresh = object.__new__(OwnerRefresh)
+    many = Found(MANY, reason="2 different cells match: 1, 2", candidates=[1.0, 2.0])
+    refresh._read = lambda source, ref, end, duration, origin: Reading(many, origin, ref, "a table")
+    mapping = LineMapping(report=TableSource(anchor="a", row="b"))
+    reading = refresh._fourth(mapping, Period("2025", "Q4", date(2025, 12, 31)), _Docs(report=ref, nine_months=q3))
+    assert reading.found.status == NONE and "Q4 not derived" in reading.found.reason

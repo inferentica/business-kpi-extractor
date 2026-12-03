@@ -312,7 +312,9 @@ class OwnerRefresh(HalfYears, Reprints):
         where = f"{year.where} less nine months from {nine.where}"
         if year.found.status != ONE or nine.found.status != ONE:
             bad = year.found if year.found.status != ONE else nine.found
-            return Reading(Found(bad.status, reason=f"Q4 not derived: {bad.reason}", basis=bad.basis), "derived", docs.report, where)
+            # A year or nine months with two different figures gives no fourth quarter, not a held one: it has no figure
+            # of its own to show (a held row reads its first candidate).
+            return Reading(Found(NONE, reason=f"Q4 not derived: {bad.reason}", basis=bad.basis), "derived", docs.report, where)
         value = round(year.found.value - nine.found.value, 2)
         return Reading(Found(ONE, value, locator={"fy": year.found.value, "nine_months": nine.found.value,
                                                   "fy_source": year.found.locator, "nine_months_source": nine.found.locator}),

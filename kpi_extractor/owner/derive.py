@@ -170,7 +170,8 @@ def _anchors(table, document: Document) -> list[str]:
     phrases = [clean(part) for part in re.split(r"[.;:()\n]|\s{2,}|(?<=[a-z])\s(?=[A-Z]{2,}\b)", context)]
     # A sentence caption names its table before the period it covers: "CECONY’s electric sales and deliveries for the
     # three months ended September 30, 2026 compared with the 2025 period were" is that table in every quarter's report.
-    phrases += [clean(part.split(" for the ")[0]) for part in phrases if _PERIOD_CAPTION.search(part)]
+    # (the page number printed before it, "63 O&R’s electric sales and deliveries", is no part of its name)
+    phrases += [clean(re.sub(r"^[\d\s]+(?=\D)", "", clean(part.split(" for the ")[0]))) for part in phrases if _PERIOD_CAPTION.search(part)]
     phrases = [p for p in phrases if 2 <= len(p.split()) <= 9 and re.search(r"[A-Za-z]{3}", p)
                and not _BAD_ANCHOR.search(p)
                and not (len(p.split()) <= 4 and _COMPANY_ONLY.fullmatch(p) and not _CAPTION_HINT.search(p))]
