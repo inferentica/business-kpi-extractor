@@ -89,6 +89,7 @@ class Reading:
     ref: FilingRef | None
     where: str
     scale: float = 1.0
+    source: object = None  # the XbrlSource or TableSource read, for owner/validate.py's checks
 
 
 @dataclass

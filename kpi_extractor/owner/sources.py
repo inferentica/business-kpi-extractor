@@ -115,6 +115,9 @@ class LineMapping(_Strict):
     hand: str | None = None
     # A point-in-time figure (backlog, subscribers): no FY row, and its Q4 is read at the year's end, not derived.
     balance: bool = False
+    # The owner's check that a source whose row (or fact) shares no word with the line is still the line's (MSTR's
+    # "Crypto Asset Number Of Units Sale" for Bitcoins Sold): clears owner/validate.py's name check, never its others.
+    named: str | None = None
 
 
 class GroupMapping(_Strict):

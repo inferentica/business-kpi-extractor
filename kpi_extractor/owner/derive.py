@@ -18,11 +18,11 @@ from ..rules.scale import _PER_UNIT_KPI, _row_scale
 from .resolve import (MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration, _first_data_row, _percent,
                       _text, resolve_table, resolve_xbrl, row_label)
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
+from .validate import cell_of, check, kind_problems, source_problems, stated_scales, tolerance
 
 # Members a filer adds around the same figure in some filings and not others (Dell's segment facts carry
 # OperatingSegmentsMember on ConsolidationItemsAxis from 2024): a mapping ignores them rather than requiring them.
 WRAPPERS = ("OperatingSegmentsMember", "SegmentReportingSegmentsMember", "ReportableSegmentsMember")
-_SCALES = (1.0, 1e3, 1e6, 1e9)
 CHECKED = 4  # recent quarters a source must reproduce
 
 
@@ -83,8 +83,22 @@ def _percent_line(evidence: Evidence) -> bool:
     return evidence.row.get("unit") == "percent"
 
 
-def _close(value: float, evidence: Evidence, scale: float = 1.0) -> bool:
-    return abs(value - evidence.value) <= PERCENT_TOLERANCE if _percent_line(evidence) else _same(value, evidence.value, scale)
+def _matches(got, evidence: Evidence, source, document: Document | None = None) -> bool:
+    """Whether what a source read is the stored figure: a percent within a tenth; a fact to the unit; a cell within half
+    its last printed digit at its scale, or the stored figure's own rounding (never half of a large scale: 0.62 at the
+    table's 1,000 is no 828)."""
+    if got.status != ONE:
+        return False
+    if _percent_line(evidence):
+        return abs(got.value - evidence.value) <= PERCENT_TOLERANCE
+    if isinstance(source, XbrlSource):
+        return _same(got.value, evidence.value)
+    located = cell_of(document, got)
+    return abs(got.value - evidence.value) <= tolerance(located[3] if located else None, source.scale, evidence.value)
+
+
+def _near(value: float, stored: float, cell: str, scale: float) -> bool:
+    return abs(value - stored) <= tolerance(cell, scale, stored)
 
 
 def _fraction(fact: Fact) -> bool:
@@ -120,7 +134,7 @@ def xbrl_candidates(evidence: Evidence) -> list[XbrlSource]:
     for fact in evidence.facts:
         if _covers(fact, evidence.end, evidence.duration, False) and (scale := _fact_scale(fact, evidence)) is not None:
             for variant in _xbrl_variants(fact, scale):
-                if variant not in found:
+                if variant not in found and not source_problems(evidence.row, variant):
                     found.append(variant)
     # The fewest members first (the plain total before a member that happens to equal it).
     return sorted(found, key=lambda source: (len(source.members), -len(source.ignore)))
@@ -223,38 +237,35 @@ def _section_of(table, row_index: int) -> str | None:
     return None
 
 
-def _readings(table, row: list[str], cell: str, declared: float | None, evidence: Evidence) -> list[tuple[float, str, int]]:
+def _readings(document: Document, table, index: int, col: int, cell: str, declared: float | None,
+              evidence: Evidence) -> list[tuple[float, str, int]]:
     """The (scale, unit, sign) a cell could be read at to give the stored figure. An amount at the table's declared
-    scale (any scale where it declares none); for a count line, or a row priced per unit, the figure as printed (times
-    the row's own "(in millions)"), a deduction printed in parentheses with its sign turned ("Closings (9)" is 9 stores
-    closed); for a percent line, a percent cell as printed."""
+    scale (where it declares none, 1 or a scale its row, column or a heading states: never a scale nothing states); for
+    a count line, or a row priced per unit, the figure as printed (times the row's own "(in millions)"), a deduction
+    printed in parentheses with its sign turned ("Closings (9)" is 9 stores closed); for a percent line, a percent cell
+    as printed. Each within half the cell's last printed digit at that scale: Dollar Tree's $244 per square foot is no
+    "0.30" (million) per share, SNOW's 828 customers no "0.62" (thousand) per share. A dash or zero is nothing."""
     out = []
     if _percent_line(evidence):
         value = _percent(cell)
-        if value is not None and abs(value - evidence.value) <= PERCENT_TOLERANCE:
+        if value is not None and value != 0 and abs(value - evidence.value) <= PERCENT_TOLERANCE:
             out.append((1.0, "percent", 1))
         return out
     amount = _amount(cell)
-    # A dash is nothing: "—" in a table "in millions" is within half a million of any count, never the count.
-    if amount is None or (amount == 0 and evidence.value != 0):
+    if amount is None or amount == 0:
         return out
+    row = table.rows[index]
     label = row_label(row[0])
     count = evidence.row.get("unit") == "count"
     if count or _PER_UNIT_KPI.search(label):
         scale = _row_scale(label) or 1.0
-        out += [(scale, "count", sign) for sign in (1, -1) if _same(sign * amount * scale, evidence.value, scale)]
+        out += [(scale, "count", sign) for sign in (1, -1) if _near(sign * amount * scale, evidence.value, cell, scale)]
     # A count is a whole number of the table's units or more: 9,511 stores are not "0.5" in a table "in millions".
-    out += [(scale, "amount", 1) for scale in ([declared] if declared else _SCALES)
-            if _same(amount * scale, evidence.value, scale) and (scale, "count", 1) not in out
-            and abs(evidence.value) >= _step(cell) * scale / 2 and not (count and abs(evidence.value) < scale)]
+    scales = [declared] if declared else sorted(stated_scales(document, table, index, col))
+    out += [(scale, "amount", 1) for scale in scales
+            if _near(amount * scale, evidence.value, cell, scale) and (scale, "count", 1) not in out
+            and not (count and abs(evidence.value) < scale)]
     return out
-
-
-def _step(cell: str) -> float:
-    """The last printed digit's worth: 0.01 for "0.30", 1 for "1,234". A figure below half of it at the table's scale
-    prints as zero there: Dollar Tree's $244 per square foot is no "0.30" (million) per share."""
-    digits = re.search(r"\.(\d+)", cell or "")
-    return 10.0 ** -len(digits.group(1)) if digits else 1.0
 
 
 def _source(anchor: str, label: str, section, scale: float, unit: str, sign: int, **more) -> TableSource:
@@ -271,7 +282,10 @@ def table_candidates(evidence: Evidence) -> list[TableSource]:
 
     def gives(source: TableSource) -> str:
         got = resolve_table(document, source, evidence.end, evidence.duration)
-        if got.status == ONE and _close(got.value, evidence, source.scale):
+        if got.status == ONE and _matches(got, evidence, source, document):
+            # The cell is the figure; it is the line's only when its row, unit and scale are too (owner/validate.py).
+            if check(evidence.row, source, got, document):
+                return "rejected"
             if source not in found:
                 found.append(source)
             return ONE
@@ -284,7 +298,7 @@ def table_candidates(evidence: Evidence) -> list[TableSource]:
                 continue
             label = row_label(row[0])
             for col, cell in enumerate(row[1:], start=1):
-                for scale, unit, sign in _readings(table, row, cell, declared, evidence):
+                for scale, unit, sign in _readings(document, table, index, col, cell, declared, evidence):
                     section = _section_of(table, index)
                     anchors = [re.escape(anchor) for anchor in _anchors(table, document)]
                     if unit == "count" and (named := _except_anchor(table, label)):
@@ -312,20 +326,30 @@ def table_candidates(evidence: Evidence) -> list[TableSource]:
     return sorted(found, key=lambda source: not source.anchor.startswith("except"))
 
 
-def _resolves(source, evidence: Evidence) -> bool:
+def _resolves(source, evidence: Evidence) -> bool | None:
+    """Whether a source gives a stored figure: True, False, or None for a stored zero it gives as a dash or zero, which
+    agrees but proves nothing. A cell that is a dash or zero, at a scale nothing states, or a money cell for a count or
+    percent never gives a figure (owner/validate.py)."""
     if isinstance(source, XbrlSource):
         if evidence.facts is None:
             return False
         got = resolve_xbrl(evidence.facts, source, evidence.end, evidence.duration)
-        return got.status == ONE and _close(got.value, evidence)
-    got = resolve_table(evidence.document, source, evidence.end, evidence.duration)
-    return got.status == ONE and _close(got.value, evidence, source.scale)
+        if got.status == ONE and got.value == 0 and evidence.value == 0:
+            return None
+        return got.status == ONE and _matches(got, evidence, source)
+    document = evidence.document
+    got = resolve_table(document, source, evidence.end, evidence.duration)
+    if got.status == ONE and got.value == 0 and evidence.value == 0:
+        return None
+    return got.status == ONE and _matches(got, evidence, source, document) and not check(evidence.row, source, got, document)
 
 
 def proven(candidates: list, evidence: list[Evidence]) -> tuple[object | None, int]:
-    """The first candidate that gives every stored figure checked, and how many it was checked on."""
+    """The first candidate that gives every stored figure checked, and how many it was checked on: at least one of them
+    a figure other than zero."""
     for candidate in candidates:
-        if all(_resolves(candidate, item) for item in evidence):
+        results = [_resolves(candidate, item) for item in evidence]
+        if False not in results and True in results:
             return candidate, len(evidence)
     return None, 0
 
@@ -350,35 +374,71 @@ def derive_line(line: OwnerLine, releases: list[Evidence], reports: list[Evidenc
     result = LineResult(line.key)
     if existing is not None and existing.hand and not existing.release and not existing.report:
         return LineResult(line.key, existing, 0, None, ["read by hand (as mapped)"])
+    if existing is not None:
+        # A stored source that is not the line's in kind (a per-share row, a money row for a percent, a row named for
+        # another line) is dropped before anything else, never kept for being stored (SNOW's EPS row, 2026-12-03).
+        existing = _valid(line, existing, result.notes)
     if existing is None and all(item.value == 0 for item in [*releases, *reports]) and (releases or reports):
         # Zeros prove nothing: every dash in the filing gives them (Dollar Tree's rebanners after the Family Dollar sale).
         return LineResult(line.key, None, 0, "every stored figure checked is 0, which any dash gives: no source is proven")
     release = report = None
+    hand = bool(existing and existing.hand)
     if releases:
-        pool = [existing.release] if existing and existing.release else [c for e in releases[:1] for c in table_candidates(e)]
-        release, checked = _prove(pool, releases, "release table cell", result.notes)
+        release, checked = _side(existing.release if existing else None, releases, "release table cell", result.notes, hand,
+                                 lambda: [c for e in releases[:1] for c in table_candidates(e)])
         result.checked += checked
-        if release is None and existing and existing.release:
-            release = existing.release
     if reports:
-        if existing and existing.report:
-            pool = [existing.report]
-        else:
+        def found():
             pool = [c for e in reports[:1] for c in xbrl_candidates(e)]
-        report, checked = _prove(pool, reports, "XBRL fact", []) if pool else (None, 0)
-        if report is None and not (existing and existing.report):
-            # A figure the report prints but does not tag (Chevron's production, its 10-Q's segment table): its cell.
-            report, checked = _prove([c for e in reports[:1] for c in table_candidates(e)], reports,
-                                     "XBRL fact or report table cell", result.notes)
+            source, checked = _prove(pool, reports, "XBRL fact", []) if pool else (None, 0)
+            if source is None:
+                # A figure the report prints but does not tag (Chevron's production, its 10-Q's segment table): its cell.
+                source, checked = _prove([c for e in reports[:1] for c in table_candidates(e)], reports,
+                                         "XBRL fact or report table cell", result.notes)
+            return source, checked
+        report, checked = _side(existing.report if existing else None, reports, "report source", result.notes, hand, found)
         result.checked += checked
-        if report is None and existing and existing.report:
-            report = existing.report
     if release is None and report is None:
         result.problem = "; ".join(result.notes) or "no stored figure from a filing to check a source against"
         return result
-    result.mapping = LineMapping(release=release, report=report, hand=existing.hand if existing else None,
-                                 balance=balance or bool(existing and existing.balance))
+    result.mapping = LineMapping(release=release, report=report, interim=existing.interim if existing else None,
+                                 hand=existing.hand if existing else None,
+                                 balance=balance or bool(existing and existing.balance),
+                                 named=existing.named if existing else None)
     return result
+
+
+def _side(stored, evidence: list[Evidence], what: str, notes: list[str], hand: bool, search) -> tuple[object | None, int]:
+    """One side's source: the stored one where it gives the stored figures, else one found anew (`search` gives the
+    candidates, or a proven source and its count). A stored source the filings disprove is dropped, never kept for being
+    stored (root cause of SNOW's and EMR's false sources surviving each derivation); only a hand mapping, or one no filing
+    could be read to check, is kept as it is."""
+    if stored is not None:
+        source, checked = _prove([stored], evidence, f"stored {what}", notes)
+        if source is not None:
+            return source, checked
+        readable = any((item.facts if isinstance(stored, XbrlSource) else item.document) is not None for item in evidence)
+        if hand or not readable:
+            notes.append(f"stored {what} kept unchecked" + ("" if readable else ": no filing could be read"))
+            return stored, 0
+        notes.append(f"stored {what} dropped: it does not give the stored figures")
+    found = search()
+    if isinstance(found, tuple):
+        return found
+    return _prove(found, evidence, what, notes)
+
+
+def _valid(line: OwnerLine, mapping: LineMapping, notes: list[str]) -> LineMapping:
+    """The mapping less each source that fails owner/validate.py's checks of its kind (per-share or share rows, units),
+    with why in the notes. Its name is checked against each filing, where a generic row's heading can name it."""
+    kept = {}
+    for side in ("release", "report", "interim"):
+        source = getattr(mapping, side)
+        problems = kind_problems(line.template, source) if source is not None else []
+        if problems:
+            notes.append(f"stored {side} source dropped: {'; '.join(problems)}")
+        kept[side] = None if problems else source
+    return mapping.model_copy(update=kept)
 
 
 def derive_total(group: str, parts: dict[str, list[Evidence]], totals: list[tuple[Evidence, float]],
@@ -407,7 +467,9 @@ def derive_total(group: str, parts: dict[str, list[Evidence]], totals: list[tupl
 
 
 def _as_total(evidence: Evidence, total: float) -> Evidence:
-    return Evidence({**evidence.row, "value": total}, evidence.ref, lambda: evidence.facts, lambda: evidence.document)
+    # A total is named for its group, not the line it came with: its source is proven by the figure and its kind only.
+    return Evidence({**evidence.row, "value": total, "total": True}, evidence.ref, lambda: evidence.facts,
+                    lambda: evidence.document)
 
 
 def sources_from(lines: dict[str, LineResult], groups: dict[str, GroupMapping], derived_from: str) -> OwnerSources:
