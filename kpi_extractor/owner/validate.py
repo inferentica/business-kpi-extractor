@@ -25,6 +25,7 @@ import re
 from ..documents.document import Document, Table, TextBlock, clean
 from ..rules.scale import _TABLE_SCALE, _body_scale, _column_scale, _row_scale, _row_scale_words
 from ..rules.table import _heading, _nearest_heading
+from .measure import concept_problem
 from .resolve import _DASH, _first_data_row, row_label
 from .sources import TableSource, XbrlSource
 
@@ -310,8 +311,9 @@ def _name_problem(line: dict, source, context: str = "", column: str = "") -> st
     if isinstance(source, XbrlSource):
         if source.members:
             # A fact on a member is the filer's own tag for a part: standard members ("ProductMember", "Sales Channel
-            # Through Intermediary") name lines in the filer's words, so only its kind is checked.
-            return None
+            # Through Intermediary") name lines in the filer's words, so the member is not checked, but its concept is:
+            # it must be the line's measure (ED's capital expenditure and AFUDC facts took segments' revenue lines).
+            return concept_problem(line, source)
         row = _row_text(source)
     else:
         row = _row_text(source)

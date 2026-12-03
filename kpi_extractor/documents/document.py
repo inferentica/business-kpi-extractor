@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import date
 
 import re
 from dataclasses import dataclass, field
@@ -63,6 +64,9 @@ class Table:
     id: str
     context: str
     rows: list[list[str]]
+    # The period of report of the filing the table is in, for the year-only headings ("2026 | 2025") of its columns: set
+    # by Document.set_period; None where the filing's period is not known.
+    period_end: date | None = field(default=None, compare=False, repr=False)
 
     def cell(self, row: int, col: int) -> str | None:
         if 0 <= row < len(self.rows) and 0 <= col < len(self.rows[row]):
@@ -111,6 +115,11 @@ class Document:
     # Page pictures no reader saw (past the page cap, or not fetched or recognized): a metric missing from the document
     # may sit on one, so the filing says so rather than noting it not reported.
     pages_unread: list[str] = field(default_factory=list)
+
+    def set_period(self, period_end: date | None) -> None:
+        """Record the filing's period of report on every table (the owner readers date year-only column headings by it)."""
+        for table in self.tables.values():
+            table.period_end = period_end
 
     def url_of(self, item_id: str | None) -> str:
         """The link of the exhibit holding a table or text block, by its id's prefix; the document's own link otherwise."""

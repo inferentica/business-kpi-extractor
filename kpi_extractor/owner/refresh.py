@@ -260,7 +260,10 @@ class OwnerRefresh(HalfYears, Reprints):
 
     def _doc_of(self, ref: FilingRef) -> Document | None:
         if ref.accession not in self._doc_cache:
-            self._doc_cache[ref.accession] = self._document(ref)
+            document = self._document(ref)
+            if document is not None:
+                document.set_period(ref.period_end)
+            self._doc_cache[ref.accession] = document
         return self._doc_cache[ref.accession]
 
     def _read(self, source, ref: FilingRef, end: date, duration: str, origin: str) -> Reading:
