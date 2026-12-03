@@ -99,6 +99,11 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
     concepts, ignore = set(source.concepts), set(source.ignore)
     matched = [fact for fact in facts if fact.concept in concepts and _covers(fact, end, duration, source.instant)
                and _members(fact, ignore) == source.members]
+    # A fact that carries exactly the line's members beats one that carries them plus an ignored wrapper where the two
+    # differ: Howmet's Fastening Systems third-party sales are the bare-member fact (1,745), not OperatingSegmentsMember's
+    # (1,746, before the segment's intersegment eliminations).
+    if len({fact.value for fact in matched}) > 1 and (bare := [f for f in matched if dict(f.dims) == source.members]):
+        matched = bare
     # A fraction-tagged percent is scaled before it is rounded: 0.619 x 100 is 61.9, where 0.619 rounded is 0.62.
     values = sorted({round(fact.value * source.scale, 2) for fact in matched})
     ordered = list(dict.fromkeys(round(source.sign * fact.value * source.scale, 2) for fact in matched))
