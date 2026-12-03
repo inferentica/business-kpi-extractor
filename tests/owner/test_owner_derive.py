@@ -166,3 +166,46 @@ def test_backfill_total_pairs_checks_all_members_and_falls_back_to_period_sum():
     assert [round(t) for _, t in pairs2] == [2739300000, 2417800000]
     tot2 = derive_total("end_market", {}, pairs2, {}, "report", None)
     assert tot2 == XbrlSource(concepts=["Revenues"], members={}, ignore=[])
+
+
+def test_a_group_total_includes_the_lines_that_stopped_reporting():
+    """MDT's segment operating profit: Diabetes stopped after Q3 FY2026, but that quarter's printed total of the reportable
+    segments still includes it, so the total is proven on every checked quarter only when stopped lines count in the sum.
+    Without a total the refresh holds the table whenever the filing tags another member ("other operating segments")."""
+    from kpi_extractor.owner.backfill import _total_pairs
+    from kpi_extractor.owner.derive import derive_total
+
+    def oi(value, start, end, seg=None, cons="us-gaap:OperatingSegmentsMember"):
+        return {"concept": "us-gaap:OperatingIncomeLoss", "numeric_value": value, "period_start": start, "period_end": end,
+                SEG: seg, CONS: cons}
+
+    q1 = facts_of(pd.DataFrame([oi(1033e6, "2026-04-25", "2026-07-31", "mdt:CardiovascularMember"),
+                                oi(793e6, "2026-04-25", "2026-07-31", "mdt:NeuroscienceGroupMember"),
+                                oi(485e6, "2026-04-25", "2026-07-31", "mdt:MedicalSurgicalMember"),
+                                oi(2311e6, "2026-04-25", "2026-07-31"),
+                                oi(3100e6, "2026-04-25", "2026-07-31", cons=None)]))  # consolidated operating income
+    q3 = facts_of(pd.DataFrame([oi(899e6, "2025-10-25", "2026-01-23", "mdt:CardiovascularMember"),
+                                oi(57e6, "2025-10-25", "2026-01-23", "mdt:DiabetesGroupMember"),
+                                oi(737e6, "2025-10-25", "2026-01-23", "mdt:NeuroscienceGroupMember"),
+                                oi(499e6, "2025-10-25", "2026-01-23", "mdt:MedicalSurgicalMember"),
+                                oi(2192e6, "2025-10-25", "2026-01-23"),
+                                oi(2900e6, "2025-10-25", "2026-01-23", cons=None)]))
+
+    def mk(kpi, year, period, end, val):
+        return {"group_key": "segment_income", "group_kind": "revenue_breakdown", "kpi_key": kpi, "fiscal_year": year,
+                "fiscal_period": period, "period_end": end, "value": val, "owner_decision": "confirmed",
+                "validation_status": "verified", "locator": {}}
+
+    rows = [mk("cv_oi", "2027", "Q1", "2026-07-31", 1033e6), mk("ns_oi", "2027", "Q1", "2026-07-31", 793e6),
+            mk("ms_oi", "2027", "Q1", "2026-07-31", 485e6),
+            mk("cv_oi", "2026", "Q3", "2026-01-23", 899e6), mk("diab_oi", "2026", "Q3", "2026-01-23", 57e6),
+            mk("ns_oi", "2026", "Q3", "2026-01-23", 737e6), mk("ms_oi", "2026", "Q3", "2026-01-23", 499e6)]
+    current = ["segment_income.cv_oi", "segment_income.ns_oi", "segment_income.ms_oi"]  # diab_oi stopped: not a current line
+    evidence = {"segment_income.cv_oi": {"report": [Evidence(rows[0], None, q1, None), Evidence(rows[3], None, q3, None)]},
+                "segment_income.ns_oi": {"report": [Evidence(rows[1], None, q1, None), Evidence(rows[5], None, q3, None)]},
+                "segment_income.ms_oi": {"report": [Evidence(rows[2], None, q1, None), Evidence(rows[6], None, q3, None)]}}
+    pairs = _total_pairs("segment_income", current, evidence, rows, "report")
+    assert sorted(round(total) for _, total in pairs) == [2192000000, 2311000000]  # the Q3 sum counts Diabetes
+    source = derive_total("segment_income", {}, pairs, {}, "report", None)
+    assert source == XbrlSource(concepts=["OperatingIncomeLoss"], members={"ConsolidationItemsAxis": "OperatingSegmentsMember"},
+                                ignore=[])

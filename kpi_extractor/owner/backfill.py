@@ -124,7 +124,9 @@ def _total_pairs(group: str, members: list[str], evidence_of: dict[str, dict[str
                 pairs.append((item, float(total)))
     if pairs or not any(r.get("group_key") == group and r.get("group_kind") == "revenue_breakdown" for r in rows):
         return pairs
-    # Fall back to the sum of confirmed sibling values per period when recent non-derived rows lack locator.total.
+    # Fall back to the sum of confirmed sibling values per period when recent non-derived rows lack locator.total. The sum
+    # takes every line the owner stored for the period, stopped lines too: a total printed while a line still reported
+    # (MDT's Diabetes operating profit, to Q3 FY2026) includes it, so the current lines alone would not reproduce it.
     by_period: dict[tuple[str, str], dict[str, float]] = {}
     for r in rows:
         if r.get("group_key") == group and r.get("owner_decision") == "confirmed" and r.get("validation_status") == "verified":
@@ -137,7 +139,7 @@ def _total_pairs(group: str, members: list[str], evidence_of: dict[str, dict[str
             if pk in seen or not member_set.issubset(by_period.get(pk, {})):
                 continue
             seen.add(pk)
-            pairs.append((item, sum(by_period[pk][m] for m in members)))
+            pairs.append((item, sum(by_period[pk].values())))
     return pairs
 
 
