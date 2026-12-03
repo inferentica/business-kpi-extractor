@@ -22,6 +22,10 @@ that already exist; every existing period stays as the owner left it. So, for ea
 - A half-year line (its stored sub-annual rows are H1/H2: BHP) is never read for a quarter. Its half-year report (a 6-K
   without XBRL) queues H1 by hand; its annual report adds FY from the line's source and H2 = FY less the stored H1, or,
   with no H1 stored, queues H2 by hand.
+- Each figure is checked against its line before it stands (owner/validate.py): a stored source whose row is a per-share
+  figure or share count, of another unit, named for another line, read at a scale the table does not state, or giving a
+  dash, is held with the reason; so is a line reading the very cell another line reads in the same filing (SNOW's two
+  customer counts from its EPS row, Q3 FY2027). A source stored before these checks cannot write unchecked.
 - A reorganized table whose spec records the old lines it replaced (names.<group>.replaced, owner/replaced.py): a new
   filing's year-ago column fills the new lines for a period the old lines still hold, and the old figures are retired.
 """
@@ -39,6 +43,7 @@ from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, Han
 from .replaced import Reprints
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource, parse_sources
+from .validate import check, shared_cells
 
 OWNER_MODEL = "owner"
 CODE_NOTE = "read by code from the owner's line sources (no AI)"
@@ -92,6 +97,7 @@ class OwnerRefresh(HalfYears, Reprints):
                           and isinstance(v.get("locator"), dict) and v["locator"].get("total") is not None}
         self._fact_cache: dict[str, list[Fact] | None] = {}
         self._doc_cache: dict[str, Document | None] = {}
+        self._suspect: dict[str, str] = {}  # lines held this period by owner/validate.py's checks, and why
 
     # --- what the owner built ---------------------------------------------------------------------------------------
 
@@ -263,11 +269,11 @@ class OwnerRefresh(HalfYears, Reprints):
             found = (Found(NONE, reason="the report has no XBRL", basis=True) if facts is None
                      else resolve_xbrl(facts, source, end, duration))
             where = f"{ref.form} {ref.accession} XBRL {'/'.join(source.concepts)} [{', '.join(source.members.values()) or 'no dimension'}]"
-            return Reading(found, origin, ref, where, float(found.locator.get("precision") or 1.0))
+            return Reading(found, origin, ref, where, float(found.locator.get("precision") or 1.0), source)
         found = resolve_table(self._doc_of(ref), source, end, duration)
         where = (f"{ref.form} {ref.accession}, table under {source.anchor!r}, row "
                  f"{found.locator.get('row_label') or source.row!r}, column {found.locator.get('header') or '?'!r}")
-        return Reading(found, origin, ref, where, source.scale)
+        return Reading(found, origin, ref, where, source.scale, source)
 
     def _quarter(self, line: OwnerLine, period: Period, docs: _Docs) -> list[Reading]:
         """The line's readings for the quarter, the filing of record (the report) last."""
@@ -374,6 +380,7 @@ class OwnerRefresh(HalfYears, Reprints):
                          f"{period.label}: read {line.template.get('kpi_label') or line.kpi} by hand")
             else:
                 waiting.add(key)
+        self._suspect = self._checked(lines, chosen)
         for group in sorted({line.group for line in lines.values()}):
             members = {key: line for key, line in lines.items() if line.group == group
                        and (key in chosen or key in missing or key in waiting or key in unread)}
@@ -381,6 +388,27 @@ class OwnerRefresh(HalfYears, Reprints):
                 self._group(plan, period, group, members, chosen, missing, waiting, existing, readonly, docs, duration, hand,
                             readings, unread)
         return waiting
+
+    def _checked(self, lines: dict[str, OwnerLine], chosen: dict[str, Reading]) -> dict[str, str]:
+        """Lines whose figure is held because its source fails owner/validate.py's checks, or because it reads the very
+        cell another line reads (two lines whose stored figures differ cannot be one cell), each with why."""
+        held: dict[str, str] = {}
+        for key, reading in chosen.items():
+            line, mapping = lines[key], self.sources.line(lines[key].group, lines[key].kpi) or LineMapping()
+            source = reading.source if reading.source is not None else (mapping.report if reading.origin == "derived" else None)
+            if source is None:
+                continue
+            document = self._doc_of(reading.ref) if isinstance(source, TableSource) and reading.source is not None \
+                and reading.ref is not None else None
+            if problems := check(line.template, source, reading.found if reading.source is not None else None, document,
+                                 mapping.named):
+                held[key] = f"held: the line's stored source fails its check ({'; '.join(problems)})"
+        for key, other in shared_cells({key: r for key, r in chosen.items() if r.origin != "derived"}).items():
+            mine, theirs = lines[key].template, lines[other].template
+            if key not in held and differs(float(mine.get("value") or 0), float(theirs.get("value") or 0)):
+                held[key] = (f"held: {key} and {other} read the same cell ({chosen[key].where}), and their stored figures "
+                             "differ: one source is not its line's")
+        return held
 
     def _group(self, plan, period, group, members, chosen, missing, waiting, existing, readonly, docs, duration, hand,
                readings_of, unread=frozenset()) -> None:
@@ -442,7 +470,7 @@ class OwnerRefresh(HalfYears, Reprints):
                          f"({missing[key][0]}); read it by hand or mark it not reported")
                 continue
             reading = chosen[key]
-            line_held = held_why
+            line_held = held_why or self._suspect.get(key)
             if tie is None and line_held is None:
                 # With no total to tie to, a release and a report that disagree prove neither.
                 others = [r for r in readings_of.get(key, []) if r is not reading and r.found.status == ONE]
