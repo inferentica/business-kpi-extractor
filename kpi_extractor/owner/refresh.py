@@ -43,6 +43,7 @@ from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, Han
 from .replaced import Reprints
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource, parse_sources
+from ..rules.scale import _PER_UNIT_KPI
 from .validate import check, shared_cells
 
 OWNER_MODEL = "owner"
@@ -293,13 +294,32 @@ class OwnerRefresh(HalfYears, Reprints):
             balance = mapping.balance or getattr(source, "instant", False) or getattr(source, "span", None) is not None
             if not docs.annual or balance:
                 out.append(self._read(source, docs.report, period.end, "quarter", "report"))
-            elif line.template.get("unit") in _SHARES:
-                # A share is no sum: the year's 61.4% less nine months' is no fourth quarter. A person reads it.
-                out.append(Reading(Found(NONE, reason="a percent's fourth quarter is not the year less nine months"),
+            elif not self._adds_up(line):
+                # A share, a rate or a count at period end is no sum: the year's 61.4% less nine months' is no fourth
+                # quarter, nor is MGM's year ADR less its nine months' ADR ($1). A person reads it.
+                out.append(Reading(Found(NONE, reason="a figure that does not add up over quarters has no fourth quarter "
+                                                      "as the year less nine months"),
                                    "derived", docs.report, f"{docs.report.form} {docs.report.accession}"))
             else:
                 out.append(self._fourth(mapping, period, docs))
         return out
+
+    def _adds_up(self, line: OwnerLine) -> bool:
+        """Whether the line's quarters make its year, so that Q4 = year less nine months is a quarter. The owner's own
+        stored years say it (ADR, RevPAR, active customers: four quarters are four times the year); a line with no whole
+        stored year is judged by its unit and its label (percent, ratio, per-unit price)."""
+        if line.template.get("unit") in _SHARES:
+            return False
+        years: dict[str, dict[str, float]] = {}
+        for row in self.values:
+            if row["group_key"] == line.group and row["kpi_key"] == line.kpi and row.get("value") is not None:
+                years.setdefault(str(row["fiscal_year"]), {})[row["fiscal_period"]] = float(row["value"])
+        whole = [y for y in years.values() if "FY" in y and all(q in y for q in ("Q1", "Q2", "Q3", "Q4"))]
+        if not whole:
+            return not _PER_UNIT_KPI.search(str(line.template.get("kpi_label") or ""))
+        # Restated quarters and rounding move a sum by a few percent; four quarters of a rate or a count are 300% off.
+        return any(abs(sum(y[q] for q in ("Q1", "Q2", "Q3", "Q4")) - y["FY"]) <= 0.1 * max(
+            abs(y["FY"]), sum(abs(y[q]) for q in ("Q1", "Q2", "Q3", "Q4"))) for y in whole)
 
     def _fourth(self, mapping: LineMapping, period: Period, docs: _Docs) -> Reading:
         """Q4 = the 10-K's year less the Q3 report's nine months (a foreign filer's: its Q3 interim 6-K report's)."""
