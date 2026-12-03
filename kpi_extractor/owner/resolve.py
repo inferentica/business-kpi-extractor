@@ -223,10 +223,14 @@ def _duration(text: str) -> str | None:
     return None
 
 
+# A row label that only declares the table's scale: Levi's "($ millions)".
+_SCALE_LABEL = re.compile(r"\(\s*(?:(?:[A-Z]{0,3}\$|€|£|¥)\s*|(?:dollars |amounts )?in )?(?:thousands|millions|billions)\s*\)", re.I)
+
+
 def _first_data_row(table: Table) -> int:
     for index, row in enumerate(table.rows):
         if row and row_label(row[0]) and any(_amount(cell) is not None and parse_number(cell) for cell in row[1:]) \
-                and not _years_row(row):
+                and not _years_row(row) and not _scale_dates_row(row):
             return index
     return len(table.rows)
 
@@ -237,6 +241,32 @@ def _years_row(row: list[str]) -> bool:
     cells = [_text(cell) for cell in row[1:] if _text(cell)]
     return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
         and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
+
+
+def _scale_dates_row(row: list[str]) -> bool:
+    """A header row of full dates under a label that declares only the scale: "($ millions) | August 30,2026 | August
+    31,2025" (Levi's release highlights), whose days of the month would otherwise read as its first figures."""
+    cells = [_text(cell) for cell in row[1:] if _text(cell)]
+    return bool(row) and bool(_SCALE_LABEL.fullmatch(_text(row[0]))) and bool(cells) \
+        and all(_DATE.fullmatch(cell) for cell in cells)
+
+
+def _misaligned_from(header: list[list[str]], width: int) -> int:
+    """The first column whose date, in such a row, falls under a caption that is no duration while other columns are
+    headed by one: a "% Increase" caption spanning both header rows leaves the date row short of cells on the grid, so
+    that date and every one right of it sit over another column (Levi's "Nine Months Ended" dates begin under "% Increase
+    Organic Net Revenues"). `width` when none does."""
+    for index, row in enumerate(header):
+        if not _scale_dates_row(row) or not any(_duration(cell) for above in header[:index] for cell in above):
+            continue
+        for col in range(1, len(row)):
+            if not row[col]:
+                continue
+            over = [next((above[at] for at in range(min(col, len(above) - 1), 0, -1) if above[at]), "")
+                    for above in header[:index]]
+            if any(over) and not any(_duration(cell) for cell in over):
+                return col
+    return width
 
 
 def _spans_right(cell: str) -> bool:
@@ -274,6 +304,7 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
     header = [[_text(cell) for cell in cells] for cells in _header_rows(table, row)]
     width = max((len(row) for row in table.rows), default=0)
     columns = {}
+    aligned = _misaligned_from(header, width)
     for col in range(1, width):
         own_cells = [row[col] if col < len(row) else "" for row in header]
         own = " ".join(cell for cell in own_cells if cell)
@@ -288,8 +319,8 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
                 ordered.append(spanned)
         spans = " ".join(cell for cell in dict.fromkeys(spanning) if cell not in own)
         text = " ".join(ordered)
-        columns[col] = (_dates(own) or _dates(text) or _dates(f"{spans} {own}"), _duration(f"{spans} {own}"),
-                        clean(f"{spans} {own}"))
+        dates = (_dates(own) or _dates(text) or _dates(f"{spans} {own}")) if col < aligned else []
+        columns[col] = (dates, _duration(f"{spans} {own}"), clean(f"{spans} {own}"))
     return columns
 
 
