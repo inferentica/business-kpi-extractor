@@ -19,6 +19,8 @@ No ID is ever invented: an input named by label or period alone gives no derivat
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field, replace
 
 from ..domain.derivation import (DerivationRefused, DerivationValue, IncompleteLineage, derivation_evidence, exact,
@@ -170,7 +172,10 @@ def _printed_line(evidence) -> str | None:
 
 
 def _same(text: str | None, other: str | None) -> bool:
-    return text is not None and other is not None and text.strip().casefold() == other.strip().casefold()
+    """The backend's rule (contract v2 section 8.5): equal ignoring case and all whitespace (OCR reads "South Korea" as
+    "SouthKorea"); nothing looser."""
+    squash = lambda value: re.sub(r"\s+", "", value).casefold()
+    return text is not None and other is not None and squash(text) == squash(other)
 
 
 def cross_series_problem(item: DerivedReading, basis_ref: str) -> str | None:

@@ -72,10 +72,10 @@ def test_the_slides_labels_reach_the_request_path_and_the_unmarked_total_is_held
     assert control.published() == []
     outcomes = step.outcomes_of(results)
     reasons = {o["slot"].split(".")[1]: o["reason"] for o in outcomes}
-    # The picture's lettering loses its spaces ("SouthKorea", "RestofAsia"): a label that does not name the line as the
-    # row does is never taken for it (section 8.5); the others are held for the total's missing currency.
+    # The picture's lettering loses its spaces ("SouthKorea", "RestofAsia"); labels compare ignoring case and whitespace
+    # (section 8.5), so every share names its line, and every amount is held for the total's missing currency.
     assert reasons == {"china": "currency_or_measure", "taiwan": "currency_or_measure", "usa": "currency_or_measure",
-                       "southkorea": "inputs_unrelated", "restofasia": "inputs_unrelated"}
+                       "southkorea": "currency_or_measure", "restofasia": "currency_or_measure"}
     china_outcome = next(o for o in outcomes if o["slot"].split(".")[1] == "china")
     assert "TOTAL: evidence page prints 8.4 which does not establish EUR" in china_outcome["detail"]
 
