@@ -21,6 +21,10 @@ Two layers, one arithmetic:
   fiscal years or period sets, and shares or ratios summed over periods. Which figures may be derived at all (a
   per-unit price, a rate the owner's years show is no sum: owner/refresh.py `_adds_up`; a line on two bases:
   domain/derive.py `_later_basis`) stays with each path's own rule.
+
+The statements package keeps its own fourth quarter (statements/statement_extractor/selection/fourth.py): it may import
+this package only through its one bridge (statement_extractor/sources/edgar.py, statements/tests/test_isolation.py), and
+what it decides is which vintage of the year and nine months to pair; its arithmetic is the same FY - 9M.
 """
 from __future__ import annotations
 
