@@ -234,6 +234,12 @@ _CURRENCY = r"(?:[A-Z]{0,3}\$|€|£|¥)"
 # Con Edison's "(Millions of Dollars)" too.
 _SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |amounts )?in\s+)?(?:{_CURRENCY}\s*)?"
                           r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
+# "(in millions, except per share and per ton data)" (Martin Marietta's release) declares the scale and names what it does not
+# cover. Over cells that are all dates or captions it heads the table; over figures it is a row of them
+# ("($ in millions, except per share)" is no scale label by itself).
+_SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^()]*,\s*except\b[^()]*\)", re.I)
+# A header cell may carry a duration and a day without the year ("Quarter Ended September 30,").
+_DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")
 # The label of a header row that names no scale: Con Edison's MD&A sales tables.
 _HEADER_LABEL = re.compile(r"description|line item|item|caption", re.I)
 
@@ -250,6 +256,11 @@ def _first_data_row(table: Table) -> int:
 _YEAR_HEADING = re.compile(r"(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?(?:\s+[^\d]+)?")
 
 
+def _day_caption(cell: str) -> bool:
+    """A duration caption ending in a month and day, its year in the cells beside it: "Nine Months Ended September 30,"."""
+    return bool(_duration(cell)) and bool(_DAY_CAPTION.search(cell)) and not _dates(cell)
+
+
 def _dated_header_row(row: list[str]) -> bool:
     """A header row whose cells that hold digits are all dates or year headings, under a scale or header label (any other
     label, "Maturity date", is a row of the table's figures): Con Edison's
@@ -257,10 +268,11 @@ def _dated_header_row(row: list[str]) -> bool:
     September 30,2026 | ..." row, "(Millions of Dollars) | Electric | Gas | 2026 Total | 2025 Total". The days of the
     month and the years in it would otherwise read as its first figures, and the table's columns would get no date."""
     label = row_label(row[0]) if row else ""
-    if not (_SCALE_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
+    if not (_SCALE_LABEL.fullmatch(label) or _SCALE_EXCEPT_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
         return False
     figures = [_text(cell) for cell in row[1:] if re.search(r"\d", _text(cell))]
-    return bool(figures) and all(_DATE.fullmatch(cell) or _YEAR_HEADING.fullmatch(cell) for cell in figures) \
+    return bool(figures) and all(_DATE.fullmatch(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
+                                 for cell in figures) \
         and any(_DATE.fullmatch(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
 
 
@@ -334,6 +346,7 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
     width = max((len(row) for row in table.rows), default=0)
     columns = {}
     aligned = _misaligned_from(header, width)
+    gaps, lent = _empty_columns(table, _first_data_row(table)), set()
     corner = " ".join(row[0] for row in header if row and _dates(row[0]))
     for col in range(1, width):
         own_cells = [row[col] if col < len(row) else "" for row in header]
@@ -361,8 +374,25 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
             year = next((int(cell) for cell in reversed(own_cells) if _YEAR_ONLY.fullmatch(cell)), None)
             if year and col < aligned:
                 dates = [_in_year(table.period_end, year)]
+        if not dates and duration and 1 < col < aligned and col - 1 in gaps:
+            # A year header sitting one column left of its figures, over a column no row of the table fills (Martin
+            # Marietta's release: "2026" over the blank cell before "$2,369"): it dates the figures to its right, under
+            # the month and day of the caption that spans them ("Quarter Ended September 30,").
+            year = next((int(cell) for row in header if col - 1 < len(row) and (cell := row[col - 1])
+                         and _YEAR_ONLY.fullmatch(cell)), None)
+            if year:
+                dates = _dates(clean(f"{spans} {own}") + f" {year}")
+                lent.add(col - 1)
         columns[col] = (dates, duration, clean(f"{spans} {own}"))
+    for col in lent:  # the year's own column holds no figure: it dates none
+        columns[col] = ([], columns[col][1], columns[col][2])
     return columns
+
+
+def _empty_columns(table: Table, first: int) -> set[int]:
+    """The columns no row of the table's figures fills: the gaps its grid leaves beside its figures."""
+    width = max((len(row) for row in table.rows), default=0)
+    return {col for col in range(width) if not any(col < len(row) and _text(row[col]) for row in table.rows[first:])}
 
 
 def _in_year(period: date, year: int) -> date:
