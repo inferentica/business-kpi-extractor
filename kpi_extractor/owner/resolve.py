@@ -25,6 +25,8 @@ class Found:
     basis: bool = False
     # The different figures that matched, in the filing's order (status MANY): a held row shows the first.
     candidates: list[float] = field(default_factory=list)
+    # The XBRL fact read (status ONE), for its evidence; never part of a stored row.
+    fact: object = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,8 @@ class Fact:
     value: float
     precision: float = 1.0  # what the figure is rounded to (decimals -6: a million)
     unit: str | None = None  # its unit_ref ("usd", "pure", "number")
+    # The facts frame's row it came from (context, unit, decimals, fact id), for its evidence (xbrl/evidence.py).
+    row: dict | None = field(default=None, compare=False, hash=False, repr=False)
 
 
 def facts_of(frame) -> list[Fact]:
@@ -54,7 +58,7 @@ def facts_of(frame) -> list[Fact]:
                          if row.get(column) is not None and not (isinstance(row[column], float) and math.isnan(row[column])))
         unit = row.get("unit_ref")
         facts.append(Fact(local_name(str(row["concept"])), _day(row.get("period_start")), end, dims, float(value),
-                          _precision(row.get("decimals")), str(unit) if isinstance(unit, str) else None))
+                          _precision(row.get("decimals")), str(unit) if isinstance(unit, str) else None, row))
     return facts
 
 
@@ -118,7 +122,7 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
                      candidates=ordered)
     fact = next(fact for fact in matched if round(fact.value * source.scale, 2) == values[0])
     return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "precision": fact.precision,
-                                                         "start": fact.start.isoformat() if fact.start else None})
+                                                         "start": fact.start.isoformat() if fact.start else None}, fact=fact)
 
 
 def _member_text(members: dict[str, str]) -> str:

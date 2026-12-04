@@ -61,6 +61,8 @@ class OwnerPlan:
     log: list[str] = field(default_factory=list)
     # Old lines' figures a stored reprint replaces (owner/replaced.py): {group_key, kpi_key, fiscal_year, fiscal_period, note}.
     retire: list[dict] = field(default_factory=list)
+    # Each written row's evidence (owner/read_evidence.py), by the row object's id: (row, evidence, source document).
+    evidence: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
