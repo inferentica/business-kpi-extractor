@@ -1,6 +1,6 @@
 """The six handoff exhibit images (docs/operations/quotiva-docling-handoff.md in the backend repo) and the ASML breakdown slide:
 page evidence for their cells, replayed offline from the recorded OCR probe. Runs only when the images and the recorded run
-are cached on this machine (~/quotiva-local/sources, the SEC paced cache; ~/quotiva-local/artifacts/evaluation-43590799656);
+are cached on this machine ($QUOTIVA_SOURCES, the SEC paced cache; the recorded evaluation-43590799656 artifact);
 nothing here downloads or commits them."""
 import hashlib
 import io
@@ -16,9 +16,10 @@ from kpi_extractor.evidence import evidence_problem
 from kpi_extractor.readers.charts import chart_label_evidence, ocr_words, read_breakdowns
 from kpi_extractor.readers.page_evidence import image_figure_evidence
 from tests.pages.sources import source_of
+from kpi_extractor.evals.local_paths import docling_artifacts_dir, sources_dir
 
-SOURCES = Path.home() / "quotiva-local" / "sources"
-PROBE = Path.home() / "quotiva-local" / "artifacts" / "evaluation-43590799656" / "ocr-probe.json"
+SOURCES = sources_dir()
+PROBE = docling_artifacts_dir() / "evaluation-43590799656" / "ocr-probe.json"
 IMAGES = {  # probe id -> (path under SOURCES, sha256 of the bytes the replay was checked against)
     "BBD-003": ("1160330/0001292814-26-004994/bbdpr3q266k_003.jpg", "d43a6e5d295a7290282f7b531a7b82b2c3b94e10a0356f0f594558185b197391"),
     "ASX-image015": ("1122411/0000950103-26-016323/image_015.jpg", "43fff7a1f638032a65759500d803b485400f1752b54d47a2b968fad4eaed7e16"),

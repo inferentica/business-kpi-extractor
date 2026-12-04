@@ -15,9 +15,11 @@ Negative cases, each a separate report line:
   unrelated sentence printing the same value, and the sentence's figure changed while another sentence prints the
   verified value. Equal numbers never select a figure: the reading follows the words, never the value.
 
-Reads only the shared source cache (~/quotiva-local/sources/<cik>/<accession>/<file>); fetches nothing.
+Reads only the shared source cache ($QUOTIVA_SOURCES/<cik>/<accession>/<file>); fetches nothing.
 `python -m kpi_extractor.evals.text_replay [--out report.json]`."""
 from __future__ import annotations
+
+from .local_paths import sources_dir
 
 import argparse
 import hashlib
@@ -32,7 +34,7 @@ from ..owner.text_source import TextMappingRefused, enable_text_source, read_tex
 from ..owner.resolve import ONE
 
 CASES = Path(__file__).resolve().parents[2] / "evals" / "text_replay_cases.json"
-SOURCES = Path.home() / "quotiva-local" / "sources"
+SOURCES = sources_dir()
 CODE_VERSION = "acceptance"
 
 

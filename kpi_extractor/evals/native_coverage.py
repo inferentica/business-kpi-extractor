@@ -16,13 +16,15 @@ figure is reported beside, never used to choose anything.
 
 The stored specs and values come from a READ-ONLY local snapshot (psql with default_transaction_read_only); they and
 the report are production-derived, so the report goes outside this repository (default
-~/quotiva-local/phase2-tools/coverage/). No AI, no Modal, no database writes. SEC fetches: sequential, at most two a
+$QUOTIVA_REPORTS). No AI, no Modal, no database writes. SEC fetches: sequential, at most two a
 second, the repository's identity, only the filings needed, within `--budget`.
 
-  python -m kpi_extractor.evals.native_coverage --owner 12 --auto 6 --out ~/quotiva-local/phase2-tools/coverage/run.json
+  python -m kpi_extractor.evals.native_coverage --owner 12 --auto 6 --out "$QUOTIVA_REPORTS/coverage.json"
   python -m kpi_extractor.evals.native_coverage --companies owner:STZ,auto:NOW --out ...
 """
 from __future__ import annotations
+
+from .local_paths import reports_dir, sources_dir
 
 import argparse
 import hashlib
@@ -39,8 +41,8 @@ from types import SimpleNamespace
 
 from . import native_drive as drive
 
-SOURCES = Path.home() / "quotiva-local" / "sources"
-REPORTS = Path.home() / "quotiva-local" / "phase2-tools" / "coverage"
+SOURCES = sources_dir()
+REPORTS = reports_dir()
 SNAPSHOT = ("-h", "127.0.0.1", "-p", "54329", "-U", "postgres", "-d", "quotiva_rehearsal")
 SEED = "20261204"
 RUN_ID = "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab"

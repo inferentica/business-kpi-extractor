@@ -1,7 +1,7 @@
 """Targeted evidence recovery, evaluated offline (Phase 2, P2-16 safety and P2-X2 effectiveness).
 
     python -m kpi_extractor.evals.recovery --captures captures.json --recorded recorded.json --examples evals/docling_recovery_examples.json \\
-        --sources ~/quotiva-local/sources --out recovery.json
+        --sources "$QUOTIVA_SOURCES" --out recovery.json
 
 When a figure is held, one failure-specific step reopens the source and gathers more evidence, never a guess:
     digits   conflicting digits          -> reopen the exact cell crop and read it again (RapidOCR, enlarged)
@@ -19,6 +19,8 @@ Automatic acceptance stays disabled: `newly_verified` counts figures that would 
 or stored. The evaluation uses no AI call and no network; its cost is local CPU time.
 """
 from __future__ import annotations
+
+from .local_paths import sources_dir
 
 import argparse
 import json
@@ -326,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--captures", required=True)
     parser.add_argument("--recorded", required=True)
     parser.add_argument("--examples", required=True)
-    parser.add_argument("--sources", default=str(Path.home() / "quotiva-local" / "sources"))
+    parser.add_argument("--sources", default=str(sources_dir()))
     parser.add_argument("--out", required=True)
     parser.add_argument("--docling-python", help="also run the location experiment (one Docling call on a crop) with this interpreter")
     args = parser.parse_args(argv)

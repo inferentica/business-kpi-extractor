@@ -23,7 +23,7 @@ from .config import DoclingConfig, DoclingLimits, default_config
 from .structure import MalformedOutput, parse_cells
 from .types import DoclingFailure, DoclingPage, DoclingRequest, ExecutionInfo
 
-DEFAULT_MODELS_DIR = Path.home() / "quotiva-local" / "docling-models"
+DEFAULT_MODELS_DIR = Path(os.environ.get("DOCLING_MODELS_DIR") or Path.home() / ".cache" / "kpi-extractor" / "docling" / "models")
 _REQUEST_MEDIA = ("image", "pdf")
 
 

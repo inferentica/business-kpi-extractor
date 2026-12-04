@@ -1,3 +1,4 @@
+from kpi_extractor.evals.local_paths import sources_dir
 """P2-01 on a real native PDF: an actual public financial disclosure read by the native-PDF reader, its figure's `page`
 evidence reopened in the exact downloaded bytes, and a contract-v2 publication request built by the real builder
 (steps/publish.publish_readings -> ops/publication.PublicationRequest), golden-filed for the backend's replay.
@@ -10,7 +11,7 @@ Source (public, the issuer's own site; capture `download`, never claimed as arch
 The figure (checked on the rendered page): page 7, table "Total CAPEX", header cell "US$ million", row "Copper" (a line
 under "Vale Base Metals"), column "3Q26" (third quarter of 2026; Vale's fiscal year is the calendar year, the report's
 debt table is "as of September 30th, 2026"), printed "138". So 138,000,000 USD, Q3 2026, period end 2026-09-30.
-The PDF is cached in ~/quotiva-local/sources/web/valebasemetals.com/ (not committed: a 1.6 MB issuer document); without
+The PDF is cached in $QUOTIVA_SOURCES/web/valebasemetals.com/ (not committed: a 1.6 MB issuer document); without
 it the reading test skips and the committed request is still checked offline.
 
 Regenerate after an intended change: UPDATE_L5_E2E=1 pytest tests/acceptance/test_pdf_real_source.py."""
@@ -24,7 +25,7 @@ from kpi_extractor.evidence import evidence_problem
 from kpi_extractor.evidence.printed import printed_value_problem
 
 OUT = Path(__file__).resolve().parents[1] / "fixtures" / "l5_e2e" / "pdf_vale_3q26.json"
-PDF = Path.home() / "quotiva-local" / "sources" / "web" / "valebasemetals.com" / "vale_ifrs_3q26_eng_1.pdf"
+PDF = sources_dir() / "web" / "valebasemetals.com" / "vale_ifrs_3q26_eng_1.pdf"
 URL = "https://valebasemetals.com/wp-content/uploads/2026/10/vale_ifrs_3q26_eng_1.pdf"
 SHA256 = "0e509adafc1673317e7252def56198782759b468c03d22c38ca2ed623192e225"
 COMPANY = "co_fixture"                              # the backend control tests' fixture company

@@ -1,7 +1,7 @@
 """A small local demonstration of the review handoff (P2-18): candidates for the diagnostic cases and two positive controls.
 
     python -m kpi_extractor.evals.review_demo --captures evals/docling_cells.captures.json --recorded evals/docling_cells.recorded.json \\
-        --out review-candidates.json [--html review.html --sources ~/quotiva-local/sources] [--deliver]
+        --out review-candidates.json [--html review.html --sources "$QUOTIVA_SOURCES"] [--deliver]
 
 For each case it builds the `ReviewCandidate` a reviewer would see: Docling's cell as partial page evidence, the other
 readers' readings of the same cell (DeepSeek's layout reading and RapidOCR's words from the recorded run), the reasons the
@@ -14,6 +14,8 @@ any control plane object, which is how the end-to-end test hands the six cases t
 the candidates come from the committed capture and recorded run.
 """
 from __future__ import annotations
+
+from .local_paths import sources_dir
 
 import argparse
 import base64
@@ -171,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--recorded", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--html")
-    parser.add_argument("--sources", default=str(Path.home() / "quotiva-local" / "sources"))
+    parser.add_argument("--sources", default=str(sources_dir()))
     parser.add_argument("--deliver", action="store_true", help="send the candidates through the control plane (BUSINESS_KPI_WORKFLOW_URL, in a run)")
     args = parser.parse_args(argv)
     fixtures = load_fixtures()

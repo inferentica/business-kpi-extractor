@@ -1,3 +1,4 @@
+from kpi_extractor.evals.local_paths import sources_dir
 """P2-05 end to end on the AUTOMATED path: the pipeline's own reading code (kpi_extractor/evals/native_drive.py drives it;
 nothing here builds an evidence payload by hand) over real public SEC bytes, publication on, a recording control plane:
 
@@ -13,7 +14,7 @@ nothing here builds an evidence payload by hand) over real public SEC bytes, pub
   rows stored with the AI-locator's stored locator (table, row, column) — the cell chosen here by its printed row label
   and its "Three Months Ended / October 30, 2026" header, never by value, its value read by code from the cell — get
   `table` evidence from `_l5_keep_exhibit` + `_l5_cell_records`.
-The bytes come from the shared source cache (~/quotiva-local/sources); without them those tests skip and the committed
+The bytes come from the shared source cache ($QUOTIVA_SOURCES); without them those tests skip and the committed
 requests are still checked offline. Regenerate: UPDATE_L5_E2E=1 pytest tests/acceptance/test_automated_e2e.py."""
 import json
 import os
@@ -27,7 +28,7 @@ from kpi_extractor.evidence import evidence_problem
 from kpi_extractor.evidence.printed import printed_value_problem
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "l5_e2e"
-SOURCES = Path.home() / "quotiva-local" / "sources"
+SOURCES = sources_dir()
 COMPANY, RUN_ID, PINNED_COMMIT = "co_fixture", "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab", "00000000e2e0"
 
 AAPL_URL = "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm"

@@ -1,7 +1,7 @@
 """Reproducible cell-level evaluation of Docling on six public SEC exhibit images (Phase 2, P2-15).
 
-    python -m kpi_extractor.evals.docling_cells fetch   --sources ~/quotiva-local/sources
-    python -m kpi_extractor.evals.docling_cells capture --python ~/quotiva-local/docling-venv/bin/python --out captures.json
+    python -m kpi_extractor.evals.docling_cells fetch   --sources "$QUOTIVA_SOURCES"
+    python -m kpi_extractor.evals.docling_cells capture --python <docling venv>/bin/python --out captures.json
     python -m kpi_extractor.evals.docling_cells score   --artifact ocr-probe.json --captures captures.json
 
 `capture` runs the pinned adapter (one Docling process at a time, in a separate virtualenv); `score` is offline: it
@@ -14,6 +14,8 @@ replays the recorded OCR run (`agreed_page`) and scores the fixtures (evals/docl
 Fixtures are never changed to fit a result; a number that does not reproduce is reported as it came out.
 """
 from __future__ import annotations
+
+from .local_paths import docling_artifacts_dir, sources_dir
 
 import argparse
 import hashlib
@@ -230,11 +232,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("fetch", "capture", "score"):
         cmd = sub.add_parser(name)
-        cmd.add_argument("--sources", default=str(Path.home() / "quotiva-local" / "sources"))
+        cmd.add_argument("--sources", default=str(sources_dir()))
         cmd.add_argument("--all-pages", action="store_true", help="the 13 pages of the page-level diagnostic, not only the six exhibits")
         if name == "capture":
             cmd.add_argument("--python", required=True)
-            cmd.add_argument("--cache", default=str(Path.home() / "quotiva-local" / "docling-runs" / "cache"))
+            cmd.add_argument("--cache", default=str(docling_artifacts_dir() / "cache"))
             cmd.add_argument("--out", required=True)
         if name == "score":
             cmd.add_argument("--artifact", required=True)

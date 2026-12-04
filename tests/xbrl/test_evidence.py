@@ -9,6 +9,7 @@ import pytest
 from kpi_extractor.evidence import XbrlLocator, evidence_problem
 from kpi_extractor.sources.documents import SourceDocument
 from kpi_extractor.xbrl.evidence import (confirm_in_document, fact_from_frame_row, facts_in, reopen_xbrl, xbrl_evidence)
+from kpi_extractor.evals.local_paths import sources_dir
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "inline_xbrl_small.htm"
 RAW = FIXTURE.read_bytes()
@@ -121,7 +122,7 @@ def test_a_frame_row_is_confirmed_against_the_documents_own_context():
     assert fact_from_frame_row({"concept": "us-gaap:Revenues"}) is None
 
 
-APPLE = Path(os.path.expanduser("~/quotiva-local/sources/320193/0000320193-26-000020/aapl-20260627.htm"))
+APPLE = sources_dir() / "320193" / "0000320193-26-000020" / "aapl-20260627.htm"
 
 
 @pytest.mark.skipif(not APPLE.exists(), reason="the Apple 10-Q is not in the shared source cache")
