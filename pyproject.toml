@@ -16,6 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest==8.4.2"]
+# Native PDF page evidence (documents/pdf_pages.py): the library the statements package pins; imported only when a PDF is read.
+pdf = ["pdfplumber==0.11.4"]
 
 [project.scripts]
 business-kpi-extractor = "kpi_extractor.ops.cli:main"
