@@ -12,6 +12,7 @@ from pathlib import Path
 from kpi_extractor.documents.document import parse_document
 from kpi_extractor.owner.refresh import OwnerRefresh
 from kpi_extractor.sources.capture import CapturedFiling, capture_part
+from kpi_extractor.sources.documents import reader_version
 from kpi_extractor.steps import publish as step
 from tests.owner.test_owner_refresh import FIXTURES, _dell
 from tests.steps.test_publish_step import Control
@@ -24,6 +25,7 @@ PINNED_COMMIT = "00000000e2e0"                      # a fixed code version, so t
 
 def _request(monkeypatch) -> dict:
     monkeypatch.setenv("GITHUB_SHA", PINNED_COMMIT)
+    reader_version.cache_clear()   # the version is cached per process: another test may have read it first
     values, spec, release, q2, _html = _dell()
     raw = gzip.open(FIXTURES / "dell_q3fy27_8k_ex991.htm.gz", "rb").read()
     html = raw.decode("utf-8", errors="replace")
@@ -44,7 +46,9 @@ def _request(monkeypatch) -> dict:
     outcomes = step.publish_readings(control, readings, run_id=RUN_ID, job="extract:FIXT",
                                      env={"L5_PUBLISH_ENABLED": "true"}, log=lambda *_: None)
     assert [o["status"] for o in outcomes] == ["sent"], outcomes
+    assert {o["decision"] for o in step.outcomes_of(outcomes)} == {"published"}
     (request,) = control.published()
+    reader_version.cache_clear()
     return request
 
 
