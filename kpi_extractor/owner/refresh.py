@@ -94,12 +94,21 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
 
     def __init__(self, symbol: str, spec: dict, values: list[dict], filings: dict, *,
                  facts: Callable[[FilingRef], list[Fact] | None], document: Callable[[FilingRef], Document | None],
-                 rejected: set[tuple] = frozenset(), capture: Callable | None = None, mappings: dict | None = None):
+                 rejected: set[tuple] = frozenset(), capture: Callable | None = None, mappings: dict | None = None,
+                 registry=None):
         self.symbol, self.spec, self.filings, self.rejected = symbol, spec, filings, set(rejected)
         self._capture = capture  # the bytes each filing was read from (steps/owner_inputs.py), for evidence; None: none
         self._mappings = dict(mappings or {})  # the backend's mapping_ref per line (l5_slots owner_mappings)
         self.values = [v for v in values if v.get("validation_status") != "rejected"]
         self.sources, self.sources_problem = parse_sources(spec.get("sources"))
+        # Quotiva V2 Phase 3 local development path only (mappings/owner_path.py): lines read through the Metric
+        # Registry's mappings. Off unless a caller passes `registry` AND QUOTIVA_REGISTRY_DEV_PATH=1; production passes
+        # none, so its refresh and NoAi are exactly as before.
+        self.registry_held: dict[str, str] = {}
+        if registry is not None:
+            from ..mappings.owner_path import resolve_owner_sources
+            resolved = resolve_owner_sources(self.sources, registry)
+            self.sources, self.registry_held = resolved.sources, resolved.held
         self._facts, self._document = facts, document
         # Groups whose owner rows carry the total they add up to: a new figure there stands only once tied to one.
         self._totalled = {v["group_key"] for v in self.values if v.get("owner_decision")
