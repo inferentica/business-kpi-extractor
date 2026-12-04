@@ -1,0 +1,170 @@
+{
+  "case": "JCI-emea-2022",
+  "company_id": "co_fixture",
+  "description": "JCI-emea-2022: the issuer states a redefined of the line",
+  "expect": {
+    "backend": "committed",
+    "outcome": "decided",
+    "proposed": "REDEFINED",
+    "type": "REDEFINED"
+  },
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "decision_evidence": [
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_58086fbbec7aefaaf7808aab60479a4e1fda79713d78f8c1926bc017888ebbf7",
+        "kind": "text",
+        "locator": {
+          "block_id": "P251",
+          "block_index": 251,
+          "block_sha256": "c8d919d28b14f6f76e5999f65a53bdf24a332fd66dd54845b1eefe459ae1c643"
+        },
+        "purpose": "relationship",
+        "quote": "Effective October 1, 2021, the Company's marine businesses previously included in the Building Solutions Asia Pacific and Global Products reportable segments are now part of the Building Solutions EMEA/LA reportable segment.",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "q1",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      },
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_58086fbbec7aefaaf7808aab60479a4e1fda79713d78f8c1926bc017888ebbf7",
+        "kind": "text",
+        "locator": {
+          "block_id": "P430",
+          "block_index": 430,
+          "block_sha256": "c5888a3d5448e7e79b5b13bdb6c70752b72955e9b73b889f899d0c16ad544d42"
+        },
+        "purpose": "relationship",
+        "quote": "Retrospective Changes Effective October 1, 2021, the Company's marine businesses, which were previously included in the Building Solutions Asia Pacific and Global Products segments, became part of the Building Solutions EMEA/LA segment.",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "q2",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      },
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_58086fbbec7aefaaf7808aab60479a4e1fda79713d78f8c1926bc017888ebbf7",
+        "kind": "text",
+        "locator": {
+          "block_id": "P251",
+          "block_index": 251,
+          "block_sha256": "c8d919d28b14f6f76e5999f65a53bdf24a332fd66dd54845b1eefe459ae1c643"
+        },
+        "purpose": "old_definition",
+        "quote": "Effective October 1, 2021, the Company's marine businesses previously included in the Building Solutions Asia Pacific and Global Products reportable segments are now part of the Building Solutions EMEA/LA reportable segment.",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "q3",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      },
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_58086fbbec7aefaaf7808aab60479a4e1fda79713d78f8c1926bc017888ebbf7",
+        "kind": "text",
+        "locator": {
+          "block_id": "P251",
+          "block_index": 251,
+          "block_sha256": "c8d919d28b14f6f76e5999f65a53bdf24a332fd66dd54845b1eefe459ae1c643"
+        },
+        "purpose": "new_definition",
+        "quote": "Effective October 1, 2021, the Company's marine businesses previously included in the Building Solutions Asia Pacific and Global Products reportable segments are now part of the Building Solutions EMEA/LA reportable segment.",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "q4",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      }
+    ],
+    "operation_id": "534418d6-f60a-5f09-ac40-cb930e319302",
+    "relationships": [
+      {
+        "company_id": "co_fixture",
+        "decided_by": "resolver:p3-1",
+        "decision": {
+          "method": "deterministic",
+          "rationale": "the issuer states a redefined of the line"
+        },
+        "effective_from": {
+          "fiscal_period": "FY",
+          "fiscal_year": "2020"
+        },
+        "evidence_ids": [
+          "&q1",
+          "&q2",
+          "&q3",
+          "&q4"
+        ],
+        "from_series": [
+          {
+            "group_key": "segments",
+            "kpi_key": "building_solutions_emea_la"
+          }
+        ],
+        "relationship_id": "9231c976-719e-5d4f-837f-2657725ab029",
+        "rule_version": "p3-1",
+        "to_series": [
+          {
+            "group_key": "segments",
+            "kpi_key": "building_solutions_emea_la"
+          }
+        ],
+        "type": "REDEFINED"
+      }
+    ],
+    "source_documents": [
+      {
+        "accession": "0000833444-21-000046",
+        "byte_length": 4617782,
+        "capture": "download",
+        "cik": "833444",
+        "company_id": "co_fixture",
+        "content_sha256": "56f47f186e805db880a4fb01b86b3fa94c03d00be4563ea23a0c28df22fc9d04",
+        "disclosed_basis": "unknown",
+        "disclosed_precision": "unknown",
+        "document": "jci-20210930.htm",
+        "document_ref": "doc_916af7a3d1c061c21463453795774bffd1e583f4f927158279dd4d2082ec5998",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/833444/000083344421000046/jci-20210930.htm"
+      },
+      {
+        "accession": "0000833444-22-000043",
+        "byte_length": 4334318,
+        "capture": "download",
+        "cik": "833444",
+        "company_id": "co_fixture",
+        "content_sha256": "737139f7eef0fb76e15cae2d15b03882d56039750a55dc820c376564ef310933",
+        "disclosed_basis": "unknown",
+        "disclosed_precision": "unknown",
+        "document": "jci-20220930.htm",
+        "document_ref": "doc_58086fbbec7aefaaf7808aab60479a4e1fda79713d78f8c1926bc017888ebbf7",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/833444/000083344422000043/jci-20220930.htm"
+      }
+    ]
+  }
+}

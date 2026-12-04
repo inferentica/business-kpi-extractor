@@ -1,0 +1,204 @@
+{
+  "case": "ADBE-dm-round",
+  "company_id": "co_fixture",
+  "description": "ADBE-dm-round: no positive evidence of continuity or change",
+  "expect": {
+    "backend": "committed",
+    "outcome": "unresolved",
+    "proposed": "RECLASSIFIED",
+    "type": "UNCERTAIN"
+  },
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "candidates": [
+      {
+        "company_id": "co_fixture",
+        "kind": "identity",
+        "ref": "c1",
+        "signature": {
+          "group_key": "segments",
+          "kpi_key": "digital_media",
+          "predecessors": [
+            {
+              "group_key": "segments",
+              "kpi_key": "digital_media"
+            }
+          ]
+        },
+        "summary": {
+          "conflicting": [],
+          "missing": [
+            "no issuer statement names the line and says how it relates to its predecessor"
+          ],
+          "outcome": "unresolved",
+          "proposed": "RECLASSIFIED",
+          "questions": [
+            "the issuer states a RECLASSIFIED of the whole breakdown; the line's membership in it is not established"
+          ],
+          "signals": [
+            "label_exact",
+            "comparative",
+            "numbers_agree"
+          ]
+        }
+      }
+    ],
+    "contract_version": 2,
+    "decision_evidence": [
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_3617d245c22578d211c5c6de4dfb480976b07fafd84eaff78da8c0a3db30bd8e",
+        "kind": "text",
+        "locator": {
+          "block_id": "P510",
+          "block_index": 510,
+          "block_sha256": "311100f33317643c5df71d3700e8ed43757e1ee93c822a68cef64652245adcd0"
+        },
+        "purpose": "scope",
+        "quote": "NOTES TO CONSOLIDATED FINANCIAL STATEMENTS (Continued) Our segment revenue and results for fiscal 2020, 2019 and 2018, updated for segment reclassifications discussed above, were as follows:",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "q1",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      },
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_3617d245c22578d211c5c6de4dfb480976b07fafd84eaff78da8c0a3db30bd8e",
+        "kind": "text",
+        "locator": {
+          "block_id": "P31",
+          "block_index": 31,
+          "block_sha256": "9c125256cb5a47a2238449afd2dd37ba8aaea05734bfd0ddd14b2ae8e239f9f7"
+        },
+        "purpose": "definition",
+        "quote": "Adobe’s Digital Media segment includes our Document Cloud business, built around our Acrobat family of products and a unified, cloud-based document services platform, which includes Acrobat, Adobe Sign and Adobe Scan.",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "d1",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      }
+    ],
+    "entities": [
+      {
+        "company_id": "co_fixture",
+        "entity_key": "digital_media",
+        "evidence_ids": [
+          "&d1"
+        ],
+        "kind": "segment"
+      }
+    ],
+    "metrics": [
+      {
+        "company_id": "co_fixture",
+        "entity_key": "digital_media",
+        "evidence_ids": [
+          "&d1"
+        ],
+        "measure": "revenue",
+        "measure_type": "amount",
+        "metric_key": "digital_media_revenue"
+      }
+    ],
+    "operation_id": "c5f43388-ece4-5476-b3ca-85aa40a3e410",
+    "relationships": [
+      {
+        "company_id": "co_fixture",
+        "decided_by": "resolver:p3-1",
+        "decision": {
+          "method": "deterministic",
+          "missing": [
+            "no issuer statement names the line and says how it relates to its predecessor"
+          ],
+          "questions": [
+            "the issuer states a RECLASSIFIED of the whole breakdown; the line's membership in it is not established"
+          ],
+          "rationale": "no positive evidence of continuity or change"
+        },
+        "effective_from": {
+          "fiscal_period": "FY",
+          "fiscal_year": "2019"
+        },
+        "evidence_ids": [
+          "&q1"
+        ],
+        "from_series": [
+          {
+            "group_key": "segments",
+            "kpi_key": "digital_media"
+          }
+        ],
+        "relationship_id": "5a6480b2-2cfb-578f-aad8-fccab9543680",
+        "rule_version": "p3-1",
+        "to_series": [
+          {
+            "group_key": "segments",
+            "kpi_key": "digital_media"
+          }
+        ],
+        "type": "UNCERTAIN"
+      }
+    ],
+    "series_links": [
+      {
+        "company_id": "co_fixture",
+        "decided_by": "resolver:p3-1",
+        "effective_from": {
+          "fiscal_period": "FY",
+          "fiscal_year": "2019"
+        },
+        "evidence_ids": [],
+        "group_key": "segments",
+        "kpi_key": "digital_media",
+        "link_id": "21ae2020-7374-594f-8c0f-024197ec5103",
+        "metric_key": "digital_media_revenue",
+        "status": "provisional"
+      }
+    ],
+    "source_documents": [
+      {
+        "accession": "0000796343-20-000013",
+        "byte_length": 4239161,
+        "capture": "download",
+        "cik": "796343",
+        "company_id": "co_fixture",
+        "content_sha256": "30ac78769cea93869dc7d5524a1a2950409cc6db93f9eb309bcf6d76c5a9580f",
+        "disclosed_basis": "unknown",
+        "disclosed_precision": "unknown",
+        "document": "adbe10kfy19.htm",
+        "document_ref": "doc_364aa17d51d8b3a4f23b8fe0e95ea06ca5597bada596ff30ad9ba9025132e812",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634320000013/adbe10kfy19.htm"
+      },
+      {
+        "accession": "0000796343-21-000004",
+        "byte_length": 3594719,
+        "capture": "download",
+        "cik": "796343",
+        "company_id": "co_fixture",
+        "content_sha256": "117e76073a330359c335888af87762de75ebc54017d328bba728f8b49f2219a2",
+        "disclosed_basis": "unknown",
+        "disclosed_precision": "unknown",
+        "document": "adbe-20201127.htm",
+        "document_ref": "doc_3617d245c22578d211c5c6de4dfb480976b07fafd84eaff78da8c0a3db30bd8e",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634321000004/adbe-20201127.htm"
+      }
+    ]
+  }
+}

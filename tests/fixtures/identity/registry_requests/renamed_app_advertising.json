@@ -1,0 +1,107 @@
+{
+  "case": "APP-adv-rename",
+  "company_id": "co_fixture",
+  "description": "APP-adv-rename: the issuer renames the line and states no other change",
+  "expect": {
+    "backend": "committed",
+    "outcome": "decided",
+    "proposed": "RENAMED",
+    "type": "RENAMED"
+  },
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "decision_evidence": [
+      {
+        "company_id": "co_fixture",
+        "completeness": "reproducible",
+        "document_ref": "doc_ed66c3711d0bc7d36125b1a609923b267bce15be81fc451cb25288fbc9b112e9",
+        "kind": "text",
+        "locator": {
+          "block_id": "P523",
+          "block_index": 523,
+          "block_sha256": "508b2c2271576b0251b47267beca680250104c3fc4f601a0516056be137a7a13"
+        },
+        "purpose": "relationship",
+        "quote": "Concurrent with this Form 10-K filing, the Company renamed the segment formerly known as Software Platform to Advertising.",
+        "reader": "identity-statements",
+        "reader_version": "p3-1",
+        "ref": "q1",
+        "verification": {
+          "reader": "identity-statements",
+          "reopened": true
+        }
+      }
+    ],
+    "operation_id": "66babbfc-764f-5dc1-b051-7ded46752aa2",
+    "relationships": [
+      {
+        "company_id": "co_fixture",
+        "decided_by": "resolver:p3-1",
+        "decision": {
+          "method": "deterministic",
+          "rationale": "the issuer renames the line and states no other change"
+        },
+        "effective_from": {
+          "fiscal_period": "FY",
+          "fiscal_year": "2022"
+        },
+        "evidence_ids": [
+          "&q1"
+        ],
+        "from_series": [
+          {
+            "group_key": "segments",
+            "kpi_key": "software_platform"
+          }
+        ],
+        "relationship_id": "ec23b7be-9576-579c-b0e9-23af7932978d",
+        "rule_version": "p3-1",
+        "to_series": [
+          {
+            "group_key": "segments",
+            "kpi_key": "advertising"
+          }
+        ],
+        "type": "RENAMED"
+      }
+    ],
+    "source_documents": [
+      {
+        "accession": "0001751008-24-000012",
+        "byte_length": 2552563,
+        "capture": "download",
+        "cik": "1751008",
+        "company_id": "co_fixture",
+        "content_sha256": "de3a31444eb61e779d2b9bc193cd1be0316c9aacec64c51b03e0671c41bafeef",
+        "disclosed_basis": "unknown",
+        "disclosed_precision": "unknown",
+        "document": "app-20231231.htm",
+        "document_ref": "doc_060e7eed5444ddb0823f5388ba658c13d9a1748a0df29ef4b88d5b0a4bbb9c07",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100824000012/app-20231231.htm"
+      },
+      {
+        "accession": "0001751008-25-000018",
+        "byte_length": 2315376,
+        "capture": "download",
+        "cik": "1751008",
+        "company_id": "co_fixture",
+        "content_sha256": "b732388d684d2d4877b978b7538cf2e4edc8c12fc4d4819072e4a7c6f3587f07",
+        "disclosed_basis": "unknown",
+        "disclosed_precision": "unknown",
+        "document": "app-20241231.htm",
+        "document_ref": "doc_ed66c3711d0bc7d36125b1a609923b267bce15be81fc451cb25288fbc9b112e9",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000018/app-20241231.htm"
+      }
+    ]
+  }
+}
