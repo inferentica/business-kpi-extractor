@@ -10,6 +10,11 @@ import re
 from dataclasses import dataclass, field
 from html import unescape
 
+from ..documents import local_ocr
+from ..documents.local_ocr import recognize
+from ..documents.page_records import PageSource, page_evidence
+from ..evidence import Evidence, ModelRef, PageLocator, PageReader
+
 _SLIDE = re.compile(r"<img[^>]+src=\"([^\"]+\.(?:jpe?g|png))\"[^>]*>\s*<div[^>]*>\s*<font[^>]*>(.*?)</font>", re.I | re.S)
 _BREAKDOWN = re.compile(r"\bbreakdown\b", re.I)
 # "Q2 2026" on newer slides, "Q1'26" on older ones.
@@ -59,6 +64,19 @@ class Word:
         return (self.y0 + self.y1) / 2
 
 
+@dataclass(frozen=True)
+class PrintedLabel:
+    """One numerical label printed on a chart: its text as printed ("17%"), the box it stands in (original picture
+    pixels), the series it labels (the member's printed name) and the category it is for (the printed quarter), and the
+    heading lines over the chart. Only printed labels are evidence: a value measured from a bar's height, a pixel
+    position or an interpolation is never one."""
+    text: str
+    bbox: tuple[float, float, float, float]
+    series: str
+    category: str
+    header: tuple[str, ...] = ()
+
+
 @dataclass
 class ChartBreakdown:
     """One pie: what it splits ("Net system sales"), by what ("technology"), for which quarter, and its shares."""
@@ -67,6 +85,8 @@ class ChartBreakdown:
     fiscal_year: str
     fiscal_period: str
     shares: dict[str, float] = field(default_factory=dict)
+    # Where each share is printed on the picture (by member name), for evidence; empty for a pie not read off a picture.
+    labels: dict[str, "PrintedLabel"] = field(default_factory=dict, compare=False, repr=False)
 
     @property
     def exact(self) -> bool:
@@ -208,12 +228,16 @@ def _read(words: list[Word], detail: list[Word] | None = None, partial: bool = F
             cell = [word for word in words if left <= word.cx < right and top <= word.cy < bottom and word is not header]
             axis = _TITLES[_squash(header.text)]
             others = set().union(*(names for other, names in _AXIS_NAMES.items() if other != axis))
-            shares = {name: share for name, share in _shares(cell).items() if name not in others}
+            reads = {name: read for name, read in _share_reads(cell).items() if name not in others}
+            shares = {name: read[0] for name, read in reads.items()}
             if any(name not in _AXIS_NAMES[axis] for name in shares):
                 continue
             if len(shares) >= 2 and _WHOLE[0] <= sum(shares.values()) <= _WHOLE[1]:
                 year = period.group(2) if len(period.group(2)) == 4 else f"20{period.group(2)}"
-                charts.append(ChartBreakdown(subject, _TITLES[_squash(header.text)], year, f"Q{period.group(1)}", shares))
+                heading = (title.text.strip(), header.text.strip())
+                labels = {name: PrintedLabel(read[1].text[read[2]:].strip(), _tail_box(read[1], read[2]), read[3],
+                                             quarter.text.strip(), heading) for name, read in reads.items()}
+                charts.append(ChartBreakdown(subject, _TITLES[_squash(header.text)], year, f"Q{period.group(1)}", shares, labels))
 
     if unit_header is not None:
         # Bars stand lower than the pies beside them, so their rows are told by the lines of technology names under
@@ -248,7 +272,19 @@ def _read(words: list[Word], detail: list[Word] | None = None, partial: bool = F
 
 
 def _shares(cell: list[Word]) -> dict[str, float]:
-    shares: dict[str, float] = {}
+    return {name: read[0] for name, read in _share_reads(cell).items()}
+
+
+def _tail_box(word: Word, start: int) -> tuple[float, float, float, float]:
+    """The part of a word's box that its characters from `start` on stand over (a share glued to its label: "ArFDry4%")."""
+    width = (word.x1 - word.x0) / max(1, len(word.text))
+    return word.x0 + start * width, word.y0, word.x1, word.y1
+
+
+def _share_reads(cell: list[Word]) -> dict[str, tuple[float, Word, int, str]]:
+    """Each share of a pie's cell by member name: (the share, the word that holds it, where the share starts in that
+    word's text, the member's label as printed)."""
+    shares: dict[str, tuple[float, Word, int, str]] = {}
     used: set[int] = set()
     for word in sorted(cell, key=lambda item: (item.y0, item.x0)):
         match = _SHARE.match(word.text.strip())
@@ -266,7 +302,8 @@ def _shares(cell: list[Word]) -> dict[str, float]:
             label = f"{upper.text.strip()} {label}".strip()
         if not label:
             continue
-        shares[_name(label)] = float(match.group("share"))
+        shares[_name(label)] = (float(match.group("share")), word, match.start("share") + len(word.text) - len(word.text.lstrip()),
+                                label)
     return shares
 
 
@@ -321,8 +358,6 @@ def ocr_words(image: bytes, region: tuple[int, int] | None = None, scale: int = 
     """The words of a picture with their boxes, by a local OCR model. With `region` (left, top), only the picture
     from there on is read, enlarged and with its contrast stretched, which brings out small grey figures; the boxes
     come back in the whole picture's coordinates."""
-    from rapidocr_onnxruntime import RapidOCR  # heavy; loaded only when a chart slide is read
-
     source: object = image
     left = top = 0
     factor = 1
@@ -338,22 +373,11 @@ def ocr_words(image: bytes, region: tuple[int, int] | None = None, scale: int = 
         part = picture.crop((left, top, picture.width, picture.height))
         part = part.resize((part.width * factor, part.height * factor), Image.LANCZOS)
         source = numpy.array(ImageOps.autocontrast(ImageOps.grayscale(part), cutoff=2).convert("RGB"))
-    result, _ = _engine(RapidOCR)(source)
     words = []
-    for box, text, _score in result or []:
+    for box, text, _score in recognize(source):
         xs, ys = [point[0] / factor + left for point in box], [point[1] / factor + top for point in box]
         words.append(Word(min(xs), min(ys), max(xs), max(ys), str(text)))
     return words
-
-
-_ENGINE = None
-
-
-def _engine(factory):
-    global _ENGINE
-    if _ENGINE is None:
-        _ENGINE = factory()
-    return _ENGINE
 
 
 # A slide given over to one pie of one quarter, titled in its hidden text ("3Q26 Revenue by Platform", TSMC): the pie
@@ -414,9 +438,12 @@ def _technology_words(words: list[Word]) -> list[Word]:
     return joined
 
 
-def read_titled_pie(words: list[Word], axis: str, fiscal_year: str, fiscal_period: str) -> ChartBreakdown | None:
+def read_titled_pie(words: list[Word], axis: str, fiscal_year: str, fiscal_period: str, category: str = "",
+                    heading: tuple[str, ...] = ()) -> ChartBreakdown | None:
     """The pie on the left half of a titled slide: each share ("21%") under its label ("Smartphone"). Every member
-    must be found once, and the shares must add up to a whole (rounded to points, 99 to 101)."""
+    must be found once, and the shares must add up to a whole (rounded to points, 99 to 101). `category` and `heading`
+    are the period and title lines the slide prints (the picture carries no period of its own: the slide's hidden title
+    does); without them the shares' labels have no category and make partial evidence only."""
     if axis not in ("platform", "technology") or not words:
         return None
     middle = max(word.x1 for word in words) / 2
@@ -426,6 +453,7 @@ def read_titled_pie(words: list[Word], axis: str, fiscal_year: str, fiscal_perio
         left = _technology_words(left)
     labels = [word for word in left if known.get(_squash(word.text))]
     shares: dict[str, float] = {}
+    printed: dict[str, PrintedLabel] = {}
     taken: set[int] = set()
     for share in sorted((word for word in left if _PURE_SHARE.match(word.text.strip())), key=lambda item: item.cy):
         # The label stands right over its share, their centres close.
@@ -439,9 +467,12 @@ def read_titled_pie(words: list[Word], axis: str, fiscal_year: str, fiscal_perio
         if name in shares:
             return None
         shares[name] = float(_PURE_SHARE.match(share.text.strip()).group(1))
+        printed[name] = PrintedLabel(share.text.strip(), (share.x0, share.y0, share.x1, share.y1), label.text.strip(), category,
+                                    heading)
     if set(shares) != set(known.values()) or not 99 <= sum(shares.values()) <= 101:
         return None
-    return ChartBreakdown("Net revenue" if axis == "platform" else "Wafer revenue", axis, fiscal_year, fiscal_period, shares)
+    return ChartBreakdown("Net revenue" if axis == "platform" else "Wafer revenue", axis, fiscal_year, fiscal_period, shares,
+                          printed)
 
 
 _SIGNED_SHARE = re.compile(r"^([+\-−–])\s?(\d{1,3}(?:\.\d)?)\s?%$")
@@ -473,3 +504,87 @@ def read_growth_rates(words: list[Word]) -> dict[str, float] | None:
         sign, figure = _SIGNED_SHARE.match(rate.text.strip()).groups()
         growth[name] = float(figure) * (1 if sign == "+" else -1)
     return growth
+
+
+# --- Evidence: a printed label is a `page` record (value_source = printed_label); nothing measured ever is. ---
+
+CHART_READER = "chart-label"
+
+
+class NotPrintedError(ValueError):
+    """A value was offered as chart evidence that is no printed label."""
+
+
+def measured_value_evidence(*_args, **_kwargs):
+    """A value measured from a bar's height, a pixel position or an interpolation is never evidence (contract v2, `page`):
+    always refused. A chart's amount is only ever a printed label, or worked out by a derivation from printed ones."""
+    raise NotPrintedError("a value measured from bars, pixel positions or interpolation is never evidence")
+
+
+def chart_label_evidence(source: PageSource, label: PrintedLabel, *, reader_version: str,
+                         image_size: tuple[int, int] | None = None, pdf_page=None, unit_text: str | None = None,
+                         scale_text: str | None = None, crop: dict | None = None) -> Evidence | None:
+    """The evidence of one printed chart label, in a picture (`image_size`, boxes in its pixels, `crop` the crop and enlargement
+    the words were read from, default none) or on a native PDF page (`pdf_page`, a `documents.pdf_pages.PdfPage`, boxes
+    in its stored space). None when the label is no printed number or the printed text is not found again at its box in
+    the document's bytes: a value that cannot be reopened as printed text is not a label. The record is `reproducible`
+    when it reopens and the series, category and registration are all there, else `partial`. One OCR family reads a
+    chart (the local model), which is all a printed label needs: no agreement is claimed."""
+    if (image_size is None) == (pdf_page is None):
+        raise ValueError("a chart label is in one picture or on one PDF page")
+    if not any(char.isdigit() for char in label.text) or label.text.strip() != label.text:
+        raise NotPrintedError(f"{label.text!r} is not a printed number")
+    if pdf_page is not None:
+        from ..documents.pdf_pages import FAMILY, library_version
+
+        width, height = pdf_page.width, pdf_page.height
+        box = (max(0.0, label.bbox[0]), max(0.0, label.bbox[1]), min(width, label.bbox[2]), min(height, label.bbox[3]))
+        place = {"page": pdf_page.number, "space": "pdf_points", "origin": "bottom_left", "rotation": pdf_page.rotation}
+        families, models = ((FAMILY, ()),), ()
+        config = {"reader": CHART_READER, "source": "pdf text layer", "library": library_version()}
+        size = {"width": width, "height": height}
+    else:
+        from pathlib import PurePosixPath
+
+        width, height = image_size
+        box = (max(0.0, label.bbox[0]), max(0.0, label.bbox[1]), min(float(width), label.bbox[2]), min(float(height), label.bbox[3]))
+        place = {"image": PurePosixPath(source.document.split("?")[0]).name, "space": "image_pixels", "origin": "top_left",
+                 "rotation": 0}
+        version, hashes = local_ocr.versions()
+        families, models = ((local_ocr.FAMILY, ()),), (ModelRef(local_ocr.FAMILY, local_ocr.revision(), "read"),)
+        config = {"reader": CHART_READER, "source": "local ocr words", "rapidocr": {"package": local_ocr.PACKAGE, "version": version,
+                  "models": hashes}, "reopen": {"pad_px": 4, "scale": 3, "autocontrast_cutoff": 2}}
+        size = {"width": width, "height": height}
+    locator = PageLocator(
+        page_size=size, bbox=tuple(round(v, 3) for v in box), label={"series": label.series, "category": label.category},
+        value_source="printed_label", readers=tuple(PageReader(CHART_READER, reader_version, family) for family, _ in families),
+        crop=crop, column_header=tuple(label.header), **place)
+    return page_evidence(source, locator, label.text, reader=CHART_READER, reader_version=reader_version, config=config,
+                         models=models, unit_text=unit_text, scale_text=scale_text, require_printed=True)
+
+
+@dataclass(frozen=True)
+class AmountFromShare:
+    """An amount a chart gives only as a printed share of a printed total. It has NO page evidence of its own: the readings
+    are the share (a printed label) and the total (another printed reading: a table cell, a sentence or a label), and
+    the amount is worked out by the `share_of_total` derivation, which the derivation lane builds from these two inputs
+    (names `share` and `total`, share in percent: amount = total x share / 100)."""
+    name: str                       # the member ("EUV")
+    share: Evidence                 # page evidence of the printed share, value_source printed_label
+    total: Evidence | None          # evidence of the printed total, None while the total's reading is not yet evidence
+    rule: str = "share_of_total"
+    inputs: tuple[str, ...] = ("share", "total")
+
+    @property
+    def evidence(self) -> None:
+        """Never: the amount is derived, not printed."""
+        return None
+
+
+def amounts_from_shares(pie: ChartBreakdown, shares: dict[str, Evidence], total: Evidence | None) -> list[AmountFromShare]:
+    """One `AmountFromShare` per member whose share has page evidence (`shares`, by member name), against the pie's printed
+    total. Members without evidence are left out, never given an amount."""
+    for name, evidence in shares.items():
+        if evidence.kind != "page" or evidence.locator.value_source != "printed_label":
+            raise NotPrintedError(f"the share of {name} is not a printed label")
+    return [AmountFromShare(name, shares[name], total) for name in pie.shares if name in shares]
