@@ -1,6 +1,9 @@
 """A page laid out as text placed at coordinates (a PDF converted to HTML: UBS's quarterly reports hold no <table>, only
 15,000 boxes placed by "left" and "top") has its tables rebuilt from the positions, so every reader sees rows and
-columns as in any other filing."""
+columns as in any other filing.
+
+The boxes here are CSS pixels of a converted HTML page (origin top left), not the original PDF's points: no PDF bytes are
+at hand, so these boxes are never evidence locators. Evidence for a native PDF's text layer is `documents/pdf_pages.py`."""
 from __future__ import annotations
 
 import re
