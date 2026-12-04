@@ -178,8 +178,11 @@ def derive_company(symbol: str, spec: dict, rows: list[dict], filings: Filings, 
             totals[origin] = derive_total(group, parts, pairs, {}, origin, prior)
         fy_rows = any(r["fiscal_period"] == "FY" and r["group_key"] == group for r in rows)
         known = _known_members(group, members, results, evidence_of, rows, existing)
-        groups[group] = GroupMapping(release_total=totals["release"], report_total=totals["report"], known_members=known,
-                                     fy_rows=fy_rows)
+        # A remainder belongs to the release total it was mapped with: kept with it, dropped with it.
+        prior = existing.groups.get(group) if existing else None
+        rest = prior.release_remainder if prior and totals["release"] == prior.release_total else []
+        groups[group] = GroupMapping(release_total=totals["release"], release_remainder=rest if totals["release"] else [],
+                                     report_total=totals["report"], known_members=known, fy_rows=fy_rows)
     return results, groups
 
 
@@ -191,6 +194,9 @@ def fill_totals(rows: list[dict], filings: Filings, results: dict[str, LineResul
     breakdowns = {r["group_key"] for r in rows if r.get("group_kind") == "revenue_breakdown"}
     left = []
     for group, origin, why in group_problems(sources_from(results, groups, ""), breakdowns):
+        if origin == "remainder":
+            left.append(why)
+            continue
         members = [key for key in results if key.startswith(f"{group}.")]
         evidence_of: dict[str, dict[str, list[Evidence]]] = {}
         for key in members:
@@ -206,7 +212,8 @@ def fill_totals(rows: list[dict], filings: Filings, results: dict[str, LineResul
         if total is None:
             left.append(f"{why} (no total derived from {len(pairs)} stored periods)")
             continue
-        groups[group] = groups[group].model_copy(update={f"{origin}_total": total})
+        update = {f"{origin}_total": total, **({"release_remainder": []} if origin == "release" else {})}
+        groups[group] = groups[group].model_copy(update=update)
         log(f"  {group}: {origin} total derived and proven on {len(pairs)} stored periods")
     return left
 

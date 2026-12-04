@@ -11,6 +11,13 @@ A line has up to two code sources, and the refresh follows nothing else:
 A line with neither (`hand` says why: Dell's AI orders are a sentence in the CEO's comment, not a table cell) goes to
 the hand-reading queue each new quarter. So does a line with no mapping at all.
 
+A group's total is one source per side (`release_total`, `report_total`). Where a release prints only a consolidated
+total that holds a row no line stores, `release_remainder` names that row, read from the total's table:
+    "groups": {"segment_income": {
+      "release_total": {"kind": "table", "anchor": "SEGMENT REVIEW", "row": "Total Segment EBITDA", "scale": 1e6},
+      "release_remainder": [{"kind": "table", "anchor": "SEGMENT REVIEW", "section": "Segment EBITDA", "row": "Other",
+                             "scale": 1e6}]}}
+
 Example (Dell's ISG AI-optimized servers):
     "isg_lines.isg_ai_servers": {
       "release": {"kind": "table", "anchor": "Segment Information", "row": "AI-Optimized Servers", "scale": 1e6},
@@ -125,6 +132,10 @@ class GroupMapping(_Strict):
     # their single cell or fact alone, except a breakdown's, which are held: a breakdown that cannot be tied is not served
     # unchecked.
     release_total: TotalSource | None = None
+    # Rows of the release total's own table that the total holds and no line stores (ET's "All other", FOXA's "Corporate
+    # and Other"): the lines plus these rows are the release total. Read only to tie the lines, never stored as figures
+    # (owner/remainder.py). Left out of the stored JSON when empty.
+    release_remainder: list[TableSource] = Field(default_factory=list, exclude_if=lambda value: not value)
     report_total: TotalSource | None = None
     # The total in a foreign filer's interim 6-K report, where it differs from `report_total` (as a line's `interim`).
     interim_total: TotalSource | None = None

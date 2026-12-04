@@ -91,6 +91,7 @@ class Reading:
     where: str
     scale: float = 1.0
     source: object = None  # the XbrlSource or TableSource read, for owner/validate.py's checks
+    remainder_problem: str | None = None  # a total whose release remainder could not be read (owner/remainder.py)
 
 
 def table_read(reading: Reading, document) -> dict:

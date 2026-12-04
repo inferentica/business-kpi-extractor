@@ -13,6 +13,9 @@ scheduled refresh reaches one, it takes the owner-locked path (`kpi_extractor/ow
 3. **Each line from its stored source, by code.** `business_kpi_specs.sources` holds, per line, its release table cell
    (anchor text, row label, the quarter's column by its header date, scale) and/or its 10-Q/10-K source (XBRL concept,
    exact member set, wrapper members ignored; or a report table cell). Per group it holds the total the lines add up to.
+   Where a release prints only a consolidated total holding a row no line stores ("All other", "Corporate and Other"),
+   `release_remainder` names those rows of the total's own table: lines plus rows must tie to the total, the rows are
+   never stored, and a row missing or ambiguous sends the table to your hand pass (`owner/remainder.py`).
 4. **Verified only when proven.** A figure is verified when its source gives exactly one figure and its table adds up to
    its total. Two different figures, or a total that cannot be read, write it held, with the reason.
 5. **A basis change builds nothing.** A new segment member, a breakdown line gone, lines that no longer add up, or the table
