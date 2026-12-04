@@ -39,7 +39,7 @@ from ..documents.document import Document
 from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
-                      Reading, _Docs, _day, differs, is_interim, period_kind, report_source)
+                      Reading, _Docs, _day, differs, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource, parse_sources
@@ -54,6 +54,7 @@ _DONE = {"processed", "needs_review", "skipped"}
 # its report is filed (owner/foreign.py) (STM's and HSBC's buyback notices, 2026-12-01).
 NOT_RESULTS = "owner-locked refresh: a 6-K that is not its quarter's results or report, read by code (no AI)"
 _CURRENT = timedelta(days=200)  # a line with no figure this long before the newest quarter has stopped reporting
+_YEAR_END = timedelta(days=400)  # the same for a line read at year end only: its newest figure is a year old by its Q4
 _SHARES = ("percent", "ratio")  # units that do not add up over quarters
 
 
@@ -117,10 +118,11 @@ class OwnerRefresh(HalfYears, Reprints):
                 lines[key] = OwnerLine(value["group_key"], value["kpi_key"], dict(value), end)
         return lines
 
-    def current_lines(self, cadence: str | None = None) -> dict[str, OwnerLine]:
+    def current_lines(self, cadence: str | None = None, year_end: bool = False) -> dict[str, OwnerLine]:
         """The owner's lines still reporting: a figure within about two quarters of the newest (Dell's VMware, spun off in
         2021, is a line of the history, not one a new filing is read for). `cadence` keeps the quarterly or half-year
-        lines only, each measured against its own newest."""
+        lines only, each measured against its own newest. `year_end` keeps too a line read at year end only (see
+        `year_end_only`) whose newest figure is within about a year: a fourth quarter is its next."""
         # A line a reorganization replaced (owner/replaced.py) gets no new period: its replacing lines do.
         gone = {(entry.group, kpi) for entries in self.replaced.values() for entry in entries for kpi in entry.lines}
         lines = {key: line for key, line in self.lines().items() if (cadence is None or line.cadence == cadence)
@@ -128,7 +130,15 @@ class OwnerRefresh(HalfYears, Reprints):
         if not lines:
             return {}
         newest = max(line.last_end for line in lines.values())
-        return {key: line for key, line in lines.items() if line.last_end >= newest - _CURRENT}
+        return {key: line for key, line in lines.items() if line.last_end >= newest - _CURRENT
+                or (year_end and self.year_end_only(line) and line.last_end >= newest - _YEAR_END)}
+
+    def year_end_only(self, line: OwnerLine) -> bool:
+        """Whether every quarter the owner stored for the line is a fourth quarter: a balance given at year end alone
+        (VEEV's customer counts, in its 10-K), which no other quarter's filing gives, so no other quarter asks for it."""
+        quarters = {row["fiscal_period"] for row in self.values if row["group_key"] == line.group
+                    and row["kpi_key"] == line.kpi and row["fiscal_period"] in _QUARTERS and row.get("value") is not None}
+        return quarters == {"Q4"}
 
     def _rows_in(self, fiscal_year: str, fiscal_period: str, lines: dict[str, OwnerLine]) -> dict[str, dict]:
         return {f"{v['group_key']}.{v['kpi_key']}": v for v in self.values if v["fiscal_year"] == fiscal_year
@@ -183,6 +193,7 @@ class OwnerRefresh(HalfYears, Reprints):
     def _plan_quarters(self, plan: OwnerPlan, reports: list[FilingRef], releases: list[FilingRef],
                        lines: dict[str, OwnerLine], latest: Period) -> None:
         current = self.current_lines("quarter")
+        fourth = self.current_lines("quarter", year_end=True)  # a fourth quarter's: with the year-end-only lines
         for cluster in self._clusters(reports, releases):
             docs = _Docs(release=next((r for r in reversed(cluster) if r.role == "earnings_release"), None),
                          report=next((r for r in reversed(cluster) if r.role == "periodic_report"), None))
@@ -211,7 +222,7 @@ class OwnerRefresh(HalfYears, Reprints):
                 q3_end = max((_day(v["period_end"]) for v in q3.values()), default=None)
                 docs.nine_months = next((r for r in reports if r.role == "periodic_report" and q3_end and r.period_end
                                          and abs(r.period_end - q3_end) <= _SAME_PERIOD), None)
-            self._period(plan, period, docs, current)
+            self._period(plan, period, docs, fourth if period.fiscal_period == "Q4" else current)
             if period.end > latest.end:
                 latest = period
 
@@ -384,8 +395,10 @@ class OwnerRefresh(HalfYears, Reprints):
         for key, line in lines.items():
             mapping = self.sources.line(line.group, line.kpi)
             if mapping is None or (mapping.release is None and mapping.report is None and mapping.interim is None):
-                # A quarterly line's own quarter queues it once; its FY row then waits with it.
-                if key not in existing and key not in quiet:
+                # A quarterly line's own quarter queues it once; its FY row then waits with it. A line read at year end
+                # only is asked for in a fourth quarter alone.
+                if key not in existing and key not in quiet and (period.fiscal_period == "Q4" or duration != "quarter"
+                                                                 or not self.year_end_only(line)):
                     reason = mapping.hand if mapping and mapping.hand else "no source is mapped for this line"
                     hand(line.group, line.kpi, "hand" if mapping and mapping.hand else "unmapped",
                          f"{reason}: read {line.template.get('kpi_label') or line.kpi} for {period.label} by hand")
@@ -563,7 +576,8 @@ class OwnerRefresh(HalfYears, Reprints):
         value = found.value if found.status == ONE else found.candidates[0]
         method = "derived" if reading.origin == "derived" else "xbrl" if "XBRL" in reading.where else (
             template.get("method") if template.get("method") not in ("xbrl", "derived", None) else "ai")
-        locator = {**found.locator, "source": "owner_sources", **({"total": total} if total is not None else {})}
+        locator = {**found.locator, "source": "owner_sources", **({"total": total} if total is not None else {}),
+                   **(table_read(reading, self._doc_of(ref)) if isinstance(reading.source, TableSource) and ref else {})}
         return {
             "symbol": self.symbol, "group_key": line.group, "kpi_key": line.kpi, "fiscal_year": period.fiscal_year,
             "fiscal_period": period.fiscal_period, "period_end": period.end.isoformat(),

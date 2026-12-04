@@ -24,6 +24,7 @@ from .derive import CHECKED, Evidence, LineResult, derive_line, derive_total, so
 from .refresh import _QUARTERS, OwnerRefresh, _day, differs
 from .resolve import facts_of, new_members
 from .sources import GroupMapping, XbrlSource, parse_sources
+from .validate import group_problems
 
 
 class Filings:
@@ -182,6 +183,34 @@ def derive_company(symbol: str, spec: dict, rows: list[dict], filings: Filings, 
     return results, groups
 
 
+def fill_totals(rows: list[dict], filings: Filings, results: dict[str, LineResult], groups: dict[str, GroupMapping],
+                log=print) -> list[str]:
+    """Each breakdown side owner/validate.py's group_problems finds with no total, derived again from every stored period
+    its filings cover (not only the newest few the lines were checked on), its source proven on those periods (owner/
+    derive.py). A side still without one is returned, why included, for the owner: its figures will be held."""
+    breakdowns = {r["group_key"] for r in rows if r.get("group_kind") == "revenue_breakdown"}
+    left = []
+    for group, origin, why in group_problems(sources_from(results, groups, ""), breakdowns):
+        members = [key for key in results if key.startswith(f"{group}.")]
+        evidence_of: dict[str, dict[str, list[Evidence]]] = {}
+        for key in members:
+            mine = [r for r in _quarter_rows(rows, key) if r["fiscal_period"] in _QUARTERS]
+            if origin == "release":
+                found = [filings.evidence(r, ref) for r in mine if (ref := filings.near(_day(r["period_end"]), "earnings_release"))]
+            else:
+                found = [filings.evidence(r, ref) for r in mine if r["fiscal_period"] != "Q4" and r.get("method") != "derived"
+                         and (ref := filings.near(_day(r["period_end"]), "periodic_report"))]
+            evidence_of[key] = {"release": [], "report": [], origin: found}
+        pairs = _total_pairs(group, members, evidence_of, rows, origin)
+        total = derive_total(group, {k: v[origin] for k, v in evidence_of.items()}, pairs, {}, origin, None)
+        if total is None:
+            left.append(f"{why} (no total derived from {len(pairs)} stored periods)")
+            continue
+        groups[group] = groups[group].model_copy(update={f"{origin}_total": total})
+        log(f"  {group}: {origin} total derived and proven on {len(pairs)} stored periods")
+    return left
+
+
 def _known_members(group: str, members: list[str], results: dict[str, LineResult], evidence_of: dict, rows: list[dict],
                    existing) -> list[str]:
     """A metric group's members its newest report already tags beside its lines (SharkNinja's North America and Europe
@@ -263,6 +292,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             filings = Filings(symbol, newest - timedelta(days=500), log=print)
             results, groups = derive_company(symbol, spec, rows, filings, existing)
+            untied = fill_totals(rows, filings, results, groups)
         except Exception as error:  # noqa: BLE001 - one company's failure is reported, the rest go on
             summary.append({"symbol": symbol, "error": f"{type(error).__name__}: {error}"[:300]})
             print(f"  failed: {error}", flush=True)
@@ -284,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
                           f"{check.get('period')}: {len(check.get('same', []))} same, {len(check.get('different', []))} different\n"
                           + sql_update(symbol, json.dumps(json.loads(text), separators=(",", ":"))))
         summary.append({"symbol": symbol, "lines": len(results), "mapped": len(results) - len(unmapped),
-                        "unmapped": unmapped, "replay": check,
+                        "unmapped": unmapped, "replay": check, "untied": untied,
                         "notes": {key: r.notes for key, r in results.items() if r.notes}})
         print(f"  {len(results) - len(unmapped)}/{len(results)} mapped; replay {check.get('period')}: "
               f"{len(check.get('same', []))} same, {check.get('different')}", flush=True)

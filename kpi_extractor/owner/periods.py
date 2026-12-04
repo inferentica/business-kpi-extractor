@@ -2,12 +2,13 @@
 fiscal years, and what one run plans for them."""
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 
 from ..sources.base import FilingRef
 from .resolve import Found
-from .sources import LineMapping
+from .sources import LineMapping, TableSource
 
 
 _SAME_PERIOD = timedelta(days=10)
@@ -90,6 +91,25 @@ class Reading:
     where: str
     scale: float = 1.0
     source: object = None  # the XbrlSource or TableSource read, for owner/validate.py's checks
+
+
+def table_read(reading: Reading, document) -> dict:
+    """What a refresh-written row's locator adds for a table cell read by code: `release_table` (a release's table) or
+    `quarter_table` (its report's), the table's anchor, with the row's label and its printed line (`document`'s, when
+    read) as the quote. Without one, Quotiva's API (methodOf, quotiva-api figures.ts) serves the figure as model-read
+    (DG, MDB, OKTA, RBRK and SNOW rows, 2026-12)."""
+    if reading.origin == "derived" or not isinstance(reading.source, TableSource):
+        return {}
+    locator = reading.found.locator
+    where = {("release_table" if reading.origin == "release" else "quarter_table"):
+             re.sub(r"\\(.)", r"\1", reading.source.anchor)}
+    if locator.get("row_label"):
+        where["row_label"] = locator["row_label"]
+    table = document.tables.get(locator.get("table")) if document is not None and locator.get("table") else None
+    row = locator.get("row")
+    if table is not None and isinstance(row, int) and 0 <= row < len(table.rows):
+        where["quote"] = " ".join(cell.strip() for cell in table.rows[row] if cell and cell.strip())[:300]
+    return where
 
 
 @dataclass
