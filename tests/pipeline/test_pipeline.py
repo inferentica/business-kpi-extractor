@@ -385,7 +385,10 @@ def test_a_fast_growers_real_q4_is_not_taken_for_a_year():
     assert pipeline.values[("kpi_product", "a", "2026", "Q4")]["validation_status"] == "verified"
 
 
-def test_one_business_keeps_one_series_across_renamed_and_reused_elements():
+def test_keys_a_reused_element_and_equal_prior_figure_link_keep_their_rows_and_note_the_link():
+    # Microsoft's Search moved between two elements and back. A reused member and an equal prior-year figure only suggest
+    # one business (Meta reused its members across the Reality Labs breakout): every key keeps its rows, the older key's
+    # rows note the key they may continue, and nothing is rejected.
     def row(year, period, end, key, value, element, prior=None):
         return {"group_key": "products", "kpi_key": key, "fiscal_year": year, "fiscal_period": period, "period_end": end,
                 "method": "xbrl", "validation_status": "verified", "value": value, "source_accession": f"{year}{period}",
@@ -400,9 +403,16 @@ def test_one_business_keeps_one_series_across_renamed_and_reused_elements():
     ]
     pipeline = _pipeline(FakeControl({}), history)
     pipeline.store.write(pipeline._unify_series())
-    live = {(v["fiscal_year"], v["fiscal_period"]): v["kpi_key"] for v in pipeline.values.values()
+    live = {(v["fiscal_year"], v["fiscal_period"]): v for v in pipeline.values.values()
             if v["validation_status"] != "rejected" and v["kpi_key"] != "linkedin"}
-    assert set(live.values()) == {"searchadvertising"} and len(live) == 4
+    assert {period: v["kpi_key"] for period, v in live.items()} == {
+        ("2021", "FY"): "searchadvertising", ("2025", "Q3"): "searchandnewsadvertising",
+        ("2026", "Q2"): "searchandnewsadvertising", ("2026", "Q3"): "searchadvertising"}
+    assert all(v["validation_status"] == "verified" for v in live.values())
+    proposal = "may continue as searchadvertising (a shared XBRL member or an equal prior-year figure)"
+    assert [period for period, v in live.items() if proposal in v.get("notes", [])] == [("2025", "Q3"), ("2026", "Q2")]
+    # A second run notes nothing again.
+    assert pipeline._unify_series() == []
 
 
 def test_a_breakdown_that_can_never_reconcile_becomes_metrics():
@@ -581,7 +591,7 @@ def test_the_year_ago_column_confirms_a_reading_in_a_new_place():
     assert not pipeline._year_ago_confirms(read, document, EXPECTED)
 
 
-def test_quarters_a_filer_mislabelled_are_relabelled_from_later_comparatives():
+def test_quarters_a_filer_mislabelled_are_held_with_the_mapping_later_comparatives_give():
     def row(year, period, end, key, value, prior=None, label=None):
         return {"group_key": "segments", "kpi_key": key, "kpi_label": label or key, "fiscal_year": year, "fiscal_period": period,
                 "period_end": end, "method": "xbrl", "validation_status": "verified", "value": value, "source_accession": f"{year}{period}",
@@ -601,8 +611,15 @@ def test_quarters_a_filer_mislabelled_are_relabelled_from_later_comparatives():
     pipeline = _pipeline(FakeControl({}), history)
     for rows in pipeline._fix_mislabelled_quarters():
         pipeline.store.write(rows)
-    q1 = {k: v["value"] for (g, k, y, p), v in pipeline.values.items() if y == "2024" and p == "Q1" and v["validation_status"] == "verified"}
-    assert q1 == {"datacenter": 2337, "client": 1368, "gaming": 922, "embedded": 846}
+    # Equal figures under other members prove no relabelling: every row keeps its key and figure, the year is held so
+    # swapped names are never served, and each moved row notes the key the comparatives give it.
+    q1 = {k: v for (g, k, y, p), v in pipeline.values.items() if y == "2024" and p == "Q1"}
+    assert {k: v["value"] for k, v in q1.items()} == {"client": 2337, "datacenter": 922, "gaming": 1368, "embedded": 846}
+    assert {v["validation_status"] for k, v in q1.items()} == {"needs_review"}
+    assert "may continue as datacenter (later filings' comparatives)" in q1["client"]["notes"]
+    assert [n for n in q1["embedded"]["notes"] if n.startswith("may continue")] == []
+    # Run again, nothing changes.
+    assert list(pipeline._fix_mislabelled_quarters()) == []
 
 
 def test_a_total_pointing_at_no_kpi_does_not_discard_the_list():
@@ -763,7 +780,7 @@ def test_reports_reach_ten_years_while_releases_keep_the_runs_window():
                           log=lambda *_: None).reports_since == date(2026, 10, 2) - __import__("datetime").timedelta(days=92 * 6 + 120)
 
 
-def test_an_early_custom_axis_joins_the_standard_group_it_became():
+def test_an_early_custom_axis_notes_the_standard_group_it_may_have_become():
     def row(group, key, year, period, end, value):
         return {"group_key": group, "kpi_key": key, "kpi_label": key, "fiscal_year": year, "fiscal_period": period,
                 "period_end": end, "method": "xbrl", "validation_status": "verified", "value": value,
@@ -775,9 +792,12 @@ def test_an_early_custom_axis_joins_the_standard_group_it_became():
            for key, value in (("gaming", 1723.0), ("datacenter", 701.0), ("automotive", 145.0), ("oemandip", 387.0))]
     pipeline = _pipeline(FakeControl({}), old + new)
     pipeline.store.write(pipeline._join_custom_axes())
-    joined = {k for (g, k, y, p), v in pipeline.values.items() if g == "products" and y == "2018" and v["validation_status"] == "verified"}
-    assert joined == {"gaming", "datacenter", "automotive"}
-    assert all(v["validation_status"] == "rejected" for (g, *_), v in pipeline.values.items() if g == "x_revenuebymajormarket")
+    # Shared keys are no proof that the axis kept its scope: both groups keep their rows, the axis notes the link.
+    assert not any(g == "products" and y == "2018" for (g, k, y, p) in pipeline.values)
+    axis = [v for (g, *_), v in pipeline.values.items() if g == "x_revenuebymajormarket"]
+    assert {v["validation_status"] for v in axis} == {"verified"}
+    assert all(any(n.startswith("may continue as products (") for n in v["notes"]) for v in axis)
+    assert pipeline._join_custom_axes() == []
 
 
 def test_a_report_read_by_an_older_xbrl_reader_is_read_again():
@@ -809,7 +829,7 @@ def test_a_part_equal_to_xbrl_is_not_proven_in_a_breakdown_that_misses_its_total
     assert pipeline.values[("kpi_segment", "optumrx", "2025", "Q4")]["validation_status"] == "needs_review"
 
 
-def test_a_renamed_release_line_joins_its_series_by_the_year_ago_cell():
+def test_a_renamed_release_line_is_noted_not_joined_by_the_year_ago_cell():
     html = """<table><tr><td></td><td>Three Months Ended December 31, 2023</td><td>Three Months Ended December 31, 2022</td></tr>
       <tr><td>Google subscriptions, platforms, and devices</td><td>10,794</td><td>8,796</td></tr>
       <tr><td>Google Cloud</td><td>9,192</td><td>7,315</td></tr></table>"""
@@ -827,10 +847,13 @@ def test_a_renamed_release_line_joins_its_series_by_the_year_ago_cell():
     pipeline._document = lambda ref: document
     pipeline.store.write(pipeline._unify_release_series([SimpleNamespace(accession="new")]))
     renamed = {(y, p) for (g, k, y, p), v in pipeline.values.items() if k == "subscriptions" and v["validation_status"] == "verified"}
-    assert renamed == {("2022", "Q4"), ("2023", "Q3"), ("2023", "Q4")}
+    assert renamed == {("2023", "Q4")}
+    old = [v for (g, k, y, p), v in pipeline.values.items() if k == "googleother"]
+    assert [v["validation_status"] for v in old] == ["verified", "verified"]
+    assert all("may continue as subscriptions (the release's year-ago cell equals its figure)" in v["notes"] for v in old)
 
 
-def test_a_quarter_on_an_older_layout_takes_the_following_years_restatement():
+def test_a_quarter_on_an_older_layout_keeps_its_rows_and_an_empty_one_takes_the_restatement():
     def row(key, year, period, end, value, prior=None, total=None, accession="a"):
         return {"group_key": "products", "group_kind": "revenue_breakdown", "group_label": "Revenue by Product", "kpi_key": key,
                 "kpi_label": key, "fiscal_year": year, "fiscal_period": period, "period_end": end, "method": "xbrl",
@@ -842,9 +865,17 @@ def test_a_quarter_on_an_older_layout_takes_the_following_years_restatement():
               row("youtube", "2020", "Q2", "2020-06-30", 6.0, prior=5.5, total=32.0, accession="b")]
     pipeline = _pipeline(FakeControl({}), values)
     pipeline.store.write(pipeline._adopt_restated_quarters())
-    q2 = {k: v["value"] for (g, k, y, p), v in pipeline.values.items() if y == "2019" and p == "Q2" and v["validation_status"] == "verified"}
+    # A restatement that adds up is no proof that Google properties is Search and YouTube: the quarter keeps its row.
+    q2 = {k: v for (g, k, y, p), v in pipeline.values.items() if y == "2019" and p == "Q2"}
+    assert {k: (v["value"], v["validation_status"]) for k, v in q2.items()} == {"properties": (30.0, "verified")}
+    assert any(n.startswith("may continue as the following year's restated layout") for n in q2["properties"]["notes"])
+    # A quarter with no rows of its own takes the restated figures, which replace nothing (its revenue from the
+    # restating report).
+    empty = _pipeline(FakeControl({}), [{**v, "locator": {**v["locator"], "prior_total": 30.0}} if v["fiscal_year"] == "2020" else v
+                                        for v in values if v["kpi_key"] != "properties"])
+    empty.store.write(empty._adopt_restated_quarters())
+    q2 = {k: v["value"] for (g, k, y, p), v in empty.values.items() if y == "2019" and p == "Q2" and v["validation_status"] == "verified"}
     assert q2 == {"search": 24.5, "youtube": 5.5}
-    assert pipeline.values[("products", "properties", "2019", "Q2")]["validation_status"] == "rejected"
 
 
 def test_a_business_added_the_following_year_does_not_block_the_restatement():
@@ -863,6 +894,11 @@ def test_a_business_added_the_following_year_does_not_block_the_restatement():
     pipeline = _pipeline(FakeControl({}), values)
     pipeline.store.write(pipeline._adopt_restated_quarters())
     q3 = {k: v["value"] for (g, k, y, p), v in pipeline.values.items() if y == "2016" and p == "Q3" and v["validation_status"] == "verified"}
+    assert q3 == {"media": 6.0, "merchandise": 26.0}  # kept: only noted
+    empty = _pipeline(FakeControl({}), [{**v, "locator": {**v["locator"], "prior_total": 32.0}} if v["fiscal_year"] == "2017" else v
+                                        for v in values if v["kpi_key"] not in ("media", "merchandise")])
+    empty.store.write(empty._adopt_restated_quarters())
+    q3 = {k: v["value"] for (g, k, y, p), v in empty.values.items() if y == "2016" and p == "Q3" and v["validation_status"] == "verified"}
     assert q3 == {"online": 29.0, "aws": 3.0}
 
 
@@ -1474,7 +1510,7 @@ def test_a_group_of_lines_beside_their_segment_total_repeats_xbrl():
 
 
 
-def test_a_relabelled_year_corrects_the_year_before_and_its_operating_income():
+def test_a_held_years_mapping_holds_the_year_before_and_its_operating_income():
     members = {"client": "amd:ClientMember", "datacenter": "amd:DataCenterMember", "gaming": "amd:GamingMember",
                "embedded": "amd:EmbeddedMember", "unallocated": "us-gaap:MaterialReconcilingItemsMember"}
 
@@ -1517,10 +1553,19 @@ def test_a_relabelled_year_corrects_the_year_before_and_its_operating_income():
         pipeline.store.write(rows)
 
     def quarter(group, year):
-        return {k: v["value"] for (g, k, y, p), v in pipeline.values.items()
-                if g == group and y == year and p == "Q1" and v["validation_status"] == "verified"}
-    assert quarter("segments", "2023") == {"datacenter": 1295, "client": 739, "gaming": 1757, "embedded": 1562}
-    assert quarter("segment_income", "2024") == {"datacenter": 541, "client": 86, "gaming": 151, "embedded": 342, "unallocated": -1000}
+        return {k: v for (g, k, y, p), v in pipeline.values.items() if g == group and y == year and p == "Q1"}
+
+    def proposals(rows):
+        return {k: n[len("may continue as "):].split(" (")[0] for k, v in rows.items() for n in v.get("notes") or []
+                if n.startswith("may continue as ")}
+    # 2023 is judged against the mapping 2024's held quarters would take, and the income takes revenue's mapping; all
+    # are held with what the comparatives say, and no row moves.
+    for group, year in (("segments", "2023"), ("segments", "2024"), ("segment_income", "2024")):
+        assert {v["validation_status"] for v in quarter(group, year).values()} == {"needs_review"}, (group, year)
+    assert {k: v["value"] for k, v in quarter("segments", "2023").items()} == {
+        "client": 1295, "gaming": 739, "datacenter": 1757, "embedded": 1562}
+    assert proposals(quarter("segments", "2023")) == {"client": "datacenter", "gaming": "client", "datacenter": "gaming"}
+    assert proposals(quarter("segment_income", "2024")) == {"client": "datacenter", "gaming": "client", "datacenter": "gaming"}
 
 
 def test_a_quarter_moved_to_the_year_with_its_release_goes_back_to_q4():
@@ -1813,7 +1858,7 @@ def test_lines_confirmed_one_by_one_do_not_prove_a_breakdown_missing_a_line():
     assert entered._prove_flagged([]) == []
 
 
-def test_a_figure_the_owner_rejected_still_ties_a_series_together():
+def test_a_figure_the_owner_rejected_still_suggests_a_link_but_moves_nothing():
     # Microsoft: the quarters tying "Search advertising" to the element it moved to were rejected for a later recast.
     def row(key, member, year, value):
         return {"group_key": "products", "group_kind": "revenue_breakdown", "group_label": "Products", "kpi_key": key, "kpi_label": key,
@@ -1825,7 +1870,8 @@ def test_a_figure_the_owner_rejected_still_ties_a_series_together():
     joined = _pipeline(FakeControl({}), values)
     joined.store.owner_rejected = [row("search", "SearchNewsMember", "2026", 3.0), row("search", "SearchMember", "2020", 4.0)]
     written = joined._unify_series()
-    assert {(v["kpi_key"], v["fiscal_year"], v["validation_status"]) for v in written} == {("search", "2024", "verified"), ("searchnews", "2024", "rejected")}
+    assert [(v["kpi_key"], v["fiscal_year"], v["validation_status"], v["notes"]) for v in written] == [
+        ("searchnews", "2024", "verified", ["may continue as search (a shared XBRL member or an equal prior-year figure)"])]
 
 
 def test_a_figure_that_must_not_be_served_scores_wrong_when_it_is():

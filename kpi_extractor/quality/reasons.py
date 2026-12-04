@@ -45,8 +45,12 @@ METRIC_TOTAL = "its group's lines do not add up to a total they add up to in mos
 PART_ROW = "read from the row of one part of the line"
 RATE_COLUMN = "an amount read from a column of rates"
 OFF_ROW = "read from another row than the group's other lines"
+# A link between two keys that only weak signals suggest (equal figures, a reused member, a missing row): never applied,
+# recorded on the rows (quality/series_links.py); the hold where keeping both keys would count a figure twice.
+LINK_PROPOSED = "may continue as"
+IDENTITY_UNPROVEN = "may be another line's figure: identity not proven"
 # Holds about what a cell is, not about its number: a later filing repeating the number proves nothing.
-IDENTITY_HOLDS = frozenset({RATE_COLUMN, PART_ROW, OFF_ROW, OUTSIDE_SEGMENT_ERA, METRIC_TOTAL})
+IDENTITY_HOLDS = frozenset({RATE_COLUMN, PART_ROW, OFF_ROW, OUTSIDE_SEGMENT_ERA, METRIC_TOTAL, IDENTITY_UNPROVEN})
 SEGMENT_TABLE = "read from a table headed for one segment"
 PRECISE_FIGURE = "the full figure, printed rounded elsewhere"
 STATEMENT_OTHER = "read from the income statement's Other row"
@@ -96,6 +100,7 @@ _REASONS = (
     Reason("explained_unproven", HOLD, EXPLAINED_UNPROVEN),
     Reason("unnamed_xbrl", HOLD, UNNAMED_XBRL),
     Reason("labels_contradicted", HOLD, LABELS_CONTRADICTED),
+    Reason("identity_unproven", HOLD, IDENTITY_UNPROVEN),
     # Holds a row has from its group.
     Reason("parts_differ", GROUP, "parts differ from the total by", "start"),
     Reason("lines_differ", GROUP, "lines differ from ", "start"),
@@ -123,6 +128,7 @@ _REASONS = (
     Reason("rescaled", ASIDE, RESCALED, "within"),
     Reason("scale_by_rounding", ASIDE, SCALE_BY_ROUNDING, "start"),
     Reason("size_lifted", ASIDE, SIZE_HOLD_LIFTED),
+    Reason("link_proposed", ASIDE, LINK_PROPOSED + " ", "start"),
 )
 REASONS = {reason.code: reason for reason in _REASONS}
 assert len(REASONS) == len(_REASONS), "a reason code is used twice"

@@ -13,6 +13,7 @@ from ..readers.segment_income import (GROUP_KEY as INCOME_GROUP, LEFT_OVER_KEY, 
 from ..xbrl import extract_breakdowns, member_children, member_key, official_labels
 from ..xbrl.basis import report_basis
 from ..xbrl.labels import without_footnote
+from ..quality.series_links import held
 from .shared import _XBRL_READER, value_key
 
 _AI_PENDING = "AI review unavailable; retried next run"
@@ -209,8 +210,9 @@ class ReportReading:
                           and (value["fiscal_year"], value["fiscal_period"]) == (fiscal_year, fiscal_period)]
 
     def _retire_named_remainders(self) -> list[dict]:
-        """A period whose year-ago lines now name what its worked-out "Unallocated" stood for keeps only the lines: the
-        rows it was stored with would otherwise count the same costs twice. Only when the lines equal it."""
+        """A period whose year-ago lines may name what its worked-out "Unallocated" stood for: served beside them, it
+        would count the same costs twice. Lines that add up to it are no proof that they are what it held, so it is
+        held for review with the link noted (quality/series_links.py), never retired. Only when the lines equal it."""
         periods: dict[tuple[str, str], list[dict]] = {}
         for value in self.values.values():
             if value["group_key"] == INCOME_GROUP and value["validation_status"] != "rejected" and value["method"] == "xbrl":
@@ -220,7 +222,7 @@ class ReportReading:
             left = next((row for row in rows if row["kpi_key"] == LEFT_OVER_KEY), None)
             lines = [row for row in rows if (row.get("locator") or {}).get("line")]
             if left and lines and abs(float(left["value"]) - sum(float(row["value"]) for row in lines)) <= max(abs(float(left["value"])) * 0.001, 1.0):
-                retired.append({**left, "validation_status": "rejected", "notes": ["named by the report's own lines"]})
+                retired += held([left], [], "the report's own lines", "the year-ago lines add up to it")
         return retired
 
     def _measure_records(self, measure, group_key: str, group_order: int, groups, ref: FilingRef, fiscal_year: str,
