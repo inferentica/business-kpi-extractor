@@ -87,3 +87,55 @@ dropped. Keep payload changes additive and tested in `tests/`.
   history does) and a sentence beginning with a capital that says what changed.
 - When delegating work to another agent, name the modules it owns, what is out of scope, the rules it must reuse and
   the tests it must pass. Two agents never edit the same files.
+
+## Naming and vocabulary
+
+The backend (`quotiva-co/quotiva`) owns the full naming conventions and domain glossary; this is the public subset.
+
+- **Names say responsibility.** Python: `snake_case` files, functions and variables, `PascalCase` types,
+  `UPPER_SNAKE_CASE` constants. No `utils`/`helpers`/`common`/`misc`/`process` modules; a short name is fine when the
+  package names the domain (`evidence/problems.py`). New and substantially changed code follows this; do not rename
+  existing code for style.
+- **Verbs mean one thing.** `fetch` (external system), `load` (stored record or config), `parse` (source to structure),
+  `locate` (a place in a source), `read` (a printed value), `normalize`, `extract` (observations or candidates from a
+  source), `discover` (unknown candidates), `identify` (what an item represents), `resolve` (identity or a relationship,
+  from evidence), `build`, `derive` (calculate from inputs), `verify` (against the source), `validate` (a contract or
+  invariant), `decide`, `record` (persist), `publish` (the formal publication boundary), `promote`/`demote`.
+- **No hidden side effects.** A `read`/`get`/`load`/`validate`/`inspect` function never stores, publishes, assigns a
+  public key, changes identity or promotes a mapping. `*_problem` returns a problem text or None; `is_`/`has_`/`can_`
+  return booleans.
+- **Wire names never change silently**: payload fields (`observation_id`, `document_ref`, `definition_ref`, `basis_ref`),
+  evidence kinds, control-plane operation names, public keys. Code and tables keep `kpi`; user text says "metric".
+- **Terms kept apart**: a *reading* (a value a reader obtained) is not an *observation* (a recorded, validated value); a
+  *candidate* is not publishable; *evidence* supports a claim (it is not a URL); a *source mapping* proves continuity only
+  within its scope; *series identity* is not its label, XBRL member or public key; *reporting basis* (`basis_ref`, the
+  structure an issuer printed under) is not a definition; *validity* (fidelity to the source) is not publication status; a
+  *supporting observation* is a calculation input, never customer-visible; a *restatement* (issuer revision) is not a
+  *correction* (Quotiva's error) nor a *recast* (a basis change); an *owner-built* company describes its origin, not a
+  permanent refresh policy.
+
+## Workflows, merges and environments
+
+- **Workflow categories.** A: offline CI (synthetic or public fixtures, no production credentials, no paid AI, no
+  production state) — may run on pushes and pull requests (`test.yml`). B: isolated evaluation (own credentials and
+  logs, nothing in production) — needs task authorization and a budget; no isolated AI route exists yet. C:
+  production-connected evaluation (anything through the control plane: `evaluate.yml`, `verify --remote`) — writes
+  production run and AI usage records even without storing figures; needs explicit authorization or its established
+  schedule. D: production operations (`extract.yml`, statements `store`, archive backfill) — existing operational
+  authority only. A C or D workflow never starts from `push` or `pull_request`; `tests/test_workflow_safety.py` checks it.
+- **A merge authorizes the merge only** — not a deployment, a live evaluation, a backfill, paid compute or a production
+  change. Before merging: the exact reviewed head, changed files, final CI, every workflow the merge's push can start
+  (with branch and path filters) and its side effects, and the separate authorizations needed. After merging: confirm
+  the commit on `main`, inspect the runs it started, report any deviation. An unauthorized production-connected run is
+  cancelled where practical (`gh run cancel <id>`) and reported, never left running for its signal.
+- **Experiments** name provider, environment, workload, maximum calls or resources, budget, time and retry limits, and
+  report actual usage and verified cost (estimates labelled). Available credits are not an authorization. No personal
+  workspace identifiers or private configuration in this repository.
+
+## Knowledge
+
+A reading problem, failed assumption or new rule becomes durable knowledge, not chat history: a regression test from the
+real filing (here), and the lesson in the backend's manual-stock skill with its evidence state (source-verified,
+replay-validated, hypothesis, known failure, superseded, unresolved). Fixes are generic; an issuer-specific source
+mapping is legitimate only for that issuer's actual source structure; equal numbers, reused XBRL members or similar
+labels are never identity evidence.

@@ -5,7 +5,8 @@
 1. Every test, by its real exit code.
 2. The rule replay over a trial's accepted figures (no AI): every figure whose value or status the change would alter.
 3. With --remote, the two scoring sets on GitHub: the 88-value golden set (stored lists) and the hand-audited set
-   (evals/audited.json, fresh lists), waited for and summarised.
+   (evals/audited.json, fresh lists), waited for and summarised. --remote dispatches PRODUCTION-CONNECTED evaluations
+   (control-plane runs, AI usage records, DeepSeek): use it only when that evaluation is authorized.
 
 A change goes out only when the tests pass, the golden set stays whole, and every replay change is one the change meant.
 """
