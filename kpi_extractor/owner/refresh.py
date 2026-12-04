@@ -37,6 +37,7 @@ from datetime import date, timedelta
 from typing import Callable
 
 from ..documents.document import Document
+from ..domain.derivation import less, rounded
 from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
 from .printed_fourth import PrintedFourths
@@ -357,7 +358,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
             # A year or nine months with two different figures gives no fourth quarter, not a held one: it has no figure
             # of its own to show (a held row reads its first candidate).
             return Reading(Found(NONE, reason=f"Q4 not derived: {bad.reason}", basis=bad.basis), "derived", docs.report, where)
-        value = round(year.found.value - nine.found.value, 2)
+        value = rounded(less(year.found.value, [nine.found.value]), 2)  # FY - 9M (domain/derivation.py)
         return Reading(Found(ONE, value, locator={"fy": year.found.value, "nine_months": nine.found.value,
                                                   "fy_source": year.found.locator, "nine_months_source": nine.found.locator}),
                        "derived", docs.report, where, year.scale)

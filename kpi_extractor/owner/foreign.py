@@ -20,6 +20,7 @@ import re
 from dataclasses import replace
 from datetime import date, timedelta
 
+from ..domain.derivation import less
 from ..sources.base import FilingRef
 
 _REPORT_LAG = timedelta(days=10)  # an interim report comes at least this long after its quarter
@@ -112,7 +113,8 @@ def _totals(report: FilingRef, reports: list[FilingRef], facts_of) -> list[float
         q3 = next((r for r in reports if r.form.upper() == "6-K" and r.period_end
                    and 80 <= (report.period_end - r.period_end).days <= 100), None)
         nine = _revenue(facts_of(q3), q3.period_end, (260, 285)) if q3 else None
-        return [v for v in (year, year - nine if year is not None and nine is not None else None) if v is not None]
+        fourth = less(year, [nine]) if year is not None and nine is not None else None  # FY - 9M (domain/derivation.py)
+        return [v for v in (year, fourth) if v is not None]
     quarter = _revenue(facts, report.period_end, (80, 100))
     return [quarter] if quarter is not None else []
 

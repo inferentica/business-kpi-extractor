@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..quality.checks import derived_gap
+from .derivation import less, total as added
 from ..readers.segment_income import GROUP_KEY as INCOME_GROUP
 
 QUARTERS = ("Q1", "Q2", "Q3")
@@ -98,10 +99,9 @@ def _combine(annual: dict | None, quarters: list[dict], target: str) -> list[dic
     for key in (annual or quarters[-1]):
         parts = [quarter[key] for quarter in quarters]
         base = annual[key] if annual else parts[-1]
-        if annual:
-            value = annual[key]["value"] - sum(part["value"] for part in parts)
-        else:
-            value = sum(part["value"] for part in parts)
+        # The arithmetic is domain/derivation.py's: FY - Q1 - Q2 - Q3, or Q1 + Q2 + Q3 + Q4.
+        values = [part["value"] for part in parts]
+        value = less(annual[key]["value"], values) if annual else added(values)
         sources = [*parts, *([annual[key]] if annual else [])]
         verified = all(source["validation_status"] == "verified" for source in sources)
         notes = [] if verified else ["derived from values that need review"]
@@ -127,7 +127,7 @@ def _combine(annual: dict | None, quarters: list[dict], target: str) -> list[dic
     totals = [_total(period) for period in quarters]
     annual_total = _total(annual) if annual else None
     if all(total is not None for total in totals) and (annual is None or annual_total is not None):
-        total = annual_total - sum(totals) if annual else sum(totals)
+        total = less(annual_total, totals) if annual else added(totals)
         if total:
             _reconcile(rows, total)
     return rows
@@ -192,7 +192,7 @@ def _nine_months(annual: dict, third: dict | None, next_third: dict | None) -> t
         total = next((t for t in totals if isinstance(t, (int, float))), None)
         missing = [key for key in annual if balancing(key) and key not in values]
         if total is not None and len(missing) == 1 and set(values) | set(missing) == set(annual):
-            values = {**values, missing[0]: float(total) - sum(values.values())}  # what the other rows leave over
+            values = {**values, missing[0]: less(float(total), list(values.values()))}  # what the other rows leave over
         if total is not None and set(values) == set(annual):
             return values, float(total), rows
     return None
@@ -243,7 +243,7 @@ def _restated_year(annual: dict, next_year: dict | None, next_third: dict | None
 def _combine_year_to_date(annual: dict, nine: dict, nine_total: float, sources: dict) -> list[dict]:
     rows = []
     for key, year in annual.items():
-        value = year["value"] - nine[key]
+        value = less(year["value"], [nine[key]])  # FY - 9M
         source = sources.get(key) or next(iter(sources.values()))  # a balancing row the nine months left implicit
         verified = year["validation_status"] == "verified" and source["validation_status"] == "verified"
         notes = [] if verified else ["derived from values that need review"]
@@ -256,7 +256,7 @@ def _combine_year_to_date(annual: dict, nine: dict, nine_total: float, sources: 
                      "locator": _kept(year, [year, source], "year less its first nine months")})
     annual_total = _total(annual)
     if annual_total is not None:
-        total = annual_total - nine_total
+        total = less(annual_total, [nine_total])
         if total:
             _reconcile(rows, total)
     return rows

@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
+from ..domain.derivation import less, rounded
 from ..sources.base import FilingRef
 from .periods import (_HALVES, _NEXT_HALF, _NEXT_YEAR, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period, Reading,
                       _Docs, _day, report_source)
@@ -168,9 +169,9 @@ class HalfYears:
             return Reading(Found(NONE, reason=f"H2 not derived: {why_not}"), "derived", docs.report, where)
         if year.found.status != ONE:
             return Reading(Found(year.found.status, reason=f"H2 not derived: {year.found.reason}", basis=year.found.basis,
-                                 candidates=[round(c - first, 2) for c in year.found.candidates]),
+                                 candidates=[rounded(less(c, [first]), 2) for c in year.found.candidates]),
                            "derived", docs.report, where, year.scale)
-        value = round(year.found.value - first, 2)
+        value = rounded(less(year.found.value, [first]), 2)  # FY - H1 (domain/derivation.py)
         fy = period.fiscal_year
         return Reading(Found(ONE, value, locator={
             "fy": year.found.value, "h1": first, "fy_source": year.found.locator,

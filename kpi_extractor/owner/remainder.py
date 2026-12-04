@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from ..documents.document import Document
+from ..domain.derivation import less, rounded
 from .measure import PER_SHARE, SHARE_COUNT
 from .resolve import NONE, ONE, Found, resolve_table
 from .sources import TableSource
@@ -59,7 +60,7 @@ def less_remainder(document: Document | None, total_source: TableSource, total: 
             read.append({"row_label": label, "value": got.value, "table": cell[0], "row": cell[1], "col": cell[2]})
     if problems:
         return Found(NONE, reason="; ".join(problems), locator=total.locator, basis=True)
-    return Found(ONE, round(total.value - sum(entry["value"] for entry in read), 2),
+    return Found(ONE, rounded(less(total.value, [entry["value"] for entry in read]), 2),  # TOTAL - ROWs
                  locator={**total.locator, "total_printed": total.value, "total_remainder": read})
 
 
