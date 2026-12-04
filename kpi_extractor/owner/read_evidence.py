@@ -32,37 +32,39 @@ def mapping_ref(line: str, source) -> str:
 
 
 def reading_evidence(reading: Reading, document, captured, line: str, role: str = "direct"):
-    """(evidence, the captured part it cites) for one reading, or None where the reading has no single place or the
-    bytes it was read from were not kept."""
+    """(evidence, the captured part it cites or None) for one reading, or None where the reading has no single place.
+    Without the original bytes of its document the record is `partial`: located, never claimed reopened."""
     found, source = reading.found, reading.source
-    if found.status != ONE or captured is None or source is None:
+    if found.status != ONE or source is None:
         return None
     where = found.locator or {}
     try:
         if isinstance(source, TableSource) and document is not None and where.get("table") is not None:
-            part = captured.part_of(where["table"])
-            if part is None:
-                return None
-            evidence = table_evidence(document, where["table"], where["row"], where["col"], part.source, part.raw,
-                                      disclosure_role=role)
+            part = captured.part_of(where["table"]) if captured else None
+            evidence = table_evidence(document, where["table"], where["row"], where["col"], *_bytes(part),
+                                      disclosure_role=role, encoding=part.encoding if part else None)
         elif isinstance(source, TextSource) and document is not None and where.get("block"):
-            part = captured.part_of(where["block"])
-            if part is None:
-                return None
-            evidence = text_evidence(document, where["block"], where["quote"], where["value_text"], part.source, part.raw,
-                                     disclosure_role=role)
+            part = captured.part_of(where["block"]) if captured else None
+            evidence = text_evidence(document, where["block"], where["quote"], where["value_text"], *_bytes(part),
+                                     disclosure_role=role, encoding=part.encoding if part else None)
         elif isinstance(source, XbrlSource) and getattr(found.fact, "row", None) is not None:
             framed = fact_from_frame_row(found.fact.row)
-            part = captured.parts.get("")
-            confirmed = confirm_in_document(framed, part.raw) if framed is not None and part is not None else None
-            if confirmed is None:
+            if framed is None:
                 return None
-            evidence = xbrl_evidence(confirmed, part.source, part.raw, disclosure_role=role)
+            part = captured.parts.get("") if captured else None
+            confirmed = confirm_in_document(framed, part.raw) if part is not None else None
+            evidence = (xbrl_evidence(confirmed, part.source, part.raw, disclosure_role=role) if confirmed is not None
+                        else xbrl_evidence(framed, disclosure_role=role))   # the frame's fact alone: partial
+            part = part if confirmed is not None else None
         else:
             return None
     except (ValueError, KeyError, IndexError):
         return None
     return replace(evidence, mapping_ref=mapping_ref(line, source)), part
+
+
+def _bytes(part) -> tuple:
+    return (part.source, part.raw) if part is not None else (None, None)
 
 
 class ReadEvidence:
@@ -78,10 +80,10 @@ class ReadEvidence:
         built = reading_evidence(reading, document, self._capture(reading.ref), line.key, role)
         if built is not None:
             evidence, part = built
-            plan.evidence[id(row)] = (row, evidence, part.source)
+            plan.evidence[id(row)] = (row, evidence, part.source if part is not None else None)
 
     @staticmethod
     def evidenced(plan: OwnerPlan) -> list[tuple[dict, Evidence, object]]:
-        """(row, evidence, source document) for each written row that has evidence."""
+        """(row, evidence, source document or None) for each written row that has evidence."""
         present = {id(row) for row in plan.rows}
         return [entry for key, entry in plan.evidence.items() if key in present]

@@ -1,7 +1,9 @@
 """What an owner-built company's run reads from a filing (a mixin of the pipeline): its XBRL facts, its documents and
-their plain text, read by code with no AI. With L5 publication on (steps/publish.py), the exact bytes each document was
-parsed from are kept with their source-document registration (sources/capture.py), so the owner refresh can build each
-figure's evidence from the very bytes it read. With it off nothing more is kept or read than before.
+their plain text, read by code with no AI. With L5 publication on (steps/publish.py), each document's original bytes,
+found in the filing's archived full submission and decoding to exactly the text parsed, are kept with their
+source-document registration (sources/capture.py), so the owner refresh builds each figure's evidence from the bytes
+it read. A document whose original bytes are not at hand is registered nowhere (its evidence is partial). With
+publication off nothing more is kept or read than before.
 """
 from __future__ import annotations
 
@@ -10,11 +12,8 @@ import string
 from ..documents.document import Document, parse_document
 from ..owner.foreign import plain_text
 from ..owner.resolve import facts_of
-from ..sources.archive import ArchivedExhibit, filing_folder
 from ..sources.base import FilingRef
-from ..sources.capture import CapturedFiling, capture_part, file_name
-
-_EXHIBITS_RECORD = "exhibits-2.json"  # sources/sec.py's archive record of a filing's exhibits
+from ..sources.capture import CapturedFiling, archived_part, file_name
 
 
 class OwnerInputs:
@@ -27,14 +26,16 @@ class OwnerInputs:
         """The bytes this run read from the filing, registered (None when capture is off or nothing was read)."""
         return getattr(self, "_captured", {}).get(ref.accession)
 
-    def _capture(self, ref: FilingRef, raw, prefix: str, document: str, document_type: str, url: str,
-                 archive_key: str | None = None) -> None:
-        if self._l5_company is None or not raw:
+    def _capture(self, ref: FilingRef, text: str | None, prefix: str, document: str, document_type: str, url: str) -> None:
+        """Registers the original bytes the reader's `text` was decoded from, where the archive holds them."""
+        if self._l5_company is None or not text or not isinstance(text, str):
             return
         company_id, cik = self._l5_company
         captured = self.__dict__.setdefault("_captured", {}).setdefault(ref.accession, CapturedFiling())
-        captured.parts[prefix] = capture_part(raw, prefix=prefix, ref=ref, company_id=company_id, cik=cik, document=document,
-                                              document_type=document_type, url=url, archive_key=archive_key)
+        part = archived_part(self._archive_of(ref), ref, document, text, prefix=prefix, company_id=company_id, cik=cik,
+                             document_type=document_type, url=url)
+        if part is not None:
+            captured.parts[prefix] = part
 
     def _owner_facts(self, ref: FilingRef):
         if ref.exhibits and not getattr(ref.filing, "is_xbrl", True):
@@ -87,10 +88,8 @@ class OwnerInputs:
                 if not raw:
                     continue
                 prefix = f"{string.ascii_uppercase[index]}_"
-                key = (self._archive_of(ref).key(filing_folder(ref.filed, ref.form, ref.accession), _EXHIBITS_RECORD)
-                       if isinstance(exhibit, ArchivedExhibit) and self._l5_company is not None else None)
                 self._capture(ref, raw, prefix, getattr(exhibit, "document", None) or file_name(exhibit.url),
-                              str(getattr(exhibit, "document_type", "") or "exhibit"), exhibit.url, key)
+                              str(getattr(exhibit, "document_type", "") or "exhibit"), exhibit.url)
                 part = parse_document(raw, exhibit.url, prefix=prefix)
                 if combined is None:
                     combined = part

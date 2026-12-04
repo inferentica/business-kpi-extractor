@@ -1,17 +1,22 @@
 """The exact bytes a run read from a filing, registered as source documents (evidence contract v2, section 2).
 
-A reader's evidence is reproducible only against the bytes it parsed, so those bytes are kept with their registration
-when they are read, never fetched again later. `capture_part` registers one file: `archive` (with its key) only when the
-bytes came out of Quotiva's R2 archive (an exhibit from the archive's exhibits record, or an XBRL instance from its
-`xbrl.json`), else `download`. The issuer's disclosure is the filing's EDGAR acceptance time when the filing object
-carries it, else its filing date (precision `date`, basis `filing_date`); never the time Quotiva read it.
-Nothing here fetches: the run hands over what it already read.
+`content_sha256` is the hash of the exact bytes fetched or archived, never of decoded and re-encoded text. A reader
+parses text; that text is registered only through bytes that decode to exactly it (`capture_part` checks it), and the
+reader reopens its locator by decoding those bytes the same way (`CapturedPart.encoding`).
+
+`archived_part` finds a document's bytes in the filing's full submission as Quotiva's R2 archive holds it
+(`filings/<cik>/raw/<accession>.txt.gz`, sources/archive.py): capture `archive` with that key. Where no original bytes
+are at hand (a filing the archive lacks; an exhibit kept only as decoded text in the archive's exhibits record; a
+submission edgartools fetched and decoded), nothing is registered and the reading's evidence can only be `partial`.
+The issuer's disclosure is the filing's EDGAR acceptance time when the filing object carries it, else its filing date
+(precision `date`, basis `filing_date`); never the time Quotiva read it.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 
+from .archive import submission_document
 from .base import FilingRef
 from .documents import SourceDocument
 
@@ -23,6 +28,7 @@ class CapturedPart:
     prefix: str
     source: SourceDocument
     raw: bytes
+    encoding: str = "utf-8"           # how the reader's text was decoded from `raw` (errors replaced)
 
 
 @dataclass
@@ -51,17 +57,34 @@ def disclosure(ref: FilingRef) -> tuple[str, str, str]:
     return filed, "date", "filing_date"
 
 
-def capture_part(raw: bytes | str, *, prefix: str, ref: FilingRef, company_id: str, cik: str, document: str,
-                 document_type: str, url: str, archive_key: str | None = None) -> CapturedPart:
-    """The registration of bytes the run read. A str is the text as read, held as its UTF-8 bytes."""
-    data = raw.encode("utf-8") if isinstance(raw, str) else raw
+def capture_part(raw: bytes, *, prefix: str, ref: FilingRef, company_id: str, cik: str, document: str,
+                 document_type: str, url: str, capture: str, archive_key: str | None = None, text_read: str | None = None,
+                 encoding: str = "utf-8") -> CapturedPart | None:
+    """The registration of the exact bytes `raw`. With `text_read` (the text the reader parsed), None unless the bytes
+    decode to exactly that text: other bytes are never registered for a reading."""
+    if not isinstance(raw, bytes):
+        raise TypeError("a source document is registered from its bytes, never from decoded text")
+    if text_read is not None and raw.decode(encoding, errors="replace") != text_read:
+        return None
     at, precision, basis = disclosure(ref)
-    source = SourceDocument.from_bytes(data, company_id=company_id, cik=str(cik), document=document,
-                                       document_type=document_type, url=url,
-                                       capture="archive" if archive_key else "download", accession=ref.accession,
+    source = SourceDocument.from_bytes(raw, company_id=company_id, cik=str(cik), document=document,
+                                       document_type=document_type, url=url, capture=capture, accession=ref.accession,
                                        form=ref.form, archive_key=archive_key, disclosed_at=at, disclosed_precision=precision,
                                        disclosed_basis=basis)
-    return CapturedPart(prefix, source, data)
+    return CapturedPart(prefix, source, raw, encoding)
+
+
+def archived_part(archive, ref: FilingRef, document: str, text_read: str, *, prefix: str, company_id: str, cik: str,
+                  document_type: str, url: str) -> CapturedPart | None:
+    """The document's bytes out of the archived full submission, registered when they decode to the text the reader
+    parsed; None when the archive lacks the submission or its bytes are not that text."""
+    raw = archive.submission_bytes(ref.accession) if archive is not None else None
+    data = submission_document(raw, document) if raw else None
+    if data is None:
+        return None
+    return capture_part(data, prefix=prefix, ref=ref, company_id=company_id, cik=cik, document=document,
+                        document_type=document_type, url=url, capture="archive",
+                        archive_key=archive.raw_submission_key(ref.accession), text_read=text_read)
 
 
 def file_name(url: str) -> str:

@@ -71,7 +71,7 @@ def block_position(document: Document, block_id: str) -> int:
 
 def text_evidence(document: Document, block_id: str, quote: str, value_text: str, source: SourceDocument | None = None,
                   raw_bytes: bytes | None = None, *, value_offset: int | None = None, disclosure_role: str = "direct",
-                  version: str | None = None, config: dict | None = None) -> Evidence:
+                  version: str | None = None, config: dict | None = None, encoding: str | None = None) -> Evidence:
     """The evidence for a figure in a quoted sentence of a text block. The quote must be in the block, once; the value
     must be a figure code finds in the quote (at `value_offset` where it appears more than once). With the registered
     document's bytes (their hash must be the registration's) the locator is reopened there and a match makes the record
@@ -92,20 +92,20 @@ def text_evidence(document: Document, block_id: str, quote: str, value_text: str
                           quote=quote, value_text=value_text, value_offset=offsets[0], unit_words=words)
     reopened = None
     if source is not None and source.matches(raw_bytes):
-        reopened = reopen_text(locator, raw_bytes, document.url_of(block_id))
+        reopened = reopen_text(locator, raw_bytes, document.url_of(block_id), encoding=encoding)
     return assemble_evidence(locator=locator, printed_text=value_text, reader=READER,
                              reader_config=config_fingerprint(config) if config else READER_CONFIG, source=source,
                              reopened_text=reopened, disclosure_role=disclosure_role,
                              unit_text=mark.group(0) if mark else None, scale_text=scale, version=version)
 
 
-def reopen_text(locator: TextLocator, raw_bytes: bytes, url: str = "") -> str | None:
+def reopen_text(locator: TextLocator, raw_bytes: bytes, url: str = "", *, encoding: str | None = None) -> str | None:
     """The figure's printed text found again in the document's bytes (the bytes the document was parsed from), or None.
     The document is parsed again; the block is found by its id and must be at the locator's position with the locator's
     text hash; the quote must be in it exactly once, and the value must be a figure printed in the quote at its offset."""
     prefix = re.match(r"^([A-Z]+_)?", locator.block_id).group(1) or ""
-    try:
-        document = parse_document(raw_bytes, url, prefix)
+    try:  # decoded as the reader decoded them (`encoding`), else parsed as bytes
+        document = parse_document(raw_bytes.decode(encoding, errors="replace") if encoding else raw_bytes, url, prefix)
     except (ValueError, TypeError):
         return None
     block = document.blocks.get(locator.block_id)

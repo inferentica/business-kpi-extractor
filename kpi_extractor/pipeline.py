@@ -412,7 +412,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         for line in plan.log:
             self.log(line)
         self.store.write(plan.rows)
-        self.evidenced = [EvidencedReading(row, (evidence,), documents=(source.payload(),))
+        self.evidenced = [EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else ())
                           for row, evidence, source in refresh.evidenced(plan)]
         if plan.retire:  # only after the reprint is stored: the control plane refuses a retirement without it
             self.store.retire(plan.retire)

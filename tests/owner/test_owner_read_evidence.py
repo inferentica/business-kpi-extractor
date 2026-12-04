@@ -3,6 +3,7 @@ whole path runs end to end: archived source bytes -> reader -> typed evidence ->
 
 Dell's Q3 FY2027 release (8-K 0001571996-26-000050, the repository's copy of its EX-99.1): every figure the refresh
 writes from its tables reopens in those exact bytes. The rows are the same with and without evidence."""
+import gzip
 import json
 from datetime import date
 from types import SimpleNamespace
@@ -15,19 +16,21 @@ from kpi_extractor.owner.refresh import OwnerRefresh
 from kpi_extractor.pipeline import SymbolPipeline
 from kpi_extractor.sources.capture import CapturedFiling, capture_part, disclosure
 from kpi_extractor.steps import publish as step
-from tests.owner.test_owner_refresh import SOURCES, _dell, _fact, _report, _stored
+from tests.owner.test_owner_refresh import FIXTURES, SOURCES, _dell, _fact, _report, _stored
 from tests.steps.test_publish_step import Control
 
 COMPANY = "co_synthetic_dell"  # a made-up company ID
 
 
 def _plan(capture: bool):
-    values, spec, release, q2, html = _dell()
+    values, spec, release, q2, _html = _dell()
+    raw = gzip.open(FIXTURES / "dell_q3fy27_8k_ex991.htm.gz", "rb").read()  # the exhibit's bytes as fetched
+    html = raw.decode("utf-8", errors="replace")                            # the text the reader parses
     document = parse_document(html, release.source_url)
     filings = {q2.accession: {"accession": q2.accession, "status": "processed", "document_role": "periodic_report"}}
-    captured = CapturedFiling({"": capture_part(html, prefix="", ref=release, company_id=COMPANY, cik="1571996",
+    captured = CapturedFiling({"": capture_part(raw, prefix="", ref=release, company_id=COMPANY, cik="1571996",
                                                 document="exhibit991earnings8kq3fy27.htm", document_type="EX-99.1",
-                                                url=release.source_url)})
+                                                url=release.source_url, capture="fixture", text_read=html)})
     refresh = OwnerRefresh("DELL", spec, values["before"], filings, facts=lambda ref: None,
                            document=lambda ref: document if ref is release else None,
                            capture=(lambda ref: captured if ref is release else None) if capture else None)
