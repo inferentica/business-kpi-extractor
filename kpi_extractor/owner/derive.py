@@ -17,6 +17,7 @@ from .refresh import OwnerLine, _day, period_kind
 from ..rules.scale import _PER_UNIT_KPI, _row_scale
 from .resolve import (MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration, _first_data_row, _percent,
                       _SCALE_LABEL, _text, resolve_table, resolve_xbrl, row_label)
+from .remainder import less_remainder
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
 from .validate import cell_of, check, kind_problems, source_problems, stated_scales, tolerance
 
@@ -473,6 +474,12 @@ def derive_total(group: str, parts: dict[str, list[Evidence]], totals: list[tupl
     """A group's total source: another line equal to it (a subtotal's parent), else a fact or cell equal to the stored
     total in the same filings."""
     current = (existing.release_total if origin == "release" else existing.report_total) if existing else None
+    if origin == "release" and existing is not None and existing.release_remainder:
+        # A total with a remainder stands only where it, less those rows, gives every stored sum of the lines.
+        members = sum(1 for key in parts if key.split(".")[0] == group)
+        return current if isinstance(current, TableSource) and all(
+            _ties_less_remainder(current, existing.release_remainder, evidence, total, members)
+            for evidence, total in totals) else None
     if current is not None:
         return current if isinstance(current, LineRef) or all(_resolves(current, _as_total(e, t)) for e, t in totals) else None
     if not totals:
@@ -496,6 +503,16 @@ def derive_total(group: str, parts: dict[str, list[Evidence]], totals: list[tupl
             pool += [c for c in table_candidates(check_) if c not in pool]
         source, _ = _prove(pool, checks, f"{group} {origin} total", [], True)
     return source
+
+
+def _ties_less_remainder(source: TableSource, rows: list[TableSource], evidence: Evidence, total: float,
+                         members: int) -> bool:
+    checked, document = _as_total(evidence, total), evidence.document
+    got = resolve_table(document, source, checked.end, checked.duration)
+    if got.status != ONE or check(checked.row, source, got, document):
+        return False
+    less = less_remainder(document, source, got, rows, checked.end, checked.duration)
+    return less.status == ONE and abs(less.value - total) <= 0.51 * source.scale * (members + 1)
 
 
 def _as_total(evidence: Evidence, total: float) -> Evidence:

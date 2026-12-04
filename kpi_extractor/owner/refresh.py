@@ -12,7 +12,8 @@ that already exist; every existing period stays as the owner left it. So, for ea
   source, or one only a person can read (a figure in prose), goes to the hand-reading queue.
 - A figure is verified only when its source gives exactly one figure and its breakdown adds up to its total; otherwise it
   is held with the reason. A basis change (a new member, a mapped line missing from a breakdown, parts that no longer
-  add up, the table gone or rescaled) builds nothing for that table: it goes to the hand pass.
+  add up, the table gone or rescaled) builds nothing for that table: it goes to the hand pass. A release total that holds
+  rows no line stores ties with them added (owner/remainder.py); one of them missing or ambiguous is such a change.
 - A line missing from the filing is flagged, never marked N/A. Only the newest period's release figures may be replaced,
   by its 10-Q/10-K where the two differ, with a note.
 - A 10-K adds the year's FY rows and Q4 = FY less the Q3 report's nine months; a balance (backlog) is read at year end.
@@ -42,8 +43,9 @@ from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, Han
                       Reading, _Docs, _day, differs, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
-from .sources import LineMapping, LineRef, OwnerSources, TableSource, XbrlSource, parse_sources
+from .sources import LineMapping, OwnerSources, TableSource, XbrlSource, parse_sources
 from ..rules.scale import _PER_UNIT_KPI
+from .totals import GroupTotals, mismatch, tied
 from .validate import check, shared_cells
 
 OWNER_MODEL = "owner"
@@ -83,7 +85,7 @@ class OwnerLine:
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears, Reprints):
+class OwnerRefresh(HalfYears, Reprints, GroupTotals):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
@@ -357,27 +359,6 @@ class OwnerRefresh(HalfYears, Reprints):
             return []
         return [self._read(mapping.report, docs.report, year.end, "fy", "report")]
 
-    def _total(self, group: str, origin: str, period: Period, docs: _Docs, chosen: dict[str, Reading],
-               duration: str) -> Reading | None:
-        mapping = self.sources.group(group)
-        source = mapping.report_total if origin in ("report", "derived") else mapping.release_total
-        if origin == "report" and is_interim(docs.report) and mapping.interim_total is not None:
-            source = mapping.interim_total
-        if source is None:
-            return None
-        if isinstance(source, LineRef):
-            return chosen.get(source.line)
-        ref = docs.release if origin == "release" else docs.report
-        if ref is None:
-            return None
-        if origin == "derived" and period.fiscal_period == "H2":
-            return self._second_half(source, period, docs, self._first_half_total(group, period.fiscal_year),
-                                     why_not=f"no H1 {period.fiscal_year} figures are stored for {group}")
-        if origin == "derived":
-            nine = mapping.interim_total if not isinstance(mapping.interim_total, LineRef) else None
-            return self._fourth(LineMapping(report=source, interim=nine), period, docs)
-        return self._read(source, ref, period.end if duration == "quarter" else ref.period_end, duration, origin)
-
     # --- settling a period ------------------------------------------------------------------------------------------
 
     def _settle(self, plan: OwnerPlan, period: Period, readings: dict[str, list[Reading]], lines: dict[str, OwnerLine],
@@ -462,7 +443,7 @@ class OwnerRefresh(HalfYears, Reprints):
             return
         parts = [chosen[key] for key in members if key in chosen]
         origin = parts[0].origin if parts else "report"
-        tie, held_why = None, None
+        tie, held_why, total = None, None, None
         if any(reading.found.status == MANY for reading in parts):
             held_why = "held: a line of this table matches more than one figure, so the table is not tied"
         elif waiting & set(members):
@@ -485,16 +466,13 @@ class OwnerRefresh(HalfYears, Reprints):
             if total is None:
                 held_why = ("held: no total is mapped for this breakdown, so its lines cannot be tied"
                             if breakdown and group in self._totalled else None)
-            elif total.found.status != ONE:
+            elif total.found.status != ONE and not total.remainder_problem:
                 held_why = f"held: the total could not be read ({total.found.reason}), so the lines are not tied"
             else:
-                summed = sum(reading.found.value for reading in parts)
-                scale = max([reading.scale for reading in parts] + [total.scale])
-                tolerance = max(0.51 * scale * (len(parts) + 1), 1e-6 * abs(total.found.value))
-                if abs(summed - total.found.value) > tolerance:
+                # A remainder row missing or ambiguous leaves nothing to tie to: the table waits for a person.
+                if why := total.remainder_problem or mismatch(sum(r.found.value for r in parts), parts, total):
                     if not readonly or any(key not in existing for key in members):
-                        hand(group, "", "basis", f"basis change, nothing built for {group} in {period.label}: the lines "
-                             f"add up to {summed:,.0f}, the total is {total.found.value:,.0f}")
+                        hand(group, "", "basis", f"basis change, nothing built for {group} in {period.label}: {why}")
                     return
                 tie = total.found.value
         for key, line in members.items():
@@ -532,7 +510,7 @@ class OwnerRefresh(HalfYears, Reprints):
                 hand(line.group, line.kpi, "differs", f"the owner rejected the {period.label} figure for {label} before; "
                      f"{reading.where} gives {reading.found.value if reading.found.value is not None else '?'}", reading.ref)
                 continue
-            plan.rows.append(self._row(line, period, reading, stored, tie, line_held))
+            plan.rows.append(tied(self._row(line, period, reading, stored, tie, line_held), total))
 
     def _gives_way(self, stored: dict, reading: Reading, docs: _Docs) -> bool:
         """Whether a figure this refresh stored earlier for the newest period gives way to this reading: only a release's,

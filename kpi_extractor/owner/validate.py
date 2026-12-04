@@ -25,7 +25,8 @@ import re
 from ..documents.document import Document, Table, TextBlock, clean
 from ..rules.scale import _TABLE_SCALE, _body_scale, _column_scale, _row_scale, _row_scale_words
 from ..rules.table import _heading, _nearest_heading
-from .measure import concept_problem
+from .measure import PER_SHARE, SHARE_COUNT, concept_problem
+from .remainder import remainder_problems
 from .resolve import _DASH, _first_data_row, row_label
 from .sources import TableSource, XbrlSource
 
@@ -204,11 +205,6 @@ def _capitals(text: str) -> set[str]:
 
 # --- kinds ------------------------------------------------------------------------------------------------------------
 
-PER_SHARE = re.compile(r"\bper\s+(?:basic\s+|diluted\s+)?(?:common\s+|ordinary\s+|weighted[- ]average\s+)?(?:share|ADS|ADR|unit(?:holder)?)s?\b"
-                       r"|\bEPS\b|\bearnings per\b|/\s*share\b|\bper[- ]share\b", re.I)
-SHARE_COUNT = re.compile(r"\bweighted[- ]average\b[^()]*\bshares?\b|\bshares?\s+(?:outstanding|used|issued|repurchased|"
-                         r"bought back)\b|\b(?:number of|diluted|basic|common|ordinary)\s+shares?\b|\bshare count\b"
-                         r"|\bshares?\s+(?:for|in)\s+(?:basic|diluted)\b", re.I)
 _PER_SHARE_CONCEPT = re.compile(r"PerShare|PerBasicShare|PerDilutedShare|PerUnit(?!s?Sold)|PerOutstandingUnit"
                                 r"|EarningsPerShare|IncomeLossFromContinuingOperationsPer", re.I)
 _SHARES_CONCEPT = re.compile(r"WeightedAverage(?:Number)?(?:Of)?(?:Diluted|Basic)?(?:Shares|Units)|SharesOutstanding"
@@ -488,6 +484,12 @@ def _context(table: Table, index: int, col: int) -> str:
     return " ".join([header, _headings(table, index), clean(table.context[-160:])])
 
 
+def _nonzero(line: dict) -> bool:
+    """Whether the stored figure is, or may be, other than zero: a stored 0.0 (NDAQ's corporate revenue, Q2 2026) is a
+    figure a dash agrees with; a line with no figure is held to the stricter side."""
+    return line.get("value") is None or float(line["value"]) != 0
+
+
 def check(line: dict, source, found=None, document: Document | None = None, named: str | None = None) -> list[str]:
     """Everything a source fails for its line: its own checks (source_problems) and, given the figure it read and the
     document, the cell's (a dash or zero, a percent line's cell that is no percent, a scale nothing states, a generic
@@ -499,12 +501,12 @@ def check(line: dict, source, found=None, document: Document | None = None, name
     column = _column_text(*located[:3]) if located else ""
     problems = source_problems(line, source, named, context, column)
     if found is not None and getattr(found, "status", None) == "one" and found.value == 0 \
-            and float(line.get("value") or 1) != 0:
+            and _nonzero(line):
         problems.append("it gives a dash or zero, which proves nothing")
     if located is None:
         return problems
     table, index, col, cell = located
-    if _DASH.match((cell or "").strip().lstrip("$").strip()) and float(line.get("value") or 1) != 0:
+    if _DASH.match((cell or "").strip().lstrip("$").strip()) and _nonzero(line):
         if "it gives a dash or zero, which proves nothing" not in problems:
             problems.append("its cell is a dash")
     label = _footnotes(row_label(table.rows[index][0])) if table.rows[index] else ""
@@ -564,13 +566,15 @@ def shared_sources(lines: dict) -> list[tuple[str, str]]:
     return pairs
 
 
-def group_problems(sources, breakdowns) -> list[tuple[str, str, str]]:
+def group_problems(sources, breakdowns, releases=()) -> list[tuple[str, str, str]]:
     """A breakdown's sides that read lines with no total to tie them, each as (group, side, why): a breakdown with a
     `release` line source and no `release_total` (or `report`/`interim` sources and no `report_total`) holds every
     figure that side reads, however right, until a filing with a total replaces it (VEEV's Q3 FY2027 release rows,
     2026-12-04: its type and product tables had a report total only). `sources` is an OwnerSources; `breakdowns` the
-    group keys whose rows are a revenue breakdown."""
-    problems = []
+    group keys whose rows are a revenue breakdown. A total backed by a release remainder is a release total like any
+    other; a remainder that cannot serve it, or does not resolve against one of `releases` ((document, period end) pairs),
+    is listed under the side "remainder" (owner/remainder.py)."""
+    problems = remainder_problems(sources, releases)
     for group in sorted(set(breakdowns)):
         mapping = sources.group(group)
         lines = [m for key, m in sources.lines.items() if key.split(".")[0] == group]

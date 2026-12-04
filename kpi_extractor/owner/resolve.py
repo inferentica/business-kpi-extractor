@@ -419,20 +419,23 @@ def _rows(table: Table, source: TableSource) -> list[int]:
         for index in range(start, len(table.rows)):
             row = table.rows[index]
             figures = bool(row) and any(_amount(cell) is not None for cell in row[1:])
-            if row and clean(row[0]).endswith(":") and not figures and seen:
+            # A heading's footnote mark may follow its colon: HP's "Earnings before taxes:(a)".
+            if row and _FOOTNOTE.sub("", clean(row[0])).endswith(":") and not figures and seen:
                 stop = index
                 break
             seen = seen or figures
     return [index for index in range(start, stop) if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
 
 
-def resolve_table(document: Document | None, source: TableSource, end: date, duration: str) -> Found:
+def resolve_table(document: Document | None, source: TableSource, end: date, duration: str,
+                  table_id: str | None = None) -> Found:
+    """The source's one figure for the period; `table_id` searches that table alone (a total's remainder rows)."""
     locator = {"anchor": source.anchor, "row_pattern": source.row,
                **({"section": source.section} if source.section else {}),
                **({"column_header": source.column_header} if source.column_header else {})}
     if document is None:
         return Found(NONE, reason="the document could not be read", locator=locator, basis=True)
-    tables = _anchored(document, source.anchor)
+    tables = [table for table in _anchored(document, source.anchor) if table_id in (None, table.id)]
     if not tables:
         return Found(NONE, reason=f"no table found under {source.anchor!r} (layout changed?)", locator=locator, basis=True)
     cells, scales, without_column = [], set(), 0

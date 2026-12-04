@@ -25,6 +25,7 @@ from ..sources.base import FilingRef
 from .periods import HandRead, OwnerPlan, Period, Reading, _Docs, _day, period_kind, report_source
 from .resolve import ONE
 from .sources import LineRef
+from .totals import mismatch, tied
 
 
 @dataclass(frozen=True)
@@ -131,9 +132,8 @@ class Reprints:
         summed = sum(r.found.value for r in parts) + sum(float(row["value"]) for kpi, row in
                                                          self._standing(group, ago.fiscal_year, ago.fiscal_period).items()
                                                          if kpi in continuing and kpi not in readings)
-        scale = max([r.scale for r in parts] + [total.scale])
-        if abs(summed - total.found.value) > max(0.51 * scale * (len(parts) + 1), 1e-6 * abs(total.found.value)):
-            hand(f"the lines add up to {summed:,.0f}, the total is {total.found.value:,.0f}", ref)
+        if why := mismatch(summed, parts, total):
+            hand(why, ref)
             return
         if rejected := sorted(kpi for kpi in new if (group, kpi, ago.fiscal_year, ago.fiscal_period) in self.rejected):
             hand(f"the owner rejected {', '.join(rejected)} for {ago.label} before", ref)
@@ -143,7 +143,7 @@ class Reprints:
                                                          and row["fiscal_year"] == ago.fiscal_year
                                                          and row["fiscal_period"] == ago.fiscal_period)]
         for kpi, line in sorted(new.items()):
-            row = self._row(line, ago, readings[kpi], None, total.found.value, None)
+            row = tied(self._row(line, ago, readings[kpi], None, total.found.value, None), total)
             row["notes"].append(f"reprint of {ago.label} on the segments set up in {entry.since or 'the reorganization'}; "
                                 f"replaces {', '.join(sorted(old))}")
             plan.rows.append(row)
@@ -155,6 +155,8 @@ class Reprints:
         source = mapping.report_total if origin == "report" else mapping.release_total
         if origin == "report" and ref.form.upper() == "6-K" and mapping.interim_total is not None:
             source = mapping.interim_total
+        if origin == "release" and mapping.release_remainder:
+            return self._remainder_total(mapping, ref, ago.end, duration, list(readings.values()))
         if source is None:
             return None
         if isinstance(source, LineRef):
