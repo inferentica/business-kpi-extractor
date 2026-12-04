@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import pytest
 
 from kpi_extractor.evidence import evidence_problem
-from kpi_extractor.evidence.printed import printed_value_problem
+from kpi_extractor.evidence.printed import DEFER, printed_value_problem
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "l5_e2e"
 SOURCES = sources_dir()
@@ -174,7 +174,7 @@ def test_every_committed_request_meets_the_same_evidence_requirements(name):
         assert record.get("accession") == document.get("accession")  # none outside EDGAR (the issuer-site PDF)
         assert (record["source_published_at"], record["source_published_precision"]) == (document["disclosed_at"],
                                                                                          document["disclosed_precision"])
-        assert printed_value_problem(record, observation["value"], observation["unit"]) is None
+        assert printed_value_problem(record, observation["value"], observation["unit"], observation.get("currency"), DEFER) is None
 
 
 def test_automated_and_owner_table_records_share_one_locator_shape():

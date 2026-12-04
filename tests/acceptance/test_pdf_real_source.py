@@ -22,7 +22,7 @@ from pathlib import Path
 import pytest
 
 from kpi_extractor.evidence import evidence_problem
-from kpi_extractor.evidence.printed import printed_value_problem
+from kpi_extractor.evidence.printed import DEFER, printed_value_problem
 
 OUT = Path(__file__).resolve().parents[1] / "fixtures" / "l5_e2e" / "pdf_vale_3q26.json"
 PDF = sources_dir() / "web" / "valebasemetals.com" / "vale_ifrs_3q26_eng_1.pdf"
@@ -118,7 +118,7 @@ def test_the_committed_pdf_request_is_valid_offline():
     (observation,) = request["observations"]
     (record,) = observation["evidence"]
     assert evidence_problem(record) is None and record["completeness"] == "reproducible" and record["kind"] == "page"
-    assert printed_value_problem(record, observation["value"], observation["unit"]) is None
+    assert printed_value_problem(record, observation["value"], observation["unit"], observation.get("currency"), DEFER) is None
     assert record["verification"]["reopened_text"] == "138" and record["document_sha256"] == SHA256
     assert (observation["value"], observation["currency"], observation["period_end"]) == ("138000000", "USD", "2026-09-30")
     assert request["events"] == [{"type": "PUBLISH", "observation": "o1", "predecessor_event_id": None,
