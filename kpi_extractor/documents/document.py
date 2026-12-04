@@ -9,13 +9,12 @@ from dataclasses import dataclass, field
 
 from lxml import html
 
+from .cells import clean
 from .positioned import MIN_POSITIONED, rebuild_positioned
+from .table_grid import GridMeta, table_grid, table_headings
+from .table_structure import TableStructure, structure_of
 
-_WHITESPACE = re.compile(r"\s+")
 _BLOCK_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "article", "ul", "ol"}
-# Cells SEC tables split off their number: currency signs before it, closing parentheses and percent signs after it.
-_LEADING_SYMBOLS = {"$", "US$", "NT$", "€", "£", "¥", "C$", "A$", "HK$", "RMB", "(", "($", "$("}
-_TRAILING_SYMBOLS = {"%", ")", "%)", ")%", "pts", "bps"}
 _TEXT_BLOCK_CHARS = 600
 _CONTEXT_CHARS = 300
 
@@ -27,7 +26,6 @@ _SCALE_AFTER = re.compile(r"^(?:\s*(?P<word>thousand|million|billion|trillion)s?
 _SCALE_ABBREVIATIONS = {"bn": "billion", "b": "billion", "m": "million", "k": "thousand"}
 _RELEVANT = re.compile(r"revenue|net sales|\bsales\b|shipment|subscri|users|members|platform|technolog|geograph|region",
                        re.I)
-_AMOUNT = re.compile(r"[^\w]*\d[\d,.]*\s*[%)]*")
 # Words that name what a declared scale applies to as money, beside one for counts ("Units in thousands").
 _AMOUNT_WORDS = re.compile(r"revenue|net sales|\bsales\b|amounts?|dollars?|\$\s*$", re.I)
 # "(in millions)", "amounts in thousands", and a heading without "in": Morgan Stanley's "($ millions)".
@@ -67,6 +65,15 @@ class Table:
     # The period of report of the filing the table is in, for the year-only headings ("2026 | 2025") of its columns: set
     # by Document.set_period; None where the filing's period is not known.
     period_end: date | None = field(default=None, compare=False, repr=False)
+    # Where the table sits and how it was drawn, for evidence locators (additive; tables built from text have no grid):
+    # its position among the file's tables, the nearest heading above it, and the layout its rows came from.
+    index: int = field(default=-1, compare=False, repr=False)
+    heading: str = field(default="", compare=False, repr=False)
+    grid: GridMeta | None = field(default=None, compare=False, repr=False)
+
+    def structure(self) -> TableStructure:
+        """The header levels over each column, the sections over each row and each cell's spans (table_structure)."""
+        return structure_of(self)
 
     def cell(self, row: int, col: int) -> str | None:
         if 0 <= row < len(self.rows) and 0 <= col < len(self.rows[row]):
@@ -227,10 +234,6 @@ class ParsedNumber:
     scale_word: str | None
 
 
-def clean(text: str) -> str:
-    return _WHITESPACE.sub(" ", text.replace("\xa0", " ")).strip()
-
-
 # A count a release spells out ("available in nine countries"), with any scale after it ("two billion").
 _WORDS = {word: index for index, word in enumerate(
     "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
@@ -284,11 +287,12 @@ def parse_document(raw_html: bytes | str, source_url: str, prefix: str = "") -> 
         rebuild_positioned(root)  # a PDF converted to HTML (UBS's quarterly reports): tables drawn as placed text
     document = Document(source_url=source_url, part_urls={prefix: source_url} if prefix else {})
     tables = root.xpath("//table[not(ancestor::table)]")
+    headings = table_headings(root, tables)
     for index, element in enumerate(tables):
-        rows = _table_rows(element)
+        rows, grid = table_grid(element)
         marker = f"\n@@TABLE{index}@@\n"
         if rows and any(re.search(r"\d", cell) for row in rows for cell in row):
-            document.tables[f"{prefix}T{index}"] = Table(f"{prefix}T{index}", "", rows)
+            document.tables[f"{prefix}T{index}"] = Table(f"{prefix}T{index}", "", rows, heading=headings.get(index, ""), grid=grid)
         else:
             marker = "\n" + " ".join(" ".join(row) for row in rows) + "\n"
         tail = element.tail
@@ -332,6 +336,8 @@ def parse_document(raw_html: bytes | str, source_url: str, prefix: str = "") -> 
     flush()
     _tables_from_text(document)
     _tables_from_leaders(document)
+    for position, table in enumerate(document.tables.values()):
+        table.index = position
     return document
 
 
@@ -377,71 +383,6 @@ def _tables_from_text(document: Document) -> None:
         table_key = f"{key}_T"
         document.tables[table_key] = Table(table_key, clean(before)[-_CONTEXT_CHARS:], [header, ["", *columns], *rows])
         document.order.insert(document.order.index(key) + 1, table_key)
-
-
-def _table_rows(element) -> list[list[str]]:
-    """Rows on a column grid, with split-off symbols folded back into their numbers.
-
-    SEC tables put "$" and ")" in cells of their own and give headers a colspan over them, so after folding, a wide
-    header is placed on the first numeric column it spans; that keeps "2026" above the 2026 values.
-    """
-    rows: list[list[tuple[int, int, str]]] = []
-    width = 0
-    for tr in element.xpath(".//tr"):
-        cells: list[tuple[int, int, str]] = []
-        column = 0
-        for cell in tr.xpath("./td|./th"):
-            text = clean(cell.text_content())
-            raw_span = str(cell.get("colspan", "1") or "1")
-            span = max(int(raw_span), 1) if raw_span.isdigit() else 1
-            if text:
-                cells.append((column, span, text))
-            column += span
-        width = max(width, column)
-        rows.append(cells)
-    folded: list[list[tuple[int, int, str]]] = []
-    for cells in rows:
-        positions = [""] * width
-        for start, _span, text in cells:
-            positions[start] = text
-        positions = _fold_symbols(positions)
-        folded.append([(start, span, positions[start]) for start, span, _text in cells if positions[start]])
-    # Numbers are right-aligned: a wide number cell belongs to the last column it spans. TSMC's reports give the "$"
-    # row's number a narrower cell than the rows below it, but every amount in a column ends at the same grid line.
-    right_edges: dict[int, int] = {}
-    for cells in folded:
-        for start, span, text in cells:
-            if span > 1 and _AMOUNT.fullmatch(text):
-                right_edges[start + span - 1] = right_edges.get(start + span - 1, 0) + 1
-    numeric_columns = {start for cells in folded for start, span, text in cells if span == 1 and re.search(r"\d", text)}
-    numeric_columns |= {column for column, rows in right_edges.items() if rows >= 2}
-    grid = []
-    for cells in folded:
-        row = [""] * width
-        for start, span, text in cells:
-            anchors = [column for column in range(start, start + span) if column in numeric_columns] if span > 1 else []
-            column = anchors[0] if anchors else start
-            row[column] = f"{row[column]} {text}".strip() if row[column] else text
-        grid.append(row)
-    used = [column for column in range(width) if any(row[column] for row in grid)]
-    return [[row[column] for column in used] for row in grid if any(row[column] for column in used)]
-
-
-def _fold_symbols(cells: list[str]) -> list[str]:
-    cells = list(cells)
-    for index, text in enumerate(cells):
-        if text in _LEADING_SYMBOLS:
-            target = next((j for j in range(index + 1, len(cells)) if cells[j]), None)
-            if target is not None and re.search(r"\d", cells[target]):
-                cells[target] = f"{text}{cells[target]}"
-                cells[index] = ""
-    for index, text in enumerate(cells):
-        if text in _TRAILING_SYMBOLS:
-            target = next((j for j in range(index - 1, -1, -1) if cells[j]), None)
-            if target is not None and re.search(r"\d", cells[target]):
-                cells[target] = f"{cells[target]}{text}"
-                cells[index] = ""
-    return cells
 
 
 _LEADER = re.compile(r"\s*\.{3,}\s*")
