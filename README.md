@@ -108,6 +108,16 @@ leaves the original reader's result alone. The evaluation (`kpi_extractor/evals/
 demonstration (`review_demo.py`), the targeted recovery evaluation (`recovery.py`) and the compute benchmark
 (`docling_benchmark.py`) run on demand, never in the default test run.
 
+### Docling environments
+
+Linux x86-64 is the reference environment for Docling evaluations; Modal with one T4 GPU is the preferred development
+environment for compute-heavy batch evaluation (`kpi_extractor/evals/modal_docling.py`, an ephemeral `modal run` that ships an explicit
+file allowlist; the environment comes from `MODAL_ENVIRONMENT`); GitHub Actions runs CI and regression; the Mac is for coordination.
+Docling's output on the Mac differs from Linux in the text of 7 cells, 87 inherited header contexts (94 differing cells under the
+broader rule) and box coordinates (up to 2.06 px), so a result is the reference only when it ran on Linux. The providers, the classes of
+difference with their tolerances and the reproduction commands are in [evals/docling_cross_platform.md](evals/docling_cross_platform.md);
+public source documents are cached once, with hashes, by `kpi_extractor/evals/source_cache.py`.
+
 ## Verifying a change before it is pushed
 
 Every change passes the regression net first, in one command:
