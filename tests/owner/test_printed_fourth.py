@@ -1,0 +1,190 @@
+"""A fourth quarter as the release prints it (owner/printed_fourth.py), and the year of a line read from releases alone
+(owner/year_rows.py). The release's cells are Martin Marietta's Q4 2025 release (8-K 0001193125-26-045530: its first table,
+its segment table and its product table); the XBRL facts carry the 10-K's year and the Q3 10-Q's nine months at the values
+that give the segment line Specialties 132 where the release prints 133 (441 less 309)."""
+from datetime import date
+
+import pandas as pd
+
+from kpi_extractor.documents.document import Document, Table
+from kpi_extractor.owner.refresh import OwnerRefresh
+from kpi_extractor.owner.resolve import facts_of
+from kpi_extractor.sources.base import FilingRef
+
+SEG = "dim_us-gaap_StatementBusinessSegmentsAxis"
+METRICS = [
+    ['', 'Quarter Ended December 31,', '', '', 'Year Ended December 31,', '', ''],
+    ['(in millions, unless otherwise noted)', '2025', '2024', '% Change', '2025', '2024', '% Change'],
+    ['Aggregates product line:', '', '', '', '', '', ''],
+    ['Shipments (tons)', '48.9', '47.9', '2%', '198.5', '191.1', '4%'],
+    ['Average selling price per ton', '$23.11', '$21.95', '5%', '$23.30', '$21.80', '7%'],
+    ['Revenues', '$1,225', '$1,137', '8%', '$5,004', '$4,514', '11%'],
+    ['Gross Profit3', '$420', '$379', '11%', '$1,677', '$1,449', '16%'],
+    ['Gross profit per ton3', '$8.59', '$7.92', '9%', '$8.45', '$7.58', '12%'],
+]
+SEGMENTS = [
+    ['MARTIN MARIETTA MATERIALS, INC.', '', '', '', ''],
+    ['Unaudited Financial Highlights', '', '', '', ''],
+    ['(In millions)', '', '', '', ''],
+    ['', 'Three Months Ended', '', 'Year Ended', ''],
+    ['', 'December 31,', '', 'December 31,', ''],
+    ['', '2025', '2024', '2025', '2024'],
+    ['Revenues:', '', '', '', ''],
+    ['East Group', '$775', '$743', '$3,194', '$2,941'],
+    ['West Group', '626', '592', '2,515', '2,401'],
+    ['Total Building Materials business', '1,401', '1,335', '5,709', '5,342'],
+    ['Specialties', '133', '77', '441', '320'],
+    ['Total', '$1,534', '$1,412', '$6,150', '$5,662'],
+]
+
+
+def _release(metrics=METRICS, segments=SEGMENTS):
+    tables = {"T0": Table("T0", "Fourth-Quarter and Full-Year Highlights", metrics),
+              "T3": Table("T3", "8 Appendix 9 Appendix", segments)}
+    return Document(source_url="https://www.sec.gov/mlm-ex99.htm", tables=tables, order=list(tables))
+
+
+def _table(anchor, section, row, scale=1e6, **more):
+    return {"kind": "table", "anchor": anchor, "section": section, "row": row, "scale": scale, **more}
+
+
+def _xbrl(member):
+    return {"kind": "xbrl", "concepts": ["Revenues"], "members": {"StatementBusinessSegmentsAxis": member}}
+
+
+def _line(member, row, release=True):
+    out = {"report": _xbrl(member)}
+    if release:
+        out["release"] = _table("Unaudited Financial Highlights", "Revenues", row)
+    return out
+
+
+def _sources(spec_release=True):
+    return {
+        "lines": {
+            "segments.east": _line("EastMember", "East Group"), "segments.west": _line("WestMember", "West Group"),
+            "segments.spec": _line("SpecialtiesMember", "Specialties", spec_release),
+            "kpi_operating.agg_ship": {"release": _table("Highlights", "Aggregates product line:?", r"Shipments \(tons\)")},
+            "kpi_operating.agg_asp": {"release": _table("Highlights", "Aggregates product line:?",
+                                                        r"Average selling price per ton ?\d?", 1.0, unit="count")},
+        },
+        "groups": {"segments": {"report_total": {"kind": "xbrl", "concepts": ["Revenues"], "members": {}},
+                                "release_total": _table("Unaudited Financial Highlights", "Revenues", "Total")}},
+    }
+
+
+LABELS = {"agg_ship": "Aggregates shipments (tons)", "agg_asp": "Aggregates average selling price per ton"}
+
+
+def _row(group, kpi, period, end, value, unit="currency", **extra):
+    return {"symbol": "MLM", "group_key": group, "kpi_key": kpi, "fiscal_year": end[:4], "fiscal_period": period, "period_end": end,
+            "group_label": "Revenue by Segment" if group == "segments" else "Operating Metrics",
+            "group_kind": "revenue_breakdown" if group == "segments" else "metric", "group_order": 0, "kpi_label": LABELS.get(kpi, kpi), "kpi_order": 0,
+            "unit": unit, "currency": "USD", "value": value, "method": "xbrl", "validation_status": "verified",
+            "owner_decision": "confirmed", "source_accession": "acc-" + period, "source_url": "https://www.sec.gov/a.htm", **extra}
+
+
+def _stored():
+    rows = []
+    for period, end in (("Q3", "2025-09-30"), ("FY", "2024-12-31")):
+        rows += [_row("segments", "east", period, end, 700e6), _row("segments", "west", period, end, 600e6),
+                 _row("segments", "spec", period, end, 131e6),
+                 _row("kpi_operating", "agg_ship", period, end, 57.9e6 if period == "Q3" else 191.1e6),
+                 _row("kpi_operating", "agg_asp", period, end, 23.24 if period == "Q3" else 21.80)]
+    return rows
+
+
+def _fact(value, start, end, member=None):
+    return {"concept": "us-gaap:Revenues", "numeric_value": value, "period_type": "duration", "period_start": start,
+            "period_end": end, SEG: member}
+
+
+YEAR = facts_of(pd.DataFrame([_fact(6150e6, "2025-01-01", "2025-12-31"), _fact(3194e6, "2025-01-01", "2025-12-31", "mlm:EastMember"),
+                              _fact(2515e6, "2025-01-01", "2025-12-31", "mlm:WestMember"),
+                              _fact(441e6, "2025-01-01", "2025-12-31", "mlm:SpecialtiesMember")]))
+NINE = facts_of(pd.DataFrame([_fact(4617e6, "2025-01-01", "2025-09-30"), _fact(2419e6, "2025-01-01", "2025-09-30", "mlm:EastMember"),
+                              _fact(1889e6, "2025-01-01", "2025-09-30", "mlm:WestMember"),
+                              _fact(309e6, "2025-01-01", "2025-09-30", "mlm:SpecialtiesMember")]))
+Q3 = FilingRef("acc-q3", "10-Q", date(2025, 11, 4), "periodic_report", "https://www.sec.gov/q3.htm", period_end=date(2025, 9, 30))
+TENK = FilingRef("acc-10k", "10-K", date(2026, 2, 20), "periodic_report", "https://www.sec.gov/10k.htm", period_end=date(2025, 12, 31))
+REL = FilingRef("acc-rel", "8-K", date(2026, 2, 11), "earnings_release", "https://www.sec.gov/rel.htm", period_end=date(2025, 12, 31))
+FILINGS = {"acc-q3": {"accession": "acc-q3", "status": "processed"}}
+
+
+def _plan(document=None, sources=None, values=None, filings=None, releases=(REL,), reports=(Q3, TENK)):
+    document = document or _release()
+    refresh = OwnerRefresh("MLM", {"model": "owner", "version": 3, "sources": sources or _sources()},
+                           _stored() if values is None else values, filings or FILINGS,
+                           facts=lambda ref: YEAR if ref is TENK else NINE, document=lambda ref: document if ref.role == "earnings_release" else None)
+    return refresh.plan(list(reports), list(releases))
+
+
+def _q4(plan, group="segments"):
+    return {r["kpi_key"]: r for r in plan.rows if r["fiscal_period"] == "Q4" and r["group_key"] == group}
+
+
+def test_a_printed_fourth_quarter_within_rounding_beats_the_year_less_nine_months():
+    plan = _plan()
+    rows = _q4(plan)
+    assert {k: r["value"] for k, r in rows.items()} == {"east": 775e6, "west": 626e6, "spec": 133e6}
+    assert all(r["validation_status"] == "verified" for r in rows.values())
+    spec = rows["spec"]
+    assert spec["locator"]["total"] == 1534e6 and spec["locator"]["fy_less_nine_months"] == "132,000,000"
+    assert "as the release prints it" in " ".join(spec["notes"]) and spec["source_accession"] == "acc-rel"
+    # The year is still the 10-K's.
+    assert {r["kpi_key"]: r["value"] for r in plan.rows if r["fiscal_period"] == "FY" and r["group_key"] == "segments"} == {
+        "east": 3194e6, "west": 2515e6, "spec": 441e6}
+
+
+def test_a_printed_fourth_quarter_further_than_rounding_goes_to_a_hand_read_and_the_group_stays_on_the_difference():
+    segments = [list(row) for row in SEGMENTS]
+    segments[10][1] = "134"  # FY less nine months is 132: two units apart, more than half a unit of each of three cells
+    plan = _plan(_release(segments=segments))
+    rows = _q4(plan)
+    assert {k: r["value"] for k, r in rows.items()} == {"east": 775e6, "west": 626e6}
+    assert [(h.kpi_key, h.kind) for h in plan.hand if h.fiscal_period == "Q4" and h.group_key == "segments"] == [("spec", "differs")]
+    assert "further apart than rounding" in next(h.reason for h in plan.hand if h.kpi_key == "spec")
+
+
+def test_a_group_with_a_line_that_prints_no_fourth_quarter_stays_on_the_difference():
+    plan = _plan(sources=_sources(spec_release=False))
+    assert {k: r["value"] for k, r in _q4(plan).items()} == {"east": 775e6, "west": 626e6, "spec": 132e6}
+
+
+def test_printed_lines_that_no_longer_tie_to_the_printed_total_leave_the_group_on_the_difference():
+    segments = [list(row) for row in SEGMENTS]
+    segments[11][1] = "$1,540"  # the release's own total no longer holds its lines (775 + 626 + 133)
+    plan = _plan(_release(segments=segments))
+    assert {k: r["value"] for k, r in _q4(plan).items()} == {"east": 775e6, "west": 626e6, "spec": 132e6}
+
+
+def test_a_release_read_in_an_earlier_run_still_gives_the_printed_quarter_when_the_10k_comes():
+    held = [_row("segments", k, "Q4", "2025-12-31", v, decision=None, source_accession="acc-rel", validation_status="needs_review")
+            for k, v in (("east", 775e6), ("west", 626e6), ("spec", 133e6))]
+    for row in held:
+        row["owner_decision"] = None
+    filings = {**FILINGS, "acc-rel": {"accession": "acc-rel", "status": "processed", "document_role": "earnings_release"}}
+    plan = _plan(values=_stored() + held, filings=filings, reports=(Q3, TENK))
+    rows = _q4(plan)
+    assert {k: (r["value"], r["validation_status"]) for k, r in rows.items()} == {
+        "east": (775e6, "verified"), "west": (626e6, "verified"), "spec": (133e6, "verified")}
+
+
+def test_a_line_read_from_releases_alone_gets_its_fy_row_from_the_q4_releases_year_column():
+    plan = _plan()
+    metrics = {r["kpi_key"]: r for r in plan.rows if r["group_key"] == "kpi_operating"}
+    fy = {k: r["value"] for k, r in metrics.items() if r["fiscal_period"] == "FY"}
+    assert fy == {"agg_ship": 198.5e6, "agg_asp": 23.30}
+    assert all(r["validation_status"] == "verified" and r["source_accession"] == "acc-rel"
+               for r in plan.rows if r["fiscal_period"] == "FY" and r["group_key"] == "kpi_operating")
+    assert {r["kpi_key"]: r["value"] for r in plan.rows if r["fiscal_period"] == "Q4" and r["group_key"] == "kpi_operating"} == {
+        "agg_ship": 48.9e6, "agg_asp": 23.11}
+
+
+def test_a_release_that_prints_no_year_queues_a_hand_entry_for_the_fy_instead_of_leaving_it_out():
+    quarter_only = [row[:4] for row in METRICS]
+    plan = _plan(_release(metrics=quarter_only))
+    assert not [r for r in plan.rows if r["fiscal_period"] == "FY" and r["group_key"] == "kpi_operating"]
+    asked = {h.kpi_key: h for h in plan.hand if h.fiscal_period == "FY" and h.group_key == "kpi_operating"}
+    assert set(asked) == {"agg_ship", "agg_asp"}
+    assert all("FY not printed in release; read the 10-K" in h.reason for h in asked.values())

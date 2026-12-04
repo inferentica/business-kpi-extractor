@@ -92,6 +92,9 @@ class Reading:
     scale: float = 1.0
     source: object = None  # the XbrlSource or TableSource read, for owner/validate.py's checks
     remainder_problem: str | None = None  # a total whose release remainder could not be read (owner/remainder.py)
+    # A fourth quarter read as the release prints it, where FY less nine months is within rounding of it (owner/printed_fourth.py):
+    # what FY less nine months gives, for the row's note.
+    fourth: str | None = None
 
 
 def table_read(reading: Reading, document) -> dict:
@@ -119,6 +122,9 @@ class _Docs:
     release: FilingRef | None = None
     report: FilingRef | None = None
     nine_months: FilingRef | None = None  # the year's Q3 report, for Q4 = FY less nine months
+    # The fourth quarter's earnings release when an earlier run already processed it (so it is not in this cluster): a
+    # fourth quarter and its year are read from it as from `release`.
+    printed: FilingRef | None = None
     # Whether the period's report is still to come when only its release is here: a U.S. filer's 10-Q or 10-K, a
     # foreign filer's 20-F after its fourth quarter or its interim 6-K report; not a foreign filer's other quarters.
     report_expected: bool = True
@@ -129,6 +135,11 @@ class _Docs:
 
     def newest(self) -> FilingRef:
         return self.report or self.release  # type: ignore[return-value]
+
+    @property
+    def release_of_year(self) -> FilingRef | None:
+        """The release the fourth quarter and the year are printed in: this cluster's, else the one read earlier."""
+        return self.release or self.printed
 
 
 def _day(text) -> date:

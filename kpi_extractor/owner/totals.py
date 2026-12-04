@@ -40,10 +40,11 @@ class GroupTotals:
     def _total(self, group: str, origin: str, period: Period, docs: _Docs, chosen: dict[str, Reading],
                duration: str) -> Reading | None:
         mapping = self.sources.group(group)
-        if origin == "release" and mapping.release_remainder and docs.release is not None:
+        release = docs.release_of_year
+        if origin == "release" and mapping.release_remainder and release is not None:
             parts = [reading for key, reading in chosen.items() if key.split(".")[0] == group]
-            return self._remainder_total(mapping, docs.release, period.end if duration == "quarter" else
-                                         docs.release.period_end, duration, parts)
+            return self._remainder_total(mapping, release, period.end if duration == "quarter" else
+                                         release.period_end, duration, parts)
         source = mapping.report_total if origin in ("report", "derived") else mapping.release_total
         if origin == "report" and is_interim(docs.report) and mapping.interim_total is not None:
             source = mapping.interim_total
@@ -51,7 +52,7 @@ class GroupTotals:
             return None
         if isinstance(source, LineRef):
             return chosen.get(source.line)
-        ref = docs.release if origin == "release" else docs.report
+        ref = release if origin == "release" else docs.report
         if ref is None:
             return None
         if origin == "derived" and period.fiscal_period == "H2":
