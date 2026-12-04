@@ -1,0 +1,70 @@
+{
+  "description": "valid derivation",
+  "evidence": {
+    "kind": "derivation",
+    "source_published_at": "2026-03-02",
+    "source_published_precision": "date",
+    "source_published_confidence": "source",
+    "ingested_precision": "unknown",
+    "reader": "derivation",
+    "reader_version": "fixture",
+    "reader_config": "sha256:9335d36e21bb5bb3e5a39d1c9d07c673f9a02d69ad5c06d5c76415c11697f014",
+    "disclosure_role": "direct",
+    "completeness": "reproducible",
+    "locator": {
+      "rule": "q4_from_fy_less_q1_q3",
+      "formula": "FY - Q1 - Q2 - Q3",
+      "calc_version": "derive@1",
+      "inputs": [
+        {
+          "name": "FY",
+          "observation_id": "obs_939342fb94f9160a37f9edc0510fced5e779a41117267f426d828d61588af763",
+          "event_id": "#0",
+          "value": "779000000",
+          "unit": "currency",
+          "currency": "USD",
+          "basis_ref": "basis:co_fixture:geo:1",
+          "available_at": "2026-03-02"
+        },
+        {
+          "name": "Q1",
+          "observation_id": "obs_32d833f348ce377c8cc3291cc520213770d5d519d7970540c1c36c4261c140cc",
+          "event_id": "0b6f3a9e-1d2c-4e5f-8a7b-9c0d1e2f3a4b",
+          "value": "184000000",
+          "unit": "currency",
+          "currency": "USD",
+          "basis_ref": "basis:co_fixture:geo:1",
+          "available_at": "2025-05-12"
+        },
+        {
+          "name": "Q2",
+          "observation_id": "obs_8845886be6cbcf285d18a66a83d622fdcf265ba4451ea2b2f4189ebf04eba915",
+          "event_id": "1c7a4b0f-2e3d-4f60-9b8c-0d1e2f3a4b5c",
+          "value": "196000000",
+          "unit": "currency",
+          "currency": "USD",
+          "basis_ref": "basis:co_fixture:geo:1",
+          "available_at": "2025-08-08"
+        },
+        {
+          "name": "Q3",
+          "observation_id": "obs_9fc58f1abf0d4f134609c7572d4475fd5b6469591323164a998d435099198294",
+          "event_id": "2d8b5c1a-3f4e-4071-ac9d-1e2f3a4b5c6d",
+          "value": "204000000",
+          "unit": "currency",
+          "currency": "USD",
+          "basis_ref": "basis:co_fixture:geo:1",
+          "available_at": "2025-11-07"
+        }
+      ],
+      "basis_ref": "basis:co_fixture:geo:1",
+      "unit": "currency",
+      "currency": "USD",
+      "available_at": "2026-03-02",
+      "rounding": "exact"
+    }
+  },
+  "expect": {
+    "problem": null
+  }
+}
