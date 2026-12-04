@@ -1,12 +1,17 @@
 """A small local demonstration of the review handoff (P2-18): candidates for the diagnostic cases and two positive controls.
 
     python -m kpi_extractor.evals.review_demo --captures evals/docling_cells.captures.json --recorded evals/docling_cells.recorded.json \\
-        --out review-candidates.json [--html review.html --sources ~/quotiva-local/sources]
+        --out review-candidates.json [--html review.html --sources ~/quotiva-local/sources] [--deliver]
 
 For each case it builds the `ReviewCandidate` a reviewer would see: Docling's cell as partial page evidence, the other
 readers' readings of the same cell (DeepSeek's layout reading and RapidOCR's words from the recorded run), the reasons the
 figure is held under the cell-level verification (evals/docling_gates.py) and the source crop. Nothing is published, stored
 or decided; the Phase 4 Review lifecycle is out of scope. The HTML page is a static view for the demonstration only.
+
+`--deliver` sends each company's candidates through the control plane's `review_candidates` operation (ops/review.py) when
+REVIEW_CANDIDATES_ENABLED is on, inside a GitHub Actions run that holds the company locks; `deliver` does the same through
+any control plane object, which is how the end-to-end test hands the six cases to the backend. No new Docling run is made:
+the candidates come from the committed capture and recorded run.
 """
 from __future__ import annotations
 
@@ -17,6 +22,7 @@ import io
 import json
 from pathlib import Path
 
+from ..ops.review import review_enabled, submit_candidates
 from ..quality.review_candidates import ReaderReading, ReviewCandidate, build_candidate
 from ..readers.docling import cell_evidence, page_from_dict
 from .docling_cells import _inside, case_for, load_fixtures
@@ -45,6 +51,11 @@ def _header_box(cells: list, cell: dict) -> list | None:
 
 
 def build(fixtures: dict, captures: dict, artifact: dict) -> list[dict]:
+    return [item for item, _candidate in build_with_candidates(fixtures, captures, artifact)]
+
+
+def build_with_candidates(fixtures: dict, captures: dict, artifact: dict) -> list[tuple[dict, ReviewCandidate]]:
+    """Each diagnostic case's demonstration item and the `ReviewCandidate` it shows."""
     out = []
     by_id = {c["id"]: c for c in fixtures["cells"]}
     for title, cell_id, expectation in CASES:
@@ -67,9 +78,52 @@ def build(fixtures: dict, captures: dict, artifact: dict) -> list[dict]:
                                     row_label=cell["row_label"], section=tuple(cell["section"]), missing=tuple(cell["missing"]),
                                     notes=(f"Current agreement check: {status}" + (f" ({why})" if why else ""), f"Expected handling: {expectation}",
                                            f"Printed (fixture transcription): {fixture['printed']}"))
-        out.append({"title": title, "cell": cell_id, "candidate": candidate.payload(), "verdict": {"verified": result.verified, "reasons": list(result.reasons)},
-                    "current_agreement": status})
+        out.append(({"title": title, "cell": cell_id, "candidate": candidate.payload(), "verdict": {"verified": result.verified, "reasons": list(result.reasons)},
+                     "current_agreement": status}, candidate))
     return out
+
+
+def symbol_of(cell_id: str) -> str:
+    """The ticker a case's exhibit is filed under: the exhibit's id begins with it (BBD-003, ABEV-007, F-2026002)."""
+    return cell_id.split("-")[0]
+
+
+def by_symbol(pairs: list[tuple[dict, ReviewCandidate]]) -> dict[str, list[ReviewCandidate]]:
+    """The cases' candidates grouped by company, in case order: one control-plane call per company (its run locks it)."""
+    grouped: dict[str, list[ReviewCandidate]] = {}
+    for item, candidate in pairs:
+        grouped.setdefault(symbol_of(item["cell"]), []).append(candidate)
+    return grouped
+
+
+def deliver_in_run(pairs: list[tuple[dict, ReviewCandidate]], plane, *, env=None, log=print) -> dict[str, dict]:
+    """The authorized path: a manual run of this GitHub execution for the cases' companies, each company locked as the
+    pipeline locks it (`symbol_state`) before its candidates are sent, then released, and the run finished. The backend
+    refuses an evaluation run, so this is not started as one; a company another run holds is left for a later attempt."""
+    symbols = sorted(by_symbol(pairs))
+    if not review_enabled(env):                       # off: no run is started and nothing is locked
+        return deliver(pairs, plane, env=env, log=log)
+    plane.run_id = plane.call("start", runId=None, triggerType="manual", symbols=symbols, quarters=1, forceRefresh=False)["runId"]
+    answers: dict[str, dict] = {}
+    try:
+        for symbol in symbols:
+            if plane.call("symbol_state", symbol=symbol).get("locked"):
+                answers[symbol] = {"status": "locked", "stored": 0, "replayed": 0, "conflicts": []}
+                continue
+            try:
+                answers[symbol] = submit_candidates(plane, symbol, by_symbol(pairs)[symbol], env=env, log=log)
+            finally:
+                plane.call("release", symbol=symbol)
+        plane.call("finish", summary={"reviewCandidates": {symbol: {k: v for k, v in a.items() if k != "conflicts"} for symbol, a in answers.items()}})
+    except Exception as error:
+        plane.call("fail", errorMessage=f"review candidates delivery failed: {error}"[:500])
+        raise
+    return answers
+
+
+def deliver(pairs: list[tuple[dict, ReviewCandidate]], control, *, env=None, log=print) -> dict[str, dict]:
+    """Each company's candidates through `control` (ops/review.py: sent only when REVIEW_CANDIDATES_ENABLED is on)."""
+    return {symbol: submit_candidates(control, symbol, candidates, env=env, log=log) for symbol, candidates in by_symbol(pairs).items()}
 
 
 def crop_png(image_bytes: bytes, region: dict, box: list, header: list | None = None) -> bytes:
@@ -118,15 +172,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--html")
     parser.add_argument("--sources", default=str(Path.home() / "quotiva-local" / "sources"))
+    parser.add_argument("--deliver", action="store_true", help="send the candidates through the control plane (BUSINESS_KPI_WORKFLOW_URL, in a run)")
     args = parser.parse_args(argv)
     fixtures = load_fixtures()
-    items = build(fixtures, json.loads(Path(args.captures).read_text()), load_artifact(Path(args.recorded)))
+    pairs = build_with_candidates(fixtures, json.loads(Path(args.captures).read_text()), load_artifact(Path(args.recorded)))
+    items = [item for item, _candidate in pairs]
     Path(args.out).write_text(json.dumps({"candidates": items}, indent=1, ensure_ascii=False))
     if args.html:
         from .docling_cells import fetch
 
         paths = fetch(list(fixtures["exhibits"]), Path(args.sources))
         write_html(items, {p.name: p.read_bytes() for p in paths.values()}, Path(args.html))
+    if args.deliver:
+        import os
+
+        from ..ops.control import ControlPlane
+
+        for symbol, answer in deliver_in_run(pairs, ControlPlane(os.environ["BUSINESS_KPI_WORKFLOW_URL"])).items():
+            print(f"{symbol}: {answer}")
     for item in items:
         print(f"{item['candidate']['case']:70} {'held: ' + ', '.join(item['verdict']['reasons']) if item['verdict']['reasons'] else 'no hold'}")
     return 0

@@ -108,6 +108,12 @@ leaves the original reader's result alone. The evaluation (`kpi_extractor/evals/
 demonstration (`review_demo.py`), the targeted recovery evaluation (`recovery.py`) and the compute benchmark
 (`docling_benchmark.py`) run on demand, never in the default test run.
 
+Held candidates reach a reviewer through the control plane: `ops/review.py` sends them as the `review_candidates` operation,
+which the backend stores in its review queue (never as an observation) and Quotiva Review reads at
+`/internal/v1/review/companies/{ticker}/candidates`. Sending is off unless `REVIEW_CANDIDATES_ENABLED` is `true` or `1`
+(never set in production); `python -m kpi_extractor.evals.review_demo ... --deliver` sends the six diagnostic exhibits' candidates
+from the committed capture, inside a run that holds the companies' locks.
+
 ## Verifying a change before it is pushed
 
 Every change passes the regression net first, in one command:
