@@ -1,17 +1,30 @@
-"""Builds the backend's publication request (contract v1) from one stored value: not wired into the pipeline.
+"""Builds the backend's publication requests: contract version 2 from typed evidence (`PublicationRequest`), and the
+deprecated contract-v1 builder (`build_publish_request`, `build_withdrawal_request`) kept for its fixtures.
 
-The backend owns the contract (quotiva-co/quotiva, docs/architecture/quotiva-v2-contracts.md sections 2 and 4) and judges
-every request in its database; this module only shapes what the extractor already read. Rules it keeps:
-- Evidence is native only when the value's locator names every field its kind needs. A legacy free-form locator that
-  lacks one is refused with `PublicationBuildError` (naming what is missing); nothing is filled in or guessed.
-- `operation_id` is derived from (run id, job, filing accession, slot), so a retry of the same operation reuses it.
-- Derived and chart-read values have no native evidence here and are refused.
+The backend owns the contract (quotiva-co/quotiva, docs/architecture/quotiva-v2-contracts.md sections 2 and 4, and
+docs/architecture/quotiva-v2-evidence.md) and judges every request in its database; this module only shapes what the
+extractor already read, and refuses before sending what the backend would refuse:
+- every evidence record passes `kpi_extractor.evidence.evidence_problem`; a reproducible one cites a document registered
+  in the request (`source_documents`) or named as registered earlier, with the same company, bytes and disclosure;
+- a PUBLISH, CORRECT or RESTATE of a new observation needs reproducible evidence (E-1): a reading the reader reopened,
+  or a derivation whose every input names its observation and serving event;
+- the actor is always the extractor: no caller sets owner, system or migration (the backend derives it from the run);
+- `operation_id` is derived from (run id, job, filing, the slots and events), so a retry of the same operation reuses it.
+Version-1 requests carrying evidence are refused by the backend since contract version 2 (evidence contract section 1);
+the v1 builder stays only for a WITHDRAW and its fixtures. Nothing here is wired into production: the pipeline sends a
+request only with `L5_PUBLISH_ENABLED` set (steps/publish.py), which is never on in production.
 The request is sent as the control plane's `publish` operation: control.call("publish", **publish_payload(request)).
 """
 from __future__ import annotations
 
 import hashlib
+import json
+import re
 from dataclasses import dataclass
+
+from ..domain.derivation import exact, exact_text
+from ..domain.registered_documents import evidence_document_problem, registration_problem
+from ..evidence import Evidence, evidence_problem, sha256_hex
 
 CONTRACT_VERSION = 1
 # The presentation columns of the stored value that travel as the observation's attributes.
@@ -139,7 +152,7 @@ def _observation(value: dict, company_id: str, definition_ref: str, basis_ref: s
     }
 
 
-def build_publish_request(
+def build_publish_request(  # deprecated: contract v1, refused by the backend for evidence since v2
     value: dict, *, company_id: str, source: EvidenceSource, run_id: str, job: str, definition_ref: str, basis_ref: str,
     printed_text: str | None = None, unit_text: str | None = None, predecessor_event_id: str | None = None,
     event_type: str = "PUBLISH", reason_code: str = "first_disclosure", replaces_observation_id: str | None = None,
@@ -175,5 +188,222 @@ def build_withdrawal_request(
 
 
 def publish_payload(request: dict) -> dict:
-    """The keyword payload of `ControlPlane.call("publish", **payload)`, which adds the operation and the run's ID."""
-    return {"contract_version": CONTRACT_VERSION, "request": request}
+    """The keyword payload of `ControlPlane.call("publish", **payload)`, which adds the operation and the run's ID. The
+    envelope's version is the request's own (X-1). A request claiming any actor but the extractor is refused here."""
+    actor = (request.get("actor") or {}).get("kind")
+    if actor not in (None, "extractor"):
+        raise PublicationBuildError(f"the extractor publishes as the extractor, never as {actor}")
+    return {"contract_version": request.get("contract_version", CONTRACT_VERSION), "request": request}
+
+
+# --- contract version 2 ----------------------------------------------------------------------------------------------
+
+CONTRACT_VERSION_V2 = 2
+# Reasons the extractor may give, per event type (contracts 2.4). Migration reasons (legacy_baseline, legacy_resync) and
+# owner reasons (owner_removed) are never the extractor's.
+REASONS = {
+    "PUBLISH": ("first_disclosure", "backfill", "recast", "republish", "identity_decision"),
+    "CORRECT": ("misread_value", "wrong_period", "wrong_unit_scale", "wrong_location", "wrong_source", "input_corrected"),
+    "RESTATE": ("issuer_restatement",),
+}
+_EVENT_REF = re.compile(r"^#([0-9]+)$")
+
+
+@dataclass(frozen=True)
+class Observation:
+    """One observation a request records: its slot, its exact value and its evidence (typed, contract v2)."""
+    company_id: str
+    group_key: str
+    kpi_key: str
+    fiscal_year: str
+    fiscal_period: str
+    period_end: str
+    value: object                     # exact: Decimal, int, or a float stored by v1 (taken by its shortest repr)
+    unit: str
+    currency: str | None
+    definition_ref: str
+    basis_ref: str
+    evidence: tuple[Evidence, ...]
+    attributes: dict | None = None
+
+    @classmethod
+    def from_row(cls, row: dict, *, company_id: str, definition_ref: str, basis_ref: str,
+                 evidence: tuple[Evidence, ...] | list[Evidence]) -> "Observation":
+        """An observation from a v1 value row as `store` wrote it; only a verified figure is published."""
+        if row.get("validation_status") != "verified":
+            raise PublicationBuildError(f"a {row.get('validation_status')} value is not published")
+        attributes = {name: row[name] for name in _ATTRIBUTES if row.get(name) is not None}
+        return cls(company_id, row["group_key"], row["kpi_key"], str(row["fiscal_year"]), row["fiscal_period"],
+                   str(row["period_end"])[:10], row["value"], row["unit"], row.get("currency"), definition_ref, basis_ref,
+                   tuple(evidence), attributes or None)
+
+    @property
+    def slot(self) -> str:
+        return "/".join((self.company_id, self.group_key, self.kpi_key, self.fiscal_year, self.fiscal_period, self.basis_ref))
+
+
+class PublicationRequest:
+    """A contract-v2 request: one operation, one batch. Observations get refs `o1`, `o2`, ...; events are numbered in
+    request order from 1 (`#1` is the first event: contracts I-8), so a derivation input or a later event can name an
+    event of the same request. `build()` checks everything this side can and returns the request."""
+
+    def __init__(self, *, run_id: str, job: str, filing: str, actor_ref: str = "extractor"):
+        self._operation = (run_id, job, filing)
+        self._actor_ref = actor_ref
+        self._documents: dict[str, dict] = {}       # registered in this request
+        self._known: dict[str, dict] = {}           # registered in the log earlier (not sent again)
+        self._observations: list[tuple[str, Observation]] = []
+        self._evidence: list[tuple[str, Evidence]] = []
+        self._validity: list[dict] = []
+        self._events: list[dict] = []
+        self._public_keys: list[dict] = []
+
+    # --- sections ---------------------------------------------------------------------------------------------------
+
+    def register(self, document: dict, *, already_registered: bool = False) -> str:
+        """A source document the evidence cites; `already_registered` for one the log holds (checked, not sent)."""
+        if problem := registration_problem(document):
+            raise PublicationBuildError(problem)
+        ref = document["document_ref"]
+        held = self._documents.get(ref) or self._known.get(ref)
+        if held is not None and held != document:
+            raise PublicationBuildError(f"document {ref} is registered twice with different fields")
+        (self._known if already_registered else self._documents)[ref] = dict(document)
+        return ref
+
+    def observe(self, observation: Observation) -> str:
+        if not observation.evidence:
+            raise PublicationBuildError("an observation carries at least one evidence record")
+        ref = f"o{len(self._observations) + 1}"
+        self._observations.append((ref, observation))
+        return ref
+
+    def add_evidence(self, observation_id: str, evidence: Evidence) -> None:
+        """Another disclosure of an observation already recorded (contracts 2.4 scenario 7): no event; an earlier verified
+        disclosure moves its availability, a later one adds the record only."""
+        self._evidence.append((observation_id, evidence))
+
+    def add_public_keys(self, keys: list[dict]) -> None:
+        self._public_keys.extend(keys)
+
+    def publish(self, observation: str, *, predecessor_event_id: str | None = None, reason_code: str = "first_disclosure",
+                related_event_ids: tuple[str, ...] = ()) -> str:
+        return self._event("PUBLISH", observation, predecessor_event_id, reason_code, related_event_ids=related_event_ids)
+
+    def correct(self, observation: str, *, replaces_observation_id: str, predecessor_event_id: str, reason_code: str,
+                proof: tuple[str, ...], related_event_ids: tuple[str, ...] = (), reason_text: str | None = None) -> str:
+        """Quotiva read it wrong: the new observation replaces the slot's, which becomes invalid on `proof` (evidence IDs
+        or `o1#0` refs of this request, V-2). `input_corrected` (a derived figure following its input's correction)
+        names the input's event in `related_event_ids`."""
+        if not proof:
+            raise PublicationBuildError("a CORRECT needs the proof that the old reading was wrong (V-2)")
+        if reason_code == "input_corrected" and not related_event_ids:
+            raise PublicationBuildError("an input_corrected CORRECT names the event that corrected its input")
+        self._validity.append({"observation": replaces_observation_id, "state": "invalid", "reason_code": reason_code,
+                               "evidence_ids": list(proof)})
+        return self._event("CORRECT", observation, predecessor_event_id, reason_code, replaces_observation_id,
+                           related_event_ids, reason_text=reason_text)
+
+    def restate(self, observation: str, *, replaces_observation_id: str, predecessor_event_id: str, continuity: dict,
+                reason_code: str = "issuer_restatement") -> str:
+        """The issuer revised the figure on an unchanged basis; `continuity` is its evidence (contracts 2.3)."""
+        if not continuity or continuity.get("kind") not in ("issuer_statement", "relationship"):
+            raise PublicationBuildError("a RESTATE needs continuity evidence: an issuer statement or a SAME relationship")
+        return self._event("RESTATE", observation, predecessor_event_id, reason_code, replaces_observation_id,
+                           continuity=continuity)
+
+    def _event(self, kind: str, observation: str, predecessor: str | None, reason: str, replaces: str | None = None,
+               related_event_ids: tuple[str, ...] = (), continuity: dict | None = None, reason_text: str | None = None) -> str:
+        if reason not in REASONS[kind]:
+            raise PublicationBuildError(f"reason {reason} is not the extractor's for a {kind}")
+        if predecessor is not None and (match := _EVENT_REF.match(predecessor)) and not 1 <= int(match[1]) <= len(self._events):
+            raise PublicationBuildError(f"predecessor {predecessor} names no earlier event of this request")
+        event = {"type": kind, "observation": observation, "predecessor_event_id": predecessor, "reason_code": reason,
+                 **({"replaces_observation_id": replaces} if replaces else {}),
+                 **({"related_event_ids": list(related_event_ids)} if related_event_ids else {}),
+                 **({"continuity": continuity} if continuity else {}),
+                 **({"reason_text": reason_text} if reason_text else {})}
+        self._events.append(event)
+        return f"#{len(self._events)}"
+
+    # --- the request ------------------------------------------------------------------------------------------------
+
+    def build(self) -> dict:
+        refs = {ref: observation for ref, observation in self._observations}
+        observations = []
+        for ref, observation in self._observations:
+            evidence = [self._checked(item, observation.company_id, ref) for item in observation.evidence]
+            observations.append({
+                "ref": ref, "company_id": observation.company_id, "group_key": observation.group_key,
+                "kpi_key": observation.kpi_key, "fiscal_year": observation.fiscal_year,
+                "fiscal_period": observation.fiscal_period, "period_end": observation.period_end,
+                "value": exact_text(exact(observation.value)), "unit": observation.unit, "currency": observation.currency,
+                "definition_ref": observation.definition_ref, "basis_ref": observation.basis_ref,
+                **({"attributes": observation.attributes} if observation.attributes else {}),
+                "validity": "valid", "evidence": evidence})
+        added = [{"observation": observation_id, **self._checked(item, None, observation_id)}
+                 for observation_id, item in self._evidence]
+        for position, event in enumerate(self._events, 1):
+            self._check_event(position, event, refs)
+        if not self._events and not added:
+            raise PublicationBuildError("the request publishes nothing and adds no evidence")
+        request = {
+            "contract_version": CONTRACT_VERSION_V2,
+            "operation_id": operation_id(*self._operation, self._signature(refs)),
+            "actor": {"kind": "extractor", "ref": self._actor_ref},
+            **({"source_documents": list(self._documents.values())} if self._documents else {}),
+            **({"observations": observations} if observations else {}),
+            **({"evidence": added} if added else {}),
+            **({"validity": self._validity} if self._validity else {}),
+            **({"public_keys": self._public_keys} if self._public_keys else {}),
+            **({"events": self._events} if self._events else {}),
+        }
+        return request
+
+    def _checked(self, evidence: Evidence, company_id: str | None, owner: str) -> dict:
+        payload = evidence.payload()
+        if problem := evidence_problem(payload):
+            raise PublicationBuildError(f"evidence for {owner}: {problem}")
+        if payload["kind"] != "derivation" and (payload["completeness"] == "reproducible" or payload.get("document_ref")):
+            document = self._documents.get(payload.get("document_ref")) or self._known.get(payload.get("document_ref"))
+            if problem := evidence_document_problem(payload, document, company_id):
+                raise PublicationBuildError(f"evidence for {owner}: {problem}")
+        if payload["kind"] == "derivation":
+            self._check_inputs(payload["locator"]["inputs"], owner)
+        return payload
+
+    def _check_inputs(self, inputs: list[dict], owner: str) -> None:
+        """A derivation input naming this request's event (`#n`) names one that exists; one naming this request's
+        observation (`o1`) is that event's observation."""
+        refs = {ref for ref, _ in self._observations}
+        for item in inputs:
+            if (match := _EVENT_REF.match(item["event_id"])) and not 1 <= int(match[1]) <= len(self._events):
+                raise PublicationBuildError(f"derivation input {item['name']} of {owner} names event {item['event_id']}, "
+                                            "which this request does not hold")
+            if match and item["observation_id"] in refs and \
+                    self._events[int(match[1]) - 1]["observation"] != item["observation_id"]:
+                raise PublicationBuildError(f"derivation input {item['name']} of {owner}: event {item['event_id']} serves "
+                                            "another observation")
+
+    def _check_event(self, position: int, event: dict, refs: dict[str, Observation]) -> None:
+        observation = refs.get(event["observation"])
+        if observation is None:
+            return  # an observation recorded earlier: the backend holds its evidence and judges it
+        payloads = [item.payload() for item in observation.evidence]
+        if not any(item["completeness"] == "reproducible" for item in payloads):
+            raise PublicationBuildError(f"{event['type']} of {event['observation']} has no reproducible evidence (E-1)")
+        for item in payloads:
+            if item["kind"] == "derivation":
+                for source in item["locator"]["inputs"]:
+                    match = _EVENT_REF.match(source["event_id"])
+                    if match and int(match[1]) >= position:
+                        raise PublicationBuildError(f"derivation input {source['name']} is served by {source['event_id']},"
+                                                    f" which does not come before the derived figure's event #{position}")
+
+    def _signature(self, refs: dict[str, Observation]) -> str:
+        """The operation's identity: each event's type and slot (or named observation), and each added evidence record."""
+        parts = [f"{event['type']}:{refs[event['observation']].slot if event['observation'] in refs else event['observation']}"
+                 for event in self._events]
+        parts += [f"evidence:{observation_id}:{sha256_hex(json.dumps(item.payload(), sort_keys=True))}"
+                  for observation_id, item in self._evidence]
+        return "|".join(sorted(parts))

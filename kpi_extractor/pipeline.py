@@ -54,6 +54,7 @@ from .steps.locate_document import LocateDocument
 from .steps.series_checks import SeriesChecks
 from .steps.stated_figures import StatedFigures
 from .steps.trace_links import TraceLinks
+from .steps.publish import L5Publish
 from .store import CompanyStore, FilingReading
 
 _PASSED_OVER = "not an earnings document: no exhibit, or furnished outside the weeks after a quarter end"
@@ -103,7 +104,7 @@ class SymbolResult:
 
 class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReading, ReleaseTableReading,
                      TaggedKpiReading, ListingHistory, KpiListUpkeep, ReleaseFlow, ReplayReading, LocateDocument, AiReading,
-                     SeriesIdentity, SeriesChecks, StatedFigures, TraceLinks, RecordBuilding):
+                     SeriesIdentity, SeriesChecks, StatedFigures, TraceLinks, RecordBuilding, L5Publish):
     """The run order, and every write of a step's rows: steps read through self.values and self.filings (read-only) and
     hand back what they want written."""
 
@@ -134,6 +135,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self.log = log
         self.result = SymbolResult(symbol)
         self.store = CompanyStore(control, symbol, self.result, log, getattr(self.source, "language", "en"))
+        self.evidenced: list = []  # stored readings with v2 evidence (steps/publish.py), sent only with L5_PUBLISH_ENABLED
         self.names: dict = {}
         self._xbrl_cache: dict[str, Future] = {}
         self._xbrl_used: set[str] = set()
@@ -359,6 +361,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
             self.store.discard()
             raise
         self.store.release()
+        self._publish_l5()  # off unless L5_PUBLISH_ENABLED; never in production
         self.result.q4_gaps = self._q4_gaps()
         self.result.served_changes = self.store.served_changes()
         if self.result.served_changes:
@@ -430,6 +433,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         findings = run_findings(GapFinder(self.symbol, state["spec"], state.get("values") or []), reports, fresh,
                                 refresh._facts_of)
         self.store.gap_findings([finding.record() for finding in findings])
+        self._publish_l5()  # off unless L5_PUBLISH_ENABLED; never in production
         self.result.gap_findings = len(findings)
         self.result.needs_review = sum(1 for row in plan.rows if row["validation_status"] == "needs_review")
         self.result.served_changes = self.store.served_changes()
