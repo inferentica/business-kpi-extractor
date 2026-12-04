@@ -107,6 +107,22 @@ def test_dis_percent_lines_never_read_a_dash():
     assert not table_candidates(Evidence(attendance, None, None, document))
 
 
+def test_a_dash_on_a_line_stored_as_zero_is_that_zero():
+    html = """<html><body><p>Consolidated Statements of Income (in millions)</p><table>
+      <tr><td></td><td>Three Months Ended June 30, 2026</td></tr>
+      <tr><td>Other revenues</td><td>—</td></tr>
+      <tr><td>Total revenues</td><td>1,300</td></tr></table></body></html>"""
+    document = parse_document(html, "https://www.sec.gov/x.htm")
+    source = TableSource(anchor=r"Statements\ of\ Income", row=r"Other\ revenues", scale=1e6)
+    got = resolve_table(document, source, date(2026, 6, 30), "quarter")
+    line = {**_row("Other Revenues", "currency", "2026-06-30", 0.0), "group_kind": "revenue_breakdown"}
+    assert got.status == "one" and got.value == 0
+    assert check(line, source, got, document) == []
+    # A line with a figure, or with none to compare, is not proven by a dash.
+    for value in (3e6, None):
+        assert any("dash or zero" in p for p in check({**line, "value": value}, source, got, document))
+
+
 def test_elv_membership_never_reads_operating_gain():
     document = _doc("elv_q3_2026_8k_gain.htm.gz")
     medicaid = _row("Medical Membership, Medicaid", "count", "2026-09-30", 8220e3)

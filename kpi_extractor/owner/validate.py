@@ -484,6 +484,12 @@ def _context(table: Table, index: int, col: int) -> str:
     return " ".join([header, _headings(table, index), clean(table.context[-160:])])
 
 
+def _nonzero(line: dict) -> bool:
+    """Whether the stored figure is, or may be, other than zero: a stored 0.0 (NDAQ's corporate revenue, Q2 2026) is a
+    figure a dash agrees with; a line with no figure is held to the stricter side."""
+    return line.get("value") is None or float(line["value"]) != 0
+
+
 def check(line: dict, source, found=None, document: Document | None = None, named: str | None = None) -> list[str]:
     """Everything a source fails for its line: its own checks (source_problems) and, given the figure it read and the
     document, the cell's (a dash or zero, a percent line's cell that is no percent, a scale nothing states, a generic
@@ -495,12 +501,12 @@ def check(line: dict, source, found=None, document: Document | None = None, name
     column = _column_text(*located[:3]) if located else ""
     problems = source_problems(line, source, named, context, column)
     if found is not None and getattr(found, "status", None) == "one" and found.value == 0 \
-            and float(line.get("value") or 1) != 0:
+            and _nonzero(line):
         problems.append("it gives a dash or zero, which proves nothing")
     if located is None:
         return problems
     table, index, col, cell = located
-    if _DASH.match((cell or "").strip().lstrip("$").strip()) and float(line.get("value") or 1) != 0:
+    if _DASH.match((cell or "").strip().lstrip("$").strip()) and _nonzero(line):
         if "it gives a dash or zero, which proves nothing" not in problems:
             problems.append("its cell is a dash")
     label = _footnotes(row_label(table.rows[index][0])) if table.rows[index] else ""
