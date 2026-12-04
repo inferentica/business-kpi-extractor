@@ -24,8 +24,13 @@ def test_parse(case):
 
 @pytest.mark.parametrize("case", CASES["check"], ids=lambda c: c.get("description", "")[:60])
 def test_check(case):
-    problem = printed_value_problem(case["evidence"], case["value"], case["unit"])
+    problem = printed_value_problem(case["evidence"], case["value"], case["unit"], case.get("currency"),
+                                    case.get("filing_currency"))
     if case["problem"] is None:
         assert problem is None, problem
     else:
         assert problem is not None and case["problem"] in problem, problem
+    if case["problem"] is not None and case["problem"].endswith(" "):
+        return
+    if case["problem"] is not None:          # a full refusal is the backend's own words
+        assert problem.endswith(case["problem"]) or case["problem"] in problem

@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from ..domain.derivation import exact, exact_text
 from ..domain.registered_documents import evidence_document_problem, registration_problem
 from ..evidence import Evidence, evidence_problem, sha256_hex
-from ..evidence.printed import printed_value_problem
+from ..evidence.printed import DEFER, printed_value_problem
 
 CONTRACT_VERSION = 1
 # The presentation columns of the stored value that travel as the observation's attributes.
@@ -203,7 +203,7 @@ CONTRACT_VERSION_V2 = 2
 # Reasons the extractor may give, per event type (contracts 2.4). Migration reasons (legacy_baseline, legacy_resync) and
 # owner reasons (owner_removed) are never the extractor's.
 REASONS = {
-    "PUBLISH": ("first_disclosure", "backfill", "recast", "republish", "identity_decision"),
+    "PUBLISH": ("first_disclosure", "backfill", "recast", "republish", "identity_decision", "calculation_input"),
     "CORRECT": ("misread_value", "wrong_period", "wrong_unit_scale", "wrong_location", "wrong_source", "input_corrected"),
     "RESTATE": ("issuer_restatement",),
 }
@@ -226,21 +226,24 @@ class Observation:
     basis_ref: str
     evidence: tuple[Evidence, ...]
     attributes: dict | None = None
+    role: str | None = None           # "supporting": a calculation input, never served (contract v2 section 8.1); None: served
 
     @classmethod
     def from_row(cls, row: dict, *, company_id: str, definition_ref: str, basis_ref: str,
-                 evidence: tuple[Evidence, ...] | list[Evidence]) -> "Observation":
-        """An observation from a v1 value row as `store` wrote it; only a verified figure is published."""
+                 evidence: tuple[Evidence, ...] | list[Evidence], role: str | None = None) -> "Observation":
+        """An observation from a v1 value row as `store` wrote it (or a supporting input's row); only a verified figure is
+        published."""
         if row.get("validation_status") != "verified":
             raise PublicationBuildError(f"a {row.get('validation_status')} value is not published")
         attributes = {name: row[name] for name in _ATTRIBUTES if row.get(name) is not None}
         return cls(company_id, row["group_key"], row["kpi_key"], str(row["fiscal_year"]), row["fiscal_period"],
                    str(row["period_end"])[:10], row["value"], row["unit"], row.get("currency"), definition_ref, basis_ref,
-                   tuple(evidence), attributes or None)
+                   tuple(evidence), attributes or None, role)
 
     @property
     def slot(self) -> str:
-        return "/".join((self.company_id, self.group_key, self.kpi_key, self.fiscal_year, self.fiscal_period, self.basis_ref))
+        parts = (self.company_id, self.group_key, self.kpi_key, self.fiscal_year, self.fiscal_period, self.basis_ref)
+        return "/".join(parts + (("supporting",) if self.role == "supporting" else ()))
 
 
 class PublicationRequest:
@@ -248,8 +251,12 @@ class PublicationRequest:
     request order from 1 (`#1` is the first event: contracts I-8), so a derivation input or a later event can name an
     event of the same request. `build()` checks everything this side can and returns the request."""
 
-    def __init__(self, *, run_id: str, job: str, filing: str, actor_ref: str = "extractor"):
+    def __init__(self, *, run_id: str, job: str, filing: str, actor_ref: str = "extractor",
+                 filing_currencies: dict | None = None):
         self._operation = (run_id, job, filing)
+        # Reporting currency per accession, as business_kpi_filings records it (contract v2 section 8.3: a bare "$" or
+        # "¥" is that currency's sign); an accession not listed is left to the backend, which reads it itself.
+        self._filing_currencies = dict(filing_currencies or {})
         self._actor_ref = actor_ref
         self._documents: dict[str, dict] = {}       # registered in this request
         self._known: dict[str, dict] = {}           # registered in the log earlier (not sent again)
@@ -275,14 +282,23 @@ class PublicationRequest:
     def observe(self, observation: Observation) -> str:
         if not observation.evidence:
             raise PublicationBuildError("an observation carries at least one evidence record")
+        if observation.role not in (None, "supporting"):
+            raise PublicationBuildError(f"an observation's role is served (none) or supporting, not {observation.role}")
+        if observation.fiscal_period == "9M" and observation.role != "supporting":
+            raise PublicationBuildError("fiscal period 9M is a supporting observation's only (contract v2 section 8.1)")
         ref = f"o{len(self._observations) + 1}"
         self._observations.append((ref, observation))
         return ref
 
-    def add_evidence(self, observation_id: str, evidence: Evidence) -> None:
+    def add_evidence(self, observation_id: str, evidence: Evidence, continuity: dict | None = None) -> None:
         """Another disclosure of an observation already recorded (contracts 2.4 scenario 7): no event; an earlier verified
-        disclosure moves its availability, a later one adds the record only."""
-        self._evidence.append((observation_id, evidence))
+        disclosure moves its availability, a later one adds the record only. `continuity` (contract v2 section 8.2,
+        `{"basis", "ref"}`) says why this printing is that observation; equal numbers never do."""
+        if not continuity or continuity.get("basis") not in ("xbrl_fact", "mapping", "relationship") \
+                or (continuity["basis"] == "relationship") != bool(continuity.get("ref")):
+            raise PublicationBuildError("evidence added to a recorded observation needs its continuity basis (contract v2 "
+                                        "section 8.2): xbrl_fact, mapping, or relationship with its relationship's ID")
+        self._evidence.append((observation_id, evidence, dict(continuity)))
 
     def add_public_keys(self, keys: list[dict]) -> None:
         self._public_keys.extend(keys)
@@ -334,9 +350,8 @@ class PublicationRequest:
         observations = []
         for ref, observation in self._observations:
             evidence = [self._checked(item, observation.company_id, ref) for item in observation.evidence]
-            for payload in evidence:  # each record must print this value (contract v2 section 5); the backend checks too
-                if problem := printed_value_problem(payload, exact_text(exact(observation.value)), observation.unit):
-                    raise PublicationBuildError(f"evidence for {ref}: {problem}")
+            if problem := self._printing_problem(evidence, observation):
+                raise PublicationBuildError(f"evidence for {ref}: {problem}")
             observations.append({
                 "ref": ref, "company_id": observation.company_id, "group_key": observation.group_key,
                 "kpi_key": observation.kpi_key, "fiscal_year": observation.fiscal_year,
@@ -344,9 +359,10 @@ class PublicationRequest:
                 "value": exact_text(exact(observation.value)), "unit": observation.unit, "currency": observation.currency,
                 "definition_ref": observation.definition_ref, "basis_ref": observation.basis_ref,
                 **({"attributes": observation.attributes} if observation.attributes else {}),
+                **({"role": observation.role} if observation.role else {}),
                 "validity": "valid", "evidence": evidence})
-        added = [{"observation": observation_id, **self._checked(item, None, observation_id)}
-                 for observation_id, item in self._evidence]
+        added = [{"observation": observation_id, **self._checked(item, None, observation_id), "continuity": continuity}
+                 for observation_id, item, continuity in self._evidence]
         for position, event in enumerate(self._events, 1):
             self._check_event(position, event, refs)
         if not self._events and not added:
@@ -363,6 +379,33 @@ class PublicationRequest:
             **({"events": self._events} if self._events else {}),
         }
         return request
+
+    def _printing_problem(self, payloads: list[dict], observation: Observation) -> str | None:
+        """Each record must print the observation's value (contract v2 section 5) and establish its measure and currency
+        (section 8.3); the backend checks both too."""
+        for payload in payloads:
+            filing = self._filing_currencies.get(payload.get("accession"), DEFER) if payload.get("accession") else DEFER
+            if problem := printed_value_problem(payload, exact_text(exact(observation.value)), observation.unit,
+                                                observation.currency, filing):
+                return problem
+        return None
+
+    def problem_of(self, observation: Observation, documents: tuple[dict, ...] = ()) -> str | None:
+        """Why `observation` (with the registrations its evidence cites) would make this request refused, or None: the
+        checks `build` runs, for one reading before it joins the request, so one bad reading is held alone instead of
+        refusing the whole batch. Nothing is added."""
+        saved = dict(self._documents)
+        try:
+            for document in documents:
+                self.register(document)
+            payloads = [self._checked(item, observation.company_id, "the reading") for item in observation.evidence]
+            if not any(item["completeness"] == "reproducible" for item in payloads):
+                return "no reproducible evidence (E-1)"
+            return self._printing_problem(payloads, observation)
+        except PublicationBuildError as error:
+            return str(error)
+        finally:
+            self._documents = saved
 
     def _checked(self, evidence: Evidence, company_id: str | None, owner: str) -> dict:
         payload = evidence.payload()
@@ -409,5 +452,5 @@ class PublicationRequest:
         parts = [f"{event['type']}:{refs[event['observation']].slot if event['observation'] in refs else event['observation']}"
                  for event in self._events]
         parts += [f"evidence:{observation_id}:{sha256_hex(json.dumps(item.payload(), sort_keys=True))}"
-                  for observation_id, item in self._evidence]
+                  for observation_id, item, _ in self._evidence]
         return "|".join(sorted(parts))

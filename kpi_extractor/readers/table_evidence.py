@@ -12,19 +12,23 @@ from __future__ import annotations
 
 import re
 
-from ..documents.document import Document, Table, parse_document
+from ..documents.document import _DECLARED_CURRENCIES, Document, Table, declared_currency, parse_document
 from ..documents.table_grid import LEADING_SYMBOLS, TRAILING_SYMBOLS
 from ..evidence import Evidence, TableLocator, config_fingerprint
-from ..rules.scale import _column_scale_words, row_amount_words, table_scale_words
+from ..rules.scale import _PER_UNIT_KPI, _column_scale_words, row_amount_words, table_scale_words
 from ..sources.documents import SourceDocument, assemble_evidence
 
 READER = "html-table"
 _CONFIG = {"parser": "documents.parse_document (lxml html)", "layout": "documents.table_grid", "structure": "documents.table_structure",
            "leading_symbols": sorted(LEADING_SYMBOLS), "trailing_symbols": sorted(TRAILING_SYMBOLS),
            "units": "rules.scale (row, column, table)", "row_label": "first cell with letters left of the column",
-           "no_header_levels": "partial", "version": 1}
+           "no_header_levels": "partial",
+           "currency": "cell, scale words, the column's sign above in its block, the table's declaration",
+           "own_measure": "percent, bps and per-unit rows take no table units", "version": 3}
 READER_CONFIG = config_fingerprint(_CONFIG)
 _CURRENCY = re.compile(r"(?<![\w])(?:[A-Z]{1,3}\$|[$€£¥])")
+# A row label naming its own measure: a percent or basis points ("Net interest margin (%)", "Spread (bps)").
+_OWN_MEASURE = re.compile(r"%|\bpercent(?:age)?\b|\bbps\b|\bbasis points?\b", re.I)
 _PREFIX = re.compile(r"^([A-Z]+_)?")
 
 
@@ -32,15 +36,52 @@ def table_units(table: Table, row: int, col: int) -> tuple[str | None, str | Non
     """The unit and scale words in scope of a cell and where they were declared: (unit_text, scale_text, unit_scope).
     The row's own words, else its column's header, else the table's caption or header (rules.scale); all as printed."""
     cell = table.rows[row][col] if col < len(table.rows[row]) else ""
+    label = " ".join(table.rows[row][:col])
+    # A row of another measure never takes the table's amount units: a printed percent carries its own mark; a label
+    # naming a percent or basis points is the row's unit; a per-unit row (per share, a price) is in units, not millions.
+    if "%" in cell or "bps" in cell.lower():
+        return None, None, None
+    if own := _OWN_MEASURE.search(label):
+        return own.group(0), None, "row"
     found = row_amount_words(table, " ".join(table.rows[row]))
     scope = "row" if isinstance(found, tuple) else None
+    if scope is None and _PER_UNIT_KPI.search(label):
+        mark = _CURRENCY.search(cell)
+        return (mark.group(0) if mark else None), None, None
     if scope is None and (column := _column_scale_words(table, row, col)):
         found, scope = column, "column"
     if scope is None and (declared := table_scale_words(table)):
         found, scope = declared, "table"
     scale_text = found[1].strip("() ,") if scope and isinstance(found, tuple) else None
     mark = _CURRENCY.search(cell) or (_CURRENCY.search(scale_text) if scale_text else None)
-    return (mark.group(0) if mark else None), scale_text, scope
+    if mark or scope == "row":   # a row stating its own scale ("(in thousands of accounts)") takes no other currency
+        return (mark.group(0) if mark else None), scale_text, scope
+    return _column_sign(table, row, col) or _declared(table), scale_text, scope
+
+
+def _column_sign(table: Table, row: int, col: int) -> str | None:
+    """The currency sign printed above the cell in its column, within its block of figures: the sign a financial table
+    prints on a block's first line only ("$ 48,925" over "6,012"). The block ends at the first cell above with no
+    figure (a heading row), so a count or a share under another heading never takes it."""
+    for above in range(row - 1, -1, -1):
+        text = table.rows[above][col] if col < len(table.rows[above]) else ""
+        if not any(char.isdigit() for char in text) or "%" in text:
+            return None
+        if mark := _CURRENCY.search(text):
+            return mark.group(0)
+    return None
+
+
+def _declared(table: Table) -> str | None:
+    """The currency the table's own amount declaration names, as printed ("in millions of euros", "(NT$ in
+    thousands)"): only where documents.declared_currency finds exactly one, in the caption or the header rows."""
+    text = f"{table.context[-160:]} {' '.join(' '.join(cells) for cells in table.rows[:3])}"
+    code = declared_currency(text)
+    if code is None:
+        return None
+    match = next((pattern.search(text) for pattern, found in _DECLARED_CURRENCIES if found == code and pattern.search(text)),
+                 None)
+    return match.group(0) if match else None
 
 
 def table_evidence(document: Document, table_id: str, row: int, col: int, source: SourceDocument | None = None,

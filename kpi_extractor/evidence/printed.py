@@ -1,6 +1,12 @@
-"""Printed-value consistency (contract v2 section 5): whether an evidence record's printed text can be a printing of its
-observation's value. The backend's `publication.printed_value_problem` is the authority; this mirrors it word for word
-and is tested on the shared cases (tests/fixtures/evidence_v2_printed/). It never makes two printings one observation."""
+"""Printed-value consistency (contract v2 sections 5 and 8.3): whether an evidence record's printed text denotes its
+observation's value, unit and currency. The backend's `publication.printed_value_problem` is the authority; this mirrors
+it (and its TypeScript twin `printedValueProblem`) word for word and is tested on the shared cases
+(tests/fixtures/evidence_v2_printed/). It never makes two printings one observation.
+
+`filing_currency` is the cited filing's reporting currency (`business_kpi_filings.currency` of the record's accession):
+it alone resolves a bare `$` or `¥`; None means none is recorded (the backend refuses the bare sign). The extractor's
+publish step may pass `DEFER` when it does not know what the backend holds: a bare sign that can be the observation's
+currency is then left to the backend, never claimed here."""
 from __future__ import annotations
 
 import re
@@ -8,13 +14,32 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 _SPACES = re.compile(r"[ \t\n\r\f\v    ]")
-_DASHES = {"-", "–", "—", "−"}
-_US = re.compile(r"^(\d{1,3}(,\d{3})+(\.\d+)?|\d+(\.\d+)?)$")
-_EU = re.compile(r"^\d{1,3}(\.\d{3})+(,\d+)?$")
+_DASH = re.compile(r"^[-–—−]$")
+_MARKS = re.compile(r"(US|NT|CA|AU|HK|CN|C|A|R|S)?[$¥]")
+_SIGNS = re.compile(r"[€£₩]")
+_CODES = "USD|EUR|GBP|JPY|CNY|KRW|TWD|BRL|CAD|AUD|HKD|SGD|CHF|SEK|NOK|DKK|INR|MXN|ZAR|ILS|NZD|RMB"
+_CODES_IN_NUMBER = re.compile(f"({_CODES})")
+_ISO = re.compile(f"(?<![A-Za-z0-9_])({_CODES})(?![A-Za-z0-9_])")
+_US = re.compile(r"^([0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?|[0-9]+(\.[0-9]+)?)$")
+_EU = re.compile(r"^[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?$")
 _WORDS = re.compile(r"'000s?|[a-z]+")
 _SCALES = {"thousand": 3, "thousands": 3, "k": 3, "'000": 3, "'000s": 3, "million": 6, "millions": 6, "mn": 6, "mm": 6,
            "m": 6, "billion": 9, "billions": 9, "bn": 9, "b": 9}
+SYMBOLS = (("US$", "USD"), ("NT$", "TWD"), ("CA$", "CAD"), ("AU$", "AUD"), ("HK$", "HKD"), ("CN¥", "CNY"), ("R$", "BRL"),
+           ("C$", "CAD"), ("A$", "AUD"), ("S$", "SGD"), ("€", "EUR"), ("£", "GBP"), ("₩", "KRW"))
+# Currency words (whole words, case aside), read before symbols and codes; a bare "dollar(s)" or "yen" is a bare sign.
+WORDS = (("united states dollars", "USD"), (r"u\.s\. dollars", "USD"), ("us dollars", "USD"), (r"u\.s\.\$", "USD"),
+         ("new taiwan dollars", "TWD"), ("hong kong dollars", "HKD"), ("canadian dollars", "CAD"),
+         ("australian dollars", "AUD"), ("pounds sterling", "GBP"), ("sterling", "GBP"), ("japanese yen", "JPY"),
+         ("swiss francs", "CHF"), ("brazilian reais", "BRL"), ("reais", "BRL"), ("chinese yuan", "CNY"),
+         ("renminbi", "CNY"), ("korean won", "KRW"), ("mexican pesos", "MXN"), ("indian rupees", "INR"), ("euros", "EUR"),
+         ("euro", "EUR"))
+_WORD_PATTERNS = tuple((re.compile(f"(^|[^a-z]){phrase}([^a-z]|$)", re.I), code) for phrase, code in WORDS)
+_BARE_WORDS = {"$": re.compile(r"(^|[^a-z])dollars?([^a-z]|$)", re.I), "\u00a5": re.compile(r"(^|[^a-z])yen([^a-z]|$)", re.I)}
+SIGN_CURRENCIES = {"$": ("USD", "CAD", "AUD", "HKD", "SGD", "TWD", "NZD", "MXN"), "¥": ("JPY", "CNY")}
+ZERO_FORMAT = re.compile(r"(^|:)(fixed-zero|zerodash|numdash)$")
 KINDS = ("xbrl", "table", "text", "page")
+DEFER = object()       # the caller does not know the filing's reporting currency: the backend decides a bare sign
 
 
 @dataclass(frozen=True)
@@ -26,13 +51,12 @@ class PrintedNumber:
 
 def printed_number(text: str | None) -> PrintedNumber | None:
     """The number a printed text shows, or None for a dash or a text that is no number."""
-    s = _SPACES.sub("", text or "")
-    if not s or s in _DASHES:
+    s = _SPACES.sub("", str(text or ""))
+    if _DASH.match(s):
         return None
-    for symbol in "$€£¥":
-        s = s.replace(symbol, "")
+    s = _CODES_IN_NUMBER.sub("", _SIGNS.sub("", _MARKS.sub("", re.sub(r"u\.s\.\$", "", s, flags=re.I))))
     negative = percent = False
-    if len(s) >= 2 and s[0] == "(" and s[-1] == ")":
+    if re.match(r"^\(.*\)$", s):
         negative, s = True, s[1:-1]
     if s.endswith("%"):
         percent, s = True, s[:-1]
@@ -41,61 +65,109 @@ def printed_number(text: str | None) -> PrintedNumber | None:
     if _US.match(s):
         digits = s.replace(",", "")
     elif _EU.match(s):
-        digits = s.replace(".", "").replace(",", ".")
+        digits = s.replace(".", "").replace(",", ".", 1)
     else:
         return None
-    decimals = len(digits.split(".")[1]) if "." in digits else 0
     try:
         number = Decimal(digits)
     except InvalidOperation:
         return None
+    decimals = len(digits.split(".")[1]) if "." in digits else 0
     return PrintedNumber(-number if negative else number, decimals, percent)
 
 
-def _words(e: dict) -> list[str]:
-    return _WORDS.findall(" ".join(str(e.get(k) or "") for k in ("scale_text", "unit_text")).lower())
-
-
-def _percent(e: dict, printed: PrintedNumber) -> bool:
-    words = " ".join(str(e.get(k) or "") for k in ("scale_text", "unit_text")).lower()
-    return printed.percent or "%" in words or "percent" in _words(e)
-
-
 def printed_scale(e: dict) -> int | None:
-    """The power of ten the number is printed in; None when the words name two scales."""
+    """The power of ten a non-percent number is printed in; None when the words name two scales."""
     if e.get("kind") == "xbrl":
         scale = ((e.get("locator") or {}).get("ix") or {}).get("scale")
-        try:
-            return int(str(scale)) if scale is not None and re.fullmatch(r"-?\d+", str(scale)) else 0
-        except ValueError:
-            return 0
-    found = {_SCALES[w] for w in _words(e) if w in _SCALES}
+        return int(scale) if isinstance(scale, str) and re.fullmatch(r"-?[0-9]+", scale) else 0
+    words = f"{e.get('scale_text') or ''} {e.get('unit_text') or ''}".lower()
+    found = {_SCALES[w] for w in _WORDS.findall(words) if w in _SCALES}
     if len(found) > 1:
         return None
     return found.pop() if found else 0
 
 
-def printed_value_problem(e: dict, value, unit: str) -> str | None:
-    """None when the record prints `value` (an observation's value in `unit`) at its printed scale, rounding and sign."""
+def printed_currencies(e: dict, filing_currency=None, currency: str | None = None) -> tuple[set, bool]:
+    """(the currencies a record establishes, whether a bare `$` or `¥` is left unresolved by the filing's currency).
+    With `DEFER`, a bare sign that can be `currency` counts as it (the backend decides it), any other is unresolved."""
+    if e.get("kind") == "xbrl":
+        unit = str((e.get("locator") or {}).get("unit") or "")
+        return ({unit[8:]} if re.fullmatch(r"iso4217:[A-Z]{3}", unit) else set()), False
+    found: set = set()
+    unresolved = False
+    work = f"{e.get('printed_text') or ''} {e.get('unit_text') or ''} {e.get('scale_text') or ''}"
+    for pattern, code in _WORD_PATTERNS:
+        if pattern.search(work):
+            found.add(code)
+            work = pattern.sub(r"\1 \2", work)
+    bare = {sign for sign, pattern in _BARE_WORDS.items() if pattern.search(work)}
+    for symbol, code in SYMBOLS:
+        if symbol in work:
+            found.add(code)
+            work = work.replace(symbol, " ")
+    found |= {"CNY" if code == "RMB" else code for code in _ISO.findall(work)}
+    for sign, currencies in SIGN_CURRENCIES.items():
+        if sign in work or sign in bare:
+            resolved = currency if filing_currency is DEFER else filing_currency
+            if resolved and resolved in currencies:
+                found.add(resolved)
+            else:
+                unresolved = True
+    return found, unresolved
+
+
+def _plain(value) -> str:
+    text = format(Decimal(str(value)), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def zero_dash(e: dict) -> bool:
+    """An Inline XBRL zero transform (fixed-zero, zerodash, numdash): its dash is the number 0."""
+    fmt = str(((e.get("locator") or {}).get("ix") or {}).get("format") or "")
+    return e.get("kind") == "xbrl" and ZERO_FORMAT.search(fmt) is not None
+
+
+def printed_value_problem(e: dict, value, unit: str, currency: str | None = None, filing_currency=None) -> str | None:
+    """None when the record's printed text denotes the observation's value, unit and currency (sections 5 and 8.3);
+    otherwise the backend's refusal."""
     kind = e.get("kind")
-    if kind not in KINDS:
+    if kind not in KINDS or value is None:
         return None
-    printed = printed_number(e.get("printed_text"))
-    message = f"evidence {kind} prints {e.get('printed_text')} which is not {value} at the printed scale"
+    try:
+        target = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    printed_text = e.get("printed_text")
+    refusal = f"evidence {kind} prints {printed_text} which is not {_plain(value)} at the printed scale"
+    printed = printed_number(printed_text)
+    if printed is None and _DASH.match(_SPACES.sub("", str(printed_text or ""))) and zero_dash(e):
+        printed = PrintedNumber(Decimal(0), 0, False)
     if printed is None:
-        return None if e.get("completeness") == "partial" else message
-    number = printed.number
-    ix = (e.get("locator") or {}).get("ix") or {}
-    if kind == "xbrl" and ix.get("sign") == "-" and number > 0:
-        number = -number  # Inline XBRL sign="-": the displayed figure is the value's magnitude (one negation, not two)
-    target = Decimal(str(value))
-    if _percent(e, printed):
-        if unit != "percent":
-            return message
-        scale = 0
+        return None if e.get("completeness") == "partial" else refusal
+    words = f"{e.get('printed_text') or ''} {e.get('unit_text') or ''} {e.get('scale_text') or ''}".lower()
+    found, unresolved = printed_currencies(e, filing_currency, currency)
+    pct = printed.percent or "%" in words or re.search(r"(^|[^a-z])per ?cent", words) is not None
+    bps = re.search(r"(^|[^a-z])bps([^a-z]|$)", words) is not None or re.search(r"basis points?", words) is not None
+    if currency:
+        if pct or bps:
+            return f"evidence {kind} prints {printed_text} which is not a {currency} amount"
+        if unresolved or found != {currency}:
+            return f"evidence {kind} prints {printed_text} which does not establish {currency}"
     else:
+        if found or unresolved:
+            return f"evidence {kind} prints {printed_text} which is a currency amount, not {unit}"
+        if (unit == "percent" and (bps or not pct)) or (unit == "ratio" and pct) or \
+                (unit not in ("percent", "ratio") and (pct or bps)):
+            return f"evidence {kind} prints {printed_text} which is not a {unit} figure"
+    exponent = 0
+    if not pct and not bps:
         scale = printed_scale(e)
         if scale is None:
-            return message
-    shown = (target / (Decimal(10) ** scale)).quantize(Decimal(1).scaleb(-printed.decimals), rounding=ROUND_HALF_UP)
-    return None if shown == number else message
+            return refusal
+        exponent = scale
+    number = printed.number
+    if kind == "xbrl" and ((e.get("locator") or {}).get("ix") or {}).get("sign") == "-" and number > 0:
+        number = -number
+    shown = (target / (Decimal(10) ** exponent)).quantize(Decimal(1).scaleb(-printed.decimals), rounding=ROUND_HALF_UP)
+    return None if shown == number else refusal

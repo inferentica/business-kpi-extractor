@@ -1,5 +1,5 @@
 {
- "description": "Printed-value consistency (evidence contract v2 section 5): how a printed number is read (parse) and whether a record's printed text denotes its observation's value (check). Run by publication.printed_value_problem's database test, the TypeScript printedValueProblem and the extractor's mirror; all must agree. Synthetic values.",
+ "description": "Printed-value consistency (evidence contract v2 §5 and §8.3): how a printed number is read (parse) and whether a record's printed text denotes its observation's value, unit and currency (check). Each check gives the observation's value, unit and currency, and `filing_currency` (business_kpi_filings.currency of the record's accession, or null) for a bare $ or ¥. Run by publication.printed_value_check's database test, the TypeScript printedValueProblem and the extractor's mirror; all must agree. Synthetic values.",
  "parse": [
   {
    "text": "21,701",
@@ -128,6 +128,46 @@
    "percent": false,
    "negative": false,
    "dash": false
+  },
+  {
+   "text": "NT$1,234",
+   "number": "1234",
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "USD 1,234.5",
+   "number": "1234.5",
+   "decimals": 1,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "(HK$12)",
+   "number": "-12",
+   "decimals": 0,
+   "percent": false,
+   "negative": true,
+   "dash": false
+  },
+  {
+   "text": "€ 3,5",
+   "number": null,
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "U.S.$1,234",
+   "number": "1234",
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
   }
  ],
  "check": [
@@ -137,10 +177,13 @@
     "kind": "table",
     "printed_text": "6,506",
     "completeness": "reproducible",
-    "scale_text": "in millions"
+    "scale_text": "in millions",
+    "unit_text": "USD"
    },
    "value": "6505906000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -149,10 +192,13 @@
     "kind": "table",
     "printed_text": "6,505,906",
     "completeness": "reproducible",
-    "scale_text": "in thousands"
+    "scale_text": "in thousands",
+    "unit_text": "USD"
    },
    "value": "6505906000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -161,10 +207,13 @@
     "kind": "table",
     "printed_text": "6,506",
     "completeness": "reproducible",
-    "scale_text": "in thousands"
+    "scale_text": "in thousands",
+    "unit_text": "USD"
    },
    "value": "6505906000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints 6,506 which is not "
   },
   {
@@ -172,10 +221,13 @@
    "evidence": {
     "kind": "table",
     "printed_text": "6,506",
-    "completeness": "reproducible"
+    "completeness": "reproducible",
+    "unit_text": "USD"
    },
    "value": "6505906000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints 6,506 which is not "
   },
   {
@@ -184,10 +236,13 @@
     "kind": "table",
     "printed_text": "(184)",
     "completeness": "reproducible",
-    "scale_text": "in millions"
+    "scale_text": "in millions",
+    "unit_text": "USD"
    },
    "value": "184000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints (184) which is not "
   },
   {
@@ -196,10 +251,13 @@
     "kind": "table",
     "printed_text": "(184)",
     "completeness": "reproducible",
-    "scale_text": "in millions"
+    "scale_text": "in millions",
+    "unit_text": "USD"
    },
    "value": "-184000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -208,10 +266,13 @@
     "kind": "table",
     "printed_text": "—",
     "completeness": "reproducible",
-    "scale_text": "in millions"
+    "scale_text": "in millions",
+    "unit_text": "USD"
    },
    "value": "0",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints — which is not "
   },
   {
@@ -223,6 +284,8 @@
    },
    "value": "0",
    "unit": "units",
+   "currency": null,
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -234,6 +297,8 @@
    },
    "value": "1.65",
    "unit": "percent",
+   "currency": null,
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -246,10 +311,12 @@
    },
    "value": "1.65",
    "unit": "percent",
+   "currency": null,
+   "filing_currency": null,
    "problem": null
   },
   {
-   "description": "a percent of a currency figure",
+   "description": "percent as a currency amount",
    "evidence": {
     "kind": "table",
     "printed_text": "1.65%",
@@ -257,7 +324,9 @@
    },
    "value": "1.65",
    "unit": "currency",
-   "problem": "prints 1.65% which is not "
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints 1.65% which is not a USD amount"
   },
   {
    "description": "another percent",
@@ -268,18 +337,23 @@
    },
    "value": "1.65",
    "unit": "percent",
+   "currency": null,
+   "filing_currency": null,
    "problem": "prints 1.44% which is not "
   },
   {
-   "description": "dot thousands, comma decimal",
+   "description": "dot thousands, comma decimal (EUR)",
    "evidence": {
     "kind": "table",
     "printed_text": "1.234,5",
     "completeness": "reproducible",
-    "scale_text": "in millions"
+    "scale_text": "in millions",
+    "unit_text": "EUR"
    },
    "value": "1234500000",
    "unit": "currency",
+   "currency": "EUR",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -292,6 +366,8 @@
    },
    "value": "7000000",
    "unit": "count",
+   "currency": null,
+   "filing_currency": null,
    "problem": "prints 7 which is not "
   },
   {
@@ -304,6 +380,8 @@
    },
    "value": "58073000",
    "unit": "mass",
+   "currency": null,
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -313,6 +391,7 @@
     "printed_text": "21,701",
     "completeness": "reproducible",
     "locator": {
+     "unit": "iso4217:USD",
      "ix": {
       "scale": "6"
      }
@@ -320,6 +399,8 @@
    },
    "value": "21701000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -328,14 +409,18 @@
     "kind": "xbrl",
     "printed_text": "21,701",
     "completeness": "reproducible",
-    "locator": {}
+    "locator": {
+     "unit": "iso4217:USD"
+    }
    },
    "value": "21701000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints 21,701 which is not "
   },
   {
-   "description": "text with currency symbol",
+   "description": "text with a bare $ and a USD filing",
    "evidence": {
     "kind": "text",
     "printed_text": "$101",
@@ -344,6 +429,8 @@
    },
    "value": "101000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
    "problem": null
   },
   {
@@ -353,6 +440,7 @@
     "printed_text": "1,234",
     "completeness": "reproducible",
     "locator": {
+     "unit": "iso4217:USD",
      "ix": {
       "scale": "6",
       "sign": "-"
@@ -361,6 +449,8 @@
    },
    "value": "-1234000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -370,6 +460,7 @@
     "printed_text": "1,234",
     "completeness": "reproducible",
     "locator": {
+     "unit": "iso4217:USD",
      "ix": {
       "scale": "6",
       "sign": "-"
@@ -378,6 +469,8 @@
    },
    "value": "1234000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints 1,234 which is not "
   },
   {
@@ -387,6 +480,7 @@
     "printed_text": "(1,234)",
     "completeness": "reproducible",
     "locator": {
+     "unit": "iso4217:USD",
      "ix": {
       "scale": "6",
       "sign": "-"
@@ -395,6 +489,8 @@
    },
    "value": "-1234000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": null
   },
   {
@@ -404,6 +500,7 @@
     "printed_text": "1,234",
     "completeness": "reproducible",
     "locator": {
+     "unit": "iso4217:USD",
      "ix": {
       "scale": "6",
       "sign": null
@@ -412,18 +509,23 @@
    },
    "value": "-1234000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints 1,234 which is not "
   },
   {
-   "description": "a table sign mismatch stays refused",
+   "description": "a table sign mismatch stays refused (an issuer convention is a hold)",
    "evidence": {
     "kind": "table",
     "printed_text": "1,234",
     "completeness": "reproducible",
-    "scale_text": "in millions"
+    "scale_text": "in millions",
+    "unit_text": "USD"
    },
    "value": "-1234000000",
    "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
    "problem": "prints 1,234 which is not "
   },
   {
@@ -435,7 +537,733 @@
    },
    "value": "6",
    "unit": "units",
+   "currency": null,
+   "filing_currency": null,
    "problem": "prints 5 which is not "
+  },
+  {
+   "description": "EUR printed, USD observation",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "100",
+    "completeness": "reproducible",
+    "unit_text": "€",
+    "scale_text": "in millions"
+   },
+   "value": "100000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints 100 which does not establish USD"
+  },
+  {
+   "description": "JPY (bare yen, JPY filing) as USD",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "¥100",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "100000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "JPY",
+   "problem": "prints ¥100 which does not establish USD"
+  },
+  {
+   "description": "bare yen with a JPY filing",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "¥100",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "100000000",
+   "unit": "currency",
+   "currency": "JPY",
+   "filing_currency": "JPY",
+   "problem": null
+  },
+  {
+   "description": "xbrl EUR fact for a USD observation",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "100",
+    "completeness": "reproducible",
+    "locator": {
+     "unit": "iso4217:EUR",
+     "ix": {
+      "scale": "6"
+     }
+    }
+   },
+   "value": "100000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints 100 which does not establish USD"
+  },
+  {
+   "description": "currency amount as a percent",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1.65",
+    "completeness": "reproducible"
+   },
+   "value": "1.65",
+   "unit": "percent",
+   "currency": null,
+   "filing_currency": "USD",
+   "problem": "prints $1.65 which is a currency amount, not percent"
+  },
+  {
+   "description": "basis points as a percent",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "25",
+    "unit_text": "bps",
+    "completeness": "reproducible"
+   },
+   "value": "25",
+   "unit": "percent",
+   "currency": null,
+   "filing_currency": null,
+   "problem": "prints 25 which is not a percent figure"
+  },
+  {
+   "description": "basis points as a ratio",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "25",
+    "completeness": "reproducible",
+    "unit_text": "bps"
+   },
+   "value": "25",
+   "unit": "ratio",
+   "currency": null,
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "a percent as a ratio",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "2.5%",
+    "completeness": "reproducible"
+   },
+   "value": "2.5",
+   "unit": "ratio",
+   "currency": null,
+   "filing_currency": null,
+   "problem": "prints 2.5% which is not a ratio figure"
+  },
+  {
+   "description": "per-share printing for a total (scale)",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$2.10",
+    "completeness": "reproducible",
+    "scale_text": "in millions, except per share"
+   },
+   "value": "2.10",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": "prints $2.10 which is not "
+  },
+  {
+   "description": "count observation with a currency marker",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "unit_text": "$"
+   },
+   "value": "1234",
+   "unit": "count",
+   "currency": null,
+   "filing_currency": "USD",
+   "problem": "prints 1,234 which is a currency amount, not count"
+  },
+  {
+   "description": "correct digits, wrong scale",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in thousands",
+    "unit_text": "USD"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints 1,234 which is not "
+  },
+  {
+   "description": "NT$",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "NT$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "TWD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "R$",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "R$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "BRL",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "HK$",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "HK$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "HKD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "NT$ is not USD",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "NT$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": "prints NT$1,234 which does not establish USD"
+  },
+  {
+   "description": "bare $ with a USD filing",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": null
+  },
+  {
+   "description": "bare $ with a CAD filing, USD observation",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "CAD",
+   "problem": "prints $1,234 which does not establish USD"
+  },
+  {
+   "description": "bare $ with no known filing",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints $1,234 which does not establish USD"
+  },
+  {
+   "description": "no currency marker",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": "prints 1,234 which does not establish USD"
+  },
+  {
+   "description": "two currencies named",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "€1,234",
+    "completeness": "reproducible",
+    "unit_text": "USD",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints €1,234 which does not establish USD"
+  },
+  {
+   "description": "US$",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "US$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "CAD",
+   "problem": null
+  },
+  {
+   "description": "RMB as a word",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "unit_text": "RMB",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "ISO code in the scale words",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "USD in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "xbrl dash with ixt:fixed-zero is 0",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "—",
+    "completeness": "reproducible",
+    "locator": {
+     "unit": "iso4217:USD",
+     "ix": {
+      "scale": "6",
+      "format": "ixt:fixed-zero"
+     }
+    }
+   },
+   "value": "0",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "xbrl dash with ixt-sec:numdash is 0",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "-",
+    "completeness": "reproducible",
+    "locator": {
+     "unit": "iso4217:USD",
+     "ix": {
+      "scale": "6",
+      "format": "ixt-sec:numdash"
+     }
+    }
+   },
+   "value": "0",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "xbrl dash with ixt:zerodash is 0",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "—",
+    "completeness": "reproducible",
+    "locator": {
+     "unit": "iso4217:USD",
+     "ix": {
+      "scale": "6",
+      "format": "ixt:zerodash"
+     }
+    }
+   },
+   "value": "0",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "xbrl dash with a zero transform is not a non-zero value",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "—",
+    "completeness": "reproducible",
+    "locator": {
+     "unit": "iso4217:USD",
+     "ix": {
+      "scale": "6",
+      "format": "ixt:fixed-zero"
+     }
+    }
+   },
+   "value": "5000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints — which is not 5000000"
+  },
+  {
+   "description": "xbrl dash without a zero transform is no number",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "—",
+    "completeness": "reproducible",
+    "locator": {
+     "unit": "iso4217:USD",
+     "ix": {
+      "scale": "6",
+      "format": "ixt:num-dot-decimal"
+     }
+    }
+   },
+   "value": "0",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints — which is not 0"
+  },
+  {
+   "description": "table dash stays no number",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "—",
+    "unit_text": "USD",
+    "completeness": "reproducible"
+   },
+   "value": "0",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints — which is not 0"
+  },
+  {
+   "description": "words: U.S. dollars",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of U.S. dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: US dollars",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "unit_text": "US dollars",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: United States dollars",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "millions of United States dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: U.S.$ printed",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "U.S.$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "CAD",
+   "problem": null
+  },
+  {
+   "description": "words: euros",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of euros"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "EUR",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: pounds sterling",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "£m, pounds sterling"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "GBP",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: Japanese yen",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of Japanese yen"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "JPY",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: Swiss francs",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of Swiss francs"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "CHF",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: New Taiwan dollars",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of New Taiwan dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "TWD",
+   "filing_currency": "USD",
+   "problem": null
+  },
+  {
+   "description": "words: Renminbi",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "Renminbi in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: Korean won",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of Korean won"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "KRW",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: Indian rupees",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of Indian rupees"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "INR",
+   "filing_currency": null,
+   "problem": null
+  },
+  {
+   "description": "words: euros for a USD observation",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of euros"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": "prints 1,234 which does not establish USD"
+  },
+  {
+   "description": "words: Canadian dollars for a USD observation",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of Canadian dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": "prints 1,234 which does not establish USD"
+  },
+  {
+   "description": "words: bare dollars with a USD filing",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": null
+  },
+  {
+   "description": "words: bare dollars with a CAD filing, USD observation",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "CAD",
+   "problem": "prints 1,234 which does not establish USD"
+  },
+  {
+   "description": "words: bare dollars with no known filing",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "problem": "prints 1,234 which does not establish USD"
+  },
+  {
+   "description": "words: bare yen with a JPY filing",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of yen"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "JPY",
+   "filing_currency": "JPY",
+   "problem": null
+  },
+  {
+   "description": "words: a word inside another word is no mark",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "Eurostat, in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "EUR",
+   "filing_currency": null,
+   "problem": "prints 1,234 which does not establish EUR"
+  },
+  {
+   "description": "words: the filing currency alone never establishes an unmarked cell",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "USD",
+   "problem": "prints 1,234 which does not establish USD"
   }
  ]
 }

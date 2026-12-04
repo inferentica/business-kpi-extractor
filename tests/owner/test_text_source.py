@@ -215,3 +215,32 @@ def test_the_source_deriver_keeps_a_text_mapping():
     line = OwnerLine("kpi_operating", "ai_orders", _row("Q2", "2026-06-30", 60.2e9), date(2026, 6, 30))
     kept = derive_line(line, [], [], LineMapping(text=_enabled()))
     assert kept.mapping is not None and kept.mapping.text == _enabled()
+
+
+# --- the period guard (additive, schema version 2) ---------------------------------------------------------------------
+
+def test_a_period_guard_refuses_a_sentence_from_another_periods_release():
+    guarded = source(period_words=["{quarter} quarter", "fiscal {fy}"])
+    right = "In the third quarter of fiscal 2027, " + sentence("$60.2 billion")
+    wrong = "In the second quarter of fiscal 2027, " + sentence("$55.0 billion")
+    got = read_text(document(right), guarded, ("2027", "Q3"))
+    assert got.found.status == ONE and got.exact == 60_200_000_000
+    refused = read_text(document(wrong), guarded, ("2027", "Q3"))
+    assert refused.found.status == NONE and "another period" in refused.found.reason
+    assert "needs the quarter" in read_text(document(right), guarded).found.reason      # no period: nothing read
+    in_document = source(period_words=["Q{q} FY{yy}"], period_scope="document")
+    assert read_text(document("Results for Q3 FY27", sentence("$60.2 billion")), in_document, ("2027", "Q3")).found.status == ONE
+    assert read_text(document("Results for Q2 FY27", sentence("$60.2 billion")), in_document, ("2027", "Q3")).found.status == NONE
+
+
+def test_the_guard_is_part_of_the_rule_only_when_set_and_the_replay_reads_each_quarters_period():
+    assert text_rule_hash(source()) == text_rule_hash(source(period_scope="document"))    # unset: hash as before
+    guarded = source(period_words=["{quarter} quarter"])
+    assert text_rule_hash(guarded) != text_rule_hash(source())
+    with pytest.raises(ValidationError):
+        source(period_words=["{month} 2027"])
+    history = [({"fiscal_year": "2027", "fiscal_period": period, "value": 60.2e9},
+                document(f"In the {word} quarter, " + sentence("$60.2 billion"))) for period, word in (("Q2", "third"),
+                                                                                                    ("Q3", "third"))]
+    replay = replay_text_source(guarded, history, code_version="t", at="2026-12-05")
+    assert (replay.matched, len(replay.gaps), replay.rule) == (1, 1, text_rule_hash(guarded))

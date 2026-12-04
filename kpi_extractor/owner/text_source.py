@@ -74,9 +74,33 @@ def _sentence_of(text: str, at: int) -> tuple[int, int]:
     return start, end
 
 
-def read_text(document: Document | None, source: TextSource) -> TextReading:
+_QUARTERS = {"Q1": (1, "first"), "Q2": (2, "second"), "Q3": (3, "third"), "Q4": (4, "fourth")}
+
+
+def period_patterns(source: TextSource, period: tuple[str, str] | None) -> list[re.Pattern] | str:
+    """The period guard's words for the period read (fiscal year, fiscal period), or why they cannot be formed."""
+    if not source.period_words:
+        return []
+    if period is None or period[1] not in _QUARTERS:
+        return "the mapping's period guard needs the quarter being read"
+    number, word = _QUARTERS[period[1]]
+    year = str(period[0])
+    return [re.compile(r"\b" + re.escape(template.format(q=number, quarter=word, fy=year, yy=year[-2:])) + r"\b", re.I)
+            for template in source.period_words]
+
+
+def read_text(document: Document | None, source: TextSource, period: tuple[str, str] | None = None) -> TextReading:
+    """The one figure the mapping reads in the document; `period` (fiscal year, fiscal period) is the period read, for a
+    mapping's period guard."""
     if document is None:
         return TextReading(Found(NONE, reason="the document could not be read"))
+    guard = period_patterns(source, period)
+    if isinstance(guard, str):
+        return TextReading(Found(NONE, reason=guard))
+    whole = " ".join(block.text for block in document.blocks.values()) if source.period_scope == "document" else ""
+    if whole and not all(pattern.search(whole) for pattern in guard):
+        return TextReading(Found(NONE, reason=f"the document does not name {' '.join(period)}: another period's "
+                                              "document is never read"))
     phrase, wanted = _phrase(source), " ".join(source.phrase)
     hits = []
     for index, (block_id, block) in enumerate(document.blocks.items()):
@@ -84,10 +108,13 @@ def read_text(document: Document | None, source: TextSource) -> TextReading:
             start, end = _sentence_of(block.text, match.start())
             if source.sentence and not re.search(source.sentence, block.text[start:end], re.I):
                 continue
+            if source.period_scope == "sentence" and not all(p.search(block.text[start:end]) for p in guard):
+                continue
             hits.append((index, block_id, block.text, match, end))
     if not hits:
-        return TextReading(Found(NONE, reason=f"no sentence has the words {wanted!r} (the wording changed or the figure "
-                                              "is not given)"))
+        dated = f" naming {' '.join(period)}" if guard and source.period_scope == "sentence" else ""
+        return TextReading(Found(NONE, reason=f"no sentence{dated} has the words {wanted!r} (the wording changed, the "
+                                              "figure is not given, or the sentence is another period's)"))
     if len(hits) > 1:
         return TextReading(Found(NONE, reason=f"{len(hits)} sentences have the words {wanted!r}: which one is meant is "
                                               "not clear, so none is read"))
@@ -142,7 +169,7 @@ def replay_text_source(source: TextSource, history: list[tuple[dict, Document | 
     matched, wrong, gaps = 0, [], []
     for row, document in history:
         label = f"{row['fiscal_period']} {row['fiscal_year']}"
-        got = read_text(document, source)
+        got = read_text(document, source, (str(row["fiscal_year"]), row["fiscal_period"]))
         if got.found.status != ONE:
             gaps.append(f"{label}: {got.found.reason}")
         elif got.exact == exact(row["value"]):
