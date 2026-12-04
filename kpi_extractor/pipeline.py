@@ -410,7 +410,8 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
                     for row in state.get("ownerRejected") or []}
         refresh = OwnerRefresh(self.symbol, state["spec"], state.get("values") or [], self.filings, rejected=rejected,
                                facts=self._owner_facts, document=self._owner_document,
-                               capture=self._owner_captured if self._l5_company else None)
+                               capture=self._owner_captured if self._l5_company else None,
+                               mappings=self._l5_book.mappings_of(self._l5_book.company_id) if self._l5_book else None)
         fresh = [ref for ref in reports if ref.period_end and refresh._pending(ref)]
         plan = refresh.plan(reports, releases)
         for line in plan.log:

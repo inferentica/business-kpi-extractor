@@ -10,24 +10,27 @@ The extractor never corrects a served figure on its own: a different value at a 
 
 Continuity (contract v2 section 8.2): equal value, unit and currency never make two printings one observation. A reading
 joins an observation already served only on a basis the extractor can state truthfully: `xbrl_fact` (an XBRL record of
-the same concept and dimensions as reproducible XBRL evidence the observation already has, ending on its period end) or
-`mapping` (the same owner `mapping_ref` as reproducible evidence it already has, naming its own series). A new period of
-a series the log already holds is published only with an owner `mapping_ref` naming the series, or XBRL evidence of the
-concept and dimensions of the series' earlier native XBRL evidence; a new series needs none. Anything else is held
-(`continuity_unestablished`, `attachment_unestablished`), never published: Phase 3 resolves identity. `legacy:unknown`
-stays unknown: a legacy-only series has no native evidence, so only an owner mapping continues it.
+the complete context of the observation's own reproducible XBRL evidence: the same concept, dimensions and exact period,
+instant or start and end, a period that is the observation's fiscal period) or `mapping` (the owner `mapping_ref` its
+reproducible evidence already cites, naming its own series). `relationship` is never stated: the extractor does not know a
+relationship's source scope. A new period of a series the log already holds is published only with the active owner
+spec's `mapping_ref` for the series, XBRL evidence of the series' concept and dimensions over a period that fits the
+observation's, or a period-rule derivation; a new series needs none. Anything else is held (`continuity_unestablished`,
+`attachment_unestablished`), never published: Phase 3 resolves identity. `legacy:unknown` stays unknown: a legacy-only
+series has no native evidence, so only an owner mapping continues it.
 
-What the observation already holds comes from `l5_slots` (contract v2 section 8.7): each slot's `xbrl_identity`
-(`{concept, dimensions}` of its reproducible XBRL evidence, or null), its `mapping_refs` (the owner mappings its
-reproducible records cite) and its `role` ("supporting" or null). A slot answer without them attaches nothing. Besides
-the mapping and XBRL supports, a reproducible derivation by a period rule continues its series (its inputs are the
-series' own periods); supporting observations are no served series and need no continuation.
+Read from `l5_slots`: per slot `role`, `xbrl_identity` (`{concept, dimensions, period}` of its reproducible XBRL
+evidence, or null; without `period` nothing is attached by `xbrl_fact`) and `mapping_refs`; and `owner_mappings`
+(`[{company_id, line, mapping_ref}]`: the backend's fingerprints of the active owner spec's lines,
+`sources:spec<version>:<group>.<kpi>@<16 hex>`), the only mapping_ref an owner record ever states. Supporting
+observations are no served series and need no continuation.
 """
 from __future__ import annotations
 
 import json
 import re
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 
 from ..domain.derivation import exact
@@ -41,16 +44,48 @@ def basis_name(company_id: str, group_key: str) -> str:
     return f"basis:{company_id}:{group_key}:1"
 
 
-_MAPPING = re.compile(r"^sources:v[0-9]+:(?P<line>[^@]+)@")
+_MAPPING = re.compile(r"^sources:(?:v|spec)[0-9]+:(?P<line>[^@]+)@")
 
 
 def names_series(mapping_ref: str | None, row: dict) -> bool:
-    """Whether an owner mapping reference (`sources:v<n>:<group>.<kpi>@<hash>`) names the row's own series."""
+    """Whether an owner mapping reference (`sources:spec<version>:<group>.<kpi>@<16 hex>`, as `l5_slots`'
+    `owner_mappings` gives it) names the row's own series."""
     match = _MAPPING.match(mapping_ref or "")
     return match is not None and match["line"] == f"{row['group_key']}.{row['kpi_key']}"
 
 
 PERIOD_RULES = ("q4_from_fy_less_q1_q3", "q4_from_fy_less_9m", "h2_from_fy_less_h1", "fy_from_quarters")
+
+
+# The days a duration fact spans for each fiscal period it can be (contract v2 section 8.2, XBRL context).
+SPANS = {"Q1": (80, 100), "Q2": (80, 100), "Q3": (80, 100), "Q4": (80, 100), "H1": (170, 200), "H2": (170, 200),
+         "9M": (260, 290), "FY": (350, 380)}
+
+
+def _period_key(period) -> str | None:
+    """An XBRL period ({"instant"} or {"start", "end"}) as canonical JSON, or None when it is neither."""
+    if not isinstance(period, dict):
+        return None
+    if period.get("instant"):
+        return json.dumps({"instant": str(period["instant"])[:10]})
+    if period.get("start") and period.get("end"):
+        return json.dumps({"start": str(period["start"])[:10], "end": str(period["end"])[:10]}, sort_keys=True)
+    return None
+
+
+def period_fits(period: dict | None, row: dict) -> bool:
+    """Whether an XBRL period is the observation's: an instant on its period end, or a duration ending on it whose
+    days fit its fiscal period (a quarter 80-100, a half 170-200, nine months 260-290, a year 350-380)."""
+    end = str(row.get("period_end"))[:10]
+    if not isinstance(period, dict):
+        return False
+    if period.get("instant"):
+        return str(period["instant"])[:10] == end
+    if not (period.get("start") and period.get("end")) or str(period["end"])[:10] != end:
+        return False
+    low, high = SPANS.get(row.get("fiscal_period"), (0, -1))
+    days = (date.fromisoformat(str(period["end"])[:10]) - date.fromisoformat(str(period["start"])[:10])).days
+    return low <= days <= high
 
 
 def _identity(evidence) -> tuple[str, str] | None:
@@ -62,6 +97,10 @@ def _identity(evidence) -> tuple[str, str] | None:
     return (locator["concept"], json.dumps(locator.get("dimensions") or {}, sort_keys=True)) if locator.get("concept") else None
 
 
+def _record_period(evidence) -> dict | None:
+    return (evidence.payload().get("locator") or {}).get("period")
+
+
 def _held_identity(slot: dict) -> tuple[str, str] | None:
     """The slot's `xbrl_identity` as (concept, dimensions JSON), or None."""
     identity = slot.get("xbrl_identity")
@@ -70,15 +109,16 @@ def _held_identity(slot: dict) -> tuple[str, str] | None:
     return identity["concept"], json.dumps(identity.get("dimensions") or {}, sort_keys=True)
 
 
+def _held_period(slot: dict) -> str | None:
+    """The period of the slot's existing XBRL evidence (`xbrl_identity.period`), or None while l5_slots gives none."""
+    identity = slot.get("xbrl_identity")
+    return _period_key(identity.get("period")) if isinstance(identity, dict) else None
+
+
 def _period_rule(evidence) -> bool:
     payload = evidence.payload()
     return payload.get("kind") == "derivation" and payload.get("completeness") == "reproducible" \
         and (payload.get("locator") or {}).get("rule") in PERIOD_RULES
-
-
-def _period_end(evidence) -> str | None:
-    period = (evidence.payload().get("locator") or {}).get("period") or {}
-    return str(period.get("end") or period.get("instant") or "")[:10] or None
 
 
 @dataclass(frozen=True)
@@ -113,8 +153,14 @@ class SlotBook:
                                  slot["fiscal_period"], slot["basis_ref"])] = dict(slot)
         self.defaults = {(d["company_id"], d["group_key"], str(d["fiscal_year"]), d["fiscal_period"]): d["basis_ref"]
                          for d in answer.get("basis_defaults") or []}
+        # The active owner spec's line fingerprints, computed by the backend: the only mapping_ref an owner record states.
+        self.owner_mappings = {(m["company_id"], m["line"]): m["mapping_ref"] for m in answer.get("owner_mappings") or []}
         known = {key[0] for key in self.slots} | {key[0] for key in self.defaults}
         self.company_id = company_id or answer.get("company_id") or (next(iter(known)) if len(known) == 1 else None)
+
+    def mappings_of(self, company: str | None) -> dict[str, str]:
+        """{line: mapping_ref} of the company's active owner spec, as `l5_slots`' `owner_mappings` gives them."""
+        return {line: ref for (owner, line), ref in self.owner_mappings.items() if owner == company}
 
     @classmethod
     def load(cls, control, company_id: str | None = None) -> "SlotBook":
@@ -162,8 +208,10 @@ class SlotBook:
         if not series:
             return None
         known = self.series_xbrl(company, row)
+        mapped = self.owner_mappings.get((company, f"{row['group_key']}.{row['kpi_key']}"))
         for item in evidence:
-            if names_series(item.mapping_ref, row) or (_identity(item) is not None and _identity(item) in known) \
+            if (item.mapping_ref and item.mapping_ref == mapped and names_series(item.mapping_ref, row)) \
+                    or (_identity(item) is not None and _identity(item) in known and period_fits(_record_period(item), row)) \
                     or _period_rule(item):
                 return None
         legacy = all(slot.get("basis_ref") == "legacy:unknown" for slot in series)
@@ -174,10 +222,13 @@ class SlotBook:
         """((evidence, continuity), ...) for each record that may join the served observation, and why none may."""
         if "xbrl_identity" not in head and "mapping_refs" not in head:
             return (), "l5_slots names no identity of the served observation, so no continuity can be stated"
-        held, mapped = _held_identity(head), set(head.get("mapping_refs") or ())
+        held, held_period, mapped = _held_identity(head), _held_period(head), set(head.get("mapping_refs") or ())
         added = []
         for item in evidence:
-            if held is not None and _identity(item) == held and _period_end(item) == str(row.get("period_end"))[:10]:
+            # The complete XBRL context: concept, dimensions and the exact period of the served observation's own XBRL
+            # evidence (a slot answer without that period attaches nothing), a period that is the observation's.
+            if held is not None and held_period is not None and _identity(item) == held \
+                    and _period_key(_record_period(item)) == held_period and period_fits(_record_period(item), row):
                 added.append((item, {"basis": "xbrl_fact"}))
             elif item.mapping_ref and item.mapping_ref in mapped and names_series(item.mapping_ref, row):
                 added.append((item, {"basis": "mapping"}))
@@ -215,8 +266,8 @@ class SlotBook:
                 continue
             at = available.get(observation["ref"], (None, "unknown", "unknown", None))
             proven = [e for e in observation.get("evidence") or [] if e.get("completeness") == "reproducible"]
-            xbrl = next(({"concept": e["locator"]["concept"], "dimensions": e["locator"].get("dimensions") or {}}
-                         for e in proven if e["kind"] == "xbrl"), None)
+            xbrl = next(({"concept": e["locator"]["concept"], "dimensions": e["locator"].get("dimensions") or {},
+                          "period": e["locator"].get("period")} for e in proven if e["kind"] == "xbrl"), None)
             mapped = sorted({e["mapping_ref"] for e in proven if e.get("mapping_ref")})
             self.slots[_slot_key(observation["company_id"], observation["group_key"], observation["kpi_key"],
                                  observation["fiscal_year"], observation["fiscal_period"], observation["basis_ref"])] = {

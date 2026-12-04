@@ -18,11 +18,13 @@ from kpi_extractor.sources.capture import CapturedFiling, capture_part
 from kpi_extractor.steps import publish as step
 from kpi_extractor.steps.l5_evidence import AutomatedEvidence
 from kpi_extractor.steps.publish_derived import DerivedReading, owner_derived
+from tests.owner.mappings import by_line, owner_mappings
 from tests.owner.test_owner_refresh import SOURCES, _owner_row, _report, _stored
 from tests.steps.test_publish_step import Control
 
 COMPANY, CIK = "co_synthetic_fake", "1"
 ON = {"L5_PUBLISH_ENABLED": "true"}
+MAPPINGS = owner_mappings(COMPANY, {"version": 3, "sources": SOURCES})
 SEG = "us-gaap:StatementBusinessSegmentsAxis"
 FY_DAYS, NINE_DAYS = ("2026-01-01", "2026-12-31"), ("2026-01-01", "2026-09-30")
 
@@ -77,7 +79,8 @@ def owner_plan(capture: bool, nine=NINE):
     refresh = OwnerRefresh("FAKE", {"model": "owner", "version": 3, "sources": SOURCES}, stored,
                            {Q3.accession: {"accession": Q3.accession, "status": "processed"}},
                            facts=lambda ref: facts[ref.accession], document=lambda ref: None,
-                           capture=(lambda ref: parts[ref.accession]) if capture else None)
+                           capture=(lambda ref: parts[ref.accession]) if capture else None,
+                           mappings=by_line(MAPPINGS))
     return refresh, refresh.plan([Q3, ANNUAL], [])
 
 
@@ -87,7 +90,7 @@ def owner_publish(slots=(), plan=None):
                                       path=step.path_of(row, True)) for row, evidence, source in refresh.evidenced(plan)]
     derived = owner_derived([row for row in plan.rows if row["method"] == "derived"], refresh.derived_inputs(plan))
     control = Control(list(slots))
-    control.answer["company_id"] = COMPANY
+    control.answer.update(company_id=COMPANY, owner_mappings=MAPPINGS)
     results = step.publish_readings(control, readings, run_id="run-synthetic", job="extract:FAKE", derived=derived,
                                     env=ON, log=lambda *_: None, owner=True)
     return control, results
@@ -102,7 +105,7 @@ def test_the_owner_refresh_publishes_the_nine_months_as_a_supporting_input_of_it
     assert nine["role"] == "supporting" and nine["value"] == "1900000000" and nine["period_end"] == "2026-09-30"
     assert nine["evidence"][0]["kind"] == "xbrl" and nine["evidence"][0]["completeness"] == "reproducible"
     assert nine["evidence"][0]["accession"] == Q3.accession and nine["evidence"][0]["mapping_ref"].startswith(
-        "sources:v1:segments.alpha@")
+        "sources:spec3:segments.alpha@")
     assert "role" not in obs[("alpha", "FY")] and "role" not in obs[("alpha", "Q4")]
     events = {e["observation"]: (position, e) for position, e in enumerate(request["events"], 1)}
     assert events[nine["ref"]][1]["reason_code"] == "calculation_input"
@@ -156,7 +159,8 @@ def test_a_corrected_nine_months_corrects_its_supporting_observation_and_the_fou
     served_nine = {**base, "kpi_key": "alpha", "fiscal_period": "9M", "head_event_id": "00000000-0000-4000-8000-0000000009a1",
                    "observation_id": "obs_synthetic_alpha_9m", "value": "1900000000", "role": "supporting",
                    "definition_ref": f"def:{COMPANY}:segments:alpha:1",
-                   "xbrl_identity": {"concept": "us-gaap:Revenues", "dimensions": {SEG: "fake:AlphaMember"}},
+                   "xbrl_identity": {"concept": "us-gaap:Revenues", "dimensions": {SEG: "fake:AlphaMember"},
+                                     "period": {"start": "2026-01-01", "end": "2026-09-30"}},
                    "mapping_refs": []}
     served_q4 = {**base, "kpi_key": "alpha", "fiscal_period": "Q4", "head_event_id": "00000000-0000-4000-8000-0000000004a1",
                  "observation_id": "obs_synthetic_alpha_q4", "value": "500000000", "definition_ref": f"def:{COMPANY}:segments:alpha:1",

@@ -159,6 +159,46 @@ def _common_document(supports: dict[str, _Support], inputs: dict[str, Derivation
     return None if documents[0] & documents[1] else "the share and the total are printed in different documents"
 
 
+def _printed_line(evidence) -> str | None:
+    """The line a share's own printing names: a page label's series, a table cell's row label."""
+    locator = evidence.payload().get("locator") or {}
+    if evidence.kind == "page":
+        return (locator.get("label") or {}).get("series")
+    if evidence.kind == "table":
+        return locator.get("row_label")
+    return None
+
+
+def _same(text: str | None, other: str | None) -> bool:
+    return text is not None and other is not None and text.strip().casefold() == other.strip().casefold()
+
+
+def cross_series_problem(item: DerivedReading, basis_ref: str) -> str | None:
+    """Why a share of a total (or a remainder) does not combine figures of one breakdown (contract v2 section 8.5), or
+    None: SHARE, TOTAL and the derived figure share their group and basis, TOTAL is an amount, and SHARE's own printing
+    names the derived line. A remainder's inputs share the derived figure's group and basis, and none is the TOTAL's
+    series. Two figures printed in one document are never related by that alone."""
+    row = item.row
+    inputs = item.inputs
+    for name, reading in inputs.items():
+        if reading.row.get("group_key") != row.get("group_key"):
+            return f"{name} is of group {reading.row.get('group_key')}, the derived figure of {row.get('group_key')}"
+        if reading.basis_ref is not None and reading.basis_ref != basis_ref:
+            return f"{name} is on basis {reading.basis_ref}, the derived figure on {basis_ref}"
+    if "SHARE" in inputs:
+        total = inputs.get("TOTAL")
+        if total is not None and total.row.get("unit") in ("percent", "ratio"):
+            return f"TOTAL is a {total.row.get('unit')}, not an amount"
+        lines = {_printed_line(e) for e in inputs["SHARE"].evidence if e.completeness == "reproducible"}
+        if not any(_same(line, row.get("kpi_label")) for line in lines):
+            return (f"the share's printed label names {', '.join(sorted(str(x) for x in lines))}, not the derived line "
+                    f"{row.get('kpi_label')!r}")
+    if "TOTAL" in inputs and any(name.startswith("ROW") and (reading.row.get("kpi_key") == inputs["TOTAL"].row.get("kpi_key"))
+                                 for name, reading in inputs.items()):
+        return "a remainder's row is the TOTAL's own series"
+    return None
+
+
 def place_derived(batch: Batch, item: DerivedReading) -> None:
     """One derived row: a derivation published (with its supporting inputs), held, or left v1-only, with its outcome."""
     rule, places = _rule(item)
@@ -172,6 +212,9 @@ def place_derived(batch: Batch, item: DerivedReading) -> None:
     build, names, default_places = _RULES[rule]
     places = places if rule == "q4_9m" else default_places
     target = batch.book.decide(batch.company, item.row, ())
+    if rule == "share" and (why := cross_series_problem(item, target.basis_ref)):
+        batch.outcome(item, "held", "inputs_unrelated", why)
+        return
     inputs: dict[str, DerivationValue] = {}
     supports: dict[str, _Support] = {}
     for keyword, name, period in names:

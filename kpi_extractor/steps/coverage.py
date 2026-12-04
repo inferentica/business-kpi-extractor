@@ -20,9 +20,9 @@ class RecordingPlane:
     """The control plane as the publish step sees it, offline."""
 
     def __init__(self, slots: list[dict] = (), basis_defaults: list[dict] = (), company_id: str | None = None,
-                 run_id: str = "run-coverage"):
+                 run_id: str = "run-coverage", owner_mappings: list[dict] = ()):
         self.run_id, self.calls, self._events = run_id, [], 0
-        self.answer = {"slots": list(slots), "basis_defaults": list(basis_defaults),
+        self.answer = {"slots": list(slots), "basis_defaults": list(basis_defaults), "owner_mappings": list(owner_mappings),
                        **({"company_id": company_id} if company_id else {})}
 
     def call(self, operation: str, **payload):
@@ -46,8 +46,8 @@ class RecordingPlane:
 
 def measure(readings: list[EvidencedReading], derived: list = (), *, company_id: str, slots: list[dict] = (),
             basis_defaults: list[dict] = (), stored: dict | None = None, filing_currencies: dict | None = None,
-            owner: bool = False, log=lambda *_: None) -> dict:
-    plane = RecordingPlane(slots, basis_defaults, company_id)
+            owner: bool = False, log=lambda *_: None, owner_mappings: list[dict] = ()) -> dict:
+    plane = RecordingPlane(slots, basis_defaults, company_id, owner_mappings=owner_mappings)
     results = publish_readings(plane, list(readings), run_id=plane.run_id, job="coverage", stored=stored,
                                derived=list(derived), company_id=company_id, env={FLAG: "true"}, log=log,
                                filing_currencies=filing_currencies, owner=owner)
@@ -57,12 +57,13 @@ def measure(readings: list[EvidencedReading], derived: list = (), *, company_id:
 
 def owner_coverage(symbol: str, spec: dict, values: list[dict], filings: dict, reports: list, releases: list, *,
                    facts, document, capture, company_id: str, slots: list[dict] = (), rejected=frozenset(),
-                   filing_currencies: dict | None = None) -> dict:
+                   filing_currencies: dict | None = None, owner_mappings: list[dict] = ()) -> dict:
     """The owner refresh's plan for the filings, then `measure` of what it wrote (plus `rows`: the v1 rows planned)."""
     from ..owner.refresh import OwnerRefresh
 
     refresh = OwnerRefresh(symbol, spec, values, filings, facts=facts, document=document, capture=capture,
-                           rejected=rejected)
+                           rejected=rejected, mappings={m["line"]: m["mapping_ref"] for m in owner_mappings
+                                                        if m.get("company_id") == company_id})
     plan = refresh.plan(reports, releases)
     readings = [EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else (), path=path_of(row, True))
                 for row, evidence, source in refresh.evidenced(plan)]
@@ -70,7 +71,8 @@ def owner_coverage(symbol: str, spec: dict, values: list[dict], filings: dict, r
     unevidenced = [row for row in plan.rows if id(row) not in evidenced and row["method"] != "derived"]
     derived = owner_derived([row for row in plan.rows if row["method"] == "derived"], refresh.derived_inputs(plan))
     result = measure(readings + [EvidencedReading(row, (), path=path_of(row, True)) for row in unevidenced], derived,
-                     company_id=company_id, slots=slots, filing_currencies=filing_currencies, owner=True)
+                     company_id=company_id, slots=slots, filing_currencies=filing_currencies, owner=True,
+                     owner_mappings=owner_mappings)
     return {**result, "rows": plan.rows}
 
 

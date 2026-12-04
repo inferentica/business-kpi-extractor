@@ -125,7 +125,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:csg_lines.csg_commercial@9f709e3c76f140a7",
+            "mapping_ref": "sources:spec2:csg_lines.csg_commercial@1094deaa11af6f16",
             "printed_text": "$11,300",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -195,7 +195,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:csg_lines.csg_consumer@816e85cf01df6ccb",
+            "mapping_ref": "sources:spec2:csg_lines.csg_consumer@f4028e353fd7a459",
             "printed_text": "1,586",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -265,7 +265,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:isg_lines.isg_storage@48831fe492ed6798",
+            "mapping_ref": "sources:spec2:isg_lines.isg_storage@a032dce5ad9f1276",
             "printed_text": "4,930",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -335,7 +335,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:isg_lines.isg_ai_servers@2169e9b45166f97b",
+            "mapping_ref": "sources:spec2:isg_lines.isg_ai_servers@c09e02ed43313e05",
             "printed_text": "$22,031",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -405,7 +405,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:isg_lines.isg_traditional_servers@03883100dbb2224c",
+            "mapping_ref": "sources:spec2:isg_lines.isg_traditional_servers@3d053f1885853786",
             "printed_text": "15,013",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -475,7 +475,7 @@
               "table_index": 4,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:rev_type.products@3ef1564e9c9b519e",
+            "mapping_ref": "sources:spec2:rev_type.products@e1a6984159bffd83",
             "printed_text": "$48,925",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -545,7 +545,7 @@
               "table_index": 4,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:rev_type.services@9f9d15e93ba2464e",
+            "mapping_ref": "sources:spec2:rev_type.services@2eb3e13ac16d888f",
             "printed_text": "6,012",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -615,7 +615,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:segment_income.csg@9e34157ef926ccd4",
+            "mapping_ref": "sources:spec2:segment_income.csg@9266fd9a49224fcf",
             "printed_text": "$704",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -685,7 +685,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:segment_income.isg@e2798a4e6319a741",
+            "mapping_ref": "sources:spec2:segment_income.isg@0dfcf738d92db167",
             "printed_text": "$7,118",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -755,7 +755,7 @@
               "table_index": 8,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:segments.corporate_other@32531c77c15f3e2f",
+            "mapping_ref": "sources:spec2:segments.corporate_other@7ce9d62573d5d922",
             "printed_text": "77",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -825,7 +825,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:segments.csg@e433aa67a23d5bb5",
+            "mapping_ref": "sources:spec2:segments.csg@23ad324fc8feac52",
             "printed_text": "$12,886",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
@@ -895,7 +895,7 @@
               "table_index": 7,
               "unit_scope": "table"
             },
-            "mapping_ref": "sources:v1:segments.isg@c250fd51bb0f0adf",
+            "mapping_ref": "sources:spec2:segments.isg@f45c17c4a397b76f",
             "printed_text": "$41,974",
             "reader": "html-table",
             "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",

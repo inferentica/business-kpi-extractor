@@ -40,12 +40,13 @@ def test_an_owner_xbrl_line_gets_the_evidence_of_the_fact_it_read():
                         ignore=["OperatingSegmentsMember"])
     found = resolve_xbrl(facts_of(frame()), source, date(2026, 6, 30), "quarter")
     assert found.status == "one" and found.value == 21701000000.0 and found.fact.row["context_ref"] == "c-2"
-    evidence, part = reading_evidence(Reading(found, "report", REF, "", 1e6, source), None, captured(), "segment_income.americas")
+    evidence, part = reading_evidence(Reading(found, "report", REF, "", 1e6, source), None, captured(),
+                                      "sources:spec1:segment_income.americas@0123456789abcdef")
     payload = evidence.payload()
     assert evidence.completeness == "reproducible" and evidence_problem(payload) is None
     assert payload["printed_text"] == "21,701" and payload["locator"]["fact_id"] == "f-2"
-    assert payload["mapping_ref"].startswith("sources:v1:segment_income.americas@") and part.prefix == ""
-    unkept, part = reading_evidence(Reading(found, "report", REF, "", 1e6, source), None, None, "x")  # no bytes kept
+    assert payload["mapping_ref"] == "sources:spec1:segment_income.americas@0123456789abcdef" and part.prefix == ""
+    unkept, part = reading_evidence(Reading(found, "report", REF, "", 1e6, source), None, None, None)  # no bytes kept
     assert unkept.completeness == "partial" and part is None and "document_ref" not in unkept.payload()
 
 

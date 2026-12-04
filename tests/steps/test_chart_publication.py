@@ -71,8 +71,34 @@ def test_the_slides_labels_reach_the_request_path_and_the_unmarked_total_is_held
                                     env={"L5_PUBLISH_ENABLED": "true"}, log=lambda *_: None)
     assert control.published() == []
     outcomes = step.outcomes_of(results)
-    assert {(o["path"], o["decision"], o["reason"]) for o in outcomes} == {("chart_share", "held", "currency_or_measure")}
-    assert "TOTAL: evidence page prints 8.4 which does not establish EUR" in outcomes[0]["detail"]
+    reasons = {o["slot"].split(".")[1]: o["reason"] for o in outcomes}
+    # The picture's lettering loses its spaces ("SouthKorea", "RestofAsia"): a label that does not name the line as the
+    # row does is never taken for it (section 8.5); the others are held for the total's missing currency.
+    assert reasons == {"china": "currency_or_measure", "taiwan": "currency_or_measure", "usa": "currency_or_measure",
+                       "southkorea": "inputs_unrelated", "restofasia": "inputs_unrelated"}
+    china_outcome = next(o for o in outcomes if o["slot"].split(".")[1] == "china")
+    assert "TOTAL: evidence page prints 8.4 which does not establish EUR" in china_outcome["detail"]
+
+
+def test_figures_of_one_slide_that_are_not_one_breakdown_are_never_combined(pie_and_words):
+    """Section 8.5: the same document is not enough. Another group's total printed on the same slide, or a share label
+    naming another line, holds the amount (inputs_unrelated) before any arithmetic."""
+    from dataclasses import replace
+    image, words, pie = pie_and_words
+    lane = Lane()
+    lane._l5_keep_chart(pie, rows_of(pie), image, words, LINK, REF)
+    china = next(item for item in lane._l5_chart_derived() if item.row["kpi_label"] == "China")
+    total, share = china.inputs["TOTAL"], china.inputs["SHARE"]
+    other_group = replace(china, inputs={**china.inputs, "TOTAL": replace(total, row={**total.row,
+                                                                                      "group_key": "ai_net_sales_total"})})
+    other_line = replace(china, row={**china.row, "kpi_label": "Taiwan", "kpi_key": "taiwan"})
+    percent_total = replace(china, inputs={**china.inputs, "TOTAL": replace(total, row={**total.row, "unit": "percent"})})
+    for item, why in ((other_group, "is of group ai_net_sales_total"), (other_line, "names China, not the derived line"),
+                      (percent_total, "TOTAL is a percent")):
+        results = step.publish_readings(Control(), [], run_id="r", job="j", derived=[item], company_id="co_synthetic_asml",
+                                        env={"L5_PUBLISH_ENABLED": "true"}, log=lambda *_: None)
+        (outcome,) = step.outcomes_of(results)
+        assert (outcome["decision"], outcome["reason"]) == ("held", "inputs_unrelated") and why in outcome["detail"]
 
 
 def test_a_pie_whose_shares_do_not_add_up_or_a_slide_with_no_total_is_held(pie_and_words):

@@ -16,6 +16,7 @@ from kpi_extractor.owner.refresh import OwnerRefresh
 from kpi_extractor.pipeline import SymbolPipeline
 from kpi_extractor.sources.capture import CapturedFiling, capture_part, disclosure
 from kpi_extractor.steps import publish as step
+from tests.owner.mappings import by_line, owner_mappings
 from tests.owner.test_owner_refresh import FIXTURES, SOURCES, _dell, _fact, _report, _stored
 from tests.steps.test_publish_step import Control
 
@@ -33,7 +34,8 @@ def _plan(capture: bool):
                                                 url=release.source_url, capture="fixture", text_read=html)})
     refresh = OwnerRefresh("DELL", spec, values["before"], filings, facts=lambda ref: None,
                            document=lambda ref: document if ref is release else None,
-                           capture=(lambda ref: captured if ref is release else None) if capture else None)
+                           capture=(lambda ref: captured if ref is release else None) if capture else None,
+                           mappings=by_line(owner_mappings(COMPANY, spec)))
     return refresh, refresh.plan([q2], [release]), captured
 
 
@@ -47,7 +49,7 @@ def test_every_figure_read_from_dells_release_tables_reopens_in_its_bytes():
         payload = evidence.payload()
         assert evidence.completeness == "reproducible" and evidence_problem(payload) is None, row["kpi_key"]
         assert payload["document_sha256"] == source.content_sha256 and registered is source
-        assert payload["mapping_ref"].startswith(f"sources:v1:{row['group_key']}.{row['kpi_key']}@")
+        assert payload["mapping_ref"].startswith(f"sources:spec2:{row['group_key']}.{row['kpi_key']}@")
         assert payload["locator"]["column_header"][-1] == "October 30, 2026"
 
 

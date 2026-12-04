@@ -15,7 +15,8 @@ from kpi_extractor.steps import publish as step
 from kpi_extractor.steps.publish_derived import DerivedReading
 from tests.ops.test_publication_v2 import COMPANY, fixture, registration, reprinted, typed
 
-MAP = "sources:v1:segments.europe@0123456789abcdef"     # an owner mapping naming the series segments.europe
+MAP = "sources:spec3:segments.europe@0123456789abcdef"  # the active owner spec's mapping of segments.europe (SYNTHETIC)
+MAPPINGS = [{"company_id": COMPANY, "line": "segments.europe", "mapping_ref": MAP}]
 
 ON = {"L5_PUBLISH_ENABLED": "true"}
 H1_EVENT, H1_OBS = "00000000-0000-4000-8000-0000000000a1", "obs_synthetic_h1"
@@ -36,7 +37,7 @@ class Control:
 
     def __init__(self, slots=(), defaults=(), fail: bool = False, company: bool = True):
         self.calls, self.fail, self.events = [], fail, 0
-        self.answer = {"slots": list(slots), "basis_defaults": list(defaults)}
+        self.answer = {"slots": list(slots), "basis_defaults": list(defaults), "owner_mappings": MAPPINGS}
         if company and not slots and not defaults:
             self.answer["company_id"] = COMPANY  # proposed: the run's company even before anything is served
 
@@ -118,7 +119,8 @@ def test_the_served_same_figure_gets_the_evidence_alone_only_on_the_same_owner_m
 
 
 XBRL_HELD = {"xbrl_identity": {"concept": "us-gaap:OperatingIncomeLoss",
-                                "dimensions": {"us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"}},
+                                "dimensions": {"us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"},
+                                "period": {"start": "2026-03-29", "end": "2026-06-27"}},
              "mapping_refs": []}
 
 
@@ -152,13 +154,18 @@ def test_the_served_same_figure_gets_an_xbrl_fact_of_the_same_concept_and_dimens
     ("another concept (metric)", XBRL_HELD, lambda: xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"},
                                                                   concept="us-gaap:Revenues")),
     ("another period (a year-ago fact)", XBRL_HELD, lambda: xbrl_reading(period={"start": "2025-03-30", "end": "2025-06-28"})),
+    ("the nine months ending the same day (another start)", XBRL_HELD,
+     lambda: xbrl_reading(period={"start": "2025-09-28", "end": "2026-06-27"})),
+    ("l5_slots names no period of the served fact", {"xbrl_identity": {k: v for k, v in XBRL_HELD["xbrl_identity"].items()
+                                                                     if k != "period"}, "mapping_refs": []},
+     lambda: xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"})),
     ("a table printing the same figure", XBRL_HELD, lambda: step.EvidencedReading(
         row(kpi_key="americas", value=21701000000.0), (typed(reprinted(fixture("valid_table"), "21,701")),),
         documents=(registration(),))),
-    ("another series' mapping", {"xbrl_identity": None, "mapping_refs": ["sources:v1:segments.asia@0"]},
+    ("another series' mapping", {"xbrl_identity": None, "mapping_refs": ["sources:spec3:segments.asia@0"]},
      lambda: step.EvidencedReading(row(kpi_key="americas", value=21701000000.0),
                                    (replace(typed(reprinted(fixture("valid_table"), "21,701")),
-                                            mapping_ref="sources:v1:segments.asia@0"),), documents=(registration(),))),
+                                            mapping_ref="sources:spec3:segments.asia@0"),), documents=(registration(),))),
 ])
 def test_equal_value_unit_and_currency_never_attach_evidence(why, held, reading_):
     """B.1: the slot serves exactly the reading's value, unit and currency; without a stated continuity basis the
@@ -199,7 +206,7 @@ def test_a_legacy_series_continues_only_through_an_owner_mapping_keeping_its_ref
     publish(control, [reading(MAP)])
     (obs,) = control.published()[0]["observations"]
     assert (obs["basis_ref"], obs["definition_ref"]) == ("legacy:unknown", "legacy:unknown")
-    for other in (None, "sources:v1:segments.asia@0123456789abcdef"):   # no mapping, or another series' mapping
+    for other in (None, "sources:spec3:segments.asia@0123456789abcdef"):   # no mapping, or another series' mapping
         held = Control([legacy], defaults)
         results = publish(held, [reading(other)])
         assert held.published() == [] and decisions(results)[0][1:] == ("held", "continuity_unestablished")
@@ -215,6 +222,38 @@ def test_a_new_period_of_a_series_continues_on_its_xbrl_identity():
     results = publish(other, [xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"}, concept="us-gaap:Revenues")])
     assert decisions(results)[0][1:] == ("held", "continuity_unestablished") and other.published() == []
 
+
+
+def test_a_new_period_continues_only_on_a_fact_whose_span_is_the_observations():
+    """The same concept, dimensions, value and end, but a nine-month span for a quarter: never the quarter's fact."""
+    earlier = xbrl_slot(fiscal_period="Q1", observation_id="obs_synthetic_q1")
+    control = Control([earlier])
+    results = publish(control, [xbrl_reading(period={"start": "2025-09-28", "end": "2026-06-27"})])
+    assert decisions(results)[0][1:] == ("held", "continuity_unestablished") and control.published() == []
+
+
+@pytest.mark.parametrize("period, row_change, fits", [
+    ({"start": "2026-03-29", "end": "2026-06-27"}, {}, True),
+    ({"start": "2025-09-28", "end": "2026-06-27"}, {}, False),
+    ({"start": "2025-09-28", "end": "2026-06-27"}, {"fiscal_period": "9M"}, True),
+    ({"start": "2025-12-28", "end": "2026-06-27"}, {"fiscal_period": "H1"}, True),
+    ({"start": "2025-06-29", "end": "2026-06-27"}, {"fiscal_period": "FY"}, True),
+    ({"instant": "2026-06-27"}, {}, True),
+    ({"instant": "2026-06-26"}, {}, False),
+    ({"start": "2026-03-29", "end": "2026-06-26"}, {}, False),
+])
+def test_an_xbrl_period_fits_the_observations_fiscal_period(period, row_change, fits):
+    from kpi_extractor.ops.slots import period_fits
+    assert period_fits(period, row(**row_change)) is fits
+
+
+def test_the_extractor_never_states_a_relationship_continuity():
+    """A relationship's source scope is not the extractor's to know: it never sends that basis (contract v2 8.2)."""
+    from kpi_extractor.ops.publication import PublicationBuildError, PublicationRequest
+    request = PublicationRequest(run_id="r", job="j", filing="f")
+    with pytest.raises(PublicationBuildError):
+        request.add_evidence("obs_synthetic", typed(fixture("valid_table")),
+                             {"basis": "relationship", "ref": "00000000-0000-4000-8000-000000000001"})
 
 def test_figures_v1_did_not_store_as_verified_with_the_same_value_are_reported_v1_only():
     control = Control()
@@ -353,7 +392,8 @@ def test_an_earlier_filings_committed_figure_is_an_input_of_a_later_one():
 
 
 def test_the_book_decides_from_the_answer():
-    book = SlotBook({"result": {"slots": [slot(xbrl_identity=None, mapping_refs=[MAP])], "basis_defaults": []}})
+    book = SlotBook({"result": {"slots": [slot(xbrl_identity=None, mapping_refs=[MAP])], "basis_defaults": [],
+                                "owner_mappings": MAPPINGS}})
     evidence = (replace(typed(fixture("valid_table")), mapping_ref=MAP),)
     assert book.company_id == COMPANY and book.decide(COMPANY, row(), evidence).action == "add"
     assert book.decide(COMPANY, row(), (typed(fixture("valid_table")),)).reason == "attachment_unestablished"
@@ -391,7 +431,7 @@ def test_a_new_period_continues_the_references_its_series_already_uses():
                                     definition_ref="legacy:unknown"),
                                slot(fiscal_year="2026", fiscal_period="Q1", basis_ref="legacy:unknown",
                                     definition_ref="legacy:unknown", head_type="WITHDRAW", observation_id=None, value=None)],
-                     "basis_defaults": []})
+                     "basis_defaults": [], "owner_mappings": MAPPINGS})
     decision = book.decide(COMPANY, row(fiscal_period="Q3"), (replace(typed(fixture("valid_table")), mapping_ref=MAP),))
     assert (decision.action, decision.basis_ref, decision.definition_ref) == ("publish", "legacy:unknown", "legacy:unknown")
 
@@ -432,3 +472,16 @@ def test_failing_readings_are_held_one_by_one_and_the_rest_of_the_filing_is_publ
     assert held == {"misprinted": "printed_value", "nocurrency": "currency_or_measure",
                     "unregistered": "evidence_refused"}
     assert results[0]["status"] == "sent"
+
+
+def test_a_remainders_rows_share_its_group_and_basis_and_none_is_the_totals_series():
+    from kpi_extractor.steps.publish_derived import cross_series_problem
+    total = step.EvidencedReading(row(kpi_key="total"), (), role="supporting")
+    part = step.EvidencedReading(row(kpi_key="asia"), (), role="supporting")
+    assert cross_series_problem(DerivedReading(row(), {"TOTAL": total, "ROW1": part}), "basis:x") is None
+    other = step.EvidencedReading(row(kpi_key="asia", group_key="regions"), (), role="supporting")
+    assert "group regions" in cross_series_problem(DerivedReading(row(), {"TOTAL": total, "ROW1": other}), "basis:x")
+    itself = step.EvidencedReading(row(kpi_key="total"), (), role="supporting")
+    assert "TOTAL's own series" in cross_series_problem(DerivedReading(row(), {"TOTAL": total, "ROW1": itself}), "basis:x")
+    elsewhere = step.EvidencedReading(row(kpi_key="asia"), (), basis_ref="basis:other", role="supporting")
+    assert "basis basis:other" in cross_series_problem(DerivedReading(row(), {"TOTAL": total, "ROW1": elsewhere}), "basis:x")

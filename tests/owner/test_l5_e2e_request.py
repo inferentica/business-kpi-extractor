@@ -14,6 +14,7 @@ from kpi_extractor.owner.refresh import OwnerRefresh
 from kpi_extractor.sources.capture import CapturedFiling, capture_part
 from kpi_extractor.sources.documents import reader_version
 from kpi_extractor.steps import publish as step
+from tests.owner.mappings import by_line, owner_mappings
 from tests.owner.test_owner_refresh import FIXTURES, _dell
 from tests.steps.test_publish_step import Control
 
@@ -36,13 +37,14 @@ def _request(monkeypatch) -> dict:
                                                 url=release.source_url, capture="fixture", text_read=html)})
     refresh = OwnerRefresh("DELL", spec, values["before"], filings, facts=lambda ref: None,
                            document=lambda ref: document if ref is release else None,
-                           capture=lambda ref: captured if ref is release else None)
+                           capture=lambda ref: captured if ref is release else None,
+                           mappings=by_line(owner_mappings(COMPANY, spec)))
     plan = refresh.plan([q2], [release])
     readings = [step.EvidencedReading(row, (evidence,), documents=(source.payload(),))
                 for row, evidence, source in refresh.evidenced(plan)]
     control = Control()
     control.answer = {"slots": [], "basis_defaults": [], "companies": [{"company_id": COMPANY, "cik": "1571996"}],
-                      "company_id": COMPANY}
+                      "company_id": COMPANY, "owner_mappings": owner_mappings(COMPANY, spec)}
     outcomes = step.publish_readings(control, readings, run_id=RUN_ID, job="extract:FIXT",
                                      env={"L5_PUBLISH_ENABLED": "true"}, log=lambda *_: None)
     assert [o["status"] for o in outcomes] == ["sent"], outcomes
