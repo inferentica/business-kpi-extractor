@@ -134,17 +134,24 @@ def test_the_other_rules():
     year = d.fy_from_quarters(q1=brookfield("Q1", 184), q2=brookfield("Q2", 196), q3=brookfield("Q3", 204),
                               q4=brookfield("Q3", 195, fiscal_period="Q4"))
     assert year.value == Decimal(779_000_000) and year.fiscal_period == "FY"
-    part = brookfield("Q3", 204, line="revenue_by_geography.canada")
+    share = brookfield("Q3", 0, value=Decimal(25), unit="percent", currency=None, line="revenue_by_geography.canada_share")
     whole = brookfield("Q3", 816, line="revenue_by_geography.total")
-    assert d.share_of_total(part=part, total_=whole, rounding=1).value == Decimal("25.0")
-    assert d.share_of_total(part=part, total_=whole, rounding=1).unit == "percent"
+    amount = d.share_of_total(share_=share, total_=whole)
+    assert amount.value == Decimal(204_000_000) and amount.unit == "currency" and amount.currency == "USD"
+    assert amount.formula == "TOTAL * SHARE / 100" and [n for n, _ in amount.inputs] == ["SHARE", "TOTAL"]
+    assert d.share_of_total(share_=replace(share, value=Decimal("57.3")), total_=whole, rounding=0).value == Decimal(467_568_000)
+    with pytest.raises(d.DerivationRefused, match="not percent"):
+        d.share_of_total(share_=brookfield("Q3", 25), total_=whole)
+    with pytest.raises(d.DerivationRefused, match="not an amount"):
+        d.share_of_total(share_=share, total_=replace(whole, unit="ratio"))
+    part = brookfield("Q3", 204, line="revenue_by_geography.canada")
     rest = d.remainder(total_=whole, rows=[part, brookfield("Q3", 500)])
     assert rest.value == Decimal(112_000_000) and rest.formula == "TOTAL - ROW1 - ROW2"
 
 
 def test_rules_refuse_mixed_periods_for_shares_and_remainders():
     with pytest.raises(d.DerivationRefused, match="one period"):
-        d.share_of_total(part=brookfield("Q3", 204), total_=brookfield("Q2", 800), rounding=1)
+        d.share_of_total(share_=brookfield("Q3", 0, value=Decimal(25), unit="percent", currency=None), total_=brookfield("Q2", 800))
     with pytest.raises(d.DerivationRefused, match="one period"):
         d.remainder(total_=brookfield("Q3", 800), rows=[brookfield("Q2", 100)])
     with pytest.raises(d.DerivationRefused, match="needs the rows"):

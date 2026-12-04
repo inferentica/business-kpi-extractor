@@ -1,6 +1,8 @@
 """A fiscal year's rows in the owner-locked refresh: what a 10-K (with the year's release) gives each line for its FY."""
 from __future__ import annotations
 
+from ..domain.derivation import NON_ADDITIVE_UNITS
+from ..rules.scale import _PER_UNIT_KPI
 from .periods import Period, Reading, _Docs
 from .resolve import NONE, Found
 
@@ -31,3 +33,20 @@ class YearRows:
         if mapping is None or mapping.report is None:
             return []
         return [self._read(mapping.report, docs.report, year.end, "fy", "report")]
+
+    def _adds_up(self, line) -> bool:
+        """Whether the line's quarters make its year, so that Q4 = year less nine months is a quarter. The owner's own
+        stored years say it (ADR, RevPAR, active customers: four quarters are four times the year); a line with no whole
+        stored year is judged by its unit and its label (percent, ratio, per-unit price)."""
+        if line.template.get("unit") in NON_ADDITIVE_UNITS:
+            return False
+        years: dict[str, dict[str, float]] = {}
+        for row in self.values:
+            if row["group_key"] == line.group and row["kpi_key"] == line.kpi and row.get("value") is not None:
+                years.setdefault(str(row["fiscal_year"]), {})[row["fiscal_period"]] = float(row["value"])
+        whole = [y for y in years.values() if "FY" in y and all(q in y for q in ("Q1", "Q2", "Q3", "Q4"))]
+        if not whole:
+            return not _PER_UNIT_KPI.search(str(line.template.get("kpi_label") or ""))
+        # Restated quarters and rounding move a sum by a few percent; four quarters of a rate or a count are 300% off.
+        return any(abs(sum(y[q] for q in ("Q1", "Q2", "Q3", "Q4")) - y["FY"]) <= 0.1 * max(
+            abs(y["FY"]), sum(abs(y[q]) for q in ("Q1", "Q2", "Q3", "Q4"))) for y in whole)

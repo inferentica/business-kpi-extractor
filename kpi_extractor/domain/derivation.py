@@ -7,12 +7,13 @@ contract's (docs/architecture/quotiva-v2-evidence.md section 4, `DerivationLocat
 - `q4_from_fy_less_9m`: Q4 = FY - 9M (domain/derive.py from a Q3 report's year to date; owner/refresh.py)
 - `h2_from_fy_less_h1`: H2 = FY - H1 (owner/halves.py)
 - `fy_from_quarters`: FY = Q1 + Q2 + Q3 + Q4 (domain/derive.py, years of release breakdowns)
-- `share_of_total`: PART / TOTAL * 100, a printed total's share (no stored path derives one yet)
+- `share_of_total`: TOTAL * SHARE / 100, an amount from a printed percent share of a printed total (chart amounts:
+  readers/charts.py gives the share and total pair; no stored path derives one yet)
 - `remainder`: TOTAL - ROW1 - ... - ROWn, what a total holds beside its listed rows (domain/derive.py's balancing row of
   a nine months' split; owner/remainder.py's release total less its remainder rows)
 
 Two layers, one arithmetic:
-- `less`, `total`, `share`, `rounded` are the arithmetic itself. They work on floats (the stored v1 rows, unchanged:
+- `less`, `total`, `amount_of_share`, `rounded` are the arithmetic itself. They work on floats (the stored v1 rows, unchanged:
   the automated lane and the owner refresh call them with what they stored before) and on exact Decimals.
 - The typed rules take named `DerivationValue` inputs (exact Decimal, unit, currency, basis, fiscal period, the
   observation and the event that served it, its availability) and return a `DerivationResult` whose `locator()` is the
@@ -29,9 +30,9 @@ from decimal import ROUND_HALF_EVEN, Decimal
 from ..evidence import DerivationInput, DerivationLocator, Evidence, config_fingerprint, evidence_problem
 
 CALC_VERSION = "derivation@1"
-# v1 units that add up over periods and parts. A percent or a ratio never does: the year's 61.4% less nine months'
-# 60.2% is no fourth quarter (owner/refresh.py, `_SHARES`).
-ADDITIVE_UNITS = ("currency", "count")
+# v1 units that never add up over periods or parts: the year's 61.4% less nine months' 60.2% is no fourth quarter, nor
+# are four quarters of a ratio its year (owner/year_rows.py `_adds_up` refuses them too).
+NON_ADDITIVE_UNITS = ("percent", "ratio")
 
 
 class DerivationRefused(ValueError):
@@ -54,9 +55,9 @@ def total(parts):
     return sum(parts)
 
 
-def share(part, whole):
-    """A part as a percent of its whole."""
-    return part / whole * 100
+def amount_of_share(share, whole):
+    """The amount a percent share (57 for 57%) of a whole is."""
+    return whole * share / 100
 
 
 def rounded(value, places: int | None):
@@ -186,7 +187,7 @@ def _same(inputs: list[tuple[str, DerivationValue]], additive: bool) -> Derivati
             raise DerivationRefused(f"{name} is in {item.currency}, {inputs[0][0]} in {first.currency}")
         if item.basis_ref != first.basis_ref:
             raise DerivationRefused(f"{name} is on basis {item.basis_ref}, {inputs[0][0]} on {first.basis_ref}")
-    if additive and first.unit not in ADDITIVE_UNITS:
+    if additive and first.unit in NON_ADDITIVE_UNITS:
         raise DerivationRefused(f"a {first.unit} figure does not add up over periods or parts")
     return first
 
@@ -249,20 +250,22 @@ def fy_from_quarters(*, q1: DerivationValue, q2: DerivationValue, q3: Derivation
                    base, "FY", rounding)
 
 
-def share_of_total(*, part: DerivationValue, total_: DerivationValue, rounding: int) -> DerivationResult:
-    """A part as a percent of its printed total, for the same period, basis, unit and currency. A quotient is rarely
-    exact, so the places it is rounded to are always stated."""
-    if rounding is None:
-        raise DerivationRefused("a share is rounded to stated places")
-    inputs = [("PART", part), ("TOTAL", total_)]
-    base = _same(inputs, additive=True)
-    if (part.fiscal_year, part.fiscal_period) != (total_.fiscal_year, total_.fiscal_period):
-        raise DerivationRefused("a share's part and total are of one period")
-    if total_.value == 0:
-        raise DerivationRefused("a total of zero has no shares")
+def share_of_total(*, share_: DerivationValue, total_: DerivationValue, rounding: int | None = None) -> DerivationResult:
+    """An amount from its printed share of a printed total: TOTAL * SHARE / 100. SHARE is a stored percent observation
+    (57 is 57%, as Quotiva stores percentages); TOTAL is the amount, whose unit and currency the result takes. Both are
+    of one period on one basis (a chart's share of a stated total: readers/charts.py gives the pair)."""
+    inputs = [("SHARE", share_), ("TOTAL", total_)]
+    if share_.unit != "percent":
+        raise DerivationRefused(f"SHARE is in {share_.unit}, not percent")
+    if total_.unit in NON_ADDITIVE_UNITS:
+        raise DerivationRefused(f"TOTAL is a {total_.unit}, not an amount")
+    if share_.basis_ref != total_.basis_ref:
+        raise DerivationRefused(f"SHARE is on basis {share_.basis_ref}, TOTAL on {total_.basis_ref}")
+    if (share_.fiscal_year, share_.fiscal_period) != (total_.fiscal_year, total_.fiscal_period):
+        raise DerivationRefused("a share and its total are of one period")
     _places(rounding)
-    return _result("share_of_total", "PART / TOTAL * 100", share(part.value, total_.value), inputs, base,
-                   part.fiscal_period, rounding, unit="percent", currency=None)
+    return _result("share_of_total", "TOTAL * SHARE / 100", amount_of_share(share_.value, total_.value), inputs, total_,
+                   total_.fiscal_period, rounding)
 
 
 def remainder(*, total_: DerivationValue, rows: list[DerivationValue], rounding: int | None = None) -> DerivationResult:

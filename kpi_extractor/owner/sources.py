@@ -8,8 +8,12 @@ A line has up to two code sources, and the refresh follows nothing else:
 - `interim`: a foreign filer's interim 6-K report, where it differs from `report`: Nebius's quarters are a table of
   its "Operating and Financial Review" 6-K, its 20-F years XBRL facts. Without one, an interim report is read by
   `report` (Arm's 6-Ks carry the same XBRL as its 20-F).
-A line with neither (`hand` says why: Dell's AI orders are a sentence in the CEO's comment, not a table cell) goes to
-the hand-reading queue each new quarter. So does a line with no mapping at all.
+- `text` (schema version 2, owner/text_source.py): a sentence of the release or report, found by the words that stand
+  before its figure, with the figure's unit and scale words. It is read only once `enabled`, which a passing replay
+  over the line's stored quarters allows (no wrong reading); until then the line is read by hand as before.
+A line with none of these (`hand` says why: Dell's AI orders are a sentence in the CEO's comment, not a table cell) goes
+to the hand-reading queue each new quarter. So does a line with no mapping at all. Mappings stored before version 2 have
+no `text` and parse as they always did.
 
 A group's total is one source per side (`release_total`, `report_total`). Where a release prints only a consolidated
 total that holds a row no line stores, `release_remainder` names that row, read from the total's table:
@@ -28,9 +32,11 @@ Example (Dell's ISG AI-optimized servers):
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 # What a figure covers: the period's own three months, the fiscal year to date (a Q3 report's nine months, which
 # Q4 = FY - nine months needs), the whole fiscal year, or a balance at the period's end (backlog, subscribers).
@@ -104,6 +110,92 @@ class TableSource(_Strict):
 
 LineSource = Annotated[Union[XbrlSource, TableSource], Field(discriminator="kind")]
 
+# Scale words a sentence's figure may carry, and what they multiply it by.
+TEXT_SCALES = {"trillion": 1e12, "billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
+
+
+class TextProvenance(_Strict):
+    """Who chose the sentence, when, and where: the owner's reading the mapping was made from."""
+    by: str
+    at: str                           # ISO date
+    accession: str | None = None
+    document: str | None = None
+    quote: str                        # the sentence as chosen, with its figure
+
+
+class TextReplay(_Strict):
+    """A replay of the mapping over the line's stored quarters (owner/text_source.py `replay_text_source`): what it read
+    right, wrong, and could not read. It passes with no wrong reading and at least two right ones."""
+    at: str
+    code_version: str
+    rule: str                         # the reading rule replayed (`text_rule_hash`)
+    quarters: int
+    matched: int
+    wrong: list[str] = Field(default_factory=list)
+    gaps: list[str] = Field(default_factory=list)
+
+    @property
+    def passed(self) -> bool:
+        return not self.wrong and self.matched >= 2
+
+
+class TextSource(_Strict):
+    """A figure in a sentence (schema version 2): the document it is in, the words standing just before it (lower case,
+    as readers/anchor.py takes them), optionally a pattern its sentence must match too, which figure after those words
+    it is (0: the first), and the unit and scale words printed with it ("$", "billion"; "%"), which give its scale."""
+    kind: Literal["text"] = "text"
+    schema_version: Literal[2] = 2
+    document: Literal["release", "report", "interim"] = "release"
+    phrase: list[str] = Field(min_length=2)
+    sentence: str | None = None
+    number: int = Field(default=0, ge=0)
+    unit_words: list[str] = Field(default_factory=list)
+    unit: Literal["amount", "count", "percent"] = "amount"
+    sign: Literal[1, -1] = 1
+    provenance: TextProvenance
+    replay: TextReplay | None = None
+    enabled: bool = False
+
+    @field_validator("phrase")
+    @classmethod
+    def _words(cls, phrase: list[str]) -> list[str]:
+        if any(not word.isalpha() or word != word.lower() for word in phrase):
+            raise ValueError("a phrase is lower-case words")
+        return phrase
+
+    @field_validator("unit_words")
+    @classmethod
+    def _units(cls, words: list[str]) -> list[str]:
+        known = {"$", "us$", "nt$", "€", "£", "¥", "%", *TEXT_SCALES}
+        if any(word.lower() not in known for word in words):
+            raise ValueError(f"unit words are among {sorted(known)}")
+        return [word.lower() for word in words]
+
+    @model_validator(mode="after")
+    def _enabled_by_replay(self) -> "TextSource":
+        if self.enabled and (self.replay is None or not self.replay.passed or self.replay.rule != text_rule_hash(self)):
+            raise ValueError("a text mapping is enabled only by a passing replay of this very rule")
+        return self
+
+    @property
+    def scale(self) -> float:
+        factor = 1.0
+        for word in self.unit_words:
+            factor *= TEXT_SCALES.get(word, 1.0)
+        return factor
+
+
+def text_rule_hash(source: TextSource) -> str:
+    """The reading rule's fingerprint: what decides which figure is read, not who chose it or its replay."""
+    rule = source.model_dump(include={"kind", "schema_version", "document", "phrase", "sentence", "number", "unit_words",
+                                      "unit", "sign"})
+    return hashlib.sha256(json.dumps(rule, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def text_mapping_ref(line: str, source: TextSource) -> str:
+    """`sources:v2:<line>@<rule hash>`: the mapping and version an owner refresh reading came from (evidence `mapping_ref`)."""
+    return f"sources:v2:{line}@{text_rule_hash(source)[:16]}"
+
 
 class LineRef(_Strict):
     """A group's total that is another line of the list in the same period: Dell's ISG lines add up to segments.isg."""
@@ -118,6 +210,8 @@ class LineMapping(_Strict):
     release: TableSource | None = None
     report: LineSource | None = None
     interim: LineSource | None = None
+    # A sentence the line is read from (owner/text_source.py), left out of the stored JSON when none.
+    text: TextSource | None = Field(default=None, exclude_if=lambda value: value is None)
     # Why the line has no code source: it is read by hand every quarter (the hand-reading queue).
     hand: str | None = None
     # A point-in-time figure (backlog, subscribers): no FY row, and its Q4 is read at the year's end, not derived.
