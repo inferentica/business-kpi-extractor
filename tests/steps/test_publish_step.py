@@ -9,7 +9,7 @@ from kpi_extractor.evidence import evidence_problem
 from kpi_extractor.ops.control import ControlError
 from kpi_extractor.ops.slots import SlotBook, basis_name, definition_name
 from kpi_extractor.steps import publish as step
-from tests.ops.test_publication_v2 import COMPANY, fixture, registration, typed
+from tests.ops.test_publication_v2 import COMPANY, fixture, registration, reprinted, typed
 
 ON = {"L5_PUBLISH_ENABLED": "true"}
 H1_EVENT, H1_OBS = "00000000-0000-4000-8000-0000000000a1", "obs_synthetic_h1"
@@ -171,7 +171,8 @@ def served_h1(**change) -> dict:
 
 
 def year_reading(**change) -> step.EvidencedReading:
-    return step.EvidencedReading(row=year_row(**change), evidence=(typed(fixture("valid_table")),), documents=(registration(),))
+    return step.EvidencedReading(row=year_row(**change), evidence=(typed(reprinted(fixture("valid_table"), "20,000")),),
+                                 documents=(registration(),))
 
 
 def test_h2_becomes_a_derivation_of_the_year_published_beside_it_and_the_served_h1():

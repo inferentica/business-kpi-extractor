@@ -75,10 +75,22 @@ def request(**kw) -> p.PublicationRequest:
     return p.PublicationRequest(run_id=kw.get("run_id", "run-fixture-1"), job="extract:FIX", filing="0000000000-26-000002")
 
 
+# The value each shared fixture prints (contract v2 section 5: a record must print its observation's value).
+PRINTS = {"table": (Decimal("10240000000"), "currency"), "text": (Decimal("1.65"), "percent"),
+          "xbrl": (Decimal("21701000000"), "currency"), "page_pdf": (Decimal("37556300000"), "currency")}
+
+
+def reprinted(e: dict, text: str) -> dict:
+    """A synthetic table record printing `text` (cell, printed text and reopening kept together)."""
+    return {**e, "printed_text": text, "locator": {**e["locator"], "cell_text": text},
+            "verification": {**e["verification"], "reopened_text": text}}
+
+
 def first_publication(kind: str = "table", **kw) -> dict:
     built = request(**kw)
     built.register(registration())
-    ref = built.observe(observation([typed(fixture(f"valid_{kind}"))]))
+    value, unit = PRINTS[kind]
+    ref = built.observe(observation([typed(fixture(f"valid_{kind}"))], value=value, unit=unit))
     built.publish(ref)
     return built.build()
 
@@ -95,7 +107,7 @@ def test_a_first_publication_carries_the_typed_evidence_and_its_document(kind):
     assert built["contract_version"] == 2 and built["actor"] == {"kind": "extractor", "ref": "extractor"}
     assert built["source_documents"] == [registration()]
     (obs,) = built["observations"]
-    assert obs["ref"] == "o1" and obs["value"] == "10240000000" and obs["validity"] == "valid"
+    assert obs["ref"] == "o1" and obs["value"] == str(PRINTS[kind][0]) and obs["validity"] == "valid"
     assert obs["evidence"] == [fixture(f"valid_{kind}")]
     assert all(evidence_problem(e) is None for e in obs["evidence"])
     assert built["events"] == [{"type": "PUBLISH", "observation": "o1", "predecessor_event_id": None,
@@ -200,8 +212,9 @@ def quarter(name: str, millions: int, observation_id: str, event_id: str, availa
                              available, "date", "source")
 
 
-def year_reading() -> Evidence:
-    return replace(typed(fixture("valid_table")), source_published_at="2026-03-02", source_published_precision="date")
+def year_reading(printed: str = "779") -> Evidence:
+    return replace(typed(reprinted(fixture("valid_table"), printed)), source_published_at="2026-03-02",
+                   source_published_precision="date")
 
 
 def year_document() -> dict:
@@ -260,7 +273,7 @@ def test_a_misread_input_corrects_the_derived_figure_in_the_same_batch_and_keeps
 
     built = request()
     built.register(year_document())
-    q2 = built.observe(canada("Q2", Decimal(197_000_000), [year_reading()]))
+    q2 = built.observe(canada("Q2", Decimal(197_000_000), [year_reading("197")]))
     fixed = built.correct(q2, replaces_observation_id="obs_synthetic_q2", reason_code="misread_value", proof=(f"{q2}#0",),
                           predecessor_event_id="1c7a4b0f-2e3d-4f60-9b8c-0d1e2f3a4b5c")
     new = d.q4_from_fy_less_q1_q3(fy=fy, q1=q1, q2=quarter("Q2", 197, q2, fixed, "2026-03-02"), q3=q3)

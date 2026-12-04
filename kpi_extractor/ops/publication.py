@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from ..domain.derivation import exact, exact_text
 from ..domain.registered_documents import evidence_document_problem, registration_problem
 from ..evidence import Evidence, evidence_problem, sha256_hex
+from ..evidence.printed import printed_value_problem
 
 CONTRACT_VERSION = 1
 # The presentation columns of the stored value that travel as the observation's attributes.
@@ -333,6 +334,9 @@ class PublicationRequest:
         observations = []
         for ref, observation in self._observations:
             evidence = [self._checked(item, observation.company_id, ref) for item in observation.evidence]
+            for payload in evidence:  # each record must print this value (contract v2 section 5); the backend checks too
+                if problem := printed_value_problem(payload, exact_text(exact(observation.value)), observation.unit):
+                    raise PublicationBuildError(f"evidence for {ref}: {problem}")
             observations.append({
                 "ref": ref, "company_id": observation.company_id, "group_key": observation.group_key,
                 "kpi_key": observation.kpi_key, "fiscal_year": observation.fiscal_year,

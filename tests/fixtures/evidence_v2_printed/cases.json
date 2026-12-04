@@ -1,0 +1,441 @@
+{
+ "description": "Printed-value consistency (evidence contract v2 section 5): how a printed number is read (parse) and whether a record's printed text denotes its observation's value (check). Run by publication.printed_value_problem's database test, the TypeScript printedValueProblem and the extractor's mirror; all must agree. Synthetic values.",
+ "parse": [
+  {
+   "text": "21,701",
+   "number": "21701",
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "(1,234)",
+   "number": "-1234",
+   "decimals": 0,
+   "percent": false,
+   "negative": true,
+   "dash": false
+  },
+  {
+   "text": "−5",
+   "number": "-5",
+   "decimals": 0,
+   "percent": false,
+   "negative": true,
+   "dash": false
+  },
+  {
+   "text": "-0.5",
+   "number": "-0.5",
+   "decimals": 1,
+   "percent": false,
+   "negative": true,
+   "dash": false
+  },
+  {
+   "text": "1.65%",
+   "number": "1.65",
+   "decimals": 2,
+   "percent": true,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "$72,610",
+   "number": "72610",
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "€ 1.234,5",
+   "number": "1234.5",
+   "decimals": 1,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "1.234",
+   "number": "1.234",
+   "decimals": 3,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "1.234.567",
+   "number": "1234567",
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "12 345",
+   "number": "12345",
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "—",
+   "number": null,
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": true
+  },
+  {
+   "text": "-",
+   "number": null,
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": true
+  },
+  {
+   "text": "n/a",
+   "number": null,
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "1,23",
+   "number": null,
+   "decimals": 0,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "(2.0)%",
+   "number": null,
+   "decimals": 0,
+   "percent": true,
+   "negative": false,
+   "dash": false
+  },
+  {
+   "text": "2.0",
+   "number": "2.0",
+   "decimals": 1,
+   "percent": false,
+   "negative": false,
+   "dash": false
+  }
+ ],
+ "check": [
+  {
+   "description": "rounding-equivalent printing (P1-02b)",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "6,506",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "6505906000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "thousands",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "6,505,906",
+    "completeness": "reproducible",
+    "scale_text": "in thousands"
+   },
+   "value": "6505906000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "scale words disagree",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "6,506",
+    "completeness": "reproducible",
+    "scale_text": "in thousands"
+   },
+   "value": "6505906000",
+   "unit": "currency",
+   "problem": "prints 6,506 which is not "
+  },
+  {
+   "description": "no scale word: units",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "6,506",
+    "completeness": "reproducible"
+   },
+   "value": "6505906000",
+   "unit": "currency",
+   "problem": "prints 6,506 which is not "
+  },
+  {
+   "description": "sign mismatch on a table",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "(184)",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "184000000",
+   "unit": "currency",
+   "problem": "prints (184) which is not "
+  },
+  {
+   "description": "parentheses negative",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "(184)",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "-184000000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "a dash is never a number",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "—",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "0",
+   "unit": "currency",
+   "problem": "prints — which is not "
+  },
+  {
+   "description": "a partial dash is kept unchecked",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "—",
+    "completeness": "partial"
+   },
+   "value": "0",
+   "unit": "units",
+   "problem": null
+  },
+  {
+   "description": "percent printed",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1.65%",
+    "completeness": "reproducible"
+   },
+   "value": "1.65",
+   "unit": "percent",
+   "problem": null
+  },
+  {
+   "description": "percent from unit_text",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1.65",
+    "completeness": "reproducible",
+    "unit_text": "%"
+   },
+   "value": "1.65",
+   "unit": "percent",
+   "problem": null
+  },
+  {
+   "description": "a percent of a currency figure",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1.65%",
+    "completeness": "reproducible"
+   },
+   "value": "1.65",
+   "unit": "currency",
+   "problem": "prints 1.65% which is not "
+  },
+  {
+   "description": "another percent",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1.44%",
+    "completeness": "reproducible"
+   },
+   "value": "1.65",
+   "unit": "percent",
+   "problem": "prints 1.44% which is not "
+  },
+  {
+   "description": "dot thousands, comma decimal",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1.234,5",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234500000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "two scales named",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "7",
+    "completeness": "reproducible",
+    "scale_text": "in millions of units, thousand tonnes"
+   },
+   "value": "7000000",
+   "unit": "count",
+   "problem": "prints 7 which is not "
+  },
+  {
+   "description": "'000 scale",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "58,073",
+    "completeness": "reproducible",
+    "scale_text": "'000 tonnes"
+   },
+   "value": "58073000",
+   "unit": "mass",
+   "problem": null
+  },
+  {
+   "description": "xbrl with ix scale",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "21,701",
+    "completeness": "reproducible",
+    "locator": {
+     "ix": {
+      "scale": "6"
+     }
+    }
+   },
+   "value": "21701000000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "xbrl without ix scale",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "21,701",
+    "completeness": "reproducible",
+    "locator": {}
+   },
+   "value": "21701000000",
+   "unit": "currency",
+   "problem": "prints 21,701 which is not "
+  },
+  {
+   "description": "text with currency symbol",
+   "evidence": {
+    "kind": "text",
+    "printed_text": "$101",
+    "completeness": "reproducible",
+    "scale_text": "million"
+   },
+   "value": "101000000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "xbrl ix sign '-' negates",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "locator": {
+     "ix": {
+      "scale": "6",
+      "sign": "-"
+     }
+    }
+   },
+   "value": "-1234000000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "xbrl ix sign '-' against a positive value",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "locator": {
+     "ix": {
+      "scale": "6",
+      "sign": "-"
+     }
+    }
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "problem": "prints 1,234 which is not "
+  },
+  {
+   "description": "xbrl ix sign '-' with parentheses is one negation",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "(1,234)",
+    "completeness": "reproducible",
+    "locator": {
+     "ix": {
+      "scale": "6",
+      "sign": "-"
+     }
+    }
+   },
+   "value": "-1234000000",
+   "unit": "currency",
+   "problem": null
+  },
+  {
+   "description": "xbrl without ix sign is positive",
+   "evidence": {
+    "kind": "xbrl",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "locator": {
+     "ix": {
+      "scale": "6",
+      "sign": null
+     }
+    }
+   },
+   "value": "-1234000000",
+   "unit": "currency",
+   "problem": "prints 1,234 which is not "
+  },
+  {
+   "description": "a table sign mismatch stays refused",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "-1234000000",
+   "unit": "currency",
+   "problem": "prints 1,234 which is not "
+  },
+  {
+   "description": "a partial record printing a number is checked",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "5",
+    "completeness": "partial"
+   },
+   "value": "6",
+   "unit": "units",
+   "problem": "prints 5 which is not "
+  }
+ ]
+}
