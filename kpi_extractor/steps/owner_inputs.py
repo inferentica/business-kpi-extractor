@@ -2,8 +2,10 @@
 their plain text, read by code with no AI. With L5 publication on (steps/publish.py), each document's original bytes,
 found in the filing's archived full submission and decoding to exactly the text parsed, are kept with their
 source-document registration (sources/capture.py), so the owner refresh builds each figure's evidence from the bytes
-it read. A document whose original bytes are not at hand is registered nowhere (its evidence is partial). With
-publication off nothing more is kept or read than before.
+it read. Where the archive lacks the filing's raw submission, the exact bytes the source fetched are registered instead
+(capture `download`, contract v2 section 8.4), when the source keeps them (`document_bytes(url)`) and they decode to
+exactly the text parsed. A document whose original bytes are not at hand is registered nowhere (its evidence is
+partial). With publication off nothing more is kept or read than before.
 """
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ from ..documents.document import Document, parse_document
 from ..owner.foreign import plain_text
 from ..owner.resolve import facts_of
 from ..sources.base import FilingRef
-from ..sources.capture import CapturedFiling, archived_part, file_name
+from ..sources.capture import CapturedFiling, archived_part, capture_part, file_name
 
 
 class OwnerInputs:
@@ -34,8 +36,20 @@ class OwnerInputs:
         captured = self.__dict__.setdefault("_captured", {}).setdefault(ref.accession, CapturedFiling())
         part = archived_part(self._archive_of(ref), ref, document, text, prefix=prefix, company_id=company_id, cik=cik,
                              document_type=document_type, url=url)
+        if part is None:
+            part = self._downloaded(ref, text, prefix, document, document_type, url)
         if part is not None:
             captured.parts[prefix] = part
+
+    def _downloaded(self, ref: FilingRef, text: str, prefix: str, document: str, document_type: str, url: str):
+        """The fetched bytes as a `download` capture (no archive key), only when they decode to exactly the text read."""
+        fetched = getattr(getattr(self, "source", None), "document_bytes", None)
+        raw = fetched(url) if callable(fetched) else None
+        if not isinstance(raw, bytes):
+            return None
+        company_id, cik = self._l5_company
+        return capture_part(raw, prefix=prefix, ref=ref, company_id=company_id, cik=cik, document=document,
+                            document_type=document_type, url=url, capture="download", text_read=text)
 
     def _owner_facts(self, ref: FilingRef):
         if ref.exhibits and not getattr(ref.filing, "is_xbrl", True):

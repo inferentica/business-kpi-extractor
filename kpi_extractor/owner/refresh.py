@@ -291,9 +291,9 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
             self._doc_cache[ref.accession] = document
         return self._doc_cache[ref.accession]
 
-    def _read(self, source, ref: FilingRef, end: date, duration: str, origin: str) -> Reading:
+    def _read(self, source, ref: FilingRef, end: date, duration: str, origin: str, period=None) -> Reading:
         if isinstance(source, TextSource):  # a sentence (owner/text_source.py), read only once its replay passed
-            got = read_text(self._doc_of(ref), source)
+            got = read_text(self._doc_of(ref), source, (period.fiscal_year, period.fiscal_period) if period else None)
             return Reading(got.found, origin, ref, f"{ref.form} {ref.accession}, the sentence after "
                            f"{' '.join(source.phrase)!r}", got.step, source)
         if isinstance(source, XbrlSource):
@@ -312,7 +312,8 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
         mapping = self.sources.line(line.group, line.kpi)
         if mapping is None:
             return []
-        out = text_readings(mapping, docs, "release", lambda text, ref, side: self._read(text, ref, period.end, "quarter", side))
+        sentence = lambda text, ref, side: self._read(text, ref, period.end, "quarter", side, period)  # noqa: E731
+        out = text_readings(mapping, docs, "release", sentence)
         if docs.release is not None and mapping.release is not None:
             out.append(self._read(mapping.release, docs.release, period.end, "quarter", "release"))
         source = report_source(mapping, docs.report)
@@ -330,7 +331,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
                                    "derived", docs.report, f"{docs.report.form} {docs.report.accession}"))
             else:
                 out.append(self._fourth(mapping, period, docs))
-        return out + text_readings(mapping, docs, "report", lambda text, ref, side: self._read(text, ref, period.end, "quarter", side))
+        return out + text_readings(mapping, docs, "report", sentence)
 
     def _fourth(self, mapping: LineMapping, period: Period, docs: _Docs) -> Reading:
         """Q4 = the 10-K's year less the Q3 report's nine months (a foreign filer's: its Q3 interim 6-K report's)."""

@@ -414,3 +414,22 @@ def test_only_a_series_with_nothing_in_the_log_gets_new_references():
                      "basis_defaults": []})
     decision = book.decide(COMPANY, row(kpi_key="latam"))
     assert (decision.basis_ref, decision.definition_ref) == ("basis:co_fixture:segments:1", "def:co_fixture:segments:latam:1")
+
+
+def test_failing_readings_are_held_one_by_one_and_the_rest_of_the_filing_is_published():
+    """AJG (Spica's replay): five bad records refused a request of 37. Each reading is checked alone before it joins:
+    a printed value that is not the figure, a currency the record does not establish, an unregistered document."""
+    good = [reading(kpi_key=f"line{n}") for n in range(4)]
+    misprinted = reading(kpi_key="misprinted", value=10250000000.0)                       # prints 10,240
+    no_currency = step.EvidencedReading(row(kpi_key="nocurrency"),
+                                        (typed({**fixture("valid_table"), "unit_text": None}),), documents=(registration(),))
+    unregistered = step.EvidencedReading(row(kpi_key="unregistered"),
+                                         (replace(typed(fixture("valid_table")), document_ref="doc_" + "cd" * 32),))
+    control = Control()
+    results = publish(control, [*good, misprinted, no_currency, unregistered])
+    (request,) = control.published()
+    assert [o["kpi_key"] for o in request["observations"]] == ["line0", "line1", "line2", "line3"]
+    held = {o["slot"].split(".")[1]: o["reason"] for o in step.outcomes_of(results) if o["decision"] == "held"}
+    assert held == {"misprinted": "printed_value", "nocurrency": "currency_or_measure",
+                    "unregistered": "evidence_refused"}
+    assert results[0]["status"] == "sent"

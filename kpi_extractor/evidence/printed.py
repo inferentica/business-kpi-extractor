@@ -56,6 +56,20 @@ def printed_number(text: str | None) -> PrintedNumber | None:
     return PrintedNumber(-number if negative else number, decimals, percent)
 
 
+# Inline XBRL transforms whose dash (or empty text) denotes zero, by their local names (ixt, ixt-sec).
+ZERO_DASH_FORMATS = frozenset({"fixed-zero", "zerodash", "numdash", "num-dash"})
+
+
+def zero_dash(e: dict) -> bool:
+    """An `xbrl` record whose `ix.format` is a zero-dash transform printing a lone dash: by the Inline XBRL
+    specification its value is 0. Only XBRL; a dash anywhere else stays no number."""
+    if e.get("kind") != "xbrl":
+        return False
+    fmt = str((((e.get("locator") or {}).get("ix")) or {}).get("format") or "")
+    text = _SPACES.sub("", e.get("printed_text") or "")
+    return fmt.rsplit(":", 1)[-1].lower() in ZERO_DASH_FORMATS and (text in _DASHES or text == "")
+
+
 def _words(e: dict) -> list[str]:
     return _WORDS.findall(" ".join(str(e.get(k) or "") for k in ("scale_text", "unit_text")).lower())
 
@@ -95,6 +109,8 @@ def _value_problem(e: dict, value, unit: str) -> str | None:
         return None
     printed = printed_number(e.get("printed_text"))
     message = f"evidence {kind} prints {e.get('printed_text')} which is not {value} at the printed scale"
+    if printed is None and zero_dash(e):
+        printed = PrintedNumber(Decimal(0), 0, False)   # an Inline XBRL zero-dash transform: the dash denotes 0
     if printed is None:
         return None if e.get("completeness") == "partial" else message
     number = printed.number

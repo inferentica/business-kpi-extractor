@@ -152,6 +152,12 @@ class TextSource(_Strict):
     unit_words: list[str] = Field(default_factory=list)
     unit: Literal["amount", "count", "percent"] = "amount"
     sign: Literal[1, -1] = 1
+    # The period words its sentence (or its document) must carry, as templates of the period read: {q} (1-4), {quarter}
+    # (first ... fourth), {fy} (the fiscal year, 2026), {yy} (26); every one must be found, case aside ("{quarter}
+    # quarter", "fiscal {fy}"). A sentence from another period's release is then refused, never read. Additive: none set
+    # leaves the rule and its hash as they were.
+    period_words: list[str] = Field(default_factory=list)
+    period_scope: Literal["sentence", "document"] = "sentence"
     provenance: TextProvenance
     replay: TextReplay | None = None
     enabled: bool = False
@@ -162,6 +168,16 @@ class TextSource(_Strict):
         if any(not word.isalpha() or word != word.lower() for word in phrase):
             raise ValueError("a phrase is lower-case words")
         return phrase
+
+    @field_validator("period_words")
+    @classmethod
+    def _period(cls, words: list[str]) -> list[str]:
+        for word in words:
+            try:
+                word.format(q=1, quarter="first", fy="2026", yy="26")
+            except (KeyError, IndexError, ValueError) as error:
+                raise ValueError(f"period words use only {{q}}, {{quarter}}, {{fy}} and {{yy}}: {word!r}") from error
+        return words
 
     @field_validator("unit_words")
     @classmethod
@@ -189,6 +205,8 @@ def text_rule_hash(source: TextSource) -> str:
     """The reading rule's fingerprint: what decides which figure is read, not who chose it or its replay."""
     rule = source.model_dump(include={"kind", "schema_version", "document", "phrase", "sentence", "number", "unit_words",
                                       "unit", "sign"})
+    if source.period_words:      # only a guarded rule hashes its guard: every existing rule keeps its hash
+        rule.update(period_words=source.period_words, period_scope=source.period_scope)
     return hashlib.sha256(json.dumps(rule, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 

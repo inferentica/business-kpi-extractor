@@ -87,3 +87,15 @@ def test_printed_value_problem_judges_currency_only_when_given_one():
     assert printed_value_problem(record, "10240000000", "currency") is None   # section 5 alone (the shared cases)
     assert "establishes no currency" in printed_value_problem(record, "10240000000", "currency", "USD")
     assert "not 1 at the printed scale" in printed_value_problem(record, "1", "currency", "USD")   # section 5 first
+
+
+def test_an_inline_xbrl_zero_dash_denotes_zero_and_any_other_dash_stays_no_number():
+    for fmt in ("ixt:fixed-zero", "ixt-sec:numdash", "ixt:zerodash"):
+        record = {"kind": "xbrl", "printed_text": "—", "completeness": "reproducible",
+                  "locator": {"unit": "iso4217:USD", "ix": {"scale": "6", "format": fmt}}}
+        assert printed_value_problem(record, "0", "currency") is None, fmt
+        assert printed_value_problem(record, "1000000", "currency") is not None
+    plain = {"kind": "xbrl", "printed_text": "—", "completeness": "reproducible",
+             "locator": {"ix": {"scale": "6", "format": "ixt:num-dot-decimal"}}}
+    assert printed_value_problem(plain, "0", "currency") is not None
+    assert printed_value_problem({**table("—"), "locator": {"ix": {"format": "ixt:fixed-zero"}}}, "0", "currency") is not None
