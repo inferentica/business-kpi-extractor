@@ -237,3 +237,34 @@ def test_the_pipeline_step_reads_slots_once_and_is_off_by_default(monkeypatch):
     assert pipeline._l5_company == (COMPANY, "1")
     assert [o["status"] for o in pipeline._publish_l5()] == ["sent"]
     assert [operation for operation, _ in pipeline.control.calls] == ["l5_slots", "publish"]
+
+
+# --- references for a new period (owner ruling 2026-12-05) -------------------------------------------------------------
+
+def test_a_new_period_continues_the_references_its_series_already_uses():
+    book = SlotBook({"slots": [slot(fiscal_year="2025", fiscal_period="Q4", basis_ref="legacy:unknown",
+                                    definition_ref="legacy:unknown"),
+                               slot(fiscal_year="2026", fiscal_period="Q1", basis_ref="legacy:unknown",
+                                    definition_ref="legacy:unknown", head_type="WITHDRAW", observation_id=None, value=None)],
+                     "basis_defaults": []})
+    decision = book.decide(COMPANY, row(fiscal_period="Q3"))
+    assert (decision.action, decision.basis_ref, decision.definition_ref) == ("publish", "legacy:unknown", "legacy:unknown")
+
+
+def test_the_latest_period_of_a_series_gives_its_references_and_a_recorded_default_wins():
+    book = SlotBook({"slots": [slot(fiscal_year="2025", fiscal_period="Q4", basis_ref="legacy:unknown",
+                                    definition_ref="legacy:unknown"),
+                               slot(fiscal_year="2026", fiscal_period="Q1", basis_ref="basis:co_fixture:segments:2",
+                                    definition_ref="def:co_fixture:segments:europe:2")],
+                     "basis_defaults": [{"company_id": COMPANY, "group_key": "segments", "fiscal_year": "2026",
+                                         "fiscal_period": "Q3", "basis_ref": "basis:co_fixture:segments:3"}]})
+    assert book.basis_of(COMPANY, row(fiscal_period="Q2")) == "basis:co_fixture:segments:2"
+    assert book.definition_of(COMPANY, row(fiscal_period="Q2"), "basis:co_fixture:segments:2") == "def:co_fixture:segments:europe:2"
+    assert book.basis_of(COMPANY, row(fiscal_period="Q3")) == "basis:co_fixture:segments:3"
+
+
+def test_only_a_series_with_nothing_in_the_log_gets_new_references():
+    book = SlotBook({"slots": [slot(kpi_key="asia", basis_ref="legacy:unknown", definition_ref="legacy:unknown")],
+                     "basis_defaults": []})
+    decision = book.decide(COMPANY, row(kpi_key="latam"))
+    assert (decision.basis_ref, decision.definition_ref) == ("basis:co_fixture:segments:1", "def:co_fixture:segments:latam:1")

@@ -2,9 +2,10 @@
 decisions the extractor takes from it: which basis and definition a figure belongs to, the slot's head event, and
 whether a reading is a first publication, another disclosure of what is served, or a different figure left for review.
 
-Naming for a series the log has never served (contracts 3.2, as the backend's tests name them):
-`def:<company_id>:<group_key>:<kpi_key>:1` and `basis:<company_id>:<group_key>:1`. A series the log already serves
-keeps its own references (legacy rows carry `legacy:unknown`); a period with a recorded default basis takes it.
+References (owner ruling, 2026-12-05): a period with a recorded default basis takes it; otherwise a series the log
+already holds (any slot of it, withdrawn ones too) continues the basis_ref and definition_ref its latest period uses,
+`legacy:unknown` included. Only a series with no observation in the log gets new ones, named as contracts 3.2 and the
+backend's tests name them: `def:<company_id>:<group_key>:<kpi_key>:1` and `basis:<company_id>:<group_key>:1`.
 The extractor never corrects a served figure on its own: a different value at a served slot is logged and left.
 """
 from __future__ import annotations
@@ -35,6 +36,9 @@ class Decision:
     why: str = ""
 
 
+_RANK = {"Q1": 1, "H1": 2, "Q2": 2, "Q3": 3, "Q4": 4, "H2": 4, "FY": 5}
+
+
 def _slot_key(company: str, group: str, kpi: str, year, period: str, basis: str) -> tuple:
     return company, group, kpi, str(year), period, basis
 
@@ -59,20 +63,28 @@ class SlotBook:
 
     # --- references -------------------------------------------------------------------------------------------------
 
+    def _series(self, company: str, row: dict) -> list[dict]:
+        """The series' slots, latest period last."""
+        slots = [slot for key, slot in self.slots.items() if key[:3] == (company, row["group_key"], row["kpi_key"])]
+        return sorted(slots, key=lambda slot: (int(str(slot["fiscal_year"])[:4]) if str(slot["fiscal_year"])[:4].isdigit()
+                                               else 0, _RANK.get(slot["fiscal_period"], 0)))
+
     def basis_of(self, company: str, row: dict) -> str:
         year, period = str(row["fiscal_year"]), row["fiscal_period"]
         if basis := self.defaults.get((company, row["group_key"], year, period)):
             return basis
         served = [key[5] for key in self.slots if key[:5] == (company, row["group_key"], row["kpi_key"], year, period)]
-        return served[0] if len(served) == 1 else basis_name(company, row["group_key"])
+        if len(served) == 1:
+            return served[0]
+        series = self._series(company, row)
+        return series[-1]["basis_ref"] if series else basis_name(company, row["group_key"])
 
     def definition_of(self, company: str, row: dict, basis: str) -> str:
         head = self.head(company, row, basis)
         if head and head.get("definition_ref"):
             return head["definition_ref"]
-        series = sorted({slot["definition_ref"] for key, slot in self.slots.items()
-                         if key[:3] == (company, row["group_key"], row["kpi_key"]) and slot.get("definition_ref")})
-        return series[0] if len(series) == 1 else definition_name(company, row["group_key"], row["kpi_key"])
+        series = [slot for slot in self._series(company, row) if slot.get("definition_ref")]
+        return series[-1]["definition_ref"] if series else definition_name(company, row["group_key"], row["kpi_key"])
 
     def head(self, company: str, row: dict, basis: str) -> dict | None:
         return self.slots.get(_slot_key(company, row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"],
