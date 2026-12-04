@@ -1,0 +1,112 @@
+{
+  "description": "A figure whose only evidence is partial is refused (E-1); the extractor's builder refuses to build native evidence from the legacy locator (no row label or column header).",
+  "after": [],
+  "extractor_input": {
+    "builder": "build_publish_request",
+    "value": {
+      "fiscal_year": "2026",
+      "fiscal_period": "Q2",
+      "period_end": "2026-06-27",
+      "currency": "USD",
+      "unit": "currency",
+      "validation_status": "verified",
+      "method": "ai",
+      "filed_at": "2026-07-31",
+      "group_key": "segments",
+      "kpi_key": "asia",
+      "value": 5000000000,
+      "group_label": "Segments",
+      "kpi_label": "Asia",
+      "locator": {
+        "kpi": "segments.asia",
+        "table": "R_T4",
+        "row": 7,
+        "col": 2,
+        "scale": 1000000.0
+      }
+    },
+    "source": {
+      "accession": "0000000000-26-000002",
+      "document": "fix-ex99.htm"
+    },
+    "company_id": "co_fixture",
+    "run_id": "run-fixture-1",
+    "job": "extract:FIX",
+    "definition_ref": "def:co_fixture:segments:asia:1",
+    "basis_ref": "basis:co_fixture:segments:1",
+    "printed_text": "5,000"
+  },
+  "builder_error": {
+    "missing": [
+      "row_label",
+      "column_header"
+    ]
+  },
+  "request": {
+    "contract_version": 1,
+    "operation_id": "ext_invalid_fixture",
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "observations": [
+      {
+        "ref": "o1",
+        "company_id": "co_fixture",
+        "group_key": "segments",
+        "kpi_key": "asia",
+        "fiscal_year": "2026",
+        "fiscal_period": "Q2",
+        "period_end": "2026-06-27",
+        "value": 5000000000,
+        "unit": "currency",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:asia:1",
+        "basis_ref": "basis:co_fixture:segments:1",
+        "validity": "valid",
+        "evidence": [
+          {
+            "kind": "table",
+            "accession": "0000000000-26-000002",
+            "document": "fix-ex99.htm",
+            "printed_text": "5,000",
+            "source_published_at": "2026-07-30T21:05:00Z",
+            "source_published_precision": "second",
+            "source_published_confidence": "source",
+            "reader": "ai-locator+code",
+            "reader_version": "fixture",
+            "completeness": "partial",
+            "locator": {
+              "table": "R_T4",
+              "row_label": "Asia",
+              "row_index": 7,
+              "column_header": "Three Months Ended Jun 27, 2026",
+              "column_index": 2
+            }
+          }
+        ]
+      }
+    ],
+    "public_keys": [
+      {
+        "company_id": "co_fixture",
+        "group_key": "segments",
+        "kpi_key": "asia",
+        "public_group": "segments",
+        "public_line": "asia"
+      }
+    ],
+    "events": [
+      {
+        "type": "PUBLISH",
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure"
+      }
+    ]
+  },
+  "expect": {
+    "refusal": "invalid",
+    "message_contains": "no reproducible evidence"
+  }
+}

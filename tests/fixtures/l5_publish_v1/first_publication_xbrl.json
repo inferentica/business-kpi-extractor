@@ -1,0 +1,130 @@
+{
+  "description": "First publication of a segment figure read from an XBRL fact.",
+  "after": [],
+  "extractor_input": {
+    "builder": "build_publish_request",
+    "value": {
+      "fiscal_year": "2026",
+      "fiscal_period": "Q2",
+      "period_end": "2026-06-27",
+      "currency": "USD",
+      "unit": "currency",
+      "validation_status": "verified",
+      "method": "xbrl",
+      "filed_at": "2026-07-31",
+      "group_key": "segments",
+      "kpi_key": "americas",
+      "value": 21701000000,
+      "group_label": "Segments",
+      "kpi_label": "Americas",
+      "locator": {
+        "concepts": [
+          "Revenues"
+        ],
+        "members": {
+          "StatementBusinessSegmentsAxis": "AmericasSegmentMember"
+        },
+        "duration": "quarter",
+        "concept": "us-gaap:Revenues",
+        "precision": -6,
+        "start": "2026-03-29",
+        "source": "owner_sources"
+      }
+    },
+    "source": {
+      "accession": "0000000000-26-000001",
+      "document": "fix-20260627.htm",
+      "published_at": "2026-07-31T20:30:00Z",
+      "published_precision": "second",
+      "published_confidence": "source",
+      "reader_version": "fixture"
+    },
+    "company_id": "co_fixture",
+    "run_id": "run-fixture-1",
+    "job": "extract:FIX",
+    "definition_ref": "def:co_fixture:segments:americas:1",
+    "basis_ref": "basis:co_fixture:segments:1",
+    "public_keys": [
+      {
+        "company_id": "co_fixture",
+        "group_key": "segments",
+        "kpi_key": "americas",
+        "public_group": "segments",
+        "public_line": "americas"
+      }
+    ]
+  },
+  "request": {
+    "contract_version": 1,
+    "operation_id": "ext_1d770acc2b3d85fb9a6ca41bfb46196fd4d317dc",
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "observations": [
+      {
+        "ref": "o1",
+        "company_id": "co_fixture",
+        "group_key": "segments",
+        "kpi_key": "americas",
+        "fiscal_year": "2026",
+        "fiscal_period": "Q2",
+        "period_end": "2026-06-27",
+        "value": 21701000000,
+        "unit": "currency",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:americas:1",
+        "basis_ref": "basis:co_fixture:segments:1",
+        "attributes": {
+          "group_label": "Segments",
+          "kpi_label": "Americas"
+        },
+        "validity": "valid",
+        "evidence": [
+          {
+            "kind": "xbrl",
+            "accession": "0000000000-26-000001",
+            "document": "fix-20260627.htm",
+            "source_published_at": "2026-07-31T20:30:00Z",
+            "source_published_precision": "second",
+            "source_published_confidence": "source",
+            "reader": "xbrl",
+            "reader_version": "fixture",
+            "completeness": "reproducible",
+            "locator": {
+              "concept": "us-gaap:Revenues",
+              "dimensions": {
+                "StatementBusinessSegmentsAxis": "AmericasSegmentMember"
+              },
+              "period": {
+                "start": "2026-03-29",
+                "end": "2026-06-27"
+              },
+              "decimals": -6
+            }
+          }
+        ]
+      }
+    ],
+    "public_keys": [
+      {
+        "company_id": "co_fixture",
+        "group_key": "segments",
+        "kpi_key": "americas",
+        "public_group": "segments",
+        "public_line": "americas"
+      }
+    ],
+    "events": [
+      {
+        "type": "PUBLISH",
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure"
+      }
+    ]
+  },
+  "expect": {
+    "outcome": "committed"
+  }
+}
