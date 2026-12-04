@@ -1,0 +1,571 @@
+{
+ "version": 1,
+ "description": "Cell-level fixtures for the Docling evaluation (P2-15): 24 scalar cells and one guidance range on six public SEC exhibit images. Transcribed from the 2026-12-01 handoff (docs/operations/quotiva-docling-handoff.md, 'Cell-level test fixtures'), which an earlier reader of the pages produced by viewing the images; nothing here comes from a reader's output in this repository. Centers are approximate cell centers in original image pixels, measured from the top left. `current_agreement` is the status the 2026-12-01 replay recorded; this repository replays it again and reports any difference, it never edits it.",
+ "exhibits": {
+  "BBD-003": {
+   "company": "Bradesco",
+   "url": "https://www.sec.gov/Archives/edgar/data/1160330/000129281426004994/bbdpr3q266k_003.jpg",
+   "file": "bbdpr3q266k_003.jpg",
+   "accession": "000129281426004994",
+   "sha256": "d43a6e5d295a7290282f7b531a7b82b2c3b94e10a0356f0f594558185b197391",
+   "bytes": 99956,
+   "recorded_bytes": 99956,
+   "pixels": [
+    824,
+    1166
+   ],
+   "printed_unit_text": "R$ Million"
+  },
+  "ABEV-007": {
+   "company": "Ambev",
+   "url": "https://www.sec.gov/Archives/edgar/data/1565025/000129281426005040/abev202610296k_007.jpg",
+   "file": "abev202610296k_007.jpg",
+   "accession": "000129281426005040",
+   "sha256": "63ea3b80d4626468945306d50ab98058710e9e8dc228a5ccc71c7a7305074d9d",
+   "bytes": 84970,
+   "recorded_bytes": 84970,
+   "pixels": [
+    1467,
+    825
+   ],
+   "printed_unit_text": "%"
+  },
+  "RIO-results024": {
+   "company": "Rio Tinto",
+   "url": "https://www.sec.gov/Archives/edgar/data/863064/000086306426000041/ex1prodresults024.jpg",
+   "file": "ex1prodresults024.jpg",
+   "accession": "000086306426000041",
+   "sha256": "5987db41b44de1f45b75d676c9727f2b7ffd99d1a66aa2e0532be2fab3566641",
+   "bytes": 250361,
+   "recorded_bytes": 250361,
+   "pixels": [
+    968,
+    1365
+   ],
+   "printed_unit_text": "'000 tonnes"
+  },
+  "ASX-image015": {
+   "company": "ASE Technology",
+   "url": "https://www.sec.gov/Archives/edgar/data/1122411/000095010326016323/image_015.jpg",
+   "file": "image_015.jpg",
+   "accession": "000095010326016323",
+   "sha256": "43fff7a1f638032a65759500d803b485400f1752b54d47a2b968fad4eaed7e16",
+   "bytes": 605721,
+   "recorded_bytes": 605721,
+   "pixels": [
+    821,
+    617
+   ],
+   "printed_unit_text": "NT$ thousand"
+  },
+  "F-2026002": {
+   "company": "Ford",
+   "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000190/exhibit99tooctober282026002.jpg",
+   "file": "exhibit99tooctober282026002.jpg",
+   "accession": "000003799626000190",
+   "sha256": "6384c13f4655a677b7b654f4e671f667bc352a74a1401f69d5c1b84964e3ef9c",
+   "bytes": 238315,
+   "recorded_bytes": 238315,
+   "pixels": [
+    1055,
+    1365
+   ],
+   "printed_unit_text": "$M"
+  },
+  "TSM-presentatione004": {
+   "company": "TSMC",
+   "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000726/a3q26presentatione004.jpg",
+   "file": "a3q26presentatione004.jpg",
+   "accession": "000104617926000726",
+   "sha256": "fd8dc18d197d07efd484f019f49c9b2616695de2b7746dddb620bb436e3d4f3e",
+   "bytes": 110872,
+   "recorded_bytes": 110872,
+   "pixels": [
+    1365,
+    768
+   ],
+   "printed_unit_text": "US$ billions / NT$ billions"
+  }
+ },
+ "cells": [
+  {
+   "id": "BBD-003-tax-3Q25",
+   "exhibit": "BBD-003",
+   "row": "Income Tax / Social Contribution",
+   "section": null,
+   "column_header": [
+    "3Q25"
+   ],
+   "period": "3Q25",
+   "printed": "(1,574)",
+   "unit": "BRL million",
+   "center": [
+    510,
+    448
+   ],
+   "current_agreement": "held",
+   "hold_reason": "Held until the unit printed on the same table (R$ Million, read by Docling as RS Million) is verified; both Docling and DeepSeek read the amount alike",
+   "kind": "scalar"
+  },
+  {
+   "id": "BBD-003-tax-3Q26",
+   "exhibit": "BBD-003",
+   "row": "Income Tax / Social Contribution",
+   "section": null,
+   "column_header": [
+    "3Q26"
+   ],
+   "period": "3Q26",
+   "printed": "(1,734)",
+   "unit": "BRL million",
+   "center": [
+    405,
+    448
+   ],
+   "current_agreement": "held",
+   "hold_reason": "Held until the unit printed on the same table (R$ Million, read by Docling as RS Million) is verified; both Docling and DeepSeek read the amount alike",
+   "kind": "scalar"
+  },
+  {
+   "id": "BBD-003-opinc-3Q26",
+   "exhibit": "BBD-003",
+   "row": "Operating Income",
+   "section": null,
+   "column_header": [
+    "3Q26"
+   ],
+   "period": "3Q26",
+   "printed": "8,947",
+   "unit": "BRL million",
+   "center": [
+    405,
+    416
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "BBD-003-recni-3Q25",
+   "exhibit": "BBD-003",
+   "row": "Recurring Net Income",
+   "section": null,
+   "column_header": [
+    "3Q25"
+   ],
+   "period": "3Q25",
+   "printed": "6,205",
+   "unit": "BRL million",
+   "center": [
+    510,
+    480
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ABEV-007-volume",
+   "exhibit": "ABEV-007",
+   "row": "BRAZIL BEER",
+   "section": "BUS PERFORMANCE 9M26",
+   "column_header": [
+    "VOLUME"
+   ],
+   "period": "9M26",
+   "printed": "+2.1%",
+   "unit": "percent",
+   "center": [
+    335,
+    320
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ABEV-007-netrev",
+   "exhibit": "ABEV-007",
+   "row": "BRAZIL BEER",
+   "section": "BUS PERFORMANCE 9M26",
+   "column_header": [
+    "NET REVENUE"
+   ],
+   "period": "9M26",
+   "printed": "+7.8%",
+   "unit": "percent",
+   "center": [
+    451,
+    320
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ABEV-007-ebitda",
+   "exhibit": "ABEV-007",
+   "row": "BRAZIL BEER",
+   "section": "BUS PERFORMANCE 9M26",
+   "column_header": [
+    "EBITDA"
+   ],
+   "period": "9M26",
+   "printed": "+6.9%",
+   "unit": "percent",
+   "center": [
+    563,
+    320
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ABEV-007-margin",
+   "exhibit": "ABEV-007",
+   "row": "BRAZIL BEER",
+   "section": "BUS PERFORMANCE 9M26",
+   "column_header": [
+    "EBITDA MARGIN"
+   ],
+   "period": "9M26",
+   "printed": "-30 BPS",
+   "unit": "basis points",
+   "center": [
+    681,
+    320
+   ],
+   "current_agreement": "held",
+   "hold_reason": "Adjacent EBITDA and EBITDA MARGIN cells are returned by Docling as one cell (+6.9% -30 BPS): a scalar reader rejects the merged cell",
+   "kind": "scalar"
+  },
+  {
+   "id": "RIO-results024-hamersley-Q4",
+   "exhibit": "RIO-results024",
+   "row": "Hamersley mines",
+   "section": "Iron ore production",
+   "column_header": [
+    "Q4 2025"
+   ],
+   "period": "Q4 2025",
+   "printed": "63,972",
+   "unit": "thousand tonnes",
+   "center": [
+    576,
+    255
+   ],
+   "current_agreement": "held",
+   "hold_reason": "Docling renders the Q4 heading as '004 2025': the period is unverified",
+   "kind": "scalar"
+  },
+  {
+   "id": "RIO-results024-hamersley-Q3",
+   "exhibit": "RIO-results024",
+   "row": "Hamersley mines",
+   "section": "Iron ore production",
+   "column_header": [
+    "Q3 2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "58,073",
+   "unit": "thousand tonnes",
+   "center": [
+    720,
+    255
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "RIO-results024-total-Q4",
+   "exhibit": "RIO-results024",
+   "row": "Rio Tinto iron ore production ('000 tonnes) (a)",
+   "section": "Iron ore production",
+   "column_header": [
+    "Q4 2025"
+   ],
+   "period": "Q4 2025",
+   "printed": "80,515",
+   "unit": "thousand tonnes",
+   "center": [
+    576,
+    380
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "RIO-results024-total-Q3",
+   "exhibit": "RIO-results024",
+   "row": "Rio Tinto iron ore production ('000 tonnes) (a)",
+   "section": "Iron ore production",
+   "column_header": [
+    "Q3 2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "74,573",
+   "unit": "thousand tonnes",
+   "center": [
+    720,
+    380
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ASX-image015-opinc-ex-Q2",
+   "exhibit": "ASX-image015",
+   "row": "Operating income excl. PPA",
+   "section": null,
+   "column_header": [
+    "Q2 / 2026"
+   ],
+   "period": "Q2 2026",
+   "printed": "21,932,480",
+   "unit": "TWD thousand",
+   "center": [
+    670,
+    206
+   ],
+   "current_agreement": "held",
+   "hold_reason": "DeepSeek reads 21,932,490 where Docling reads 21,932,480, and Docling renders the Q2 header as 'Q2/20261 182': digits disagree and the period is ambiguous",
+   "kind": "scalar"
+  },
+  {
+   "id": "ASX-image015-opinc-ex-Q3",
+   "exhibit": "ASX-image015",
+   "row": "Operating income excl. PPA",
+   "section": null,
+   "column_header": [
+    "Q3 / 2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "33,933,592",
+   "unit": "TWD thousand",
+   "center": [
+    738,
+    206
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ASX-image015-opinc-Q2",
+   "exhibit": "ASX-image015",
+   "row": "Operating income",
+   "section": null,
+   "column_header": [
+    "Q2 / 2026"
+   ],
+   "period": "Q2 2026",
+   "printed": "21,130,100",
+   "unit": "TWD thousand",
+   "center": [
+    670,
+    193
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "ASX-image015-nonop-Q3",
+   "exhibit": "ASX-image015",
+   "row": "Non Op gain/(loss)",
+   "section": null,
+   "column_header": [
+    "Q3 / 2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "(431,762)",
+   "unit": "TWD thousand",
+   "center": [
+    738,
+    219
+   ],
+   "current_agreement": "held",
+   "hold_reason": "DeepSeek reads (411,762) where Docling reads (431,762): the digits disagree",
+   "kind": "scalar"
+  },
+  {
+   "id": "F-2026002-blue-Q3",
+   "exhibit": "F-2026002",
+   "row": "Ford Blue Segment, EBIT ($M)",
+   "section": null,
+   "column_header": [
+    "Third Quarter",
+    "2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "1,392",
+   "unit": "USD million",
+   "center": [
+    535,
+    388
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "F-2026002-blue-9M",
+   "exhibit": "F-2026002",
+   "row": "Ford Blue Segment, EBIT ($M)",
+   "section": null,
+   "column_header": [
+    "First Nine Months",
+    "2026"
+   ],
+   "period": "9M 2026",
+   "printed": "4,469",
+   "unit": "USD million",
+   "center": [
+    852,
+    388
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "F-2026002-modele-Q3",
+   "exhibit": "F-2026002",
+   "row": "Ford Model e Segment, EBIT ($M)",
+   "section": null,
+   "column_header": [
+    "Third Quarter",
+    "2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "(1,058)",
+   "unit": "USD million",
+   "center": [
+    527,
+    544
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "F-2026002-modele-9M",
+   "exhibit": "F-2026002",
+   "row": "Ford Model e Segment, EBIT ($M)",
+   "section": null,
+   "column_header": [
+    "First Nine Months",
+    "2026"
+   ],
+   "period": "9M 2026",
+   "printed": "(2,754)",
+   "unit": "USD million",
+   "center": [
+    852,
+    544
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "TSM-presentatione004-rev-usd-3Q26",
+   "exhibit": "TSM-presentatione004",
+   "row": "Net Revenue (US$ billions)",
+   "section": null,
+   "column_header": [
+    "3Q26"
+   ],
+   "period": "3Q26",
+   "printed": "46.72",
+   "unit": "USD billion",
+   "center": [
+    636,
+    289
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "TSM-presentatione004-rev-twd-3Q26",
+   "exhibit": "TSM-presentatione004",
+   "row": "Net Revenue",
+   "section": null,
+   "column_header": [
+    "3Q26"
+   ],
+   "period": "3Q26",
+   "printed": "1,494.24",
+   "unit": "TWD billion",
+   "center": [
+    636,
+    318
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "TSM-presentatione004-rev-twd-2Q26",
+   "exhibit": "TSM-presentatione004",
+   "row": "Net Revenue",
+   "section": null,
+   "column_header": [
+    "2Q26"
+   ],
+   "period": "2Q26",
+   "printed": "1,270.38",
+   "unit": "TWD billion",
+   "center": [
+    891,
+    318
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "TSM-presentatione004-gm-3Q26",
+   "exhibit": "TSM-presentatione004",
+   "row": "Gross Margin",
+   "section": null,
+   "column_header": [
+    "3Q26"
+   ],
+   "period": "3Q26",
+   "printed": "66.4%",
+   "unit": "percent",
+   "center": [
+    636,
+    349
+   ],
+   "current_agreement": "accepted",
+   "hold_reason": null,
+   "kind": "scalar"
+  },
+  {
+   "id": "TSM-presentatione004-gm-guide",
+   "exhibit": "TSM-presentatione004",
+   "row": "Gross Margin",
+   "section": null,
+   "column_header": [
+    "3Q26 Guidance"
+   ],
+   "period": "3Q26 guidance",
+   "printed": "65.0%-67.0%",
+   "unit": "percent range",
+   "center": [
+    769,
+    349
+   ],
+   "current_agreement": "range_control",
+   "hold_reason": "A guidance range is not a scalar: kept outside the scalar count",
+   "kind": "range"
+  }
+ ]
+}

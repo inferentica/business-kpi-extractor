@@ -1,0 +1,62 @@
+{
+  "description": "page missing origin",
+  "evidence": {
+    "kind": "page",
+    "document_ref": "doc_8ee67f77c9d2e8765d40c87d81416feced757ca2731f9a9e5822e16ae1b6df0b",
+    "accession": "0000000000-26-000002",
+    "document": "fix-ex99.htm",
+    "document_sha256": "49f3543e429f57a2c7dc7d82a1a7b7b124bf1e99053993223420d6c473438674",
+    "printed_text": "37,556.3",
+    "source_published_at": "2026-07-30T21:05:00Z",
+    "source_published_precision": "second",
+    "source_published_confidence": "source",
+    "ingested_precision": "unknown",
+    "reader": "pdf-layout",
+    "reader_version": "fixture",
+    "reader_config": "sha256:9335d36e21bb5bb3e5a39d1c9d07c673f9a02d69ad5c06d5c76415c11697f014",
+    "disclosure_role": "direct",
+    "completeness": "reproducible",
+    "verification": {
+      "method": "reopened",
+      "reopened_text": "37,556.3",
+      "reader_version": "fixture"
+    },
+    "locator": {
+      "page": 79,
+      "space": "pdf_points",
+      "page_size": {
+        "width": 612,
+        "height": 792
+      },
+      "rotation": 0,
+      "bbox": [
+        402.1,
+        512.0,
+        444.8,
+        522.5
+      ],
+      "crop": null,
+      "label": {
+        "series": "Cash and cash equivalents",
+        "category": "December 31, 2001"
+      },
+      "column_header": [
+        "2001",
+        "December 31"
+      ],
+      "value_source": "text_layer",
+      "readers": [
+        {
+          "reader": "pdf-layout",
+          "version": "fixture",
+          "family": "pdfplumber"
+        }
+      ]
+    },
+    "scale_text": "in millions",
+    "unit_text": "NT$"
+  },
+  "expect": {
+    "problem": "page evidence lacks origin"
+  }
+}

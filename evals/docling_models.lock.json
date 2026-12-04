@@ -1,0 +1,80 @@
+{
+ "python": "3.12.14",
+ "docling": "2.155.0",
+ "note": "Model files the pinned configuration loads (Hugging Face repositories by commit, RapidOCR checkpoints by SHA-256). Downloaded 2026-12-04 with `docling-tools models download layout tableformer rapidocr`. The layout repository was requested as 'main' (the default Docling 2.155.0 uses) and resolved to the commit below; the 2026-12-01 run is assumed to have used the same weights (the repository was last modified 2026-02-09).",
+ "models": [
+  {
+   "role": "layout",
+   "repo": "docling-project/docling-layout-heron",
+   "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+   "files": [
+    {
+     "file": "model.safetensors",
+     "sha256": "00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c",
+     "bytes": 171658996,
+     "hf_commit": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+    },
+    {
+     "file": "config.json",
+     "sha256": "fdea30805ce2f5666b147fca941dcdd27ad468e27d6ed21902207d3da056a97d",
+     "bytes": 3268,
+     "hf_commit": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+    },
+    {
+     "file": "preprocessor_config.json",
+     "sha256": "cd38cd59999e7a95d68e487fbe5132df3d4e5c32a0836add57e6126ba0c4eaf1",
+     "bytes": 444,
+     "hf_commit": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8"
+    }
+   ]
+  },
+  {
+   "role": "tableformer",
+   "repo": "docling-project/docling-models",
+   "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+   "files": [
+    {
+     "file": "model_artifacts/tableformer/accurate/tableformer_accurate.safetensors",
+     "sha256": "2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9",
+     "bytes": 212758388,
+     "hf_commit": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+    },
+    {
+     "file": "model_artifacts/tableformer/accurate/tm_config.json",
+     "sha256": "984e122ceb8ccf84d84c9d2882f6f2302a44b4f1e577babd6289892c36f3cffd",
+     "bytes": 7060,
+     "hf_commit": "fc0f2d45e2218ea24bce5045f58a389aed16dc23"
+    }
+   ]
+  },
+  {
+   "role": "ocr",
+   "package": "rapidocr==3.10.0",
+   "backend": "torch",
+   "language": "iso:en",
+   "files": [
+    {
+     "file": "PP-OCRv6_det_small.pth",
+     "sha256": "fbdc74c97ea7b770ab22cbdc1bba01a52bdf1975efcf3442057356d622b05d54",
+     "bytes": 10248727
+    },
+    {
+     "file": "PP-OCRv6_rec_small.pth",
+     "sha256": "0107b2ad694ccc9b1db7cf9ed3ffbc93d1795d9e08d9cf823127243a87bce516",
+     "bytes": 21326017
+    },
+    {
+     "file": "ch_ppocr_mobile_v2.0_cls_mobile.pth",
+     "sha256": "bfe13860824b3365c0c7f7ccfcddc8ff11645c60051739ff18bc9913f60c98e1",
+     "bytes": 588638
+    },
+    {
+     "file": "ppocrv6_dict.txt",
+     "sha256": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d",
+     "bytes": 74947
+    }
+   ],
+   "source": "downloaded by docling 2.155.0 (docling.models.stages.ocr.rapid_ocr_model); the checkpoint URLs are listed in that module"
+  }
+ ]
+}

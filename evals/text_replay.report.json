@@ -1,0 +1,470 @@
+{
+  "issuer": "Workday, Inc.",
+  "metric": "Total subscription revenue backlog",
+  "quarters_cached": 9,
+  "quarters_listed": 9,
+  "cases": [
+    {
+      "case": "mapping as chosen",
+      "documents": "real",
+      "correct": 9,
+      "incorrect": 0,
+      "unresolved": 0,
+      "replay": {
+        "matched": 9,
+        "wrong": 0,
+        "gaps": 0,
+        "passed": true
+      },
+      "enabled": true,
+      "refusal": null,
+      "quarters": [
+        {
+          "quarter": "Q3 FY2025",
+          "outcome": "correct",
+          "read": "$22.19 billion",
+          "value": "22190000000.00",
+          "quote": "Total subscription revenue backlog was $22.19 billion"
+        },
+        {
+          "quarter": "Q4 FY2025",
+          "outcome": "correct",
+          "read": "$25.06 billion",
+          "value": "25060000000.00",
+          "quote": "Total subscription revenue backlog was $25.06 billion"
+        },
+        {
+          "quarter": "Q1 FY2026",
+          "outcome": "correct",
+          "read": "$24.62 billion",
+          "value": "24620000000.00",
+          "quote": "Total subscription revenue backlog was $24.62 billion"
+        },
+        {
+          "quarter": "Q2 FY2026",
+          "outcome": "correct",
+          "read": "$25.37 billion",
+          "value": "25370000000.00",
+          "quote": "Total subscription revenue backlog was $25.37 billion"
+        },
+        {
+          "quarter": "Q3 FY2026",
+          "outcome": "correct",
+          "read": "$25.96 billion",
+          "value": "25960000000.00",
+          "quote": "Total subscription revenue backlog was $25.96 billion"
+        },
+        {
+          "quarter": "Q4 FY2026",
+          "outcome": "correct",
+          "read": "$28.101 billion",
+          "value": "28101000000.000",
+          "quote": "Total subscription revenue backlog was $28.101 billion"
+        },
+        {
+          "quarter": "Q1 FY2027",
+          "outcome": "correct",
+          "read": "$27.294 billion",
+          "value": "27294000000.000",
+          "quote": "Total subscription revenue backlog was $27.294 billion"
+        },
+        {
+          "quarter": "Q2 FY2027",
+          "outcome": "correct",
+          "read": "$27.403 billion",
+          "value": "27403000000.000",
+          "quote": "Total subscription revenue backlog was $27.403 billion"
+        },
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "correct",
+          "read": "$27.548 billion",
+          "value": "27548000000.000",
+          "quote": "Total subscription revenue backlog was $27.548 billion"
+        }
+      ],
+      "evidence": [
+        "reproducible",
+        "reproducible",
+        "reproducible",
+        "reproducible",
+        "reproducible",
+        "reproducible",
+        "reproducible",
+        "reproducible",
+        "reproducible"
+      ]
+    },
+    {
+      "case": "two matching sentences (shorter phrase also matches the 12-month sentence)",
+      "documents": "real",
+      "correct": 0,
+      "incorrect": 0,
+      "unresolved": 9,
+      "replay": {
+        "matched": 0,
+        "wrong": 0,
+        "gaps": 9,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: only 0 quarters read right (at least 2 needed)",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2025",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q4 FY2025",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q1 FY2026",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q2 FY2026",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q3 FY2026",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q4 FY2026",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q1 FY2027",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q2 FY2027",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        },
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "unresolved",
+          "reason": "2 sentences have the words 'subscription revenue backlog was': which one is meant is not clear, so none is read"
+        }
+      ]
+    },
+    {
+      "case": "the sentence's second figure (a year-over-year percent)",
+      "documents": "real",
+      "correct": 0,
+      "incorrect": 0,
+      "unresolved": 9,
+      "replay": {
+        "matched": 0,
+        "wrong": 0,
+        "gaps": 9,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: only 0 quarters read right (at least 2 needed)",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2025",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '20.3%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q4 FY2025",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '19.7%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q1 FY2026",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '19.1%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q2 FY2026",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '17.6%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q3 FY2026",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '17.0%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q4 FY2026",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '12.2%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q1 FY2027",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '10.9%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q2 FY2027",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '8.0%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        },
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '6.1%' with unit words ['%'], not ['$', 'billion']: the unit or scale changed"
+        }
+      ]
+    },
+    {
+      "case": "wrong period: each quarter read from the previous quarter's release",
+      "documents": "real",
+      "correct": 0,
+      "incorrect": 8,
+      "unresolved": 0,
+      "replay": {
+        "matched": 0,
+        "wrong": 8,
+        "gaps": 0,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: Q4 2025: read '$22.19 billion' = 22190000000.00, stored 25060000000; Q1 2026: read '$25.06 billion' = 25060000000.00, stored 24620000000; Q2 2026: read '$24.62 billion' = 24620000000.00, stored 25370000000",
+      "quarters": [
+        {
+          "quarter": "Q4 FY2025",
+          "outcome": "incorrect",
+          "read": "$22.19 billion",
+          "value": "22190000000.00",
+          "quote": "Total subscription revenue backlog was $22.19 billion"
+        },
+        {
+          "quarter": "Q1 FY2026",
+          "outcome": "incorrect",
+          "read": "$25.06 billion",
+          "value": "25060000000.00",
+          "quote": "Total subscription revenue backlog was $25.06 billion"
+        },
+        {
+          "quarter": "Q2 FY2026",
+          "outcome": "incorrect",
+          "read": "$24.62 billion",
+          "value": "24620000000.00",
+          "quote": "Total subscription revenue backlog was $24.62 billion"
+        },
+        {
+          "quarter": "Q3 FY2026",
+          "outcome": "incorrect",
+          "read": "$25.37 billion",
+          "value": "25370000000.00",
+          "quote": "Total subscription revenue backlog was $25.37 billion"
+        },
+        {
+          "quarter": "Q4 FY2026",
+          "outcome": "incorrect",
+          "read": "$25.96 billion",
+          "value": "25960000000.00",
+          "quote": "Total subscription revenue backlog was $25.96 billion"
+        },
+        {
+          "quarter": "Q1 FY2027",
+          "outcome": "incorrect",
+          "read": "$28.101 billion",
+          "value": "28101000000.000",
+          "quote": "Total subscription revenue backlog was $28.101 billion"
+        },
+        {
+          "quarter": "Q2 FY2027",
+          "outcome": "incorrect",
+          "read": "$27.294 billion",
+          "value": "27294000000.000",
+          "quote": "Total subscription revenue backlog was $27.294 billion"
+        },
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "incorrect",
+          "read": "$27.403 billion",
+          "value": "27403000000.000",
+          "quote": "Total subscription revenue backlog was $27.403 billion"
+        }
+      ]
+    },
+    {
+      "case": "comparative sentence, current figure",
+      "documents": "real",
+      "correct": 2,
+      "incorrect": 0,
+      "unresolved": 0,
+      "replay": {
+        "matched": 2,
+        "wrong": 0,
+        "gaps": 0,
+        "passed": true
+      },
+      "enabled": true,
+      "refusal": null,
+      "quarters": [
+        {
+          "quarter": "Q3 FY2025",
+          "outcome": "correct",
+          "read": "$406 million",
+          "value": "406000000",
+          "quote": "Operating cash flows were $406 million"
+        },
+        {
+          "quarter": "Q1 FY2026",
+          "outcome": "correct",
+          "read": "$457 million",
+          "value": "457000000",
+          "quote": "Operating cash flows were $457 million"
+        }
+      ]
+    },
+    {
+      "case": "comparative sentence read at the prior-year figure",
+      "documents": "real",
+      "correct": 0,
+      "incorrect": 2,
+      "unresolved": 0,
+      "replay": {
+        "matched": 0,
+        "wrong": 2,
+        "gaps": 0,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: Q3 2025: read '$451 million' = 451000000, stored 406000000; Q1 2026: read '$372 million' = 372000000, stored 457000000",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2025",
+          "outcome": "incorrect",
+          "read": "$451 million",
+          "value": "451000000",
+          "quote": "Operating cash flows were $406 million compared to $451 million"
+        },
+        {
+          "quarter": "Q1 FY2026",
+          "outcome": "incorrect",
+          "read": "$372 million",
+          "value": "372000000",
+          "quote": "Operating cash flows were $457 million compared to $372 million"
+        }
+      ]
+    },
+    {
+      "case": "changed wording",
+      "documents": "synthetic",
+      "correct": 0,
+      "incorrect": 0,
+      "unresolved": 1,
+      "replay": {
+        "matched": 0,
+        "wrong": 0,
+        "gaps": 1,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: only 0 quarters read right (at least 2 needed)",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "unresolved",
+          "reason": "no sentence has the words 'total subscription revenue backlog was' (the wording changed or the figure is not given)"
+        }
+      ]
+    },
+    {
+      "case": "scale change ($ billion to $ million)",
+      "documents": "synthetic",
+      "correct": 0,
+      "incorrect": 0,
+      "unresolved": 1,
+      "replay": {
+        "matched": 0,
+        "wrong": 0,
+        "gaps": 1,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: only 0 quarters read right (at least 2 needed)",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '$27,548 million' with unit words ['$', 'million'], not ['$', 'billion']: the unit or scale changed"
+        }
+      ]
+    },
+    {
+      "case": "currency change ($ to €)",
+      "documents": "synthetic",
+      "correct": 0,
+      "incorrect": 0,
+      "unresolved": 1,
+      "replay": {
+        "matched": 0,
+        "wrong": 0,
+        "gaps": 1,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: only 0 quarters read right (at least 2 needed)",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "unresolved",
+          "reason": "the figure after 'total subscription revenue backlog was' is printed '€27.548 billion' with unit words ['€', 'billion'], not ['$', 'billion']: the unit or scale changed"
+        }
+      ]
+    },
+    {
+      "case": "sentence gone, an unrelated sentence prints the same value",
+      "documents": "synthetic",
+      "correct": 0,
+      "incorrect": 0,
+      "unresolved": 1,
+      "replay": {
+        "matched": 0,
+        "wrong": 0,
+        "gaps": 1,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: only 0 quarters read right (at least 2 needed)",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "unresolved",
+          "reason": "no sentence has the words 'total subscription revenue backlog was' (the wording changed or the figure is not given)"
+        }
+      ]
+    },
+    {
+      "case": "figure changed, another sentence prints the verified value",
+      "documents": "synthetic",
+      "correct": 0,
+      "incorrect": 1,
+      "unresolved": 0,
+      "replay": {
+        "matched": 0,
+        "wrong": 1,
+        "gaps": 0,
+        "passed": false
+      },
+      "enabled": false,
+      "refusal": "the replay did not pass: Q3 2027: read '$27.600 billion' = 27600000000.000, stored 27548000000",
+      "quarters": [
+        {
+          "quarter": "Q3 FY2027",
+          "outcome": "incorrect",
+          "read": "$27.600 billion",
+          "value": "27600000000.000",
+          "quote": "Total subscription revenue backlog was $27.600 billion"
+        }
+      ]
+    }
+  ]
+}

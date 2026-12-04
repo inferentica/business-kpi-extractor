@@ -17,6 +17,7 @@ from __future__ import annotations
 import html
 import re
 from collections import Counter
+from dataclasses import dataclass
 from typing import Callable
 from urllib.parse import urljoin
 
@@ -313,3 +314,102 @@ def agreed_only(document):
                      for key, table in document.tables.items()}
     masked.blocks = {key: TextBlock(id=block.id, text=mask(block.text)) for key, block in document.blocks.items()}
     return masked
+
+
+# --- Where a figure stands on the page, for evidence (contract v2, `page` locator). Acceptance above is unchanged. ---
+
+@dataclass(frozen=True)
+class Crop:
+    """A part of the original picture that was read, and how much it was enlarged for the reading: a point of the crop
+    (in the enlarged pixels the model saw) is `x + px / scale`, `y + py / scale` in the original's pixels."""
+    x: float
+    y: float
+    width: float    # in original pixels
+    height: float
+    scale: float
+
+    def payload(self) -> dict:
+        return {"x": self.x, "y": self.y, "width": self.width, "height": self.height, "scale": self.scale}
+
+
+def whole_page_crop(size: tuple[int, int], scale: float = 2) -> Crop:
+    """How `steps/loading.py` reads a page picture locally: the whole picture, enlarged 2x (`ocr_words(data, (0, 0), 2)`)."""
+    return Crop(0, 0, size[0], size[1], scale)
+
+
+def to_original(bbox: tuple[float, float, float, float], crop: Crop) -> tuple[float, float, float, float]:
+    """A box in a crop's own (enlarged) pixels, in the original picture's pixels."""
+    return (crop.x + bbox[0] / crop.scale, crop.y + bbox[1] / crop.scale,
+            crop.x + bbox[2] / crop.scale, crop.y + bbox[3] / crop.scale)
+
+
+def to_crop(bbox: tuple[float, float, float, float], crop: Crop) -> tuple[float, float, float, float]:
+    """A box in the original picture's pixels, in a crop's own (enlarged) pixels: the inverse of `to_original`."""
+    return ((bbox[0] - crop.x) * crop.scale, (bbox[1] - crop.y) * crop.scale,
+            (bbox[2] - crop.x) * crop.scale, (bbox[3] - crop.y) * crop.scale)
+
+
+@dataclass(frozen=True)
+class FigureBox:
+    text: str                                        # the figure as the local model printed it ("(1.574)", "+6.9%")
+    bbox: tuple[float, float, float, float]          # original picture pixels
+    whole_word: bool                                 # the model gave this figure a box of its own (else shared a line's)
+
+
+def figure_boxes(words: list[tuple[float, float, float, float, str]]) -> list[FigureBox]:
+    """The figures among the local model's words, each with a box. A word that is one figure keeps the model's own box; a
+    word with several tokens ("Hamersley mines 58,574") gives each figure token the part of the box its characters
+    stand over (an estimate: the reopening of the box says whether it is right)."""
+    found: list[FigureBox] = []
+    for x0, y0, x1, y1, text in words:
+        tokens = [match for match in re.finditer(r"\S+", text) if any(char.isdigit() for char in match.group(0))]
+        if not tokens:
+            continue
+        width = (x1 - x0) / max(1, len(text))
+        for match in tokens:
+            token = match.group(0).rstrip(".,;:")
+            whole = len(tokens) == 1 and token == text.strip().rstrip(".,;:")
+            box = (x0, y0, x1, y1) if whole else (x0 + match.start() * width, y0, x0 + (match.start() + len(token)) * width, y1)
+            found.append(FigureBox(token, box, whole))
+    return found
+
+
+def same_figure(printed: str, local: str, thousands: str | None = None) -> bool:
+    """Whether the local model's token is the figure DeepSeek printed: the same figure, sign and percent sign, by the
+    agreement `agreed_page` uses (so exactly the figures it agrees are found)."""
+    ours, theirs = _FIGURE.search(printed), _FIGURE.search(local)
+    return bool(ours and theirs and _alike(ours.group(0), theirs.group(0), thousands)
+                and _marks(printed, ours) == _marks(local, theirs))
+
+
+def locate_figure(words: list[tuple[float, float, float, float, str]], printed: str, *,
+                  region: tuple[float, float, float, float] | None = None, near: tuple[float, float] | None = None,
+                  thousands: str | None = None) -> FigureBox | None:
+    """Where the local model read a figure DeepSeek printed: the one token that is the same figure inside `region` (the
+    block's box in pixels, when known). Several places, and no `near` point to choose by, is no place at all: a figure
+    printed twice is never located by guessing."""
+    hits = [box for box in figure_boxes(words) if same_figure(printed, box.text, thousands)
+            and (region is None or (region[0] <= (box.bbox[0] + box.bbox[2]) / 2 <= region[2]
+                                    and region[1] <= (box.bbox[1] + box.bbox[3]) / 2 <= region[3]))]
+    if not hits:
+        return None
+    if near is not None:
+        return min(hits, key=lambda box: ((box.bbox[0] + box.bbox[2]) / 2 - near[0]) ** 2 + ((box.bbox[1] + box.bbox[3]) / 2 - near[1]) ** 2)
+    return hits[0] if len(hits) == 1 else None
+
+
+def figure_state(figure: str, agreed_html: str, single: dict[str, str]) -> str | None:
+    """What the page's agreed reading (`agreed_page`'s HTML and its single reads) says of a printed figure: "both" when it
+    is a figure of the page and no model alone read it, "local" when only the local model read it (a chart's lettering, a
+    page DeepSeek gave nothing for), None when it is not on the page or only DeepSeek read it (it gave no box, so there is
+    no place to point at)."""
+    text = _text(agreed_html)
+    if not re.search(r"(?<![\w.,])" + re.escape(figure) + r"(?![\w]|[.,]\d)", text):
+        return None
+    model = single.get(_digits(figure))
+    return "both" if model is None else ("local" if model == LOCAL else None)
+
+
+def page_thousands_mark(agreed_html: str) -> str | None:
+    """The mark that groups thousands on the page (`_thousands_mark` of its agreed text)."""
+    return _thousands_mark(_text(agreed_html))

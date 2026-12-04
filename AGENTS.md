@@ -53,7 +53,9 @@ How to change this repository, for people and coding agents. What the extractor 
   printed text, reader and configuration provenance, completeness) plus one typed locator per kind: `xbrl`, `table`,
   `text`, `page`, `derivation`, `legacy`. A file format or a parsing library is not an evidence kind: PDF, image and
   chart readers all produce `page` evidence. No catch-all evidence class. The backend's validator is the authority
-  for required fields; build against the shared fixtures in `tests/fixtures/l5_publish_v1/` (`ops/publication.py`).
+  for required fields; build against the shared fixtures in `tests/fixtures/evidence_v2/` and `tests/fixtures/evidence_v2_printed/`
+  (copies of the backend's; `kpi_extractor/evidence/`, `ops/publication.py`). A record is `reproducible` only when its reader
+  reopened it in the registered document's original bytes.
 - **Shared rules have one home**: numbers, sign, currency, units and scale in `rules/`, fiscal periods in
   `domain/fiscal.py`. Readers keep only format-specific interpretation.
 - **Derivation is not a reader.** Worked-out figures (Q4, H2, years from quarters, shares of a printed total) use one

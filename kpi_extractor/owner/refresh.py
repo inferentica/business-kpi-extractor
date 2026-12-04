@@ -37,16 +37,18 @@ from datetime import date, timedelta
 from typing import Callable
 
 from ..documents.document import Document
+from ..domain.derivation import less, rounded
 from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
 from .printed_fourth import PrintedFourths
+from .read_evidence import ReadEvidence
 from .year_rows import YearRows
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
                       Reading, _Docs, _day, differs, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
-from .sources import LineMapping, OwnerSources, TableSource, XbrlSource, parse_sources
-from ..rules.scale import _PER_UNIT_KPI
+from .sources import LineMapping, OwnerSources, TableSource, TextSource, XbrlSource, parse_sources
+from .text_source import enabled_text, read_text, text_hand_reason, text_problems, text_readings
 from .totals import GroupTotals, mismatch, tied
 from .validate import check, shared_cells
 
@@ -59,7 +61,6 @@ _DONE = {"processed", "needs_review", "skipped"}
 NOT_RESULTS = "owner-locked refresh: a 6-K that is not its quarter's results or report, read by code (no AI)"
 _CURRENT = timedelta(days=200)  # a line with no figure this long before the newest quarter has stopped reporting
 _YEAR_END = timedelta(days=400)  # the same for a line read at year end only: its newest figure is a year old by its Q4
-_SHARES = ("percent", "ratio")  # units that do not add up over quarters
 
 
 def is_owner_spec(spec: dict | None) -> bool:
@@ -87,14 +88,16 @@ class OwnerLine:
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
+class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, ReadEvidence):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
     def __init__(self, symbol: str, spec: dict, values: list[dict], filings: dict, *,
                  facts: Callable[[FilingRef], list[Fact] | None], document: Callable[[FilingRef], Document | None],
-                 rejected: set[tuple] = frozenset()):
+                 rejected: set[tuple] = frozenset(), capture: Callable | None = None, mappings: dict | None = None):
         self.symbol, self.spec, self.filings, self.rejected = symbol, spec, filings, set(rejected)
+        self._capture = capture  # the bytes each filing was read from (steps/owner_inputs.py), for evidence; None: none
+        self._mappings = dict(mappings or {})  # the backend's mapping_ref per line (l5_slots owner_mappings)
         self.values = [v for v in values if v.get("validation_status") != "rejected"]
         self.sources, self.sources_problem = parse_sources(spec.get("sources"))
         self._facts, self._document = facts, document
@@ -289,7 +292,11 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
             self._doc_cache[ref.accession] = document
         return self._doc_cache[ref.accession]
 
-    def _read(self, source, ref: FilingRef, end: date, duration: str, origin: str) -> Reading:
+    def _read(self, source, ref: FilingRef, end: date, duration: str, origin: str, period=None) -> Reading:
+        if isinstance(source, TextSource):  # a sentence (owner/text_source.py), read only once its replay passed
+            got = read_text(self._doc_of(ref), source, (period.fiscal_year, period.fiscal_period) if period else None)
+            return Reading(got.found, origin, ref, f"{ref.form} {ref.accession}, the sentence after "
+                           f"{' '.join(source.phrase)!r}", got.step, source)
         if isinstance(source, XbrlSource):
             facts = self._facts_of(ref)
             found = (Found(NONE, reason="the report has no XBRL", basis=True) if facts is None
@@ -306,7 +313,8 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
         mapping = self.sources.line(line.group, line.kpi)
         if mapping is None:
             return []
-        out = []
+        sentence = lambda text, ref, side: self._read(text, ref, period.end, "quarter", side, period)  # noqa: E731
+        out = text_readings(mapping, docs, "release", sentence)
         if docs.release is not None and mapping.release is not None:
             out.append(self._read(mapping.release, docs.release, period.end, "quarter", "release"))
         source = report_source(mapping, docs.report)
@@ -324,24 +332,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
                                    "derived", docs.report, f"{docs.report.form} {docs.report.accession}"))
             else:
                 out.append(self._fourth(mapping, period, docs))
-        return out
-
-    def _adds_up(self, line: OwnerLine) -> bool:
-        """Whether the line's quarters make its year, so that Q4 = year less nine months is a quarter. The owner's own
-        stored years say it (ADR, RevPAR, active customers: four quarters are four times the year); a line with no whole
-        stored year is judged by its unit and its label (percent, ratio, per-unit price)."""
-        if line.template.get("unit") in _SHARES:
-            return False
-        years: dict[str, dict[str, float]] = {}
-        for row in self.values:
-            if row["group_key"] == line.group and row["kpi_key"] == line.kpi and row.get("value") is not None:
-                years.setdefault(str(row["fiscal_year"]), {})[row["fiscal_period"]] = float(row["value"])
-        whole = [y for y in years.values() if "FY" in y and all(q in y for q in ("Q1", "Q2", "Q3", "Q4"))]
-        if not whole:
-            return not _PER_UNIT_KPI.search(str(line.template.get("kpi_label") or ""))
-        # Restated quarters and rounding move a sum by a few percent; four quarters of a rate or a count are 300% off.
-        return any(abs(sum(y[q] for q in ("Q1", "Q2", "Q3", "Q4")) - y["FY"]) <= 0.1 * max(
-            abs(y["FY"]), sum(abs(y[q]) for q in ("Q1", "Q2", "Q3", "Q4"))) for y in whole)
+        return out + text_readings(mapping, docs, "report", sentence)
 
     def _fourth(self, mapping: LineMapping, period: Period, docs: _Docs) -> Reading:
         """Q4 = the 10-K's year less the Q3 report's nine months (a foreign filer's: its Q3 interim 6-K report's)."""
@@ -357,10 +348,10 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
             # A year or nine months with two different figures gives no fourth quarter, not a held one: it has no figure
             # of its own to show (a held row reads its first candidate).
             return Reading(Found(NONE, reason=f"Q4 not derived: {bad.reason}", basis=bad.basis), "derived", docs.report, where)
-        value = round(year.found.value - nine.found.value, 2)
+        value = rounded(less(year.found.value, [nine.found.value]), 2)  # FY - 9M (domain/derivation.py)
         return Reading(Found(ONE, value, locator={"fy": year.found.value, "nine_months": nine.found.value,
                                                   "fy_source": year.found.locator, "nine_months_source": nine.found.locator}),
-                       "derived", docs.report, where, year.scale)
+                       "derived", docs.report, where, year.scale, inputs=(("FY", year), ("9M", nine)))
 
     # --- settling a period ------------------------------------------------------------------------------------------
 
@@ -378,13 +369,14 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
         unread: set[str] = set()  # lines whose only source is a report that never comes for this period: read by hand
         for key, line in lines.items():
             mapping = self.sources.line(line.group, line.kpi)
-            if mapping is None or (mapping.release is None and mapping.report is None and mapping.interim is None):
+            if mapping is None or (mapping.release is None and mapping.report is None and mapping.interim is None
+                                   and enabled_text(mapping) is None):
                 # A quarterly line's own quarter queues it once; its FY row then waits with it. A line read at year end
                 # only is asked for in a fourth quarter alone.
                 if key not in existing and key not in quiet and (period.fiscal_period == "Q4" or duration != "quarter"
                                                                  or not self.year_end_only(line)):
-                    reason = mapping.hand if mapping and mapping.hand else "no source is mapped for this line"
-                    hand(line.group, line.kpi, "hand" if mapping and mapping.hand else "unmapped",
+                    reason = text_hand_reason(mapping)
+                    hand(line.group, line.kpi, "hand" if mapping and (mapping.hand or mapping.text) else "unmapped",
                          f"{reason}: read {line.template.get('kpi_label') or line.kpi} for {period.label} by hand")
                 continue
             got = readings.get(key) or []
@@ -430,8 +422,9 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
                 continue
             document = self._doc_of(reading.ref) if isinstance(source, TableSource) and reading.source is not None \
                 and reading.ref is not None else None
-            if problems := check(line.template, source, reading.found if reading.source is not None else None, document,
-                                 mapping.named):
+            if problems := (text_problems(line.template, source, reading.found) if isinstance(source, TextSource) else
+                            check(line.template, source, reading.found if reading.source is not None else None, document,
+                                  mapping.named)):
                 held[key] = f"held: the line's stored source fails its check ({'; '.join(problems)})"
         for key, other in shared_cells({key: r for key, r in chosen.items() if r.origin != "derived"}).items():
             mine, theirs = lines[key].template, lines[other].template
@@ -527,7 +520,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
                 hand(line.group, line.kpi, "differs", f"the owner rejected the {period.label} figure for {label} before; "
                      f"{reading.where} gives {reading.found.value if reading.found.value is not None else '?'}", reading.ref)
                 continue
-            plan.rows.append(tied(self._row(line, period, reading, stored, tie, line_held), total))
+            self._add_row(plan, tied(self._row(line, period, reading, stored, tie, line_held), total), line, reading)
 
     def _gives_way(self, stored: dict, reading: Reading, docs: _Docs) -> bool:
         """Whether a figure this refresh stored earlier for the newest period gives way to this reading: only a release's,

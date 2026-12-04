@@ -1,0 +1,541 @@
+{
+  "company_id": "co_fixture",
+  "description": "ASML Q3 2026 results slide (6-K 0001628280-26-065813, picture a2026_10x14xpresentation009.jpg): the region pie's printed share labels as supporting observations, and the slide's total (printed without a currency) as held_total; built by the extractor's chart path (tests/steps/test_chart_publication.py)",
+  "held_total": {
+    "evidence": {
+      "accession": "0001628280-26-065813",
+      "completeness": "reproducible",
+      "disclosure_role": "direct",
+      "document": "a2026_10x14xpresentation009.jpg",
+      "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+      "document_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+      "ingested_precision": "unknown",
+      "kind": "page",
+      "locator": {
+        "bbox": [
+          37.0,
+          281.0,
+          72.273,
+          305.0
+        ],
+        "column_header": [
+          "Net system sales breakdown (quarterly)",
+          "Region(shiptolocation)"
+        ],
+        "crop": null,
+        "image": "a2026_10x14xpresentation009.jpg",
+        "label": {
+          "category": "Q32026",
+          "series": "Netsystemsales"
+        },
+        "origin": "top_left",
+        "page_size": {
+          "height": 768,
+          "width": 1365
+        },
+        "readers": [
+          {
+            "family": "rapidocr",
+            "reader": "chart-label",
+            "version": "1.0.0+g00000000e2e0"
+          }
+        ],
+        "rotation": 0,
+        "space": "image_pixels",
+        "value_source": "printed_label"
+      },
+      "models": [
+        {
+          "name": "rapidocr",
+          "revision": "1.4.4+ch_PP-OCRv4_det_infer.onnx:d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9,ch_PP-OCRv4_rec_infer.onnx:48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b,ch_ppocr_mobile_v2.0_cls_infer.onnx:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+          "role": "read"
+        }
+      ],
+      "printed_text": "8.4",
+      "reader": "chart-label",
+      "reader_config": "sha256:9b6b0ecc62eb600c5e8d126f6215260ef77ca7ad1f1863395e059f373fc05b1e",
+      "reader_version": "1.0.0+g00000000e2e0",
+      "scale_text": "billion",
+      "source_published_at": "2026-10-15",
+      "source_published_confidence": "source",
+      "source_published_precision": "date",
+      "verification": {
+        "method": "reopened",
+        "reader_version": "1.0.0+g00000000e2e0",
+        "reopened_text": "8.4"
+      }
+    },
+    "row": {
+      "currency": "EUR",
+      "fiscal_period": "Q3",
+      "fiscal_year": "2026",
+      "group_key": "ai_net_system_sales_by_region",
+      "kpi_key": "total",
+      "period_end": "2026-09-28",
+      "unit": "currency",
+      "value": 8373200000.0
+    }
+  },
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "events": [
+      {
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "calculation_input",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o2",
+        "predecessor_event_id": null,
+        "reason_code": "calculation_input",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o3",
+        "predecessor_event_id": null,
+        "reason_code": "calculation_input",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o4",
+        "predecessor_event_id": null,
+        "reason_code": "calculation_input",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o5",
+        "predecessor_event_id": null,
+        "reason_code": "calculation_input",
+        "type": "PUBLISH"
+      }
+    ],
+    "observations": [
+      {
+        "basis_ref": "basis:co_fixture:ai_net_system_sales_by_region:1",
+        "company_id": "co_fixture",
+        "currency": null,
+        "definition_ref": "def:co_fixture:ai_net_system_sales_by_region:china_share:1",
+        "evidence": [
+          {
+            "accession": "0001628280-26-065813",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "a2026_10x14xpresentation009.jpg",
+            "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+            "document_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+            "ingested_precision": "unknown",
+            "kind": "page",
+            "locator": {
+              "bbox": [
+                829.0,
+                242.0,
+                864.0,
+                261.0
+              ],
+              "column_header": [
+                "Net system sales breakdown (quarterly)",
+                "Region(shiptolocation)"
+              ],
+              "crop": null,
+              "image": "a2026_10x14xpresentation009.jpg",
+              "label": {
+                "category": "Q32026",
+                "series": "China"
+              },
+              "origin": "top_left",
+              "page_size": {
+                "height": 768,
+                "width": 1365
+              },
+              "readers": [
+                {
+                  "family": "rapidocr",
+                  "reader": "chart-label",
+                  "version": "1.0.0+g00000000e2e0"
+                }
+              ],
+              "rotation": 0,
+              "space": "image_pixels",
+              "value_source": "printed_label"
+            },
+            "models": [
+              {
+                "name": "rapidocr",
+                "revision": "1.4.4+ch_PP-OCRv4_det_infer.onnx:d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9,ch_PP-OCRv4_rec_infer.onnx:48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b,ch_ppocr_mobile_v2.0_cls_infer.onnx:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+                "role": "read"
+              }
+            ],
+            "printed_text": "23%",
+            "reader": "chart-label",
+            "reader_config": "sha256:9b6b0ecc62eb600c5e8d126f6215260ef77ca7ad1f1863395e059f373fc05b1e",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-10-15",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "23%"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "ai_net_system_sales_by_region",
+        "kpi_key": "china_share",
+        "period_end": "2026-09-28",
+        "ref": "o1",
+        "role": "supporting",
+        "unit": "percent",
+        "validity": "valid",
+        "value": "23"
+      },
+      {
+        "basis_ref": "basis:co_fixture:ai_net_system_sales_by_region:1",
+        "company_id": "co_fixture",
+        "currency": null,
+        "definition_ref": "def:co_fixture:ai_net_system_sales_by_region:restofasia_share:1",
+        "evidence": [
+          {
+            "accession": "0001628280-26-065813",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "a2026_10x14xpresentation009.jpg",
+            "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+            "document_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+            "ingested_precision": "unknown",
+            "kind": "page",
+            "locator": {
+              "bbox": [
+                937.0,
+                193.0,
+                963.0,
+                212.0
+              ],
+              "column_header": [
+                "Net system sales breakdown (quarterly)",
+                "Region(shiptolocation)"
+              ],
+              "crop": null,
+              "image": "a2026_10x14xpresentation009.jpg",
+              "label": {
+                "category": "Q32026",
+                "series": "RestofAsia"
+              },
+              "origin": "top_left",
+              "page_size": {
+                "height": 768,
+                "width": 1365
+              },
+              "readers": [
+                {
+                  "family": "rapidocr",
+                  "reader": "chart-label",
+                  "version": "1.0.0+g00000000e2e0"
+                }
+              ],
+              "rotation": 0,
+              "space": "image_pixels",
+              "value_source": "printed_label"
+            },
+            "models": [
+              {
+                "name": "rapidocr",
+                "revision": "1.4.4+ch_PP-OCRv4_det_infer.onnx:d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9,ch_PP-OCRv4_rec_infer.onnx:48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b,ch_ppocr_mobile_v2.0_cls_infer.onnx:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+                "role": "read"
+              }
+            ],
+            "printed_text": "1%",
+            "reader": "chart-label",
+            "reader_config": "sha256:9b6b0ecc62eb600c5e8d126f6215260ef77ca7ad1f1863395e059f373fc05b1e",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-10-15",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "1%"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "ai_net_system_sales_by_region",
+        "kpi_key": "restofasia_share",
+        "period_end": "2026-09-28",
+        "ref": "o2",
+        "role": "supporting",
+        "unit": "percent",
+        "validity": "valid",
+        "value": "1"
+      },
+      {
+        "basis_ref": "basis:co_fixture:ai_net_system_sales_by_region:1",
+        "company_id": "co_fixture",
+        "currency": null,
+        "definition_ref": "def:co_fixture:ai_net_system_sales_by_region:southkorea_share:1",
+        "evidence": [
+          {
+            "accession": "0001628280-26-065813",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "a2026_10x14xpresentation009.jpg",
+            "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+            "document_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+            "ingested_precision": "unknown",
+            "kind": "page",
+            "locator": {
+              "bbox": [
+                845.0,
+                346.0,
+                881.0,
+                364.0
+              ],
+              "column_header": [
+                "Net system sales breakdown (quarterly)",
+                "Region(shiptolocation)"
+              ],
+              "crop": null,
+              "image": "a2026_10x14xpresentation009.jpg",
+              "label": {
+                "category": "Q32026",
+                "series": "SouthKorea"
+              },
+              "origin": "top_left",
+              "page_size": {
+                "height": 768,
+                "width": 1365
+              },
+              "readers": [
+                {
+                  "family": "rapidocr",
+                  "reader": "chart-label",
+                  "version": "1.0.0+g00000000e2e0"
+                }
+              ],
+              "rotation": 0,
+              "space": "image_pixels",
+              "value_source": "printed_label"
+            },
+            "models": [
+              {
+                "name": "rapidocr",
+                "revision": "1.4.4+ch_PP-OCRv4_det_infer.onnx:d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9,ch_PP-OCRv4_rec_infer.onnx:48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b,ch_ppocr_mobile_v2.0_cls_infer.onnx:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+                "role": "read"
+              }
+            ],
+            "printed_text": "31%",
+            "reader": "chart-label",
+            "reader_config": "sha256:9b6b0ecc62eb600c5e8d126f6215260ef77ca7ad1f1863395e059f373fc05b1e",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-10-15",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "31%"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "ai_net_system_sales_by_region",
+        "kpi_key": "southkorea_share",
+        "period_end": "2026-09-28",
+        "ref": "o3",
+        "role": "supporting",
+        "unit": "percent",
+        "validity": "valid",
+        "value": "31"
+      },
+      {
+        "basis_ref": "basis:co_fixture:ai_net_system_sales_by_region:1",
+        "company_id": "co_fixture",
+        "currency": null,
+        "definition_ref": "def:co_fixture:ai_net_system_sales_by_region:taiwan_share:1",
+        "evidence": [
+          {
+            "accession": "0001628280-26-065813",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "a2026_10x14xpresentation009.jpg",
+            "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+            "document_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+            "ingested_precision": "unknown",
+            "kind": "page",
+            "locator": {
+              "bbox": [
+                778.0,
+                317.0,
+                812.0,
+                335.0
+              ],
+              "column_header": [
+                "Net system sales breakdown (quarterly)",
+                "Region(shiptolocation)"
+              ],
+              "crop": null,
+              "image": "a2026_10x14xpresentation009.jpg",
+              "label": {
+                "category": "Q32026",
+                "series": "Taiwan"
+              },
+              "origin": "top_left",
+              "page_size": {
+                "height": 768,
+                "width": 1365
+              },
+              "readers": [
+                {
+                  "family": "rapidocr",
+                  "reader": "chart-label",
+                  "version": "1.0.0+g00000000e2e0"
+                }
+              ],
+              "rotation": 0,
+              "space": "image_pixels",
+              "value_source": "printed_label"
+            },
+            "models": [
+              {
+                "name": "rapidocr",
+                "revision": "1.4.4+ch_PP-OCRv4_det_infer.onnx:d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9,ch_PP-OCRv4_rec_infer.onnx:48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b,ch_ppocr_mobile_v2.0_cls_infer.onnx:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+                "role": "read"
+              }
+            ],
+            "printed_text": "32%",
+            "reader": "chart-label",
+            "reader_config": "sha256:9b6b0ecc62eb600c5e8d126f6215260ef77ca7ad1f1863395e059f373fc05b1e",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-10-15",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "32%"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "ai_net_system_sales_by_region",
+        "kpi_key": "taiwan_share",
+        "period_end": "2026-09-28",
+        "ref": "o4",
+        "role": "supporting",
+        "unit": "percent",
+        "validity": "valid",
+        "value": "32"
+      },
+      {
+        "basis_ref": "basis:co_fixture:ai_net_system_sales_by_region:1",
+        "company_id": "co_fixture",
+        "currency": null,
+        "definition_ref": "def:co_fixture:ai_net_system_sales_by_region:usa_share:1",
+        "evidence": [
+          {
+            "accession": "0001628280-26-065813",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "a2026_10x14xpresentation009.jpg",
+            "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+            "document_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+            "ingested_precision": "unknown",
+            "kind": "page",
+            "locator": {
+              "bbox": [
+                976.5,
+                259.0,
+                1010.0,
+                276.0
+              ],
+              "column_header": [
+                "Net system sales breakdown (quarterly)",
+                "Region(shiptolocation)"
+              ],
+              "crop": null,
+              "image": "a2026_10x14xpresentation009.jpg",
+              "label": {
+                "category": "Q32026",
+                "series": "USA"
+              },
+              "origin": "top_left",
+              "page_size": {
+                "height": 768,
+                "width": 1365
+              },
+              "readers": [
+                {
+                  "family": "rapidocr",
+                  "reader": "chart-label",
+                  "version": "1.0.0+g00000000e2e0"
+                }
+              ],
+              "rotation": 0,
+              "space": "image_pixels",
+              "value_source": "printed_label"
+            },
+            "models": [
+              {
+                "name": "rapidocr",
+                "revision": "1.4.4+ch_PP-OCRv4_det_infer.onnx:d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9,ch_PP-OCRv4_rec_infer.onnx:48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b,ch_ppocr_mobile_v2.0_cls_infer.onnx:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+                "role": "read"
+              }
+            ],
+            "printed_text": "13%",
+            "reader": "chart-label",
+            "reader_config": "sha256:9b6b0ecc62eb600c5e8d126f6215260ef77ca7ad1f1863395e059f373fc05b1e",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-10-15",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "13%"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "ai_net_system_sales_by_region",
+        "kpi_key": "usa_share",
+        "period_end": "2026-09-28",
+        "ref": "o5",
+        "role": "supporting",
+        "unit": "percent",
+        "validity": "valid",
+        "value": "13"
+      }
+    ],
+    "operation_id": "ext_4698e0e5762c6547077e0df5e8bcc282a705a47b",
+    "source_documents": [
+      {
+        "accession": "0001628280-26-065813",
+        "byte_length": 91041,
+        "capture": "download",
+        "cik": "937966",
+        "company_id": "co_fixture",
+        "content_sha256": "818c5a31c3cb63fe60989d18901e024b5041db642ec5aeda5e46d224f1b73e92",
+        "disclosed_at": "2026-10-15",
+        "disclosed_basis": "filing_date",
+        "disclosed_precision": "date",
+        "document": "a2026_10x14xpresentation009.jpg",
+        "document_ref": "doc_99f2a4e48cac0093bdf51d1454b9c9d3f64959703ea38a7239d5d5e63b6ff2e5",
+        "document_type": "presentation",
+        "form": "6-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/a2026_10x14xpresentation009.jpg"
+      }
+    ]
+  },
+  "run_id": "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab"
+}

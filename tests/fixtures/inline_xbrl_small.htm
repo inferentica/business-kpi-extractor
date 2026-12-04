@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+      xmlns:xbrli="http://www.xbrl.org/2003/instance" xmlns:xbrldi="http://xbrl.org/2006/xbrldi"
+      xmlns:us-gaap="http://fasb.org/us-gaap/2025" xmlns:srt="http://fasb.org/srt/2025" xmlns:ex="http://example.com/ex"
+      xmlns:iso4217="http://www.xbrl.org/2003/iso4217">
+<head><title>Example Corp 10-Q (hand-written test document)</title></head>
+<body>
+<div style="display:none"><ix:header><ix:resources>
+  <xbrli:context id="c-1"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000123456</xbrli:identifier></xbrli:entity>
+    <xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+  <xbrli:context id="c-2"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000123456</xbrli:identifier>
+    <xbrli:segment><xbrldi:explicitMember dimension="srt:ConsolidationItemsAxis">us-gaap:OperatingSegmentsMember</xbrldi:explicitMember>
+    <xbrldi:explicitMember dimension="us-gaap:StatementBusinessSegmentsAxis">ex:AmericasSegmentMember</xbrldi:explicitMember></xbrli:segment></xbrli:entity>
+    <xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+  <xbrli:context id="c-3"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000123456</xbrli:identifier>
+    <xbrli:segment><xbrldi:explicitMember dimension="srt:ConsolidationItemsAxis">us-gaap:OperatingSegmentsMember</xbrldi:explicitMember>
+    <xbrldi:explicitMember dimension="us-gaap:StatementBusinessSegmentsAxis">ex:EuropeSegmentMember</xbrldi:explicitMember></xbrli:segment></xbrli:entity>
+    <xbrli:period><xbrli:startDate>2026-04-01</xbrli:startDate><xbrli:endDate>2026-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+  <xbrli:context id="c-4"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000123456</xbrli:identifier>
+    <xbrli:segment><xbrldi:explicitMember dimension="srt:ConsolidationItemsAxis">us-gaap:OperatingSegmentsMember</xbrldi:explicitMember>
+    <xbrldi:explicitMember dimension="us-gaap:StatementBusinessSegmentsAxis">ex:AmericasSegmentMember</xbrldi:explicitMember></xbrli:segment></xbrli:entity>
+    <xbrli:period><xbrli:startDate>2025-04-01</xbrli:startDate><xbrli:endDate>2025-06-30</xbrli:endDate></xbrli:period></xbrli:context>
+  <xbrli:context id="c-5"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">0000123456</xbrli:identifier></xbrli:entity>
+    <xbrli:period><xbrli:instant>2026-06-30</xbrli:instant></xbrli:period></xbrli:context>
+  <xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>
+  <xbrli:unit id="shares"><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unit>
+  <xbrli:unit id="usdPerShare"><xbrli:divide><xbrli:unitNumerator><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unitNumerator>
+    <xbrli:unitDenominator><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unitDenominator></xbrli:divide></xbrli:unit>
+  <xbrli:unit id="eur"><xbrli:measure>iso4217:EUR</xbrli:measure></xbrli:unit>
+</ix:resources></ix:header></div>
+<p>Operating income (in millions): total
+  <ix:nonFraction id="f-1" name="us-gaap:OperatingIncomeLoss" contextRef="c-1" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">50,000</ix:nonFraction></p>
+<table>
+ <tr><td>Americas</td><td>$ <ix:nonFraction id="f-2" name="us-gaap:OperatingIncomeLoss" contextRef="c-2" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">21,701</ix:nonFraction></td>
+     <td>$ <ix:nonFraction id="f-3" name="us-gaap:OperatingIncomeLoss" contextRef="c-4" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">21,701</ix:nonFraction></td></tr>
+ <tr><td>Europe</td><td>$ <ix:nonFraction id="f-4" name="us-gaap:OperatingIncomeLoss" contextRef="c-3" unitRef="usd" decimals="-6" scale="6" format="ixt:num-dot-decimal">13,443</ix:nonFraction></td><td></td></tr>
+ <tr><td>Loss</td><td>(<ix:nonFraction id="f-5" name="us-gaap:OperatingIncomeLoss" contextRef="c-3" unitRef="eur" decimals="-3" scale="3" sign="-" format="ixt:num-dot-decimal">14,041</ix:nonFraction>)</td><td></td></tr>
+</table>
+<p>Shares outstanding <ix:nonFraction id="f-6" name="us-gaap:SharesOutstanding" contextRef="c-5" unitRef="shares" decimals="INF" scale="0">1,000</ix:nonFraction>;
+ EPS <ix:nonFraction id="f-7" name="us-gaap:EarningsPerShareBasic" contextRef="c-1" unitRef="usdPerShare" decimals="2">1.65</ix:nonFraction>;
+ repeated <ix:nonFraction id="f-8" name="us-gaap:SharesOutstanding" contextRef="c-5" unitRef="shares" decimals="INF" scale="0">1,000</ix:nonFraction>
+ and conflicting <ix:nonFraction id="f-9" name="us-gaap:Revenues" contextRef="c-1" unitRef="usd" decimals="-6" scale="6">10</ix:nonFraction>
+ <ix:nonFraction id="f-10" name="us-gaap:Revenues" contextRef="c-1" unitRef="usd" decimals="-6" scale="6">11</ix:nonFraction></p>
+</body></html>

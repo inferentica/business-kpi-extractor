@@ -1,0 +1,50 @@
+{
+  "description": "xbrl missing decimals",
+  "evidence": {
+    "kind": "xbrl",
+    "document_ref": "doc_8ee67f77c9d2e8765d40c87d81416feced757ca2731f9a9e5822e16ae1b6df0b",
+    "accession": "0000000000-26-000002",
+    "document": "fix-ex99.htm",
+    "document_sha256": "49f3543e429f57a2c7dc7d82a1a7b7b124bf1e99053993223420d6c473438674",
+    "printed_text": "21,701",
+    "source_published_at": "2026-07-30T21:05:00Z",
+    "source_published_precision": "second",
+    "source_published_confidence": "source",
+    "ingested_precision": "unknown",
+    "reader": "xbrl",
+    "reader_version": "fixture",
+    "reader_config": "sha256:9335d36e21bb5bb3e5a39d1c9d07c673f9a02d69ad5c06d5c76415c11697f014",
+    "disclosure_role": "direct",
+    "completeness": "reproducible",
+    "verification": {
+      "method": "reopened",
+      "reopened_text": "21,701",
+      "reader_version": "fixture"
+    },
+    "locator": {
+      "concept": "us-gaap:OperatingIncomeLoss",
+      "dimensions": {
+        "us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"
+      },
+      "period": {
+        "start": "2026-03-29",
+        "end": "2026-06-27"
+      },
+      "context_ref": "c-42",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "entity": "320193",
+      "fact_id": "f-101",
+      "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+      }
+    },
+    "unit_text": "$",
+    "scale_text": "in millions"
+  },
+  "expect": {
+    "problem": "xbrl evidence lacks decimals"
+  }
+}

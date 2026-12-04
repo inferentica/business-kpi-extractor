@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import re
 import threading
 import urllib.request
 from dataclasses import dataclass
@@ -127,6 +128,24 @@ class Archive:
         self.reads += 1
         self.submissions += 1
         return text
+
+    def submission_bytes(self, accession: str) -> bytes | None:
+        """A filing's full submission exactly as archived: decompressed, never decoded. These are the bytes a source
+        document's registration hashes (evidence contract v2 section 2); read once per filing per run, and only when
+        evidence is built (L5 publication on). None when the archive does not hold it."""
+        cache = self.__dict__.setdefault("_raw_submissions", {})
+        if accession not in cache:
+            link = self._listing().get(self.raw_submission_key(accession))
+            data = None
+            if link:
+                try:
+                    with urllib.request.urlopen(link, timeout=180) as response:
+                        data = gzip.decompress(response.read())
+                    self.reads += 1
+                except Exception:  # noqa: BLE001 - no archived bytes: no registration, partial evidence only
+                    data = None
+            cache[accession] = data
+        return cache[accession]
 
     def write_json(self, folder: str, name: str, data: dict) -> None:
         self._put(self.key(folder, name), gzip.compress(json.dumps(data).encode(), compresslevel=6), "application/gzip")
@@ -271,3 +290,26 @@ def exhibits_record(exhibits: list, max_bytes: int) -> dict:
 
 def exhibits_from_record(data: dict) -> list[ArchivedExhibit]:
     return [ArchivedExhibit(**item) for item in data.get("exhibits") or []]
+
+
+_DOCUMENT = re.compile(rb"<DOCUMENT>(.*?)</DOCUMENT>", re.S | re.I)
+_FILENAME = re.compile(rb"<FILENAME>([^\r\n<]*)", re.I)
+_INNER_TAGS = (b"PDF", b"XBRL", b"XML", b"TEXT")  # innermost first, as edgartools reads a document's content
+
+
+def submission_document(submission: bytes, filename: str) -> bytes | None:
+    """One document's bytes inside a full submission (SGML): the content of its innermost PDF, XBRL, XML or TEXT tag,
+    surrounding whitespace stripped, the way edgartools gives a document's text. Sliced from the bytes, never decoded.
+    None when the submission names no such file once."""
+    found = []
+    for block in _DOCUMENT.finditer(submission):
+        body = block.group(1)
+        name = _FILENAME.search(body[:2000])
+        if not name or name.group(1).strip().decode("latin-1") != filename:
+            continue
+        for tag in _INNER_TAGS:
+            inner = re.search(b"<" + tag + b">(.*?)</" + tag + b">", body, re.S)
+            if inner:
+                found.append(inner.group(1).strip())
+                break
+    return found[0] if len(found) == 1 else None

@@ -101,6 +101,8 @@ class FilingLoading:
                 raw = self._waiting(self._exhibit(exhibit).result)
                 if raw is None:
                     continue
+                if len(refs) == 1:  # the bytes as read, for evidence (steps/l5_evidence.py); off unless L5 is on
+                    self._l5_keep_exhibit(refs[0], f"{string.ascii_uppercase[index]}_", exhibit, raw)
                 part = parse_document(self._pictures_read(raw, exhibit.url), exhibit.url, prefix=f"{string.ascii_uppercase[index]}_")
                 part.single_reads = self.__dict__.get("_single_reads", {}).get(exhibit.url, {})
                 part.pages_unread = list(self.__dict__.get("_pages_unread", {}).get(exhibit.url, []))

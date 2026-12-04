@@ -61,6 +61,11 @@ class OwnerPlan:
     log: list[str] = field(default_factory=list)
     # Old lines' figures a stored reprint replaces (owner/replaced.py): {group_key, kpi_key, fiscal_year, fiscal_period, note}.
     retire: list[dict] = field(default_factory=list)
+    # Each written row's evidence (owner/read_evidence.py), by the row object's id: (row, evidence, source document).
+    evidence: dict = field(default_factory=dict)
+    # Each written derived row's inputs with their evidence (owner/read_evidence.py), by the row object's id:
+    # (row, {input name: (reading, evidence, source document or None)}).
+    derived: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -95,6 +100,8 @@ class Reading:
     # A fourth quarter read as the release prints it, where FY less nine months is within rounding of it (owner/printed_fourth.py):
     # what FY less nine months gives, for the row's note.
     fourth: str | None = None
+    # A derived figure's own readings (Q4 = FY less nine months: the year's and the nine months'), for their evidence.
+    inputs: tuple = ()
 
 
 def table_read(reading: Reading, document) -> dict:

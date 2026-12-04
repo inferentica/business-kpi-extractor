@@ -1,0 +1,639 @@
+{
+ "version": 1,
+ "name": "independent",
+ "description": "Independently selected cells for the recovery evaluation (P2-X1, P2-X2). Selection rule, fixed before any result was read: on four exhibit pages that are not among the six diagnostic ones (ASML presentation page 15, ASE image 9, Nomura page 7, Wells Fargo page 7), take the printed numeric table cells in reading order (row by row, left to right) and keep every 7th starting at the 3rd (ASML), every 5th starting at the 3rd (ASE), every 17th starting at the 5th (Nomura) and every 4th starting at the 1st (Wells Fargo's period-end loans table). The step is coprime with the column count so no column is skipped; the starts are fixed by the rule above. Printed text, row, section, header levels, period and unit were transcribed by Claude by viewing the images (not by any reader). Centers are the located cell's center: found by matching the printed figure and row label to Docling's cell (`center_source`), or by hand (see `center_source`). One center was corrected after the first run (ASML-03, see its note). These examples were never used to tune a rule.",
+ "exhibits": {
+  "ASML-presentation015": {
+   "company": "ASML",
+   "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/a2026_10x14xpresentation015.jpg",
+   "file": "a2026_10x14xpresentation015.jpg",
+   "accession": "000162828026065813",
+   "sha256": "e5eae46daafc3ca1e425e9a25375d611f7cf4297cd8433933b12cbbd1ce1f2ee",
+   "bytes": 106351,
+   "recorded_bytes": 106351,
+   "pixels": [
+    1365,
+    768
+   ],
+   "printed_unit_text": ""
+  },
+  "ASX-image009": {
+   "company": "ASE Technology",
+   "url": "https://www.sec.gov/Archives/edgar/data/1122411/000095010326016323/image_009.jpg",
+   "file": "image_009.jpg",
+   "accession": "000095010326016323",
+   "sha256": "03e5ea373961c02c1fff899255f0dc62ea3267fdbe0560e981b07e1c2aec3096",
+   "bytes": 245687,
+   "recorded_bytes": 245687,
+   "pixels": [
+    823,
+    619
+   ],
+   "printed_unit_text": ""
+  },
+  "NMR-g08p11": {
+   "company": "Nomura",
+   "url": "https://www.sec.gov/Archives/edgar/data/1163653/000119312526442521/g522871g08p11.jpg",
+   "file": "g522871g08p11.jpg",
+   "accession": "000119312526442521",
+   "sha256": "489ad47e73bef6517e61c9b0ab5bfdd32b4a79d29c767b21ad7c4500da235ae4",
+   "bytes": 273091,
+   "recorded_bytes": 273091,
+   "pixels": [
+    1039,
+    720
+   ],
+   "printed_unit_text": ""
+  },
+  "WFC-pres007": {
+   "company": "Wells Fargo",
+   "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000318/ex993-wellsfargo3q26pres007.jpg",
+   "file": "ex993-wellsfargo3q26pres007.jpg",
+   "accession": "000007297126000318",
+   "sha256": "e9ac2d4453ce18864d71ae829af51c07e8e8a542574d91d7f14a8571ddebff2e",
+   "bytes": 140829,
+   "recorded_bytes": 140829,
+   "pixels": [
+    1365,
+    768
+   ],
+   "printed_unit_text": ""
+  }
+ },
+ "cells": [
+  {
+   "id": "ASML-00",
+   "exhibit": "ASML-presentation015",
+   "row": "Total net sales",
+   "section": null,
+   "column_header": [
+    "Q1 2026"
+   ],
+   "period": "Q1 2026",
+   "printed": "8,767",
+   "unit": "EUR million",
+   "center": [
+    953,
+    187
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-01",
+   "exhibit": "ASML-presentation015",
+   "row": "Gross profit",
+   "section": null,
+   "column_header": [
+    "Q3 2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "6,700",
+   "unit": "EUR million",
+   "center": [
+    1220,
+    219
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-02",
+   "exhibit": "ASML-presentation015",
+   "row": "Research and development costs",
+   "section": null,
+   "column_header": [
+    "Q4 2025"
+   ],
+   "period": "Q4 2025",
+   "printed": "(1,262)",
+   "unit": "EUR million",
+   "center": [
+    821,
+    282
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-03",
+   "exhibit": "ASML-presentation015",
+   "row": "Selling, general and administrative costs",
+   "section": null,
+   "column_header": [
+    "Q2 2026"
+   ],
+   "period": "Q2 2026",
+   "printed": "(303)",
+   "unit": "EUR million",
+   "center": [
+    1093,
+    315
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row+header match; the first pass picked the cell under Q3 2025, which prints the same figure (303), and was corrected to the Q2 2026 column when the first evaluation run showed the mismatch (truth and selection unchanged)"
+  },
+  {
+   "id": "ASML-04",
+   "exhibit": "ASML-presentation015",
+   "row": "Income from operations as a percentage of net sales",
+   "section": null,
+   "column_header": [
+    "Q3 2025"
+   ],
+   "period": "Q3 2025",
+   "printed": "32.8",
+   "unit": "percent",
+   "center": [
+    692,
+    376
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-05",
+   "exhibit": "ASML-presentation015",
+   "row": "Net income",
+   "section": null,
+   "column_header": [
+    "Q1 2026"
+   ],
+   "period": "Q1 2026",
+   "printed": "2,757",
+   "unit": "EUR million",
+   "center": [
+    954,
+    408
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-06",
+   "exhibit": "ASML-presentation015",
+   "row": "Net income as a percentage of net sales",
+   "section": null,
+   "column_header": [
+    "Q3 2026"
+   ],
+   "period": "Q3 2026",
+   "printed": "42.5",
+   "unit": "percent",
+   "center": [
+    1226,
+    439
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-07",
+   "exhibit": "ASML-presentation015",
+   "row": "Diluted net income per ordinary share €",
+   "section": null,
+   "column_header": [
+    "Q4 2025"
+   ],
+   "period": "Q4 2025",
+   "printed": "7.34",
+   "unit": "EUR",
+   "center": [
+    826,
+    534
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASML-08",
+   "exhibit": "ASML-presentation015",
+   "row": "Sale of lithography systems (in units)",
+   "section": null,
+   "column_header": [
+    "Q2 2026"
+   ],
+   "period": "Q2 2026",
+   "printed": "91",
+   "unit": "units",
+   "center": [
+    1098,
+    596
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASX9-09",
+   "exhibit": "ASX-image009",
+   "row": "EMS Net Revenues",
+   "section": null,
+   "column_header": [
+    "Q2 / 2026"
+   ],
+   "period": "Q2 2026",
+   "printed": "65,789",
+   "unit": "TWD million",
+   "center": [
+    412,
+    140
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASX9-10",
+   "exhibit": "ASX-image009",
+   "row": "EMS Net Revenues",
+   "section": null,
+   "column_header": [
+    "YoY"
+   ],
+   "period": "YoY",
+   "printed": "35%",
+   "unit": "percent",
+   "center": [
+    770,
+    140
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASX9-11",
+   "exhibit": "ASX-image009",
+   "row": "Gross Profit",
+   "section": null,
+   "column_header": [
+    "Q3 / 2025"
+   ],
+   "period": "Q3 2025",
+   "printed": "6,379",
+   "unit": "TWD million",
+   "center": [
+    556,
+    160
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASX9-12",
+   "exhibit": "ASX-image009",
+   "row": "Operating Income (Loss)",
+   "section": null,
+   "column_header": [
+    "%"
+   ],
+   "period": "Q3 2026",
+   "printed": "3.3%",
+   "unit": "percent",
+   "center": [
+    349,
+    179
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "ASX9-13",
+   "exhibit": "ASX-image009",
+   "row": "Operating Income (Loss)",
+   "section": null,
+   "column_header": [
+    "QoQ"
+   ],
+   "period": "QoQ",
+   "printed": "98%",
+   "unit": "percent",
+   "center": [
+    702,
+    179
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-14",
+   "exhibit": "NMR-g08p11",
+   "row": "Wealth Management",
+   "section": "Net revenue",
+   "column_header": [
+    "FY26/27",
+    "2Q"
+   ],
+   "period": "2Q FY26/27",
+   "printed": "141.5",
+   "unit": "JPY billion",
+   "center": [
+    693,
+    221
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-15",
+   "exhibit": "NMR-g08p11",
+   "row": "Wholesale",
+   "section": "Net revenue",
+   "column_header": [
+    "FY25/26",
+    "3Q"
+   ],
+   "period": "3Q FY25/26",
+   "printed": "313.9",
+   "unit": "JPY billion",
+   "center": [
+    518,
+    266
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-16",
+   "exhibit": "NMR-g08p11",
+   "row": "Banking",
+   "section": "Net revenue",
+   "column_header": [
+    "1H",
+    "FY26/27"
+   ],
+   "period": "1H FY26/27",
+   "printed": "31.6",
+   "unit": "JPY billion",
+   "center": [
+    929,
+    288
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-17",
+   "exhibit": "NMR-g08p11",
+   "row": "Other*",
+   "section": "Net revenue",
+   "column_header": [
+    "QoQ"
+   ],
+   "period": "QoQ",
+   "printed": "-6%",
+   "unit": "percent",
+   "center": [
+    756,
+    334
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-18",
+   "exhibit": "NMR-g08p11",
+   "row": "Net revenue",
+   "section": null,
+   "column_header": [
+    "FY25/26",
+    "4Q"
+   ],
+   "period": "4Q FY25/26",
+   "printed": "577.2",
+   "unit": "JPY billion",
+   "center": [
+    577,
+    389
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-19",
+   "exhibit": "NMR-g08p11",
+   "row": "Wealth Management",
+   "section": "Income (loss) before income taxes",
+   "column_header": [
+    "YoY"
+   ],
+   "period": "1H YoY",
+   "printed": "62%",
+   "unit": "percent",
+   "center": [
+    985,
+    420
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "read off the image by hand (income block); Docling's cell for it is centered at 988, 419"
+  },
+  {
+   "id": "NMR-20",
+   "exhibit": "NMR-g08p11",
+   "row": "Wholesale",
+   "section": "Income (loss) before income taxes",
+   "column_header": [
+    "YoY"
+   ],
+   "period": "YoY",
+   "printed": "-13%",
+   "unit": "percent",
+   "center": [
+    811,
+    464
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-21",
+   "exhibit": "NMR-g08p11",
+   "row": "Subtotal",
+   "section": "Income (loss) before income taxes",
+   "column_header": [
+    "FY26/27",
+    "1Q"
+   ],
+   "period": "1Q FY26/27",
+   "printed": "213.0",
+   "unit": "JPY billion",
+   "center": [
+    635,
+    510
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "NMR-22",
+   "exhibit": "NMR-g08p11",
+   "row": "Unrealized gain (loss) on investments in equity securities held for operating purpose",
+   "section": "Income (loss) before income taxes",
+   "column_header": [
+    "FY25/26",
+    "2Q"
+   ],
+   "period": "2Q FY25/26",
+   "printed": "1.8",
+   "unit": "JPY billion",
+   "center": [
+    468,
+    551
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "read off the image by hand (income block, not the net-revenue block with the same figure)"
+  },
+  {
+   "id": "NMR-23",
+   "exhibit": "NMR-g08p11",
+   "row": "Income (loss) before income taxes",
+   "section": null,
+   "column_header": [
+    "1H",
+    "FY25/26"
+   ],
+   "period": "1H FY25/26",
+   "printed": "296.9",
+   "unit": "JPY billion",
+   "center": [
+    869,
+    587
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "WFC-24",
+   "exhibit": "WFC-pres007",
+   "row": "Commercial",
+   "section": null,
+   "column_header": [
+    "3Q26"
+   ],
+   "period": "3Q26",
+   "printed": "$647.1",
+   "unit": "USD billion",
+   "center": [
+    279,
+    677
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "WFC-25",
+   "exhibit": "WFC-pres007",
+   "row": "Consumer",
+   "section": null,
+   "column_header": [
+    "vs 2Q26"
+   ],
+   "period": "vs 2Q26",
+   "printed": "2",
+   "unit": "percent",
+   "center": [
+    394,
+    698
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  },
+  {
+   "id": "WFC-26",
+   "exhibit": "WFC-pres007",
+   "row": "Total loans",
+   "section": null,
+   "column_header": [
+    "vs 3Q25"
+   ],
+   "period": "vs 3Q25",
+   "printed": "11 %",
+   "unit": "percent",
+   "center": [
+    505,
+    718
+   ],
+   "kind": "scalar",
+   "current_agreement": null,
+   "hold_reason": null,
+   "transcription": "self",
+   "center_source": "docling value+row match"
+  }
+ ]
+}

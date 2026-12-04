@@ -427,9 +427,12 @@ def derive_line(line: OwnerLine, releases: list[Evidence], reports: list[Evidenc
         report, checked = _side(existing.report if existing else None, reports, "report source", result.notes, hand, found)
         result.checked += checked
     if release is None and report is None:
+        if existing is not None and existing.text is not None:  # read from its sentence (owner/text_source.py), as mapped
+            return LineResult(line.key, existing, 0, None, [*result.notes, "read from its sentence mapping, as mapped"])
         result.problem = "; ".join(result.notes) or "no stored figure from a filing to check a source against"
         return result
     result.mapping = LineMapping(release=release, report=report, interim=existing.interim if existing else None,
+                                 text=existing.text if existing else None,
                                  hand=existing.hand if existing else None,
                                  balance=balance or bool(existing and existing.balance),
                                  named=existing.named if existing else None)

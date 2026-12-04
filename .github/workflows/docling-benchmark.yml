@@ -1,0 +1,56 @@
+name: Docling benchmark
+
+# A reproducible CPU benchmark of the pinned Docling workload on GitHub-hosted compute (Phase 2, P2-X3). It runs only on a
+# push to the development branch that changes this file, the Docling reader or its evaluation files; it holds no secret,
+# signs in to nothing, calls neither the control plane nor any backend, and fetches only public SEC exhibit images at the
+# repository's identity, paced. The result is a JSON artifact.
+on:
+  push:
+    branches:
+      - quotiva/v2-p2-docling
+    paths:
+      - .github/workflows/docling-benchmark.yml
+      - kpi_extractor/readers/docling/**
+      - kpi_extractor/evals/docling_benchmark.py
+      - kpi_extractor/evals/docling_cells.py
+      - evals/docling_*
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SEC_USER_AGENT: TradeTracker admin@inferentica.com
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          python-version: "3.12"
+      - name: Install the pinned Docling environment (CPU torch)
+        run: |
+          uv venv "$RUNNER_TEMP/docling-venv"
+          uv pip install --python "$RUNNER_TEMP/docling-venv/bin/python" --index-strategy unsafe-best-match \
+            --extra-index-url https://download.pytorch.org/whl/cpu -c evals/docling_requirements.lock \
+            "docling==2.155.0" "rapidocr==3.10.0"
+      - name: Download the pinned models
+        run: |
+          "$RUNNER_TEMP/docling-venv/bin/docling-tools" models download layout tableformer rapidocr -o "$RUNNER_TEMP/models"
+      - name: Machine
+        run: |
+          nproc; free -g | head -2; lscpu | grep -E "Model name|^CPU\(s\)"; "$RUNNER_TEMP/docling-venv/bin/python" -c "import torch;print(torch.__version__, torch.cuda.is_available())"
+      - name: Benchmark the 13 exhibit images (cold and warm)
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/sources"
+          python3 -m kpi_extractor.evals.docling_benchmark run --python "$RUNNER_TEMP/docling-venv/bin/python" --images pages \
+            --artifacts "$RUNNER_TEMP/models" --sources "$RUNNER_TEMP/sources" --out "$RUNNER_TEMP/out/bench-github-pages.json"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: docling-benchmark-github
+          path: ${{ runner.temp }}/out/bench-github-pages.json
+          retention-days: 14
