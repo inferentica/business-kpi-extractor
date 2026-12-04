@@ -125,12 +125,12 @@ class SourceDocument:
 def assemble_evidence(*, locator, printed_text: str | None, reader: str, reader_config: str,
                       source: SourceDocument | None, reopened_text: str | None, disclosure_role: str = "direct",
                       unit_text: str | None = None, scale_text: str | None = None, models: tuple[ModelRef, ...] = (),
-                      mapping_ref: str | None = None) -> Evidence:
+                      mapping_ref: str | None = None, version: str | None = None) -> Evidence:
     """The evidence envelope for a reading. `reopened_text` is what the reader found when it reopened `locator` in
     bytes whose hash is `source.content_sha256` (None when it could not, or the bytes were not available). The record
     is `reproducible` only when that text equals the printed text, the document is registered and the result passes the
     contract's checks; otherwise `partial`, which is kept and shown but never enough to publish."""
-    version = reader_version()
+    version = version or reader_version()
     fields = source.envelope_fields() if source else {}
     base = dict(locator=locator, printed_text=printed_text, reader=reader, reader_version=version,
                 reader_config=reader_config, disclosure_role=disclosure_role, unit_text=unit_text, scale_text=scale_text,
