@@ -1,0 +1,205 @@
+{
+  "about": "P2-08 real historical text-mapping replay. Public sources only: SEC EDGAR URLs, the bytes' SHA-256, the printed sentences and readings verified by hand against each release (headline fiscal quarter, the sentence's figure, its scale word and currency sign). No production identifiers or owner mappings.",
+  "issuer": {
+    "name": "Workday, Inc.",
+    "cik": "1327811",
+    "fiscal_year_end": "January 31",
+    "periods": "fiscal quarters end April 30, July 31, October 31 and January 31; each release's headline names its fiscal quarter"
+  },
+  "metric": {
+    "label": "Total subscription revenue backlog",
+    "unit": "currency",
+    "currency": "USD",
+    "scale": "billion",
+    "point_in_time": "the balance at the quarter's end; a fourth-quarter release prints it among the full-year bullets, still the January 31 balance",
+    "scope_notes": [
+      "From Q3 FY2026 the release says backlog includes the acquisition of Paradox, and from Q4 FY2026 also Sana: printed scope notes, same metric as printed (no restatement of earlier quarters is printed)"
+    ]
+  },
+  "mapping": {
+    "document": "release",
+    "phrase": [
+      "total",
+      "subscription",
+      "revenue",
+      "backlog",
+      "was"
+    ],
+    "number": 0,
+    "unit_words": [
+      "$",
+      "billion"
+    ],
+    "unit": "amount",
+    "provenance": {
+      "by": "acceptance",
+      "at": "2026-12-04",
+      "accession": "0001327811-26-000057",
+      "document": "wday-10312026x991.htm",
+      "quote": "Total subscription revenue backlog was $27.548 billion"
+    }
+  },
+  "quarters": [
+    {
+      "fiscal_year": "2025",
+      "fiscal_period": "Q3",
+      "period_end": "2024-10-31",
+      "accession": "0001327811-24-000233",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781124000233/wday-10312024x991.htm",
+      "sha256": "4bf401cc885e70c98089237170c06e589d439f26b7f5b9be016e5154aa11fed7",
+      "bytes": 298817,
+      "release_headline": "Fiscal 2025 Third Quarter",
+      "sentence": "Total subscription revenue backlog was $22.19 billion, increasing 20.3% year-over-year",
+      "printed": "$22.19 billion",
+      "expected_value": "22190000000"
+    },
+    {
+      "fiscal_year": "2025",
+      "fiscal_period": "Q4",
+      "period_end": "2025-01-31",
+      "accession": "0001327811-25-000040",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781125000040/wday-1312025x991.htm",
+      "sha256": "5580079567092670aa98d80e79ea571a1041a676167e6f578756e6ffca832ef9",
+      "bytes": 303812,
+      "release_headline": "Fiscal 2025 Fourth Quarter",
+      "sentence": "Total subscription revenue backlog was $25.06 billion, increasing 19.7% year-over-year",
+      "printed": "$25.06 billion",
+      "expected_value": "25060000000"
+    },
+    {
+      "fiscal_year": "2026",
+      "fiscal_period": "Q1",
+      "period_end": "2025-04-30",
+      "accession": "0001327811-25-000105",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781125000105/wday-04302025x991.htm",
+      "sha256": "10abb315363f5eb75a1c90d43e15775e57ea37e5c76ba54fd8911ec5c5378209",
+      "bytes": 227035,
+      "release_headline": "Fiscal 2026 First Quarter",
+      "sentence": "Total subscription revenue backlog was $24.62 billion, increasing 19.1% year-over-year",
+      "printed": "$24.62 billion",
+      "expected_value": "24620000000"
+    },
+    {
+      "fiscal_year": "2026",
+      "fiscal_period": "Q2",
+      "period_end": "2025-07-31",
+      "accession": "0001327811-25-000181",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781125000181/wday-07312025x991.htm",
+      "sha256": "4e65c4f9eb353db377312716e46b2fd4c9f8de6373fa8d5d5c50478ed192aa0b",
+      "bytes": 300676,
+      "release_headline": "Fiscal 2026 Second Quarter",
+      "sentence": "Total subscription revenue backlog was $25.37 billion, increasing 17.6% year-over-year",
+      "printed": "$25.37 billion",
+      "expected_value": "25370000000"
+    },
+    {
+      "fiscal_year": "2026",
+      "fiscal_period": "Q3",
+      "period_end": "2025-10-31",
+      "accession": "0001327811-25-000196",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781125000196/wday-10312025x991.htm",
+      "sha256": "7f2540f0ed4eacf53a83359eb42b959df110a72d409f2e00f7152844d1cf07d4",
+      "bytes": 302537,
+      "release_headline": "Fiscal 2026 Third Quarter",
+      "sentence": "Total subscription revenue backlog was $25.96 billion, increasing 17.0% year-over-year",
+      "printed": "$25.96 billion",
+      "expected_value": "25960000000"
+    },
+    {
+      "fiscal_year": "2026",
+      "fiscal_period": "Q4",
+      "period_end": "2026-01-31",
+      "accession": "0001327811-26-000010",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781126000010/wday-01312026x991.htm",
+      "sha256": "020775c01ef953740723620e17900c10dd8c7b54b02bcb02b41cc7e5480c57c8",
+      "bytes": 305226,
+      "release_headline": "Fiscal 2026 Fourth Quarter",
+      "sentence": "Total subscription revenue backlog was $28.101 billion, increasing 12.2% year-over-year",
+      "printed": "$28.101 billion",
+      "expected_value": "28101000000"
+    },
+    {
+      "fiscal_year": "2027",
+      "fiscal_period": "Q1",
+      "period_end": "2026-04-30",
+      "accession": "0001327811-26-000024",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781126000024/wday-04302026x991.htm",
+      "sha256": "46aea0d62531df21b7575a21c6de4fdbc39fb6c9043c2b6dd73e6151b9338420",
+      "bytes": 237365,
+      "release_headline": "Fiscal 2027 First Quarter",
+      "sentence": "Total subscription revenue backlog was $27.294 billion, increasing 10.9% year-over-year",
+      "printed": "$27.294 billion",
+      "expected_value": "27294000000"
+    },
+    {
+      "fiscal_year": "2027",
+      "fiscal_period": "Q2",
+      "period_end": "2026-07-31",
+      "accession": "0001327811-26-000042",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781126000042/wday-07312026x991.htm",
+      "sha256": "bc1927e25be16859809faf8c99c4178c9754d83ae1fca3caf3d0220b54bdcb01",
+      "bytes": 321640,
+      "release_headline": "Fiscal 2027 Second Quarter",
+      "sentence": "Total subscription revenue backlog was $27.403 billion, increasing 8.0% year-over-year",
+      "printed": "$27.403 billion",
+      "expected_value": "27403000000"
+    },
+    {
+      "fiscal_year": "2027",
+      "fiscal_period": "Q3",
+      "period_end": "2026-10-31",
+      "accession": "0001327811-26-000057",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327811/000132781126000057/wday-10312026x991.htm",
+      "sha256": "d171dda479214aa96322e5562174b9d24aca1d75ead3e6f95804ef5ed9068e21",
+      "bytes": 332132,
+      "release_headline": "Fiscal 2027 Third Quarter",
+      "sentence": "Total subscription revenue backlog was $27.548 billion, increasing 6.1% year-over-year",
+      "printed": "$27.548 billion",
+      "expected_value": "27548000000"
+    }
+  ],
+  "comparative": {
+    "about": "Real sentences printing the current figure and the prior-year one: Operating cash flows were $406 million compared to $451 million in the prior year. Current-quarter values verified against the release's cash flow table (Three Months Ended column).",
+    "mapping": {
+      "document": "release",
+      "phrase": [
+        "operating",
+        "cash",
+        "flows",
+        "were"
+      ],
+      "unit_words": [
+        "$",
+        "million"
+      ],
+      "unit": "amount",
+      "provenance": {
+        "by": "acceptance",
+        "at": "2026-12-04",
+        "accession": "0001327811-24-000233",
+        "document": "wday-10312024x991.htm",
+        "quote": "Operating cash flows were $406 million compared to $451 million in the prior year"
+      }
+    },
+    "quarters": [
+      {
+        "fiscal_year": "2025",
+        "fiscal_period": "Q3",
+        "period_end": "2024-10-31",
+        "accession": "0001327811-24-000233",
+        "sentence": "Operating cash flows were $406 million compared to $451 million in the prior year",
+        "expected_value": "406000000",
+        "verified_by": "table T3 'Net cash provided by (used in) operating activities', Three Months Ended October 31, 2024: 406 (in millions)"
+      },
+      {
+        "fiscal_year": "2026",
+        "fiscal_period": "Q1",
+        "period_end": "2025-04-30",
+        "accession": "0001327811-25-000105",
+        "sentence": "Operating cash flows were $457 million compared to $372 million in the prior year",
+        "expected_value": "457000000",
+        "verified_by": "table T3 'Net cash provided by operating activities', Three Months Ended April 30, 2025: 457 (in millions)"
+      }
+    ]
+  }
+}

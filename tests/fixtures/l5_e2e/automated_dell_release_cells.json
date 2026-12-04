@@ -1,0 +1,253 @@
+{
+  "company_id": "co_fixture",
+  "description": "Dell Q3 FY2027 EX-99.1 rows with stored cell locators, evidence by the automated cell path (_l5_keep_exhibit -> _l5_cell_records -> publish_readings) over SEC's bytes; tests/acceptance/test_automated_e2e.py",
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "events": [
+      {
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o2",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o3",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      }
+    ],
+    "observations": [
+      {
+        "attributes": {
+          "group_label": "ISG net revenue",
+          "kpi_label": "AI-Optimized Servers"
+        },
+        "basis_ref": "basis:co_fixture:isg_net_revenue:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:isg_net_revenue:ai_optimized_servers:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_bfcf326ee58cf900066cc4c2c9d13fe2b77e8b6b79dbf4ff84df6c92833cfe08",
+            "document_sha256": "915c8af9319bf96a64ac724235cd3f5863edbeb3289ba84df8fbdcd7994daef5",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$22,031",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026",
+                "(in millions, except percentages; unaudited)"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 5,
+              "row_label": "AI-Optimized Servers",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "A_T3",
+              "table_index": 3,
+              "unit_scope": "table"
+            },
+            "printed_text": "$22,031",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$22,031"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "isg_net_revenue",
+        "kpi_key": "ai_optimized_servers",
+        "period_end": "2026-10-30",
+        "ref": "o1",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "22031000000"
+      },
+      {
+        "attributes": {
+          "group_label": "ISG net revenue",
+          "kpi_label": "Traditional Servers and Networking"
+        },
+        "basis_ref": "basis:co_fixture:isg_net_revenue:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:isg_net_revenue:traditional_servers_networking:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_bfcf326ee58cf900066cc4c2c9d13fe2b77e8b6b79dbf4ff84df6c92833cfe08",
+            "document_sha256": "915c8af9319bf96a64ac724235cd3f5863edbeb3289ba84df8fbdcd7994daef5",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "15,013",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026",
+                "(in millions, except percentages; unaudited)"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 6,
+              "row_label": "Traditional Servers and Networking",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "A_T3",
+              "table_index": 3,
+              "unit_scope": "table"
+            },
+            "printed_text": "15,013",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "15,013"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "isg_net_revenue",
+        "kpi_key": "traditional_servers_networking",
+        "period_end": "2026-10-30",
+        "ref": "o2",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "15013000000"
+      },
+      {
+        "attributes": {
+          "group_label": "ISG net revenue",
+          "kpi_label": "Storage"
+        },
+        "basis_ref": "basis:co_fixture:isg_net_revenue:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:isg_net_revenue:storage:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_bfcf326ee58cf900066cc4c2c9d13fe2b77e8b6b79dbf4ff84df6c92833cfe08",
+            "document_sha256": "915c8af9319bf96a64ac724235cd3f5863edbeb3289ba84df8fbdcd7994daef5",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "4,930",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026",
+                "(in millions, except percentages; unaudited)"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 7,
+              "row_label": "Storage",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "A_T3",
+              "table_index": 3,
+              "unit_scope": "table"
+            },
+            "printed_text": "4,930",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "4,930"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "isg_net_revenue",
+        "kpi_key": "storage",
+        "period_end": "2026-10-30",
+        "ref": "o3",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "4930000000"
+      }
+    ],
+    "operation_id": "ext_161c9155b73d9a703bf76fb284f67c8163895dbf",
+    "source_documents": [
+      {
+        "accession": "0001571996-26-000050",
+        "byte_length": 588087,
+        "capture": "download",
+        "cik": "1571996",
+        "company_id": "co_fixture",
+        "content_sha256": "915c8af9319bf96a64ac724235cd3f5863edbeb3289ba84df8fbdcd7994daef5",
+        "disclosed_at": "2026-11-24",
+        "disclosed_basis": "filing_date",
+        "disclosed_precision": "date",
+        "document": "exhibit991earnings8kq3fy27.htm",
+        "document_ref": "doc_bfcf326ee58cf900066cc4c2c9d13fe2b77e8b6b79dbf4ff84df6c92833cfe08",
+        "document_type": "EX-99.1",
+        "form": "8-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000050/exhibit991earnings8kq3fy27.htm"
+      }
+    ]
+  },
+  "run_id": "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab"
+}

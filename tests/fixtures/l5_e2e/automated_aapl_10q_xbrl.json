@@ -1,0 +1,1141 @@
+{
+  "company_id": "co_fixture",
+  "description": "Apple 10-Q (quarter ended 2026-06-27) read by the automated report step (_read_report -> _l5_xbrl_records -> publish_readings) over SEC's bytes; tests/acceptance/test_automated_e2e.py",
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "events": [
+      {
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o2",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o3",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o4",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o5",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o6",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o7",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o8",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o9",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o10",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o11",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o12",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o13",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o14",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o15",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      }
+    ],
+    "observations": [
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Region",
+          "group_order": 0,
+          "kpi_label": "Americas",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:americas:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-132",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-726",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "45,781",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "45,781"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segments",
+        "kpi_key": "americas",
+        "period_end": "2026-06-27",
+        "ref": "o1",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "45781000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Region",
+          "group_order": 0,
+          "kpi_label": "Europe",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:europe:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-133",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:EuropeSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-727",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "29,395",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "29,395"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segments",
+        "kpi_key": "europe",
+        "period_end": "2026-06-27",
+        "ref": "o2",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "29395000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Region",
+          "group_order": 0,
+          "kpi_label": "Greater China",
+          "kpi_order": 2
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:greaterchina:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-134",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:GreaterChinaSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-728",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "18,816",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "18,816"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segments",
+        "kpi_key": "greaterchina",
+        "period_end": "2026-06-27",
+        "ref": "o3",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "18816000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Region",
+          "group_order": 0,
+          "kpi_label": "Rest of Asia Pacific",
+          "kpi_order": 3
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:restofasiapacific:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-136",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:RestOfAsiaPacificSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-730",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "8,871",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "8,871"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segments",
+        "kpi_key": "restofasiapacific",
+        "period_end": "2026-06-27",
+        "ref": "o4",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "8871000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Region",
+          "group_order": 0,
+          "kpi_label": "Japan",
+          "kpi_order": 4
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:japan:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-135",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:JapanSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-729",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "6,554",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "6,554"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segments",
+        "kpi_key": "japan",
+        "period_end": "2026-06-27",
+        "ref": "o5",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "6554000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Product",
+          "group_order": 1,
+          "kpi_label": "iPhone",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:products:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:products:iphone:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-57",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ProductOrServiceAxis": "aapl:IPhoneMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-361",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "54,252",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "54,252"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "products",
+        "kpi_key": "iphone",
+        "period_end": "2026-06-27",
+        "ref": "o6",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "54252000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Product",
+          "group_order": 1,
+          "kpi_label": "Services",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:products:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:products:services:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-14",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ProductOrServiceAxis": "us-gaap:ServiceMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-52",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "30,739",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "30,739"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "products",
+        "kpi_key": "services",
+        "period_end": "2026-06-27",
+        "ref": "o7",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "30739000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Product",
+          "group_order": 1,
+          "kpi_label": "Mac",
+          "kpi_order": 2
+        },
+        "basis_ref": "basis:co_fixture:products:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:products:mac:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-61",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ProductOrServiceAxis": "aapl:MacMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-365",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "10,352",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "10,352"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "products",
+        "kpi_key": "mac",
+        "period_end": "2026-06-27",
+        "ref": "o8",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "10352000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Product",
+          "group_order": 1,
+          "kpi_label": "Wearables, Home and Accessories",
+          "kpi_order": 3
+        },
+        "basis_ref": "basis:co_fixture:products:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:products:wearableshomeandaccessories:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-69",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ProductOrServiceAxis": "aapl:WearablesHomeandAccessoriesMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-373",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "7,883",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "7,883"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "products",
+        "kpi_key": "wearableshomeandaccessories",
+        "period_end": "2026-06-27",
+        "ref": "o9",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "7883000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Product",
+          "group_order": 1,
+          "kpi_label": "iPad",
+          "kpi_order": 4
+        },
+        "basis_ref": "basis:co_fixture:products:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:products:ipad:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-65",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ProductOrServiceAxis": "aapl:IPadMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-369",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "6,191",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "6,191"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "products",
+        "kpi_key": "ipad",
+        "period_end": "2026-06-27",
+        "ref": "o10",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "6191000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Operating Income by Segment",
+          "group_order": 50,
+          "kpi_label": "Americas",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:americas:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:OperatingIncomeLoss",
+              "context_ref": "c-132",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-748",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "21,701",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "21,701"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segment_income",
+        "kpi_key": "americas",
+        "period_end": "2026-06-27",
+        "ref": "o11",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "21701000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Operating Income by Segment",
+          "group_order": 50,
+          "kpi_label": "Europe",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:europe:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:OperatingIncomeLoss",
+              "context_ref": "c-133",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:EuropeSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-749",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "13,443",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "13,443"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segment_income",
+        "kpi_key": "europe",
+        "period_end": "2026-06-27",
+        "ref": "o12",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "13443000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Operating Income by Segment",
+          "group_order": 50,
+          "kpi_label": "Greater China",
+          "kpi_order": 2
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:greaterchina:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:OperatingIncomeLoss",
+              "context_ref": "c-134",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:GreaterChinaSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-750",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "7,406",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "7,406"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segment_income",
+        "kpi_key": "greaterchina",
+        "period_end": "2026-06-27",
+        "ref": "o13",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "7406000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Operating Income by Segment",
+          "group_order": 50,
+          "kpi_label": "Rest of Asia Pacific",
+          "kpi_order": 3
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:restofasiapacific:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:OperatingIncomeLoss",
+              "context_ref": "c-136",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:RestOfAsiaPacificSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-752",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "4,182",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "4,182"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segment_income",
+        "kpi_key": "restofasiapacific",
+        "period_end": "2026-06-27",
+        "ref": "o14",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "4182000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Operating Income by Segment",
+          "group_order": 50,
+          "kpi_label": "Japan",
+          "kpi_order": 4
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:japan:1",
+        "evidence": [
+          {
+            "accession": "0000320193-26-000020",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "aapl-20260627.htm",
+            "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+            "document_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:OperatingIncomeLoss",
+              "context_ref": "c-135",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "aapl:JapanSegmentMember"
+              },
+              "entity": "320193",
+              "fact_id": "f-751",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2026-06-27",
+                "start": "2026-03-29"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "3,004",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-07-31",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "3,004"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "segment_income",
+        "kpi_key": "japan",
+        "period_end": "2026-06-27",
+        "ref": "o15",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "3004000000"
+      }
+    ],
+    "operation_id": "ext_75621f60e8fa4edba4af779ba04558820f31d461",
+    "source_documents": [
+      {
+        "accession": "0000320193-26-000020",
+        "byte_length": 1018322,
+        "capture": "download",
+        "cik": "320193",
+        "company_id": "co_fixture",
+        "content_sha256": "e91347d8bf8f42c8102d9614aba1654ab5255f53a8f397cef4f09e0d243164a9",
+        "disclosed_at": "2026-07-31",
+        "disclosed_basis": "filing_date",
+        "disclosed_precision": "date",
+        "document": "aapl-20260627.htm",
+        "document_ref": "doc_030ef0a6d091a1a59fb05fae1a02aa523bc7fd2dd4e3d1d362b9a1acbffe4760",
+        "document_type": "10-Q",
+        "form": "10-Q",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl-20260627.htm"
+      }
+    ]
+  },
+  "run_id": "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab"
+}

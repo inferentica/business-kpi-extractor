@@ -1,0 +1,123 @@
+{
+  "company_id": "co_fixture",
+  "description": "Vale 3Q26 Quarterly Results PDF (issuer site download), page 7 Total CAPEX, Copper, 3Q26 = 138 (US$ million); built by tests/acceptance/test_pdf_real_source.py; company and run are the backend control tests' fixtures",
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "events": [
+      {
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      }
+    ],
+    "observations": [
+      {
+        "attributes": {
+          "group_label": "Total CAPEX",
+          "kpi_label": "Copper"
+        },
+        "basis_ref": "basis:co_fixture:capex:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:capex:copper:1",
+        "evidence": [
+          {
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "vale_ifrs_3q26_eng_1.pdf",
+            "document_ref": "doc_d3514eef1a59ba7c6b4bacec3011076869a07bbd188208b0ff599261bffd23d4",
+            "document_sha256": "0e509adafc1673317e7252def56198782759b468c03d22c38ca2ed623192e225",
+            "ingested_precision": "unknown",
+            "kind": "page",
+            "locator": {
+              "bbox": [
+                249.275,
+                691.6,
+                261.452,
+                700.6
+              ],
+              "column_header": [
+                "3Q26"
+              ],
+              "crop": null,
+              "label": {
+                "category": "3Q26",
+                "series": "Copper"
+              },
+              "origin": "bottom_left",
+              "page": 7,
+              "page_size": {
+                "height": 841.68,
+                "width": 595.44
+              },
+              "readers": [
+                {
+                  "family": "pdfplumber",
+                  "reader": "pdf-layout",
+                  "version": "1.0.0+g00000000e2e0"
+                }
+              ],
+              "rotation": 0,
+              "space": "pdf_points",
+              "value_source": "text_layer"
+            },
+            "printed_text": "138",
+            "reader": "pdf-layout",
+            "reader_config": "sha256:c790681fa0487e18f5947bc0e4de18f6f0294f2695e199510dd6b2be2fb619a0",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "source_published_at": "2026-10-29",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "US$ million",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "138"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2026",
+        "group_key": "capex",
+        "kpi_key": "copper",
+        "period_end": "2026-09-30",
+        "ref": "o1",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "138000000"
+      }
+    ],
+    "operation_id": "ext_5e685e60dbc9e6196c0faea0d7fab2fcd4e800bf",
+    "source_documents": [
+      {
+        "byte_length": 1674755,
+        "capture": "download",
+        "cik": "917851",
+        "company_id": "co_fixture",
+        "content_sha256": "0e509adafc1673317e7252def56198782759b468c03d22c38ca2ed623192e225",
+        "disclosed_at": "2026-10-29",
+        "disclosed_basis": "company_site",
+        "disclosed_precision": "date",
+        "document": "vale_ifrs_3q26_eng_1.pdf",
+        "document_ref": "doc_d3514eef1a59ba7c6b4bacec3011076869a07bbd188208b0ff599261bffd23d4",
+        "document_type": "quarterly-report",
+        "ingested_precision": "unknown",
+        "url": "https://valebasemetals.com/wp-content/uploads/2026/10/vale_ifrs_3q26_eng_1.pdf"
+      }
+    ]
+  },
+  "run_id": "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab",
+  "source": {
+    "bytes": 1674755,
+    "capture": "download",
+    "page": 7,
+    "reader": "pdf-layout (pdfplumber text layer)",
+    "sha256": "0e509adafc1673317e7252def56198782759b468c03d22c38ca2ed623192e225",
+    "url": "https://valebasemetals.com/wp-content/uploads/2026/10/vale_ifrs_3q26_eng_1.pdf"
+  }
+}
