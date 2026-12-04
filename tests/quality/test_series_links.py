@@ -62,6 +62,10 @@ def test_a_link_applied_before_is_held_once_its_reading_is_stored_again_beside_i
     assert same_reading_twice(by_key([original, {**moved, "validation_status": "rejected"}, network])) == []
     # Two lines that only happen to be equal, read from different cells, are not one reading.
     assert same_reading_twice(by_key([original, {**moved, "locator": {"member": "x:OtherMember"}}])) == []
+    # ASML's slide: two slices of one pie at 3% share an image, a share and a total, and are two lines.
+    pie = {"image": "https://www.sec.gov/x009.jpg", "share": 3, "total": 8_373.2e6}
+    slices = [row(key, 251.196e6, accession="r", locator=pie, method="chart") for key in ("arfdry", "metrologyandinspection")]
+    assert same_reading_twice(by_key(slices)) == []
 
 
 def test_a_worked_out_remainder_the_years_lines_add_up_to_is_held_not_retired():

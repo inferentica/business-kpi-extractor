@@ -49,10 +49,11 @@ def held(concerned: Iterable[dict], period: Iterable[dict], target: str, signal:
 def same_reading_twice(values: dict) -> list[dict]:
     """One reading served under two keys in one breakdown period: the same filing, cell and figure. It is left by a
     link an earlier run applied, once the original reading is stored again beside the row the link moved (a filing
-    re-read after the link). One figure is then counted twice, so the period is held with the link noted."""
+    re-read after the link). One figure is then counted twice, so the period is held with the link noted. Only XBRL
+    facts and table cells: a chart's locator names a slide and a share, which two slices of one pie can have alike."""
     periods: dict[tuple, list[dict]] = {}
     for row in values.values():
-        if row["validation_status"] != "rejected" and row["method"] != "derived" and row.get("group_kind") == "revenue_breakdown":
+        if row["validation_status"] != "rejected" and row["method"] in ("xbrl", "ai") and row.get("group_kind") == "revenue_breakdown":
             periods.setdefault((row["group_key"], row["fiscal_year"], row["fiscal_period"]), []).append(row)
     out = []
     for rows in periods.values():
