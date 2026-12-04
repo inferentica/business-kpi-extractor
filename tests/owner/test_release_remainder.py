@@ -179,15 +179,24 @@ def test_derive_keeps_a_remainder_total_only_where_it_gives_the_stored_sums():
     assert derive_total("segment_income", parts, [(evidence[0], 1641e6)], {}, "release", existing) is None
 
 
-def _pivot(corporate="$(334)", total="$9,073"):
+def test_a_section_ends_at_a_heading_whose_footnote_mark_follows_its_colon():
+    # HP prints "Corporate Investments" in its revenue block and again in its earnings block.
+    extra = "<tr><td>Total depreciation:(a)</td><td></td><td></td></tr><tr><td>Corporate and Other</td><td>34</td><td>42</td></tr>"
+    html = _release().replace("</table>", extra + "</table>")
+    plan = _plan(html)
+    assert plan.hand == [] and {r["locator"]["total_remainder"][0]["value"] for r in plan.rows} == {-152e6}
+
+
+def _pivot(corporate="$(334)", total="$9,073", below=""):
     # Segments as columns, one block of rows per year; the prior year's block repeats the row.
     block = """<tr><td>Three months ended September 30, {year}</td><td></td><td></td><td></td><td></td><td></td></tr>
       <tr><td>Total revenues</td><td>44,372</td><td>2,393</td><td>1,417</td><td>(2,084)</td><td>46,098</td></tr>
       <tr><td>Total cost of sales</td><td>35,598</td><td>2,040</td><td>1,145</td><td>(2,092)</td><td>36,691</td></tr>
       <tr><td>Operating income by segment</td><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td><td>{e}</td></tr>
-      <tr><td>Revenues:</td><td></td><td></td><td></td><td></td><td></td></tr>"""
-    now = block.format(year=2026, a="$8,782", b="$353", c="$272", d=corporate, e=total)
-    ago = block.format(year=2025, a="$1,610", b="$28", c="$183", d="$(256)", e="$1,565")
+      {below}<tr><td>Revenues:</td><td></td><td></td><td></td><td></td><td></td></tr>"""
+    core = f"<tr><td>Core total</td><td></td><td></td><td></td><td></td><td>{below}</td></tr>" if below else ""
+    now = block.format(year=2026, a="$8,782", b="$353", c="$272", d=corporate, e=total, below=core)
+    ago = block.format(year=2025, a="$1,610", b="$28", c="$183", d="$(256)", e="$1,565", below="")
     return f"""<html><body><p>FINANCIAL HIGHLIGHTS BY SEGMENT (millions of dollars)</p><table>
       <tr><td></td><td>Refining</td><td>Renewable Diesel</td><td>Ethanol</td><td>Corporate and Other</td><td>Total</td></tr>
       {now}{ago}</table></body></html>"""
@@ -226,3 +235,21 @@ def test_a_reprints_year_ago_column_ties_with_its_remainder():
     assert {k: r["value"] for k, r in reprint.items()} == {"cable": 800e6, "tv": 399e6}
     assert all(r["locator"]["total"] == 1199e6 and r["locator"]["total_printed"] == 1065e6 for r in reprint.values())
     assert [r["kpi_key"] for r in plan.retire] == ["old"]
+
+
+def test_a_named_remainder_column_may_end_a_row_above_the_total():
+    # CBRE prints "Corporate" on the segment profit row and the total a row below, under "Total Core".
+    column = {"kind": "table", "anchor": "HIGHLIGHTS\\ BY\\ SEGMENT", "scale": 1e6}
+    profit = {**column, "section": "Total\\ cost\\ of\\ sales", "row": "Operating\\ income\\ by\\ segment"}
+    names = {"ref": ("Refining", "^Refining$"), "rd": ("Renewable Diesel", "Renewable"), "eth": ("Ethanol", "^Ethanol$")}
+    sources = {"lines": {f"segment_income.{kpi}": {"release": {**profit, "column_header": header}}
+                         for kpi, (_, header) in names.items()},
+               "groups": {"segment_income": {"release_total": {**column, "row": "Core\\ total", "column_header": "^Total$"},
+                                             "release_remainder": [{**profit, "column_header": "Corporate"}]}}}
+    document = parse_document(_pivot(total="", below="$9,073"), RELEASE.source_url)
+    document.set_period(END)
+    stored = [_row(kpi, label, "Q2", "2026-06-30", 100e6) for kpi, (label, _) in names.items()]
+    spec = {"model": "owner", "version": 1, "sources": sources}
+    plan = OwnerRefresh("CBRE", spec, stored, {}, facts=lambda ref: None, document=lambda ref: document).plan([], [RELEASE])
+    assert plan.hand == [] and len(plan.rows) == 3
+    assert all(r["validation_status"] == "verified" and r["locator"]["total_printed"] == 9073e6 for r in plan.rows)

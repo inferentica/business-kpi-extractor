@@ -419,7 +419,8 @@ def _rows(table: Table, source: TableSource) -> list[int]:
         for index in range(start, len(table.rows)):
             row = table.rows[index]
             figures = bool(row) and any(_amount(cell) is not None for cell in row[1:])
-            if row and clean(row[0]).endswith(":") and not figures and seen:
+            # A heading's footnote mark may follow its colon: HP's "Earnings before taxes:(a)".
+            if row and _FOOTNOTE.sub("", clean(row[0])).endswith(":") and not figures and seen:
                 stop = index
                 break
             seen = seen or figures

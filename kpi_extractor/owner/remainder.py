@@ -2,8 +2,9 @@
 other", Fox's "Corporate and Other", PACCAR's "Investment income". The lines plus those rows are the printed total, so
 the figure the lines tie to is the total less them.
 
-Each row is read from the total's own table, in the total's column (or, in a table whose columns are the segments, in the
-total's row), and only to tie the lines: none is ever stored as a figure. A row that is missing, gives more than one
+Each row is read from the total's own table, in the total's column or, in a table whose columns are the segments, in the
+total's row or in a column the mapping names for the same date (CBRE's "Corporate" column ends a row above the "Core
+EBITDA" under "Total Core"), and only to tie the lines: none is ever stored as a figure. A row that is missing, gives more than one
 figure, sits elsewhere, or is a cell already counted leaves the total unread: the refresh builds nothing for the table
 and never guesses the difference."""
 from __future__ import annotations
@@ -20,6 +21,12 @@ def cell_key(found: Found) -> tuple | None:
     """The table cell a reading took, or None for anything else."""
     where = found.locator or {}
     return (where["table"], where.get("row"), where.get("col")) if "table" in where else None
+
+
+def _named_column(source: TableSource, got: Found, total: Found) -> bool:
+    """Whether the mapping names the row's column by its header and that column is dated as the total's is."""
+    day = got.locator.get("column_date")
+    return source.column_header is not None and day is not None and day == total.locator.get("column_date")
 
 
 def less_remainder(document: Document | None, total_source: TableSource, total: Found, rows: list[TableSource],
@@ -41,8 +48,8 @@ def less_remainder(document: Document | None, total_source: TableSource, total: 
         cell, label = cell_key(got), got.locator.get("row_label") or ""
         if cell == own:
             problems.append(f"{name} reads the total's own cell")
-        elif cell[1] != own[1] and cell[2] != own[2]:
-            problems.append(f"{name} is neither in the total's column nor in its row")
+        elif cell[1] != own[1] and cell[2] != own[2] and not _named_column(source, got, total):
+            problems.append(f"{name} is neither in the total's column or row nor in a named column of its date")
         elif cell in used:
             problems.append(f"{name} reads a cell already counted by a line or another remainder row")
         elif PER_SHARE.search(label) or SHARE_COUNT.search(label):
