@@ -1,0 +1,1359 @@
+{
+ "summary": {
+  "scalar_cells": 24,
+  "current_accepted": 18,
+  "docling_amounts_read": 22,
+  "held_amounts_read": 5,
+  "held_cells": 6,
+  "additional_verified": 0,
+  "combined": 18,
+  "replay_differs_from_recorded": []
+ },
+ "cells": [
+  {
+   "id": "BBD-003-tax-3Q25",
+   "kind": "scalar",
+   "recorded_agreement": "held",
+   "replayed_agreement": "held",
+   "replayed_reason": "read by one OCR model only (DeepSeek)",
+   "printed": "(1,574)",
+   "docling_cell_text": "(1,574)",
+   "docling_cell_span": [
+    18,
+    19,
+    3,
+    4
+   ],
+   "docling_header": [
+    "3Q25"
+   ],
+   "docling_unit_text": "RS Million",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 18,
+    "col": 3,
+    "text": "(1,574)",
+    "row_label": "Income Tax / Social Contribution"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "unit_unverified"
+    ],
+    "families": {
+     "deepseek": "('1574', True, False)",
+     "rapidocr": "('1574', True, False)"
+    }
+   },
+   "verified_by_either": false
+  },
+  {
+   "id": "BBD-003-tax-3Q26",
+   "kind": "scalar",
+   "recorded_agreement": "held",
+   "replayed_agreement": "held",
+   "replayed_reason": "read by one OCR model only (DeepSeek)",
+   "printed": "(1,734)",
+   "docling_cell_text": "(1,734)",
+   "docling_cell_span": [
+    18,
+    19,
+    1,
+    2
+   ],
+   "docling_header": [
+    "3Q26"
+   ],
+   "docling_unit_text": "RS Million",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 18,
+    "col": 1,
+    "text": "(1,734)",
+    "row_label": "Income Tax / Social Contribution"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "digits_disagree",
+     "unit_unverified"
+    ],
+    "families": {
+     "deepseek": "('1734', True, False)",
+     "rapidocr": "conflict"
+    }
+   },
+   "verified_by_either": false
+  },
+  {
+   "id": "BBD-003-opinc-3Q26",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "8,947",
+   "docling_cell_text": "8,947",
+   "docling_cell_span": [
+    16,
+    17,
+    1,
+    2
+   ],
+   "docling_header": [
+    "3Q26"
+   ],
+   "docling_unit_text": "RS Million",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 16,
+    "col": 1,
+    "text": "8,947",
+    "row_label": "Operating Income"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "unit_unverified"
+    ],
+    "families": {
+     "deepseek": "('8947', False, False)",
+     "rapidocr": "('8947', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "BBD-003-recni-3Q25",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "6,205",
+   "docling_cell_text": "6,205",
+   "docling_cell_span": [
+    20,
+    21,
+    3,
+    4
+   ],
+   "docling_header": [
+    "3Q25"
+   ],
+   "docling_unit_text": "RS Million",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 20,
+    "col": 3,
+    "text": "6,205",
+    "row_label": "Recurring Net Income"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "unit_unverified"
+    ],
+    "families": {
+     "deepseek": "('6205', False, False)",
+     "rapidocr": "('6205', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ABEV-007-volume",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "+2.1%",
+   "docling_cell_text": "+2.1%",
+   "docling_cell_span": [
+    2,
+    3,
+    1,
+    2
+   ],
+   "docling_header": [
+    "NET",
+    "VOLUME"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 1,
+    "col": 1,
+    "text": "+2.1%",
+    "row_label": "BRAZIL BEER"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('2.1', False, True)",
+     "rapidocr": "('2.1', False, True)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ABEV-007-netrev",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "+7.8%",
+   "docling_cell_text": "+7.8%",
+   "docling_cell_span": [
+    2,
+    3,
+    2,
+    3
+   ],
+   "docling_header": [
+    "NET",
+    "REVENUE"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 1,
+    "col": 2,
+    "text": "+7.8%",
+    "row_label": "BRAZIL BEER"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('7.8', False, True)",
+     "rapidocr": "('7.8', False, True)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ABEV-007-ebitda",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "+6.9%",
+   "docling_cell_text": "+6.9% -30 BPS",
+   "docling_cell_span": [
+    2,
+    3,
+    3,
+    4
+   ],
+   "docling_header": [
+    "EBITDA",
+    "EBITDA MARGIN"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 1,
+    "col": 3,
+    "text": "+6.9%",
+    "row_label": "BRAZIL BEER"
+   },
+   "docling_amount_read_correctly": false,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "not_scalar",
+     "digits_disagree"
+    ],
+    "families": {
+     "deepseek": "('6.9', False, True)",
+     "rapidocr": "conflict"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ABEV-007-margin",
+   "kind": "scalar",
+   "recorded_agreement": "held",
+   "replayed_agreement": "held",
+   "replayed_reason": "read by one OCR model only (DeepSeek)",
+   "printed": "-30 BPS",
+   "docling_cell_text": "+6.9% -30 BPS",
+   "docling_cell_span": [
+    2,
+    3,
+    3,
+    4
+   ],
+   "docling_header": [
+    "EBITDA",
+    "EBITDA MARGIN"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 1,
+    "col": 4,
+    "text": "-30 BPS",
+    "row_label": "BRAZIL BEER"
+   },
+   "docling_amount_read_correctly": false,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "not_scalar",
+     "digits_disagree"
+    ],
+    "families": {
+     "deepseek": "('30', True, False)",
+     "rapidocr": "conflict"
+    }
+   },
+   "verified_by_either": false
+  },
+  {
+   "id": "RIO-results024-hamersley-Q4",
+   "kind": "scalar",
+   "recorded_agreement": "held",
+   "replayed_agreement": "held",
+   "replayed_reason": "read by one OCR model only (DeepSeek)",
+   "printed": "63,972",
+   "docling_cell_text": "63,972",
+   "docling_cell_span": [
+    3,
+    4,
+    3,
+    4
+   ],
+   "docling_header": [
+    "004 2025"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 3,
+    "col": 3,
+    "text": "63,972",
+    "row_label": "Hamersley mines"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "period_header_unreadable"
+    ],
+    "families": {
+     "deepseek": "('63972', False, False)",
+     "rapidocr": "('63972', False, False)"
+    }
+   },
+   "verified_by_either": false
+  },
+  {
+   "id": "RIO-results024-hamersley-Q3",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "58,073",
+   "docling_cell_text": "58,073",
+   "docling_cell_span": [
+    3,
+    4,
+    6,
+    7
+   ],
+   "docling_header": [
+    "Q3 2026"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 3,
+    "col": 6,
+    "text": "58,073",
+    "row_label": "Hamersley mines"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('58073', False, False)",
+     "rapidocr": "('58073', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "RIO-results024-total-Q4",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "80,515",
+   "docling_cell_text": "80,515",
+   "docling_cell_span": [
+    9,
+    10,
+    3,
+    4
+   ],
+   "docling_header": [
+    "004 2025"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 9,
+    "col": 3,
+    "text": "80,515",
+    "row_label": "Rio Tinto iron ore production ('000 tonnes) (a)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "period_header_unreadable"
+    ],
+    "families": {
+     "deepseek": "('80515', False, False)",
+     "rapidocr": "('80515', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "RIO-results024-total-Q3",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "74,573",
+   "docling_cell_text": "74,573",
+   "docling_cell_span": [
+    9,
+    10,
+    6,
+    7
+   ],
+   "docling_header": [
+    "Q3 2026"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 9,
+    "col": 6,
+    "text": "74,573",
+    "row_label": "Rio Tinto iron ore production ('000 tonnes) (a)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('74573', False, False)",
+     "rapidocr": "('74573', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ASX-image015-opinc-ex-Q2",
+   "kind": "scalar",
+   "recorded_agreement": "held",
+   "replayed_agreement": "held",
+   "replayed_reason": "read by one OCR model only (DeepSeek)",
+   "printed": "21,932,480",
+   "docling_cell_text": "21,932,480",
+   "docling_cell_span": [
+    9,
+    10,
+    7,
+    8
+   ],
+   "docling_header": [
+    "Q2/20261 182"
+   ],
+   "docling_unit_text": "(Unaud (NT$ thousand)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 9,
+    "col": 7,
+    "text": "21,932,490",
+    "row_label": "Operating income excl. PPA"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "digits_disagree",
+     "period_header_unreadable"
+    ],
+    "families": {
+     "deepseek": "('21932490', False, False)",
+     "rapidocr": "('21932480', False, False)"
+    }
+   },
+   "verified_by_either": false
+  },
+  {
+   "id": "ASX-image015-opinc-ex-Q3",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "33,933,592",
+   "docling_cell_text": "33,933,592",
+   "docling_cell_span": [
+    9,
+    10,
+    8,
+    9
+   ],
+   "docling_header": [
+    "Q3/2026 152"
+   ],
+   "docling_unit_text": "(Unaud (NT$ thousand)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 9,
+    "col": 8,
+    "text": "33,933,592",
+    "row_label": "Operating income excl. PPA"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('33933592', False, False)",
+     "rapidocr": "('33933592', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ASX-image015-opinc-Q2",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "21,130,100",
+   "docling_cell_text": "21,130,100",
+   "docling_cell_span": [
+    8,
+    9,
+    7,
+    8
+   ],
+   "docling_header": [
+    "Q2/20261 182"
+   ],
+   "docling_unit_text": "(Unaud (NT$ thousand)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 8,
+    "col": 7,
+    "text": "21,130,100",
+    "row_label": "Operating income"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "period_header_unreadable"
+    ],
+    "families": {
+     "deepseek": "('21130100', False, False)",
+     "rapidocr": "('21130100', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "ASX-image015-nonop-Q3",
+   "kind": "scalar",
+   "recorded_agreement": "held",
+   "replayed_agreement": "held",
+   "replayed_reason": "read by one OCR model only (DeepSeek)",
+   "printed": "(431,762)",
+   "docling_cell_text": "(431,762)",
+   "docling_cell_span": [
+    10,
+    11,
+    8,
+    9
+   ],
+   "docling_header": [
+    "Q3/2026 152"
+   ],
+   "docling_unit_text": "(Unaud (NT$ thousand)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 10,
+    "col": 8,
+    "text": "(411,762)",
+    "row_label": "Non Op gain/(loss)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "digits_disagree"
+    ],
+    "families": {
+     "deepseek": "('411762', True, False)",
+     "rapidocr": "('431762', True, False)"
+    }
+   },
+   "verified_by_either": false
+  },
+  {
+   "id": "F-2026002-blue-Q3",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "1,392",
+   "docling_cell_text": "1,392",
+   "docling_cell_span": [
+    5,
+    6,
+    2,
+    3
+   ],
+   "docling_header": [
+    "Third Quarter",
+    "2026"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 5,
+    "col": 2,
+    "text": "1,392",
+    "row_label": "EBIT ($M)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('1392', False, False)",
+     "rapidocr": "('1392', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "F-2026002-blue-9M",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "4,469",
+   "docling_cell_text": "4,469",
+   "docling_cell_span": [
+    5,
+    6,
+    5,
+    6
+   ],
+   "docling_header": [
+    "First Nine Months",
+    "2026"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 5,
+    "col": 5,
+    "text": "4,469",
+    "row_label": "EBIT ($M)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('4469', False, False)",
+     "rapidocr": "('4469', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "F-2026002-modele-Q3",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "(1,058)",
+   "docling_cell_text": "(1,058)",
+   "docling_cell_span": [
+    10,
+    11,
+    2,
+    3
+   ],
+   "docling_header": [
+    "Third Quarter",
+    "2026"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 10,
+    "col": 2,
+    "text": "(1,058)",
+    "row_label": "EBIT ($M)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('1058', True, False)",
+     "rapidocr": "('1058', True, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "F-2026002-modele-9M",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "(2,754)",
+   "docling_cell_text": "(2,754)",
+   "docling_cell_span": [
+    10,
+    11,
+    5,
+    6
+   ],
+   "docling_header": [
+    "First Nine Months",
+    "2026"
+   ],
+   "docling_unit_text": "",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 10,
+    "col": 5,
+    "text": "(2,754)",
+    "row_label": "EBIT ($M)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('2754', True, False)",
+     "rapidocr": "('2754', True, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "TSM-presentatione004-rev-usd-3Q26",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "46.72",
+   "docling_cell_text": "46.72",
+   "docling_cell_span": [
+    1,
+    2,
+    1,
+    2
+   ],
+   "docling_header": [
+    "3Q26"
+   ],
+   "docling_unit_text": "(In NT$ billions unless otherwise noted)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 1,
+    "col": 1,
+    "text": "46.72",
+    "row_label": "Net Revenue (US$ billions)"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('46.72', False, False)",
+     "rapidocr": "('46.72', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "TSM-presentatione004-rev-twd-3Q26",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "1,494.24",
+   "docling_cell_text": "1,494.24",
+   "docling_cell_span": [
+    2,
+    3,
+    1,
+    2
+   ],
+   "docling_header": [
+    "3Q26"
+   ],
+   "docling_unit_text": "(In NT$ billions unless otherwise noted)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 2,
+    "col": 1,
+    "text": "1,494.24",
+    "row_label": "Net Revenue"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('1494.24', False, False)",
+     "rapidocr": "('1494.24', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "TSM-presentatione004-rev-twd-2Q26",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "1,270.38",
+   "docling_cell_text": "1,270.38",
+   "docling_cell_span": [
+    2,
+    3,
+    3,
+    4
+   ],
+   "docling_header": [
+    "2Q26"
+   ],
+   "docling_unit_text": "(In NT$ billions unless otherwise noted)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 2,
+    "col": 3,
+    "text": "1,270.38",
+    "row_label": "Net Revenue"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('1270.38', False, False)",
+     "rapidocr": "('1270.38', False, False)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "TSM-presentatione004-gm-3Q26",
+   "kind": "scalar",
+   "recorded_agreement": "accepted",
+   "replayed_agreement": "accepted",
+   "replayed_reason": null,
+   "printed": "66.4%",
+   "docling_cell_text": "66.4%",
+   "docling_cell_span": [
+    3,
+    4,
+    1,
+    2
+   ],
+   "docling_header": [
+    "3Q26"
+   ],
+   "docling_unit_text": "(In NT$ billions unless otherwise noted)",
+   "deepseek_cell": {
+    "table": 0,
+    "row": 3,
+    "col": 1,
+    "text": "66.4%",
+    "row_label": "Gross Margin"
+   },
+   "docling_amount_read_correctly": true,
+   "full_verification": {
+    "verified": true,
+    "reasons": [],
+    "families": {
+     "deepseek": "('66.4', False, True)",
+     "rapidocr": "('66.4', False, True)"
+    }
+   },
+   "verified_by_either": true
+  },
+  {
+   "id": "TSM-presentatione004-gm-guide",
+   "kind": "range",
+   "recorded_agreement": "range_control",
+   "replayed_agreement": "held",
+   "replayed_reason": "no DeepSeek reading found at the cell",
+   "printed": "65.0%-67.0%",
+   "docling_cell_text": "65.0%-67.0%",
+   "docling_cell_span": [
+    3,
+    4,
+    2,
+    3
+   ],
+   "docling_header": [
+    "3Q26 Guidance"
+   ],
+   "docling_unit_text": "(In NT$ billions unless otherwise noted)",
+   "deepseek_cell": null,
+   "docling_amount_read_correctly": false,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "not_scalar",
+     "single_family",
+     "digits_disagree"
+    ],
+    "families": {
+     "rapidocr": "None"
+    }
+   },
+   "verified_by_either": false
+  }
+ ],
+ "range_controls": [
+  {
+   "id": "TSM-presentatione004-gm-guide",
+   "kind": "range",
+   "recorded_agreement": "range_control",
+   "replayed_agreement": "held",
+   "replayed_reason": "no DeepSeek reading found at the cell",
+   "printed": "65.0%-67.0%",
+   "docling_cell_text": "65.0%-67.0%",
+   "docling_cell_span": [
+    3,
+    4,
+    2,
+    3
+   ],
+   "docling_header": [
+    "3Q26 Guidance"
+   ],
+   "docling_unit_text": "(In NT$ billions unless otherwise noted)",
+   "deepseek_cell": null,
+   "docling_amount_read_correctly": false,
+   "full_verification": {
+    "verified": false,
+    "reasons": [
+     "not_scalar",
+     "single_family",
+     "digits_disagree"
+    ],
+    "families": {
+     "rapidocr": "None"
+    }
+   },
+   "verified_by_either": false
+  }
+ ],
+ "page_level_diagnostic": {
+  "pages": 13,
+  "truth": 1442,
+  "agreed_matched": 941,
+  "agreed_unmatched": 5,
+  "with_docling_matched": 1006,
+  "with_docling_unmatched": 5,
+  "variants": {
+   "body": {
+    "with_docling_matched": 1006,
+    "with_docling_unmatched": 5
+   },
+   "scalar_body": {
+    "with_docling_matched": 999,
+    "with_docling_unmatched": 5
+   },
+   "all": {
+    "with_docling_matched": 1022,
+    "with_docling_unmatched": 5
+   }
+  },
+  "per_page": {
+   "ABEV-004": {
+    "body": {
+     "truth": 10,
+     "agreed_matched": 10,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 10,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 10,
+     "agreed_matched": 10,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 10,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 10,
+     "agreed_matched": 10,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 10,
+     "with_docling_unmatched": 0
+    }
+   },
+   "ABEV-007": {
+    "body": {
+     "truth": 20,
+     "agreed_matched": 16,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 20,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 20,
+     "agreed_matched": 16,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 16,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 20,
+     "agreed_matched": 16,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 20,
+     "with_docling_unmatched": 0
+    }
+   },
+   "ASML-presentation015": {
+    "body": {
+     "truth": 67,
+     "agreed_matched": 60,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 60,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 67,
+     "agreed_matched": 60,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 60,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 67,
+     "agreed_matched": 60,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 65,
+     "with_docling_unmatched": 0
+    }
+   },
+   "ASX-image009": {
+    "body": {
+     "truth": 82,
+     "agreed_matched": 0,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 0,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 82,
+     "agreed_matched": 0,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 0,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 82,
+     "agreed_matched": 0,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 0,
+     "with_docling_unmatched": 0
+    }
+   },
+   "ASX-image015": {
+    "body": {
+     "truth": 242,
+     "agreed_matched": 212,
+     "agreed_unmatched": 5,
+     "with_docling_matched": 213,
+     "with_docling_unmatched": 5
+    },
+    "scalar_body": {
+     "truth": 242,
+     "agreed_matched": 212,
+     "agreed_unmatched": 5,
+     "with_docling_matched": 213,
+     "with_docling_unmatched": 5
+    },
+    "all": {
+     "truth": 242,
+     "agreed_matched": 212,
+     "agreed_unmatched": 5,
+     "with_docling_matched": 220,
+     "with_docling_unmatched": 5
+    }
+   },
+   "BBD-003": {
+    "body": {
+     "truth": 204,
+     "agreed_matched": 121,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 150,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 204,
+     "agreed_matched": 121,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 147,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 204,
+     "agreed_matched": 121,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 150,
+     "with_docling_unmatched": 0
+    }
+   },
+   "BBD-007": {
+    "body": {
+     "truth": 149,
+     "agreed_matched": 4,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 4,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 149,
+     "agreed_matched": 4,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 4,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 149,
+     "agreed_matched": 4,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 4,
+     "with_docling_unmatched": 0
+    }
+   },
+   "F-2026002": {
+    "body": {
+     "truth": 102,
+     "agreed_matched": 74,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 79,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 102,
+     "agreed_matched": 74,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 79,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 102,
+     "agreed_matched": 74,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 81,
+     "with_docling_unmatched": 0
+    }
+   },
+   "NMR-g08p11": {
+    "body": {
+     "truth": 159,
+     "agreed_matched": 151,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 155,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 159,
+     "agreed_matched": 151,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 155,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 159,
+     "agreed_matched": 151,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 157,
+     "with_docling_unmatched": 0
+    }
+   },
+   "RIO-results024": {
+    "body": {
+     "truth": 241,
+     "agreed_matched": 208,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 225,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 241,
+     "agreed_matched": 208,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 225,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 241,
+     "agreed_matched": 208,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 225,
+     "with_docling_unmatched": 0
+    }
+   },
+   "TSM-presentatione004": {
+    "body": {
+     "truth": 70,
+     "agreed_matched": 67,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 69,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 70,
+     "agreed_matched": 67,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 69,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 70,
+     "agreed_matched": 67,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 69,
+     "with_docling_unmatched": 0
+    }
+   },
+   "VALE-014": {
+    "body": {
+     "truth": 26,
+     "agreed_matched": 11,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 11,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 26,
+     "agreed_matched": 11,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 11,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 26,
+     "agreed_matched": 11,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 11,
+     "with_docling_unmatched": 0
+    }
+   },
+   "WFC-pres007": {
+    "body": {
+     "truth": 70,
+     "agreed_matched": 7,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 10,
+     "with_docling_unmatched": 0
+    },
+    "scalar_body": {
+     "truth": 70,
+     "agreed_matched": 7,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 10,
+     "with_docling_unmatched": 0
+    },
+    "all": {
+     "truth": 70,
+     "agreed_matched": 7,
+     "agreed_unmatched": 0,
+     "with_docling_matched": 10,
+     "with_docling_unmatched": 0
+    }
+   }
+  }
+ },
+ "reproduction": [
+  {
+   "measure": "current verification accepted (of 24)",
+   "recorded": 18,
+   "reproduced": 18,
+   "match": true
+  },
+  {
+   "measure": "Docling amounts read at known positions (of 24)",
+   "recorded": 22,
+   "reproduced": 22,
+   "match": true
+  },
+  {
+   "measure": "held amounts Docling read (of 6)",
+   "recorded": 5,
+   "reproduced": 5,
+   "match": true
+  },
+  {
+   "measure": "additional fully verified with Docling",
+   "recorded": 0,
+   "reproduced": 0,
+   "match": true
+  },
+  {
+   "measure": "combined verified (of 24)",
+   "recorded": 18,
+   "reproduced": 18,
+   "match": true
+  },
+  {
+   "measure": "page-level diagnostic: agreed tokens",
+   "recorded": 941,
+   "reproduced": 941,
+   "match": true
+  },
+  {
+   "measure": "page-level diagnostic: agreed tokens with Docling's cells",
+   "recorded": 1004,
+   "reproduced": 1006,
+   "match": false
+  },
+  {
+   "measure": "page-level diagnostic: printed tokens",
+   "recorded": 1442,
+   "reproduced": 1442,
+   "match": true
+  },
+  {
+   "measure": "page-level diagnostic: unmatched readings",
+   "recorded": 5,
+   "reproduced": 5,
+   "match": true
+  }
+ ]
+}

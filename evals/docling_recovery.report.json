@@ -1,0 +1,2462 @@
+{
+ "diagnostic": {
+  "summary": {
+   "automatic_acceptance": false,
+   "held_before_recovery": {
+    "examples": 6,
+    "exact_amount": 5,
+    "sign_ok": 5,
+    "row_ok": 6,
+    "period_ok": 4,
+    "unit_ok": 4,
+    "complete_evidence": 4,
+    "newly_verified": 0,
+    "remaining_holds": 6,
+    "newly_incorrect_acceptances": 0,
+    "regressions_of_verified": 0,
+    "review_fields_before": 9,
+    "review_fields_after": 9,
+    "seconds": 2.58,
+    "ai_calls": 0,
+    "cost_cny": 0.0
+   },
+   "by_category": {
+    "digits": {
+     "examples": 4,
+     "exact_amount": 3,
+     "sign_ok": 3,
+     "row_ok": 4,
+     "period_ok": 3,
+     "unit_ok": 3,
+     "complete_evidence": 3,
+     "newly_verified": 0,
+     "remaining_holds": 4,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 7,
+     "review_fields_after": 7,
+     "seconds": 1.9,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    },
+    "merged": {
+     "examples": 1,
+     "exact_amount": 0,
+     "sign_ok": 0,
+     "row_ok": 1,
+     "period_ok": 1,
+     "unit_ok": 1,
+     "complete_evidence": 0,
+     "newly_verified": 0,
+     "remaining_holds": 1,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 2,
+     "review_fields_after": 2,
+     "seconds": 0.81,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    },
+    "period": {
+     "examples": 2,
+     "exact_amount": 2,
+     "sign_ok": 2,
+     "row_ok": 2,
+     "period_ok": 0,
+     "unit_ok": 2,
+     "complete_evidence": 1,
+     "newly_verified": 0,
+     "remaining_holds": 2,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 3,
+     "review_fields_after": 3,
+     "seconds": 0.64,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    },
+    "unit": {
+     "examples": 2,
+     "exact_amount": 2,
+     "sign_ok": 2,
+     "row_ok": 2,
+     "period_ok": 2,
+     "unit_ok": 0,
+     "complete_evidence": 2,
+     "newly_verified": 0,
+     "remaining_holds": 2,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 3,
+     "review_fields_after": 3,
+     "seconds": 0.92,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    }
+   },
+   "clean_before_recovery": {
+    "examples": 18,
+    "untouched": true,
+    "still_verified": 18,
+    "wrong_amount_among_verified": 0,
+    "context_incomplete_among_verified": 13
+   }
+  },
+  "examples": [
+   {
+    "id": "BBD-003-tax-3Q25",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "unit_unverified"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "unit_unverified"
+     ]
+    },
+    "read_as": "(1,574)",
+    "printed": "(1,574)",
+    "categories": [
+     "unit"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [
+     "declaration crop reread: 'RSMOn'",
+     "DeepSeek's declaration: 'R$ Million'"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "unit and scale"
+    ],
+    "effort_after": [
+     "unit and scale"
+    ],
+    "seconds": 0.538,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "BBD-003-tax-3Q26",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "digits_disagree",
+      "unit_unverified"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "digits_disagree",
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "digits_disagree",
+      "unit_unverified"
+     ]
+    },
+    "read_as": "(1,734)",
+    "printed": "(1,734)",
+    "categories": [
+     "digits",
+     "unit"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '(1634)'",
+     "declaration crop reread: 'RSMOn'",
+     "DeepSeek's declaration: 'R$ Million'"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "unit and scale"
+    ],
+    "effort_after": [
+     "amount digits",
+     "unit and scale"
+    ],
+    "seconds": 0.378,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "BBD-003-opinc-3Q26",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "8,947",
+    "printed": "8,947",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "BBD-003-recni-3Q25",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "6,205",
+    "printed": "6,205",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ABEV-007-volume",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "+2.1%",
+    "printed": "+2.1%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ABEV-007-netrev",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "+7.8%",
+    "printed": "+7.8%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ABEV-007-ebitda",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "not_scalar",
+       "digits_disagree"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "+6.9% -30 BPS",
+    "printed": "+6.9%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ABEV-007-margin",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "not_scalar",
+      "digits_disagree"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "not_scalar",
+       "digits_disagree"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "not_scalar",
+      "digits_disagree"
+     ]
+    },
+    "read_as": "+6.9% -30 BPS",
+    "printed": "-30 BPS",
+    "categories": [
+     "merged",
+     "digits"
+    ],
+    "measures": {
+     "exact_amount": false,
+     "sign_ok": false,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [
+     "no word boxes divide the cell",
+     "crop reread: \"6'9+ % OE- BP S\""
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "cell boundaries"
+    ],
+    "effort_after": [
+     "amount digits",
+     "cell boundaries"
+    ],
+    "seconds": 0.815,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "RIO-results024-hamersley-Q4",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "period_header_unreadable"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "period_header_unreadable"
+     ]
+    },
+    "read_as": "63,972",
+    "printed": "63,972",
+    "categories": [
+     "period"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [
+     "header levels over the column: ['004 2025']",
+     "header crop reread: ['Q4 2025']"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "period heading"
+    ],
+    "effort_after": [
+     "period heading"
+    ],
+    "seconds": 0.145,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "RIO-results024-hamersley-Q3",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "58,073",
+    "printed": "58,073",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "RIO-results024-total-Q4",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "80,515",
+    "printed": "80,515",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "RIO-results024-total-Q3",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "74,573",
+    "printed": "74,573",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ASX-image015-opinc-ex-Q2",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "digits_disagree",
+      "period_header_unreadable"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "digits_disagree",
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "digits_disagree",
+      "period_header_unreadable"
+     ]
+    },
+    "read_as": "21,932,480",
+    "printed": "21,932,480",
+    "categories": [
+     "digits",
+     "period"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '21,932,480'",
+     "header levels over the column: ['Q2/20261 182']",
+     "header crop reread: ['Q2/2026182']"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "period heading"
+    ],
+    "effort_after": [
+     "amount digits",
+     "period heading"
+    ],
+    "seconds": 0.497,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ASX-image015-opinc-ex-Q3",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "33,933,592",
+    "printed": "33,933,592",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ASX-image015-opinc-Q2",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "21,130,100",
+    "printed": "21,130,100",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "ASX-image015-nonop-Q3",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "digits_disagree"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "digits_disagree"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "digits_disagree"
+     ]
+    },
+    "read_as": "(431,762)",
+    "printed": "(431,762)",
+    "categories": [
+     "digits"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '(431,762)'"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits"
+    ],
+    "effort_after": [
+     "amount digits"
+    ],
+    "seconds": 0.212,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "F-2026002-blue-Q3",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "1,392",
+    "printed": "1,392",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "F-2026002-blue-9M",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "4,469",
+    "printed": "4,469",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "F-2026002-modele-Q3",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "(1,058)",
+    "printed": "(1,058)",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "F-2026002-modele-9M",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "(2,754)",
+    "printed": "(2,754)",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": false
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "TSM-presentatione004-rev-usd-3Q26",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "46.72",
+    "printed": "46.72",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "TSM-presentatione004-rev-twd-3Q26",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "1,494.24",
+    "printed": "1,494.24",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "TSM-presentatione004-rev-twd-2Q26",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "1,270.38",
+    "printed": "1,270.38",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   },
+   {
+    "id": "TSM-presentatione004-gm-3Q26",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "66.4%",
+    "printed": "66.4%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "diagnostic"
+   }
+  ]
+ },
+ "independent": {
+  "summary": {
+   "automatic_acceptance": false,
+   "held_before_recovery": {
+    "examples": 6,
+    "exact_amount": 5,
+    "sign_ok": 5,
+    "row_ok": 6,
+    "period_ok": 3,
+    "unit_ok": 6,
+    "complete_evidence": 6,
+    "newly_verified": 0,
+    "remaining_holds": 6,
+    "newly_incorrect_acceptances": 0,
+    "regressions_of_verified": 0,
+    "review_fields_before": 10,
+    "review_fields_after": 10,
+    "seconds": 1.36,
+    "ai_calls": 0,
+    "cost_cny": 0.0
+   },
+   "by_category": {
+    "digits": {
+     "examples": 6,
+     "exact_amount": 5,
+     "sign_ok": 5,
+     "row_ok": 6,
+     "period_ok": 3,
+     "unit_ok": 6,
+     "complete_evidence": 6,
+     "newly_verified": 0,
+     "remaining_holds": 6,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 10,
+     "review_fields_after": 10,
+     "seconds": 1.36,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    },
+    "merged": {
+     "examples": 1,
+     "exact_amount": 0,
+     "sign_ok": 0,
+     "row_ok": 1,
+     "period_ok": 1,
+     "unit_ok": 1,
+     "complete_evidence": 1,
+     "newly_verified": 0,
+     "remaining_holds": 1,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 2,
+     "review_fields_after": 2,
+     "seconds": 0.11,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    },
+    "period": {
+     "examples": 3,
+     "exact_amount": 3,
+     "sign_ok": 3,
+     "row_ok": 3,
+     "period_ok": 0,
+     "unit_ok": 3,
+     "complete_evidence": 3,
+     "newly_verified": 0,
+     "remaining_holds": 3,
+     "newly_incorrect_acceptances": 0,
+     "regressions_of_verified": 0,
+     "review_fields_before": 6,
+     "review_fields_after": 6,
+     "seconds": 0.88,
+     "ai_calls": 0,
+     "cost_cny": 0.0
+    }
+   },
+   "clean_before_recovery": {
+    "examples": 21,
+    "untouched": true,
+    "still_verified": 21,
+    "wrong_amount_among_verified": 0,
+    "context_incomplete_among_verified": 10
+   }
+  },
+  "examples": [
+   {
+    "id": "ASML-00",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "8,767",
+    "printed": "8,767",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-01",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "6,700",
+    "printed": "6,700",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-02",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "(1,262)",
+    "printed": "(1,262)",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-03",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "(303)",
+    "printed": "(303)",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-04",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "32.8",
+    "printed": "32.8",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-05",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "2,757",
+    "printed": "2,757",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-06",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "42.5",
+    "printed": "42.5",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-07",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "7.34",
+    "printed": "7.34",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASML-08",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "91",
+    "printed": "91",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASX9-09",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "single_family"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "single_family"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "single_family"
+     ]
+    },
+    "read_as": "65,789",
+    "printed": "65,789",
+    "categories": [
+     "digits"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '65,789'"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits"
+    ],
+    "effort_after": [
+     "amount digits"
+    ],
+    "seconds": 0.193,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASX9-10",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "single_family",
+      "period_header_unreadable"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "single_family",
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "single_family",
+      "period_header_unreadable"
+     ]
+    },
+    "read_as": "35%",
+    "printed": "35%",
+    "categories": [
+     "digits",
+     "period"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '35%'",
+     "header levels over the column: ['YoY']",
+     "header crop reread: ['YoY']"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "period heading"
+    ],
+    "effort_after": [
+     "amount digits",
+     "period heading"
+    ],
+    "seconds": 0.293,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASX9-11",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "single_family"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "single_family"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "single_family"
+     ]
+    },
+    "read_as": "6,379",
+    "printed": "6,379",
+    "categories": [
+     "digits"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '6,379'"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits"
+    ],
+    "effort_after": [
+     "amount digits"
+    ],
+    "seconds": 0.169,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASX9-12",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "single_family",
+      "period_header_unreadable"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "single_family",
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "single_family",
+      "period_header_unreadable"
+     ]
+    },
+    "read_as": "3.3%",
+    "printed": "3.3%",
+    "categories": [
+     "digits",
+     "period"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '3.3%'",
+     "header levels over the column: ['%']",
+     "header crop reread: ['%']"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "period heading"
+    ],
+    "effort_after": [
+     "amount digits",
+     "period heading"
+    ],
+    "seconds": 0.276,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "ASX9-13",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "single_family",
+      "digits_disagree",
+      "period_header_unreadable"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "single_family",
+       "digits_disagree",
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "single_family",
+      "digits_disagree",
+      "period_header_unreadable"
+     ]
+    },
+    "read_as": "98%",
+    "printed": "98%",
+    "categories": [
+     "digits",
+     "period"
+    ],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "crop reread: '98%'",
+     "header levels over the column: ['QoQ']",
+     "header crop reread: ['QoQ']"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "period heading"
+    ],
+    "effort_after": [
+     "amount digits",
+     "period heading"
+    ],
+    "seconds": 0.313,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-14",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "141.5",
+    "printed": "141.5",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-15",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "313.9",
+    "printed": "313.9",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-16",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "31.6",
+    "printed": "31.6",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-17",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "-6%",
+    "printed": "-6%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-18",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "577.2",
+    "printed": "577.2",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-19",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "62%",
+    "printed": "62%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-20",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "period_header_unreadable"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "-13%",
+    "printed": "-13%",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": false,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-21",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "213.0",
+    "printed": "213.0",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-22",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "1.8",
+    "printed": "1.8",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "NMR-23",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "unit_unverified"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "296.9",
+    "printed": "296.9",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": false,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.001,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "WFC-24",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "accepted",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "$647.1",
+    "printed": "$647.1",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "WFC-25",
+    "baseline": {
+     "verified": false,
+     "reasons": [
+      "not_scalar",
+      "single_family",
+      "digits_disagree"
+     ],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": false,
+      "reasons": [
+       "not_scalar",
+       "single_family",
+       "digits_disagree"
+      ]
+     }
+    },
+    "recovered": {
+     "verified": false,
+     "reasons": [
+      "not_scalar",
+      "single_family",
+      "digits_disagree"
+     ]
+    },
+    "read_as": "2",
+    "printed": "2",
+    "categories": [
+     "merged",
+     "digits"
+    ],
+    "measures": {
+     "exact_amount": false,
+     "sign_ok": false,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [
+     "no word boxes divide the cell",
+     "crop reread: '2'"
+    ],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": true,
+    "regression": false,
+    "effort_before": [
+     "amount digits",
+     "cell boundaries"
+    ],
+    "effort_after": [
+     "amount digits",
+     "cell boundaries"
+    ],
+    "seconds": 0.114,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   },
+   {
+    "id": "WFC-26",
+    "baseline": {
+     "verified": true,
+     "reasons": [],
+     "current_agreement": "held",
+     "cell_level_checks": {
+      "verified": true,
+      "reasons": []
+     }
+    },
+    "recovered": {
+     "verified": true,
+     "reasons": []
+    },
+    "read_as": "11 %",
+    "printed": "11 %",
+    "categories": [],
+    "measures": {
+     "exact_amount": true,
+     "sign_ok": true,
+     "row_ok": true,
+     "period_ok": true,
+     "unit_ok": true,
+     "complete_evidence": true
+    },
+    "notes": [],
+    "newly_verified": false,
+    "incorrect_acceptance": false,
+    "baseline_wrong_amount": false,
+    "remaining_hold": false,
+    "regression": false,
+    "effort_before": [],
+    "effort_after": [],
+    "seconds": 0.0,
+    "ai_calls": 0,
+    "cost_cny": 0.0,
+    "set": "independent"
+   }
+  ]
+ },
+ "location": {
+  "crop": {
+   "x": 0,
+   "y": 330,
+   "width": 824,
+   "height": 400,
+   "scale": 1.5
+  },
+  "cells_in_crop": 105,
+  "matched_by_text_and_place": 97,
+  "unmatched": 8,
+  "max_error_px": 7.25,
+  "median_error_px": 0.82,
+  "within_3px": 89,
+  "seconds": 23.667
+ }
+}
