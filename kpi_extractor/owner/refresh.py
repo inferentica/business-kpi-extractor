@@ -349,7 +349,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
         value = rounded(less(year.found.value, [nine.found.value]), 2)  # FY - 9M (domain/derivation.py)
         return Reading(Found(ONE, value, locator={"fy": year.found.value, "nine_months": nine.found.value,
                                                   "fy_source": year.found.locator, "nine_months_source": nine.found.locator}),
-                       "derived", docs.report, where, year.scale)
+                       "derived", docs.report, where, year.scale, inputs=(("FY", year), ("9M", nine)))
 
     # --- settling a period ------------------------------------------------------------------------------------------
 

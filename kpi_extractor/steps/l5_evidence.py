@@ -10,6 +10,12 @@ publication on only (steps/publish.py). With it off nothing here runs and no byt
 - Table cells and sentences: every verified row the run stored with a cell locator (table, row, column) or a quote
   (block, quote, value text) read from one filing's exhibits gets `table` or `text` evidence from that parsed document,
   reopened in the exhibit's original bytes where the archive holds them (sources/capture.py), else `partial`.
+- Nine months (contract v2 section 8.1): a fourth quarter domain/derive.py worked out as the year less its first nine
+  months names the Q3 row it took them from; its report's nine-month fact of the line's concept and member (the same
+  frame rule, a 250 to 290 day span ending at the Q3 period end, the value the Q3 row's locator kept) becomes the
+  supporting `9M` observation's evidence, confirmed in that report's own document when the archive holds its bytes.
+  The Q3 report is read again from the archive only for this, and only with publication on. A nine months worked out
+  as what the other rows leave (a balancing row) has no fact: it stays v1-only.
 The rows themselves are untouched: the evidence rides beside them in `self.evidenced`.
 """
 from __future__ import annotations
@@ -25,8 +31,11 @@ from ..xbrl.evidence import confirm_in_document, fact_from_frame_row, xbrl_evide
 from ..xbrl.labels import _axis_name, local_name
 from ..xbrl.model import _NEUTRAL_MEMBERS
 from .publish import EvidencedReading
+from .publish_derived import DerivedReading, nine_months_row
 
 _SPANS = {True: (330, 400), False: (80, 100)}
+NINE_MONTHS = (250, 290)
+_NINE_RULE = "year less its first nine months"
 
 
 def _slot(row: dict) -> tuple:
@@ -34,12 +43,13 @@ def _slot(row: dict) -> tuple:
 
 
 def breakdown_fact_row(facts: pd.DataFrame, concept: str | None, member: str | None, period_end: date, annual: bool,
-                       value: float) -> dict | None:
-    """The frame row of a breakdown line's fact (see the module), or None."""
+                       value: float, span: tuple[int, int] | None = None) -> dict | None:
+    """The frame row of a breakdown line's fact (see the module), or None. `span` overrides the quarter's or year's
+    days (the nine months')."""
     if not concept or not member or facts is None or len(facts) == 0:
         return None
     columns = [column for column in facts.columns if str(column).startswith("dim_")]
-    low, high = _SPANS[bool(annual)]
+    low, high = span or _SPANS[bool(annual)]
     found = []
     for _, row in facts[facts["concept"] == concept].iterrows():
         start, end = pd.to_datetime(row.get("period_start"), errors="coerce"), pd.to_datetime(row.get("period_end"), errors="coerce")
@@ -113,3 +123,46 @@ class AutomatedEvidence:
             except (ValueError, KeyError, IndexError):
                 continue
             self.evidenced.append(EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else ()))
+
+    def _l5_nine_months(self, derived: list[dict], reports: list) -> list:
+        """The run's derived rows for publication: a fourth quarter worked out as the year less its first nine months
+        carries those nine months as a supporting input with their own XBRL evidence (see the module) where the Q3
+        report states them as one fact; the rest stay as they are. Nothing is read with publication off."""
+        if getattr(self, "_l5_company", None) is None:
+            return list(derived)
+        refs = {ref.accession: ref for ref in reports}
+        return [self._l5_nine_months_of(row, refs) if (row.get("locator") or {}).get("derived_as") == _NINE_RULE
+                and row.get("validation_status") == "verified" else row for row in derived]
+
+    def _l5_nine_months_of(self, row: dict, refs: dict) -> DerivedReading | dict:
+        sources = (row.get("locator") or {}).get("derived_from") or []
+        source = sources[1] if len(sources) == 2 else {}
+        year, _, period = str(source.get("period") or "").partition(" ")
+        q3 = dict(self.values.get((row["group_key"], row["kpi_key"], year, "Q3")) or {})
+        locator = q3.get("locator") or {}
+        field = "ytd" if year == str(row["fiscal_year"]) else "prior_ytd"
+        nine, ref = locator.get(field), refs.get(source.get("accession"))
+        if period != "Q3" or field != "ytd" or not isinstance(nine, (int, float)) or ref is None:
+            why = ("the nine months are the following year's restated comparative" if field == "prior_ytd" else
+                   "the Q3 report the nine months came from is not among this run's reports" if ref is None else
+                   "the nine months were worked out from the other rows, not printed as one fact")
+            return DerivedReading(row, path="fy_less_9m", hold=why)
+        try:
+            xbrl = self._xbrl(ref)
+            facts = xbrl.facts.to_dataframe() if xbrl is not None else None
+        except Exception as error:  # noqa: BLE001 - no facts, no evidence: the v1 row stands
+            return DerivedReading(row, path="fy_less_9m", hold=f"the Q3 report's XBRL was not read ({type(error).__name__})")
+        end = date.fromisoformat(str(q3.get("period_end"))[:10])
+        found = breakdown_fact_row(facts, locator.get("concept"), locator.get("member"), end, False, nine, NINE_MONTHS)
+        framed = fact_from_frame_row(found) if found is not None else None
+        if framed is None:
+            return DerivedReading(row, path="fy_less_9m", hold="the Q3 report states the nine months as no one fact of "
+                                                               "the line's concept and member")
+        self._capture_report(ref)
+        part = (self._owner_captured(ref) or CapturedFiling()).parts.get("")
+        confirmed = confirm_in_document(framed, part.raw) if part is not None else None
+        evidence = xbrl_evidence(confirmed, part.source, part.raw) if confirmed is not None else xbrl_evidence(framed)
+        supporting = EvidencedReading(nine_months_row(row, nine, end, ref.accession, ref.filed), (evidence,),
+                                      documents=(part.source.payload(),) if confirmed is not None else (),
+                                      path="fy_less_9m", role="supporting")
+        return DerivedReading(row, {"9M": supporting}, path="fy_less_9m")

@@ -52,7 +52,8 @@ from .steps.locate_document import LocateDocument
 from .steps.series_checks import SeriesChecks
 from .steps.stated_figures import StatedFigures
 from .steps.trace_links import TraceLinks
-from .steps.publish import EvidencedReading, L5Publish
+from .steps.publish import EvidencedReading, L5Publish, path_of
+from .steps.publish_derived import owner_derived
 from .steps.owner_inputs import OwnerInputs
 from .steps.l5_evidence import AutomatedEvidence
 from .store import CompanyStore, FilingReading
@@ -365,7 +366,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
             raise
         self.store.release()
         self._l5_cell_records()  # off unless L5_PUBLISH_ENABLED: evidence for this run's cell and quote readings
-        self._publish_l5(self._l5_derived)  # off unless L5_PUBLISH_ENABLED; never in production
+        self._publish_l5(self._l5_nine_months(self._l5_derived, reports))  # off unless L5 is on; never in production
         self.result.q4_gaps = self._q4_gaps()
         self.result.served_changes = self.store.served_changes()
         if self.result.served_changes:
@@ -412,8 +413,8 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         for line in plan.log:
             self.log(line)
         self.store.write(plan.rows)
-        self.evidenced = [EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else ())
-                          for row, evidence, source in refresh.evidenced(plan)]
+        self.evidenced = [EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else (),
+                                           path=path_of(row, True)) for row, evidence, source in refresh.evidenced(plan)]
         if plan.retire:  # only after the reprint is stored: the control plane refuses a retirement without it
             self.store.retire(plan.retire)
             self.log(f"{self.symbol}: {len(plan.retire)} replaced figures retired by their reprint")
@@ -440,7 +441,8 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         findings = run_findings(GapFinder(self.symbol, state["spec"], state.get("values") or []), reports, fresh,
                                 refresh._facts_of)
         self.store.gap_findings([finding.record() for finding in findings])
-        self._publish_l5([row for row in plan.rows if row["method"] == "derived"])  # off unless L5_PUBLISH_ENABLED
+        self._publish_l5(owner_derived([row for row in plan.rows if row["method"] == "derived"],  # off unless L5 is on
+                                       refresh.derived_inputs(plan)), owner=True)
         self.result.gap_findings = len(findings)
         self.result.needs_review = sum(1 for row in plan.rows if row["validation_status"] == "needs_review")
         self.result.served_changes = self.store.served_changes()

@@ -7,7 +7,9 @@ document (xbrl/evidence.py). Its `mapping_ref` names the owner source mapping th
 exactly as before: the evidence rides beside them in `OwnerPlan.evidence`, keyed by the row object.
 
 A fourth quarter or second half the refresh works out has no reading of its own: it gets no evidence here, and becomes
-a derivation only when publication knows its inputs' observations and serving events (steps/publish.py).
+a derivation only when publication knows its inputs' observations and serving events (steps/publish_derived.py). A
+fourth quarter worked out as the year less the Q3 report's nine months keeps both readings' evidence (`OwnerPlan.derived`,
+`derived_inputs`): the nine months become a supporting observation the derivation cites (contract v2 section 8.1).
 """
 from __future__ import annotations
 
@@ -74,13 +76,29 @@ class ReadEvidence:
 
     def _add_row(self, plan: OwnerPlan, row: dict, line, reading: Reading, role: str = "direct") -> None:
         plan.rows.append(row)
-        if self._capture is None or reading.ref is None or reading.origin == "derived":
+        if self._capture is None or reading.ref is None:
+            return
+        if reading.origin == "derived":
+            inputs = {}
+            for name, given in reading.inputs:
+                document = self._doc_of(given.ref) if not isinstance(given.source, XbrlSource) else None
+                built = reading_evidence(given, document, self._capture(given.ref), line.key, role)
+                inputs[name] = (given, *(built if built is not None else (None, None)))
+            if inputs:
+                plan.derived[id(row)] = (row, inputs)
             return
         document = self._doc_of(reading.ref) if not isinstance(reading.source, XbrlSource) else None
         built = reading_evidence(reading, document, self._capture(reading.ref), line.key, role)
         if built is not None:
             evidence, part = built
             plan.evidence[id(row)] = (row, evidence, part.source if part is not None else None)
+
+    @staticmethod
+    def derived_inputs(plan: OwnerPlan) -> list[tuple[dict, dict]]:
+        """(row, {input name: (reading, evidence or None, captured part or None)}) for each written derived row whose
+        inputs were read in this run."""
+        present = {id(row) for row in plan.rows}
+        return [entry for key, entry in plan.derived.items() if key in present]
 
     @staticmethod
     def evidenced(plan: OwnerPlan) -> list[tuple[dict, Evidence, object]]:
