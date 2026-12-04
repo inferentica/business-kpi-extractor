@@ -36,3 +36,13 @@ def test_the_runner_resolves_cases_from_the_cache_and_names_missing_sources(tmp_
     assert set(result["typed"].values()) <= RELATIONSHIPS
     assert result["summary"]["deterministic_decisions"] == 1 and result["summary"]["decision_quotes_reopened"] == 1
     assert result["details"][1]["missing_sources"] == ["gone"]
+
+
+def test_the_frozen_holdout_shape_is_read_from_the_cache_by_accession_and_file(tmp_path):
+    from kpi_extractor.evals.identity_resolve import holdout_inputs
+    write(tmp_path, "0000000001-26-000002", "q.htm", "<p>The Company renamed the segment formerly known as A to B.</p>")
+    cases = [{"id": "h1", "ticker": "FIX", "kind": "identity", "old_label": "A; C", "new_label": "B",
+              "documents": [["0000000001-26-000002", "q.htm"], ["0000000001-26-000003", "gone.htm"]]}]
+    inputs, sources, missing = holdout_inputs(cases, tmp_path)
+    assert list(sources) == ["0000000001-26-000002/q.htm"] and missing == ["0000000001-26-000003/gone.htm"]
+    assert inputs["cases"][0]["old_label"] == "A / C" and inputs["cases"][0]["overlaps"] == []

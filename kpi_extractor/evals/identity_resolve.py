@@ -61,6 +61,11 @@ def load_sources(inputs: dict, root: Path, fetch: bool = False, max_fetch: int =
 
 
 def question_of(case: dict, sources: dict[str, SourceText]) -> Question:
+    if not case.get("overlaps"):     # no printings given: every document is read as printing both sides
+        keys = tuple(k for k in case.get("source_ids") or [] if k in sources)
+        return Question(company_id=case.get("symbol", ""), old=Line.of(case.get("old_label") or ""),
+                        new=Line.of(case.get("new_label") or ""), sources={k: sources[k] for k in keys},
+                        new_sources=keys, old_sources=keys)
     overlaps = [Overlap(pair["period"], Printed(pair["old"]["printed_value"], Decimal(pair["old"]["scale"])),
                         Printed(pair["new"]["printed_value"], Decimal(pair["new"]["scale"])),
                         pair["old"]["location"]["source"], pair["new"]["location"]["source"],
@@ -73,6 +78,30 @@ def question_of(case: dict, sources: dict[str, SourceText]) -> Question:
                     overlaps=overlaps, sources={k: sources[k] for k in case.get("source_ids") or [] if k in sources},
                     new_sources=unique(o.new_source for o in overlaps if o.new_source in sources),
                     old_sources=unique(o.old_source for o in overlaps if o.old_source in sources))
+
+
+def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, SourceText], list[str]]:
+    """A holdout in the frozen-corpus shape (`{cases: [{id, ticker, old_label, new_label, documents: [[accession, file]],
+    ...}]}`, no overlaps, no URLs) as exported inputs: each document found in the cache by accession and file (never
+    fetched: no CIK is given), every document treated as printing both sides. Labels listed with ";" are several lines."""
+    sources, missing, converted = {}, [], []
+    for case in cases:
+        keys = []
+        for accession, name in case.get("documents") or []:
+            key = f"{accession}/{name}"
+            keys.append(key)
+            if key in sources or key in missing:
+                continue
+            found = sorted(root.glob(f"*/{accession}/{name}")) + sorted(root.glob(f"identity/*/{accession}/{name}"))
+            if found:
+                sources[key] = SourceText(key, found[0].read_bytes(), str(found[0]))
+            else:
+                missing.append(key)
+        converted.append({"id": case["id"], "symbol": case.get("ticker", ""), "source_ids": keys,
+                          "old_label": " / ".join(p.strip() for p in (case.get("old_label") or "").split(";")),
+                          "new_label": " / ".join(p.strip() for p in (case.get("new_label") or "").split(";")),
+                          "overlaps": [], "kind": case.get("kind")})
+    return {"dataset_version": "holdout", "sources": {}, "cases": converted}, sources, missing
 
 
 def detail(case: dict, resolution: Resolution, seconds: float, missing_sources: list[str]) -> dict:
@@ -164,7 +193,12 @@ def main() -> None:
     parser.add_argument("--fixtures", type=Path, help="also write the registry request fixtures into this folder")
     args = parser.parse_args()
     inputs = json.loads(args.inputs.read_text(encoding="utf-8"))
-    sources, missing, fetched = load_sources(inputs, args.sources or sources_dir(), args.fetch, args.max_fetch, args.user_agent)
+    if "sources" not in inputs:     # the frozen holdout's shape
+        inputs, sources, missing = holdout_inputs(inputs["cases"], args.sources or sources_dir())
+        fetched = 0
+    else:
+        sources, missing, fetched = load_sources(inputs, args.sources or sources_dir(), args.fetch, args.max_fetch,
+                                                 args.user_agent)
     result = run(inputs, sources, missing)
     result["summary"].update({"sources_missing": missing, "sources_fetched": fetched})
     args.out.write_text(json.dumps({k: result[k] for k in ("dataset_version", "predictions", "typed", "summary")}, indent=2))
