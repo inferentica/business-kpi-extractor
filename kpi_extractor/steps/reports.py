@@ -157,6 +157,7 @@ class ReportReading:
             notes = [_XBRL_READER, *([_AI_PENDING] if ai_pending else [] if records
                                      else ["no revenue breakdown reconciles to reported revenue"])]
             standard, currency = report_basis(facts)
+            self._l5_xbrl_records(ref, facts, records, breakdowns.period_end, breakdowns.annual)  # off unless L5 is on
             return FilingReading(ref, status, records=records, period_end=breakdowns.period_end,
                                  fiscal_year=fiscal_year, fiscal_period=fiscal_period, notes=notes,
                                  accounting_standard=standard, currency=currency)

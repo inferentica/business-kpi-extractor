@@ -146,7 +146,7 @@ class Reprints:
             row = tied(self._row(line, ago, readings[kpi], None, total.found.value, None), total)
             row["notes"].append(f"reprint of {ago.label} on the segments set up in {entry.since or 'the reorganization'}; "
                                 f"replaces {', '.join(sorted(old))}")
-            plan.rows.append(row)
+            self._add_row(plan, row, line, readings[kpi], "recast")
         plan.log.append(f"{self.symbol}: {group} {ago.label} reprinted on {len(new)} new lines from {ref.form} {ref.accession}")
 
     def _ago_total(self, group: str, origin: str, ref: FilingRef, ago: Period, duration: str,

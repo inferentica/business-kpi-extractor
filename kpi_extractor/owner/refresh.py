@@ -41,6 +41,7 @@ from ..domain.derivation import less, rounded
 from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
 from .printed_fourth import PrintedFourths
+from .read_evidence import ReadEvidence
 from .year_rows import YearRows
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
                       Reading, _Docs, _day, differs, is_interim, period_kind, report_source, table_read)
@@ -87,14 +88,15 @@ class OwnerLine:
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
+class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, ReadEvidence):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
     def __init__(self, symbol: str, spec: dict, values: list[dict], filings: dict, *,
                  facts: Callable[[FilingRef], list[Fact] | None], document: Callable[[FilingRef], Document | None],
-                 rejected: set[tuple] = frozenset()):
+                 rejected: set[tuple] = frozenset(), capture: Callable | None = None):
         self.symbol, self.spec, self.filings, self.rejected = symbol, spec, filings, set(rejected)
+        self._capture = capture  # the bytes each filing was read from (steps/owner_inputs.py), for evidence; None: none
         self.values = [v for v in values if v.get("validation_status") != "rejected"]
         self.sources, self.sources_problem = parse_sources(spec.get("sources"))
         self._facts, self._document = facts, document
@@ -516,7 +518,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
                 hand(line.group, line.kpi, "differs", f"the owner rejected the {period.label} figure for {label} before; "
                      f"{reading.where} gives {reading.found.value if reading.found.value is not None else '?'}", reading.ref)
                 continue
-            plan.rows.append(tied(self._row(line, period, reading, stored, tie, line_held), total))
+            self._add_row(plan, tied(self._row(line, period, reading, stored, tie, line_held), total), line, reading)
 
     def _gives_way(self, stored: dict, reading: Reading, docs: _Docs) -> bool:
         """Whether a figure this refresh stored earlier for the newest period gives way to this reading: only a release's,

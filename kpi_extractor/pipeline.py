@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import os
 import re
-import string
 import threading
 import time
 from collections import Counter
@@ -22,12 +21,11 @@ from datetime import date, timedelta
 
 from .sources.archive import Archive
 from .ops.control import ControlError
-from .documents.document import Document, parse_document
+from .documents.document import Document
 from .owner.finder import GapFinder, run_findings
 from .owner.guard import NoAi
-from .owner.foreign import interim_reviews, plain_text, results_releases
+from .owner.foreign import interim_reviews, results_releases
 from .owner.refresh import NOT_RESULTS, OwnerRefresh, is_owner_spec
-from .owner.resolve import facts_of
 from .domain.fiscal import with_first_year
 from .sources import source as filing_source
 from .sources.base import FilingRef, FilingSource
@@ -54,7 +52,9 @@ from .steps.locate_document import LocateDocument
 from .steps.series_checks import SeriesChecks
 from .steps.stated_figures import StatedFigures
 from .steps.trace_links import TraceLinks
-from .steps.publish import L5Publish
+from .steps.publish import EvidencedReading, L5Publish
+from .steps.owner_inputs import OwnerInputs
+from .steps.l5_evidence import AutomatedEvidence
 from .store import CompanyStore, FilingReading
 
 _PASSED_OVER = "not an earnings document: no exhibit, or furnished outside the weeks after a quarter end"
@@ -104,7 +104,8 @@ class SymbolResult:
 
 class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReading, ReleaseTableReading,
                      TaggedKpiReading, ListingHistory, KpiListUpkeep, ReleaseFlow, ReplayReading, LocateDocument, AiReading,
-                     SeriesIdentity, SeriesChecks, StatedFigures, TraceLinks, RecordBuilding, L5Publish):
+                     SeriesIdentity, SeriesChecks, StatedFigures, TraceLinks, RecordBuilding, L5Publish,
+                     OwnerInputs, AutomatedEvidence):
     """The run order, and every write of a step's rows: steps read through self.values and self.filings (read-only) and
     hand back what they want written."""
 
@@ -136,6 +137,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self.result = SymbolResult(symbol)
         self.store = CompanyStore(control, symbol, self.result, log, getattr(self.source, "language", "en"))
         self.evidenced: list = []  # stored readings with v2 evidence (steps/publish.py), sent only with L5_PUBLISH_ENABLED
+        self._l5_derived: list[dict] = []  # this run's derived rows, a derivation each where L5 knows the inputs
         self.names: dict = {}
         self._xbrl_cache: dict[str, Future] = {}
         self._xbrl_used: set[str] = set()
@@ -230,6 +232,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self._curations = {(row["group_key"], row["members_key"]): list(row["chosen"])
                            for row in state.get("curations") or []}
         self.store.load(state.get("values") or [], state.get("filings") or [], state.get("ownerRejected") or [])
+        self._l5_start(state)  # off unless L5_PUBLISH_ENABLED: reads the log's slots once (steps/publish.py)
         self.learned_rules = {row["kind"]: row["status"] for row in state.get("learnedRules") or []}
         self.names = (state.get("spec") or {}).get("names") or {}
         self.previous_left_out = (state.get("spec") or {}).get("left_out") or []
@@ -361,7 +364,8 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
             self.store.discard()
             raise
         self.store.release()
-        self._publish_l5()  # off unless L5_PUBLISH_ENABLED; never in production
+        self._l5_cell_records()  # off unless L5_PUBLISH_ENABLED: evidence for this run's cell and quote readings
+        self._publish_l5(self._l5_derived)  # off unless L5_PUBLISH_ENABLED; never in production
         self.result.q4_gaps = self._q4_gaps()
         self.result.served_changes = self.store.served_changes()
         if self.result.served_changes:
@@ -401,12 +405,15 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         rejected = {(row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"])
                     for row in state.get("ownerRejected") or []}
         refresh = OwnerRefresh(self.symbol, state["spec"], state.get("values") or [], self.filings, rejected=rejected,
-                               facts=self._owner_facts, document=self._owner_document)
+                               facts=self._owner_facts, document=self._owner_document,
+                               capture=self._owner_captured if self._l5_company else None)
         fresh = [ref for ref in reports if ref.period_end and refresh._pending(ref)]
         plan = refresh.plan(reports, releases)
         for line in plan.log:
             self.log(line)
         self.store.write(plan.rows)
+        self.evidenced = [EvidencedReading(row, (evidence,), documents=(source.payload(),))
+                          for row, evidence, source in refresh.evidenced(plan)]
         if plan.retire:  # only after the reprint is stored: the control plane refuses a retirement without it
             self.store.retire(plan.retire)
             self.log(f"{self.symbol}: {len(plan.retire)} replaced figures retired by their reprint")
@@ -433,57 +440,11 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         findings = run_findings(GapFinder(self.symbol, state["spec"], state.get("values") or []), reports, fresh,
                                 refresh._facts_of)
         self.store.gap_findings([finding.record() for finding in findings])
-        self._publish_l5()  # off unless L5_PUBLISH_ENABLED; never in production
+        self._publish_l5([row for row in plan.rows if row["method"] == "derived"])  # off unless L5_PUBLISH_ENABLED
         self.result.gap_findings = len(findings)
         self.result.needs_review = sum(1 for row in plan.rows if row["validation_status"] == "needs_review")
         self.result.served_changes = self.store.served_changes()
         return self.result
-
-    def _owner_facts(self, ref: FilingRef):
-        if ref.exhibits and not getattr(ref.filing, "is_xbrl", True):
-            return None  # an interim 6-K report without XBRL (Nebius's review): read from its tables only
-        try:
-            xbrl = self._xbrl(ref)
-        except Exception as error:  # noqa: BLE001 - an unreadable report gives no facts; its lines are flagged
-            self.log(f"{self.symbol}: {ref.form} {ref.accession} XBRL not read ({type(error).__name__}: {error})"[:300])
-            return None
-        return None if xbrl is None else facts_of(xbrl.facts.to_dataframe())
-
-    def _owner_texts(self, ref: FilingRef) -> list[str]:
-        """A 6-K's exhibits as plain text, each once per run."""
-        cache = self._owner_text_cache
-        if ref.accession not in cache:
-            try:
-                cache[ref.accession] = [plain_text(raw) for exhibit in ref.exhibits[:6]
-                                        if (raw := self.source.exhibit_html(exhibit))]
-            except Exception as error:  # noqa: BLE001 - an unreadable 6-K is neither a report nor a release
-                self.log(f"{self.symbol}: {ref.form} {ref.accession} not read ({type(error).__name__})"[:300])
-                cache[ref.accession] = []
-        return cache[ref.accession]
-
-    def _owner_text(self, ref: FilingRef) -> str:
-        return " ".join(self._owner_texts(ref))
-
-    def _owner_document(self, ref: FilingRef) -> Document | None:
-        """A release's or an interim 6-K report's exhibits, or a report's own document, parsed as they are: no OCR of
-        picture pages (that is AI)."""
-        try:
-            if ref.role != "earnings_release" and not ref.exhibits:
-                return parse_document(self.source.report_html(ref, self._archive_of(ref)), ref.source_url)
-            combined = None
-            for index, exhibit in enumerate(ref.exhibits[:6]):
-                raw = self.source.exhibit_html(exhibit)
-                if not raw:
-                    continue
-                part = parse_document(raw, exhibit.url, prefix=f"{string.ascii_uppercase[index]}_")
-                if combined is None:
-                    combined = part
-                else:
-                    combined.extend(part)
-            return combined
-        except Exception as error:  # noqa: BLE001 - an unreadable document places nothing; its lines are flagged
-            self.log(f"{self.symbol}: {ref.form} {ref.accession} not read ({type(error).__name__}: {error})"[:300])
-            return None
 
     def _cross_period(self, releases, spec) -> None:
         """The steps across periods, while the store holds their writes in memory."""
@@ -512,7 +473,8 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         if held := unbalanced_quarters(self.values, METRIC_TOTAL):
             self.log(f"{self.symbol}: {len(held)} figures held: their group's lines do not add up to its total")
             self.store.write(held)
-        self.store.write(self._derive(spec))
+        self._l5_derived = self._derive(spec)
+        self.store.write(self._l5_derived)
         self.store.write(self._harmonize_labels())
         self.store.write(self.store.reread_disagreements())
         if self.result.rule_evidence:
