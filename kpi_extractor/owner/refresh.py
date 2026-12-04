@@ -505,7 +505,8 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows):
             line_held = held_why or self._suspect.get(key)
             if tie is None and line_held is None:
                 # With no total to tie to, a release and a report that disagree prove neither.
-                others = [r for r in readings_of.get(key, []) if r is not reading and r.found.status == ONE]
+                others = [r for r in readings_of.get(key, []) if r is not reading and r.found.status == ONE
+                          and not (reading.fourth is not None and r.origin == "derived")]  # FY less nine months: checked already
                 if reading.found.status == ONE and any(differs(r.found.value, reading.found.value) for r in others):
                     line_held = (f"held: the release gives {others[0].found.value:,.0f}, the report "
                                  f"{reading.found.value:,.0f}, and no total ties either")

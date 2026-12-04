@@ -188,3 +188,13 @@ def test_a_release_that_prints_no_year_queues_a_hand_entry_for_the_fy_instead_of
     asked = {h.kpi_key: h for h in plan.hand if h.fiscal_period == "FY" and h.group_key == "kpi_operating"}
     assert set(asked) == {"agg_ship", "agg_asp"}
     assert all("FY not printed in release; read the 10-K" in h.reason for h in asked.values())
+
+
+def test_a_line_with_no_group_total_takes_its_printed_fourth_quarter_without_being_held_for_the_rounding_difference():
+    sources = {"lines": {"kpi_operating.spec_rev": {"report": _xbrl("SpecialtiesMember"),
+                                                      "release": _table("Unaudited Financial Highlights", "Revenues", "Specialties")}},
+               "groups": {"kpi_operating": {"fy_rows": False}}}
+    values = [_row("kpi_operating", "spec_rev", "Q3", "2025-09-30", 131e6)]
+    plan = _plan(sources=sources, values=values)
+    row = next(r for r in plan.rows if r["fiscal_period"] == "Q4")
+    assert (row["value"], row["validation_status"]) == (133e6, "verified")
