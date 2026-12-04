@@ -1,0 +1,943 @@
+{
+  "company_id": "co_fixture",
+  "description": "Dell Q3 FY2027 owner refresh from the EX-99.1 bytes, built by the extractor's real path (tests/owner/test_l5_e2e_request.py); company and run are the backend control tests' fixtures",
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "extractor"
+    },
+    "contract_version": 2,
+    "events": [
+      {
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o2",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o3",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o4",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o5",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o6",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o7",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o8",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o9",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o10",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o11",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      },
+      {
+        "observation": "o12",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      }
+    ],
+    "observations": [
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Client Solutions Group Revenue by Business",
+          "group_order": 2,
+          "kpi_label": "Commercial",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:csg_lines:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:csg_lines:csg_commercial:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$11,300",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 14,
+              "row_label": "Commercial",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:csg_lines.csg_commercial@9f709e3c76f140a7",
+            "printed_text": "$11,300",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$11,300"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "csg_lines",
+        "kpi_key": "csg_commercial",
+        "period_end": "2026-10-30",
+        "ref": "o1",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "11300000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Client Solutions Group Revenue by Business",
+          "group_order": 2,
+          "kpi_label": "Consumer",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:csg_lines:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:csg_lines:csg_consumer:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "1,586",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 15,
+              "row_label": "Consumer",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:csg_lines.csg_consumer@816e85cf01df6ccb",
+            "printed_text": "1,586",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "1,586"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "csg_lines",
+        "kpi_key": "csg_consumer",
+        "period_end": "2026-10-30",
+        "ref": "o2",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "1586000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Infrastructure Solutions Group Revenue by Business",
+          "group_order": 1,
+          "kpi_label": "Storage",
+          "kpi_order": 2
+        },
+        "basis_ref": "basis:co_fixture:isg_lines:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:isg_lines:isg_storage:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "4,930",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 6,
+              "row_label": "Storage",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:isg_lines.isg_storage@48831fe492ed6798",
+            "printed_text": "4,930",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "4,930"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "isg_lines",
+        "kpi_key": "isg_storage",
+        "period_end": "2026-10-30",
+        "ref": "o3",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "4930000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Infrastructure Solutions Group Revenue by Business",
+          "group_order": 1,
+          "kpi_label": "AI-Optimized Servers",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:isg_lines:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:isg_lines:isg_ai_servers:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$22,031",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 4,
+              "row_label": "AI-Optimized Servers",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:isg_lines.isg_ai_servers@2169e9b45166f97b",
+            "printed_text": "$22,031",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$22,031"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "isg_lines",
+        "kpi_key": "isg_ai_servers",
+        "period_end": "2026-10-30",
+        "ref": "o4",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "22031000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Infrastructure Solutions Group Revenue by Business",
+          "group_order": 1,
+          "kpi_label": "Traditional Servers and Networking",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:isg_lines:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:isg_lines:isg_traditional_servers:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "15,013",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 5,
+              "row_label": "Traditional Servers and Networking",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:isg_lines.isg_traditional_servers@03883100dbb2224c",
+            "printed_text": "15,013",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "15,013"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "isg_lines",
+        "kpi_key": "isg_traditional_servers",
+        "period_end": "2026-10-30",
+        "ref": "o5",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "15013000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Net Revenue by Type",
+          "group_order": 3,
+          "kpi_label": "Products",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:rev_type:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:rev_type:products:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$48,925",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 3,
+              "row_label": "Products",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T4",
+              "table_index": 4,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:rev_type.products@3ef1564e9c9b519e",
+            "printed_text": "$48,925",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$48,925"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "rev_type",
+        "kpi_key": "products",
+        "period_end": "2026-10-30",
+        "ref": "o6",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "48925000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Net Revenue by Type",
+          "group_order": 3,
+          "kpi_label": "Services",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:rev_type:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:rev_type:services:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "6,012",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 4,
+              "row_label": "Services",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "T4",
+              "table_index": 4,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:rev_type.services@9f9d15e93ba2464e",
+            "printed_text": "6,012",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "6,012"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "rev_type",
+        "kpi_key": "services",
+        "period_end": "2026-10-30",
+        "ref": "o7",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "6012000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Segment Operating Income",
+          "group_order": 50,
+          "kpi_label": "Client Solutions Group",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:csg:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$704",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 18,
+              "row_label": "CSG operating income",
+              "section": [
+                "Operating income:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:segment_income.csg@9e34157ef926ccd4",
+            "printed_text": "$704",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$704"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "segment_income",
+        "kpi_key": "csg",
+        "period_end": "2026-10-30",
+        "ref": "o8",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "704000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Segment Operating Income",
+          "group_order": 50,
+          "kpi_label": "Infrastructure Solutions Group (formerly Enterprise Solutions Group)",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:segment_income:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segment_income:isg:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$7,118",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 9,
+              "row_label": "ISG operating income",
+              "section": [
+                "Operating income:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:segment_income.isg@e2798a4e6319a741",
+            "printed_text": "$7,118",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$7,118"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "segment_income",
+        "kpi_key": "isg",
+        "period_end": "2026-10-30",
+        "ref": "o9",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "7118000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Segment",
+          "group_order": 0,
+          "kpi_label": "Corporate and Other",
+          "kpi_order": 2
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:corporate_other:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "77",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 4,
+              "row_label": "Corporate and other (a)",
+              "section": [
+                "Reconciliation to consolidated net revenue:"
+              ],
+              "spans": {
+                "col": 2,
+                "row": 1
+              },
+              "table": "T8",
+              "table_index": 8,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:segments.corporate_other@32531c77c15f3e2f",
+            "printed_text": "77",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "77"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "segments",
+        "kpi_key": "corporate_other",
+        "period_end": "2026-10-30",
+        "ref": "o10",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "77000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Segment",
+          "group_order": 0,
+          "kpi_label": "Client Solutions Group",
+          "kpi_order": 1
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:csg:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$12,886",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 16,
+              "row_label": "Total CSG net revenue",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:segments.csg@e433aa67a23d5bb5",
+            "printed_text": "$12,886",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$12,886"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "segments",
+        "kpi_key": "csg",
+        "period_end": "2026-10-30",
+        "ref": "o11",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "12886000000"
+      },
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenue by Segment",
+          "group_order": 0,
+          "kpi_label": "Infrastructure Solutions Group (formerly Enterprise Solutions Group)",
+          "kpi_order": 0
+        },
+        "basis_ref": "basis:co_fixture:segments:1",
+        "company_id": "co_fixture",
+        "currency": "USD",
+        "definition_ref": "def:co_fixture:segments:isg:1",
+        "evidence": [
+          {
+            "accession": "0001571996-26-000050",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "exhibit991earnings8kq3fy27.htm",
+            "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+            "document_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+            "ingested_precision": "unknown",
+            "kind": "table",
+            "locator": {
+              "cell_text": "$41,974",
+              "column_header": [
+                "Three Months Ended",
+                "October 30, 2026"
+              ],
+              "column_index": 1,
+              "heading": "",
+              "row_index": 7,
+              "row_label": "Total ISG net revenue",
+              "section": [
+                "Net revenue:"
+              ],
+              "spans": {
+                "col": 1,
+                "row": 1
+              },
+              "table": "T7",
+              "table_index": 7,
+              "unit_scope": "table"
+            },
+            "mapping_ref": "sources:v1:segments.isg@c250fd51bb0f0adf",
+            "printed_text": "$41,974",
+            "reader": "html-table",
+            "reader_config": "sha256:fb52dc32e34c816f4dc5a02b733059df3f082ea906058675ecb034ac5e16a2f8",
+            "reader_version": "1.0.0+g00000000e2e0",
+            "scale_text": "in millions",
+            "source_published_at": "2026-11-24",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "unit_text": "$",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e0",
+              "reopened_text": "$41,974"
+            }
+          }
+        ],
+        "fiscal_period": "Q3",
+        "fiscal_year": "2027",
+        "group_key": "segments",
+        "kpi_key": "isg",
+        "period_end": "2026-10-30",
+        "ref": "o12",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "41974000000"
+      }
+    ],
+    "operation_id": "ext_cd047a47292268a9eede12ce68c61d3eedeee3c9",
+    "source_documents": [
+      {
+        "accession": "0001571996-26-000050",
+        "byte_length": 587848,
+        "capture": "fixture",
+        "cik": "1571996",
+        "company_id": "co_fixture",
+        "content_sha256": "74561fef6343eabc73c6b528cf746b6dc35e5692b42f48afcb562456de3bd3f8",
+        "disclosed_at": "2026-11-24",
+        "disclosed_basis": "filing_date",
+        "disclosed_precision": "date",
+        "document": "exhibit991earnings8kq3fy27.htm",
+        "document_ref": "doc_5b3addd28d6b309446a162f0fe946ad04dab901aba8d7f4b7ff5fd069ff374a4",
+        "document_type": "EX-99.1",
+        "form": "8-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000050/exhibit991earnings8kq3fy27.htm"
+      }
+    ]
+  },
+  "run_id": "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab"
+}
