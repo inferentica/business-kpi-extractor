@@ -328,3 +328,13 @@ def test_correct_needs_proof_and_input_corrected_names_its_input():
 def test_the_v1_builder_still_builds_its_fixtures_request_shape():
     v1 = json.loads((FIXTURES.parent / "l5_publish_v1" / "withdrawal.json").read_text())["request"]
     assert p.publish_payload(v1)["contract_version"] == 1
+
+
+def test_a_bare_dollar_in_a_release_resolves_through_the_issuers_single_reporting_currency():
+    """Contract 8.3 as the backend applies it: a release with no recorded currency, an issuer whose other filings all
+    report USD -> the bare `$` is USD; with two issuer currencies it stays unresolved and the record is refused."""
+    from kpi_extractor.evidence.printed import DEFER
+    built = p.PublicationRequest(run_id="r", job="j", filing="a", filing_currencies={"rel": None, "q1": "USD", "q2": "USD"})
+    assert built._reporting_currency("rel") == "USD" and built._reporting_currency("unknown") is DEFER
+    mixed = p.PublicationRequest(run_id="r", job="j", filing="a", filing_currencies={"rel": None, "q1": "USD", "q2": "CAD"})
+    assert mixed._reporting_currency("rel") is None

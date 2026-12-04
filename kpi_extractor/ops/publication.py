@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from ..domain.derivation import exact, exact_text
 from ..domain.registered_documents import evidence_document_problem, registration_problem
 from ..evidence import Evidence, evidence_problem, sha256_hex
-from ..evidence.printed import DEFER, printed_value_problem
+from ..evidence.printed import DEFER, printed_value_problem, reporting_currency
 
 CONTRACT_VERSION = 1
 # The presentation columns of the stored value that travel as the observation's attributes.
@@ -380,11 +380,19 @@ class PublicationRequest:
         }
         return request
 
+    def _reporting_currency(self, accession: str | None):
+        """What a bare `$`/`¥` resolves to, by the backend's rule (contract v2 section 8.3): the filing's own reporting
+        currency, else the issuer's when all its filings with a known currency agree on one. A filing this run does not
+        know is left to the backend (`DEFER`)."""
+        if not accession or accession not in self._filing_currencies:
+            return DEFER
+        return reporting_currency(self._filing_currencies[accession], self._filing_currencies.values())
+
     def _printing_problem(self, payloads: list[dict], observation: Observation) -> str | None:
         """Each record must print the observation's value (contract v2 section 5) and establish its measure and currency
         (section 8.3); the backend checks both too."""
         for payload in payloads:
-            filing = self._filing_currencies.get(payload.get("accession"), DEFER) if payload.get("accession") else DEFER
+            filing = self._reporting_currency(payload.get("accession"))
             if problem := printed_value_problem(payload, exact_text(exact(observation.value)), observation.unit,
                                                 observation.currency, filing):
                 return problem
