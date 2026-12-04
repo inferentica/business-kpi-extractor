@@ -577,7 +577,7 @@ class OwnerRefresh(HalfYears, Reprints):
         method = "derived" if reading.origin == "derived" else "xbrl" if "XBRL" in reading.where else (
             template.get("method") if template.get("method") not in ("xbrl", "derived", None) else "ai")
         locator = {**found.locator, "source": "owner_sources", **({"total": total} if total is not None else {}),
-                   **table_read(reading, self._doc_of(reading.ref) if reading.ref is not None else None)}
+                   **(table_read(reading, self._doc_of(ref)) if isinstance(reading.source, TableSource) and ref else {})}
         return {
             "symbol": self.symbol, "group_key": line.group, "kpi_key": line.kpi, "fiscal_year": period.fiscal_year,
             "fiscal_period": period.fiscal_period, "period_end": period.end.isoformat(),
