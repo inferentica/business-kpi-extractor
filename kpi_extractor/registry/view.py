@@ -1,0 +1,124 @@
+"""Lookups over one company's registry, as `l5_registry` (public.l5_registry_extractor) returns it: entities, metrics,
+names (aliases), live series links, live relationships, definitions and bases with their terms, source mappings with
+their latest state, candidates and what awaits re-evaluation. Read-only; it never decides identity."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+CONTINUOUS = frozenset({"SAME", "RENAMED"})
+SEPARATE = frozenset({"BASIS_CHANGE", "REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "NEW", "DISCONTINUED"})
+TYPES = CONTINUOUS | SEPARATE | {"UNCERTAIN"}
+
+_RANK = {"Q1": 1, "H1": 2, "Q2": 2, "Q3": 3, "9M": 3, "Q4": 4, "H2": 4, "FY": 4}
+
+
+def period_rank(period: dict | None) -> tuple[int, int] | None:
+    """The backend's publication.period_rank: (fiscal year, 1–4)."""
+    if not period:
+        return None
+    return int(str(period["fiscal_year"])[:4]), _RANK.get(period["fiscal_period"], 4)
+
+
+def covers(start: dict | None, end: dict | None, period: dict) -> bool:
+    rank = period_rank(period)
+    return (start is None or period_rank(start) <= rank) and (end is None or rank <= period_rank(end))
+
+
+@dataclass
+class RegistryView:
+    company_id: str
+    entities: list[dict] = field(default_factory=list)
+    metrics: list[dict] = field(default_factory=list)
+    names: list[dict] = field(default_factory=list)
+    links: list[dict] = field(default_factory=list)
+    relationships: list[dict] = field(default_factory=list)
+    definitions: list[dict] = field(default_factory=list)
+    bases: list[dict] = field(default_factory=list)
+    mappings: list[dict] = field(default_factory=list)
+    candidates: list[dict] = field(default_factory=list)
+    unresolved: dict = field(default_factory=dict)
+
+    @classmethod
+    def of(cls, company: dict) -> "RegistryView":
+        return cls(company["company_id"], **{key: company.get(key) or ([] if key != "unresolved" else {})
+                                             for key in ("entities", "metrics", "names", "links", "relationships",
+                                                         "definitions", "bases", "mappings", "candidates", "unresolved")})
+
+    @classmethod
+    def from_answer(cls, answer: dict | None) -> dict[str, "RegistryView"]:
+        """{company_id: view} from the `l5_registry` answer (`{"companies": [company_view, …]}`)."""
+        answer = (answer or {}).get("result", answer or {})
+        return {company["company_id"]: cls.of(company) for company in answer.get("companies") or []}
+
+    # --- identities -----------------------------------------------------------------------------------------------
+    def metric(self, metric_id: str) -> dict | None:
+        return next((m for m in self.metrics if m["metric_id"] == metric_id), None)
+
+    def entity(self, entity_id: str | None) -> dict | None:
+        return next((e for e in self.entities if e["entity_id"] == entity_id), None) if entity_id else None
+
+    def links_of(self, group_key: str, kpi_key: str, period: dict | None = None) -> list[dict]:
+        """The series' live links (for the period when given), established ones first."""
+        found = [l for l in self.links if (l["group_key"], l["kpi_key"]) == (group_key, kpi_key)
+                 and (period is None or covers(l.get("effective_from"), l.get("effective_to"), period))]
+        return sorted(found, key=lambda l: l["status"] != "established")
+
+    def metric_of(self, group_key: str, kpi_key: str, period: dict | None = None) -> str | None:
+        links = self.links_of(group_key, kpi_key, period)
+        return links[0]["metric_id"] if links else None
+
+    def series_of_metric(self, metric_id: str) -> list[tuple[str, str]]:
+        return sorted({(l["group_key"], l["kpi_key"]) for l in self.links if l["metric_id"] == metric_id})
+
+    def measures_of_entity(self, entity_id: str) -> list[dict]:
+        """Every metric of an entity: what a scope change of the entity puts under review (cross-measure consistency)."""
+        return [m for m in self.metrics if m.get("entity_id") == entity_id]
+
+    def aliases(self, subject_id: str) -> list[str]:
+        return sorted({n["name"] for n in self.names if n["subject_id"] == subject_id})
+
+    def find_by_name(self, name: str) -> list[dict]:
+        """Names (aliases) equal to `name`, ignoring case and spacing: candidates, never identity."""
+        wanted = " ".join(name.lower().split())
+        return [n for n in self.names if " ".join(n["name"].lower().split()) == wanted]
+
+    # --- relationships and certainty ------------------------------------------------------------------------------
+    def relationships_of(self, group_key: str, kpi_key: str) -> list[dict]:
+        series = {"group_key": group_key, "kpi_key": kpi_key}
+        return [r for r in self.relationships if series in (r.get("from_series") or []) + (r.get("to_series") or [])]
+
+    def certainty(self, group_key: str, kpi_key: str) -> str:
+        """contracts §3.4 as registry.certainty derives it (without commit order, the last record listed decides)."""
+        named = self.relationships_of(group_key, kpi_key)
+        if named:
+            last = named[-1]
+            if last["type"] == "UNCERTAIN":
+                return "uncertain"
+            return "provisional" if last.get("decided_by") == "legacy" else "resolved"
+        if any(l["status"] == "provisional" for l in self.links_of(group_key, kpi_key)):
+            return "provisional"
+        return "resolved"
+
+    # --- mappings -------------------------------------------------------------------------------------------------
+    def active_mappings(self, group_key: str, kpi_key: str) -> list[dict]:
+        return [m for m in self.mappings if (m["group_key"], m["kpi_key"]) == (group_key, kpi_key)
+                and m.get("state") in ("active", "test_active")]
+
+    def mapping_applies(self, mapping: dict, period: dict) -> str | None:
+        """None when the mapping may read this period (registry.mapping_applies, client side); otherwise why not."""
+        if mapping.get("state") not in ("active", "test_active"):
+            return f"the mapping is {mapping.get('state') or 'unrecorded'}, not active"
+        if not covers(mapping.get("effective_from"), mapping.get("effective_to"), period):
+            return "outside the mapping's effective periods"
+        for link in self.links_of(mapping["group_key"], mapping["kpi_key"], period):
+            if link["metric_id"] != mapping["metric_id"]:
+                return "the series is linked to another metric for this period"
+            if link.get("definition_ref") and link["definition_ref"] != mapping["definition_ref"]:
+                return "the series' definition for this period differs from the mapping's"
+            if link.get("basis_ref") and link["basis_ref"] != mapping["basis_ref"]:
+                return "the series' basis for this period differs from the mapping's"
+        for definition in self.definitions:
+            if definition.get("metric_id") == mapping["metric_id"] and definition["definition_ref"] != mapping["definition_ref"] \
+                    and definition.get("effective_from") and covers(definition.get("effective_from"), definition.get("effective_to"), period):
+                return "another definition version of the metric covers this period"
+        return None
