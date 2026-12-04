@@ -39,6 +39,36 @@ How to change this repository, for people and coding agents. What the extractor 
   responsibility, and split by responsibility, not by line count.
 - New code goes where its role is; existing modules move only when a change substantially touches them.
 
+## Readers, evidence and derivation
+
+- **One reader per format**: XBRL and Inline XBRL, HTML tables, sentences, native PDF and positioned layout, image-only
+  pages (OCR), printed chart labels, and optional readers such as Docling. Each has explicit inputs and outputs and its
+  own tests, returns candidates with evidence, never stores or publishes anything, and never imports another reader.
+  A change to one reader must not need a change to another.
+- **Reuse before writing.** Use the parsing already in `documents/`, `readers/`, `xbrl/` and the statements package's
+  readers through a deliberate interface. Parsing both packages need moves down into this package's lower modules;
+  the statements package keeps importing this package only through `statement_extractor/sources/edgar.py`
+  (`statements/tests/test_isolation.py`), and this package never imports the statements package.
+- **Typed evidence.** Evidence is a common envelope (document, archive key, content hash, disclosure time and precision,
+  printed text, reader and configuration provenance, completeness) plus one typed locator per kind: `xbrl`, `table`,
+  `text`, `page`, `derivation`, `legacy`. A file format or a parsing library is not an evidence kind: PDF, image and
+  chart readers all produce `page` evidence. No catch-all evidence class. The backend's validator is the authority
+  for required fields; build against the shared fixtures in `tests/fixtures/l5_publish_v1/` (`ops/publication.py`).
+- **Shared rules have one home**: numbers, sign, currency, units and scale in `rules/`, fiscal periods in
+  `domain/fiscal.py`. Readers keep only format-specific interpretation.
+- **Derivation is not a reader.** Worked-out figures (Q4, H2, years from quarters, shares of a printed total) use one
+  calculation home that every path calls, and their evidence names the exact inputs. No general calculation engine.
+
+## Compute and resources
+
+- Readers run unchanged on a laptop, GitHub Actions and other compute providers: keep provider setup (a small
+  `compute/` module if one is ever needed) apart from parsing, validation and storage.
+- Import large optional dependencies (Docling, OCR models) only in the code path that needs them, with pinned versions
+  and bounded pages, time and concurrency. The base install and the default `pytest` run must work without them.
+- Remote jobs get public documents, page crops, non-sensitive fixtures and reader configuration only, and return
+  candidates and run metadata. Never send credentials or private data to remote compute.
+- Keep test runs light: the default suite stays fast and offline; heavy evaluations run on demand.
+
 ## Interfaces with the backend
 
 The extractor talks to the backend only through the control plane (`ops/control.py`: claim, renew, store, AI, OCR,
