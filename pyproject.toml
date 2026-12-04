@@ -16,6 +16,9 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest==8.4.2"]
+# Optional and advisory (kpi_extractor/readers/docling): install into a separate environment, never the base one. evals/docling_requirements.lock
+# is the full resolved set of the environment the evaluation ran in.
+docling = ["docling==2.155.0", "rapidocr==3.10.0"]
 
 [project.scripts]
 business-kpi-extractor = "kpi_extractor.ops.cli:main"
