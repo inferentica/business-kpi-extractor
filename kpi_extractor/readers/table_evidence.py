@@ -45,7 +45,7 @@ def table_units(table: Table, row: int, col: int) -> tuple[str | None, str | Non
 
 def table_evidence(document: Document, table_id: str, row: int, col: int, source: SourceDocument | None = None,
                    raw_bytes: bytes | None = None, *, disclosure_role: str = "direct", version: str | None = None,
-                   config: dict | None = None) -> Evidence:
+                   config: dict | None = None, encoding: str | None = None) -> Evidence:
     """The evidence for the cell at (row, col) of a parsed table. With the registered document's bytes (their hash must be
     the registration's) the locator is reopened there, and a match makes the record reproducible; with no bytes, other
     bytes, a column with no header over it, or a reopening that finds other text, it is partial."""
@@ -61,7 +61,8 @@ def table_evidence(document: Document, table_id: str, row: int, col: int, source
                            cell_text=text, spans={"row": layout.rowspan, "col": layout.colspan}, unit_scope=scope)
     reopened = None
     if source is not None and source.matches(raw_bytes):
-        reopened = reopen_table(locator, raw_bytes, document.url_of(table_id), unit_text=unit_text, scale_text=scale_text)
+        reopened = reopen_table(locator, raw_bytes, document.url_of(table_id), unit_text=unit_text, scale_text=scale_text,
+                                encoding=encoding)
     return assemble_evidence(locator=locator, printed_text=text, reader=READER,
                              reader_config=config_fingerprint(config) if config else READER_CONFIG, source=source,
                              reopened_text=reopened, disclosure_role=disclosure_role, unit_text=unit_text,
@@ -69,15 +70,15 @@ def table_evidence(document: Document, table_id: str, row: int, col: int, source
 
 
 def reopen_table(locator: TableLocator, raw_bytes: bytes, url: str = "", *, unit_text: str | None = None,
-                 scale_text: str | None = None) -> str | None:
+                 scale_text: str | None = None, encoding: str | None = None) -> str | None:
     """The cell's printed text found again in the document's bytes (the bytes the document was parsed from), or None. The
     document is parsed again; the table is found by its id and must be at the locator's position with the locator's
     heading; the row at its index must have the locator's label and sections, and the column at its index the locator's
     header levels; the unit and scale words in scope there (and where they were declared) must be the ones the evidence
     states (pass them as the evidence carries them: None for none)."""
     prefix = _PREFIX.match(locator.table).group(1) or ""
-    try:
-        document = parse_document(raw_bytes, url, prefix)
+    try:  # decoded as the reader decoded them (`encoding`), else parsed as bytes
+        document = parse_document(raw_bytes.decode(encoding, errors="replace") if encoding else raw_bytes, url, prefix)
     except (ValueError, TypeError):
         return None
     table = document.tables.get(locator.table)

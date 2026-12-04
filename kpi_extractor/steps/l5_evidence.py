@@ -4,11 +4,12 @@ publication on only (steps/publish.py). With it off nothing here runs and no byt
 - XBRL breakdowns (steps/reports.py): each verified breakdown line names its concept and member; its fact is the frame row
   of that concept whose only dimension (consolidation's "operating segments" aside) is that member, over the report's
   period and span, as xbrl/breakdowns.py read it. One such fact (or several printing the same figure) whose value is the
-  line's is confirmed in the report's own Inline XBRL document and becomes `xbrl` evidence; a line summed from several
-  members, or a fact the document does not state the same way, gets none.
+  line's is confirmed in the report's own Inline XBRL document and becomes reproducible `xbrl` evidence; without the
+  report's original bytes, or where the document does not state it so, the frame's fact alone gives `partial` evidence.
+  A line summed from several members gets none.
 - Table cells and sentences: every verified row the run stored with a cell locator (table, row, column) or a quote
-  (block, quote, value text) read from one filing's exhibits gets `table` or `text` evidence from that parsed document and
-  the exhibit bytes it was parsed from (steps/loading.py keeps them).
+  (block, quote, value text) read from one filing's exhibits gets `table` or `text` evidence from that parsed document,
+  reopened in the exhibit's original bytes where the archive holds them (sources/capture.py), else `partial`.
 The rows themselves are untouched: the evidence rides beside them in `self.evidenced`.
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import pandas as pd
 
 from ..readers.table_evidence import table_evidence
 from ..readers.text_evidence import text_evidence
-from ..sources.capture import CapturedFiling, capture_part, file_name
+from ..sources.capture import CapturedFiling, file_name
 from ..xbrl.evidence import confirm_in_document, fact_from_frame_row, xbrl_evidence
 from ..xbrl.labels import _axis_name, local_name
 from ..xbrl.model import _NEUTRAL_MEMBERS
@@ -61,29 +62,26 @@ class AutomatedEvidence:
             return
         self._capture_report(ref)
         part = (self._owner_captured(ref) or CapturedFiling()).parts.get("")
-        if part is None:
-            return
         for record in records:
             locator = record.get("locator") or {}
             if record.get("method") != "xbrl" or record.get("validation_status") != "verified":
                 continue
             row = breakdown_fact_row(facts, locator.get("concept"), locator.get("member"), period_end, annual, record["value"])
             framed = fact_from_frame_row(row) if row is not None else None
-            confirmed = confirm_in_document(framed, part.raw) if framed is not None else None
+            if framed is None:
+                continue
+            confirmed = confirm_in_document(framed, part.raw) if part is not None else None
             if confirmed is not None:
                 self.evidenced.append(EvidencedReading(record, (xbrl_evidence(confirmed, part.source, part.raw),),
                                                        documents=(part.source.payload(),)))
+            else:  # no original bytes, or the document does not state it so: the frame's fact alone, partial
+                self.evidenced.append(EvidencedReading(record, (xbrl_evidence(framed),)))
 
     def _l5_keep_exhibit(self, ref, prefix: str, exhibit, raw) -> None:
-        """An exhibit's bytes as read for a one-filing document (a combined document's prefixes are not the filing's)."""
-        if getattr(self, "_l5_company", None) is None or not raw:
-            return
-        company_id, cik = self._l5_company
-        captured = self.__dict__.setdefault("_captured", {}).setdefault(ref.accession, CapturedFiling())
-        captured.parts[prefix] = capture_part(raw, prefix=prefix, ref=ref, company_id=company_id, cik=cik,
-                                              document=getattr(exhibit, "document", None) or file_name(exhibit.url),
-                                              document_type=str(getattr(exhibit, "document_type", "") or "exhibit"),
-                                              url=exhibit.url)
+        """An exhibit's original bytes for a one-filing document (a combined document's prefixes are not the filing's):
+        out of the archived submission, when they decode to the text read (sources/capture.py)."""
+        self._capture(ref, raw, prefix, getattr(exhibit, "document", None) or file_name(exhibit.url),
+                      str(getattr(exhibit, "document_type", "") or "exhibit"), exhibit.url)
 
     def _l5_cell_records(self) -> None:
         """Table or text evidence for this run's stored verified rows that name a cell or a quote."""
@@ -98,20 +96,20 @@ class AutomatedEvidence:
             accession, locator = row.get("source_accession"), row.get("locator") or {}
             document = self._documents.get(accession)
             captured = (self.__dict__.get("_captured") or {}).get(accession)
-            if document is None or captured is None:
+            if document is None:
                 continue
             place = locator.get("table") if isinstance(locator.get("row"), int) else locator.get("block")
-            part = captured.part_of(str(place)) if place else None
-            if part is None:
-                continue
+            part = captured.part_of(str(place)) if place and captured else None
+            source, raw, encoding = (part.source, part.raw, part.encoding) if part else (None, None, None)
             try:
                 if locator.get("table") in document.tables and isinstance(locator.get("col"), int):
-                    evidence = table_evidence(document, locator["table"], locator["row"], locator["col"], part.source, part.raw)
+                    evidence = table_evidence(document, locator["table"], locator["row"], locator["col"], source, raw,
+                                              encoding=encoding)
                 elif locator.get("block") in document.blocks and locator.get("quote") and locator.get("value_text"):
-                    evidence = text_evidence(document, locator["block"], locator["quote"], locator["value_text"], part.source,
-                                             part.raw)
+                    evidence = text_evidence(document, locator["block"], locator["quote"], locator["value_text"], source, raw,
+                                             encoding=encoding)
                 else:
                     continue
             except (ValueError, KeyError, IndexError):
                 continue
-            self.evidenced.append(EvidencedReading(row, (evidence,), documents=(part.source.payload(),)))
+            self.evidenced.append(EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else ()))
