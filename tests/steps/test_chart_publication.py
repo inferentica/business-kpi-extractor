@@ -14,11 +14,12 @@ import pytest
 from kpi_extractor.domain.derivation import exact
 from kpi_extractor.sources.base import FilingRef
 from kpi_extractor.steps import publish as step
+from kpi_extractor.evals.local_paths import sources_dir
 from kpi_extractor.steps.chart_evidence import ChartEvidence
 from kpi_extractor.steps.publish_derived import DerivedReading
 from tests.steps.test_publish_step import Control
 
-SLIDE = Path.home() / "quotiva-local/sources/937966/0001628280-26-065813/a2026_10x14xpresentation009.jpg"
+SLIDE = sources_dir() / "937966" / "0001628280-26-065813" / "a2026_10x14xpresentation009.jpg"
 LINK = "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/a2026_10x14xpresentation009.jpg"
 REF = FilingRef("0001628280-26-065813", "6-K", date(2026, 10, 15), "earnings_release", LINK, period_end=date(2026, 9, 28))
 TOTAL = 8373.2e6        # the release statements' Q3 2026 net system sales, € millions
@@ -104,3 +105,52 @@ def test_with_a_printed_currency_the_amount_is_a_share_of_total_derivation_of_tw
     assert obs["china"]["value"] == "1925836000" and len(request["source_documents"]) == 1
     assert [e["reason_code"] for e in request["events"]] == ["calculation_input", "calculation_input", "first_disclosure"]
     assert {o["decision"] for o in step.outcomes_of(results)} == {"published"}
+
+
+E2E = Path(__file__).resolve().parents[1] / "fixtures" / "l5_e2e" / "chart_asml_q3_2026.json"
+
+
+def test_the_real_chart_labels_cross_into_the_backend_e2e_fixture(pie_and_words, monkeypatch):
+    """The cross-repository chart case (backend supabase/tests/contracts/e2e-v2/chart_asml_q3_2026.json, a copy of
+    tests/fixtures/l5_e2e/ written here): the slide's printed share labels, read by the real chart path, as supporting
+    observations (calculation inputs, never served) in a request the backend replays; and the slide's printed total,
+    which prints no currency, as `held_total` for the backend to refuse on its own (section 8.3). Company: the backend
+    tests' fixture company; regenerate with UPDATE_L5_E2E=1."""
+    import json
+    import os
+
+    from kpi_extractor.ops.publication import Observation, PublicationRequest
+    from kpi_extractor.sources import documents as docs
+    monkeypatch.setenv("GITHUB_SHA", "00000000e2e0")
+    getattr(docs.reader_version, "cache_clear", lambda: None)()
+    image, words, pie = pie_and_words
+    lane = Lane()
+    lane._l5_company = ("co_fixture", "937966")
+    lane._l5_keep_chart(pie, rows_of(pie), image, words, LINK, REF)
+    derived = lane._l5_chart_derived()
+    request = PublicationRequest(run_id="3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab", job="extract:FIXT", filing=REF.accession)
+    for item in sorted(derived, key=lambda d: d.row["kpi_key"]):
+        share = item.inputs["SHARE"]
+        for document in share.documents:
+            request.register(document)
+        ref = request.observe(Observation.from_row(share.row, company_id="co_fixture",
+                                                   definition_ref=f"def:co_fixture:{share.row['group_key']}:{share.row['kpi_key']}:1",
+                                                   basis_ref=f"basis:co_fixture:{share.row['group_key']}:1",
+                                                   evidence=share.evidence, role="supporting"))
+        request.publish(ref, reason_code="calculation_input")
+    built = request.build()
+    total = derived[0].inputs["TOTAL"]
+    text = json.dumps({"description": "ASML Q3 2026 results slide (6-K 0001628280-26-065813, picture "
+                                      "a2026_10x14xpresentation009.jpg): the region pie's printed share labels as supporting "
+                                      "observations, and the slide's total (printed without a currency) as held_total; built by "
+                                      "the extractor's chart path (tests/steps/test_chart_publication.py)",
+                       "company_id": "co_fixture", "run_id": "3f7c0a2e-9b1d-4c5e-8a6f-1234567890ab", "request": built,
+                       "held_total": {"row": {k: total.row[k] for k in ("group_key", "kpi_key", "fiscal_year", "fiscal_period",
+                                                                        "period_end", "value", "unit", "currency")},
+                                      "evidence": total.evidence[0].payload()}},
+                      indent=2, sort_keys=True, default=str) + "\n"
+    assert len(built["observations"]) == 5 and all(o["role"] == "supporting" and o["unit"] == "percent"
+                                                   for o in built["observations"])
+    if os.environ.get("UPDATE_L5_E2E"):
+        E2E.write_text(text)
+    assert E2E.read_text() == text
