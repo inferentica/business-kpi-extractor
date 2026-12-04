@@ -40,13 +40,25 @@ def _evidence(completeness: str, document_ref: str | None) -> Evidence:
                     source_published_at=None, completeness=completeness, document_ref=document_ref)
 
 
-def test_counts_per_path_keep_reproducible_partial_and_missing_evidence_apart():
-    rows = [{"group_key": "g", "kpi_key": k, "fiscal_year": "2026", "fiscal_period": "Q3", "value": 1.234e9,
-             "validation_status": "verified", "method": "xbrl", "locator": {"concept": "us-gaap:Revenues"}} for k in "abc"]
-    rows.append({**rows[0], "kpi_key": "d", "validation_status": "needs_review"})
-    readings = [SimpleNamespace(row=rows[0], evidence=(_evidence("partial", None),))]
-    counts = coverage.tally("owner", rows, readings, [], truth={("g", "a", "2026", "Q3"): {"value": 1.234e9}})
-    assert counts["owner:xbrl"]["readings"] == 3 and counts["owner:xbrl"]["held"] == 1
-    assert counts["owner:xbrl"]["partial"] == 1 and counts["owner:xbrl"]["no evidence built"] == 2
-    assert counts["owner:xbrl"]["agrees_with_stored"] == 1 and counts["owner:xbrl"]["differs_or_not_stored"] == 2
-    assert any(key.startswith("partial: no registered bytes") for key in counts["owner:xbrl"])
+def test_the_summary_is_the_publish_steps_own_with_why_evidence_stayed_partial():
+    row = {"group_key": "g", "kpi_key": "a", "fiscal_year": "2026", "fiscal_period": "Q3", "value": 1.234e9}
+    outcome = {"filing": "f", "slot": "g.a.2026.Q3", "path": "owner_xbrl", "decision": "v1_only", "reason": "evidence_partial",
+               "detail": "", "role": "served", "evidence": "partial", "reopened": False, "in_request": False}
+    published = {**outcome, "slot": "g.b.2026.Q3", "decision": "published", "reason": "", "evidence": "reproducible",
+                 "reopened": True, "in_request": True}
+    readings = [SimpleNamespace(row=row, evidence=(_evidence("partial", None),))]
+    summary = coverage.summarize([outcome, published], readings, {"g.a.2026.Q3": 1.234e9, "g.b.2026.Q3": 5.0},
+                                 {"g.a.2026.Q3": 1.234e9})
+    path = summary["owner_xbrl"]
+    assert (path["readings"], path["evidence_complete"], path["reopened"], path["request_built"]) == (2, 1, 1, 1)
+    assert path["decisions"] == {"v1_only": 1, "published": 1} and path["reasons"] == {"evidence_partial": 1}
+    assert list(path["partial_why"]) == ["no registered bytes (none captured, or they do not decode to the text read)"]
+    assert (path["agrees_with_stored"], path["differs_or_not_stored"]) == (1, 1)
+
+
+def test_each_built_request_keeps_its_observations_paths():
+    request = {"observations": [{"ref": "o1", "group_key": "g", "kpi_key": "b", "fiscal_year": "2026", "fiscal_period": "Q3"}]}
+    results = [{"filing": "f", "status": "sent", "request": request,
+                "outcomes": [{"slot": "g.b.2026.Q3", "path": "xbrl", "in_request": True, "role": "served"}]}]
+    (record,) = coverage.request_records("auto", "SYM", "co_x", results)
+    assert record["observation_paths"] == {"o1": "xbrl"} and record["company_id"] == "co_x"

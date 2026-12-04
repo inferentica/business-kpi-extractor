@@ -10,9 +10,11 @@ shared source cache:
 - automated companies: the report step `_read_report` (XBRL breakdowns -> `_l5_xbrl_records`) on the newest 10-Q/10-K,
   and the stored-cell path (`_l5_keep_exhibit` + `_l5_cell_records`) on the newest release's rows stored with a cell
   locator, then the publish step.
-Per extraction path it counts readings, evidence built (reproducible / partial and why), reopened, and requests built
-(observations, refusals); acceptance is the backend's (the Main Lane replays the requests). Agreement with the stored
-figure is reported beside, never used to choose anything.
+Per extraction path (steps/publish.py `path_of`) it reports the publish step's own outcomes (`coverage_summary`):
+readings, evidence reproducible / partial (and why), reopened, in a built request, and each decision with its reason
+(published, evidence_added, held:<reason>, refused, v1_only). `--requests-out` keeps every built request with each
+observation's path, for the backend replay (quotiva-co/quotiva scripts/l5-rehearsal/accept-requests.ts), which gives
+acceptance. Agreement with the stored figure is reported beside, never used to choose anything.
 
 The stored specs and values come from a READ-ONLY local snapshot (psql with default_transaction_read_only); they and
 the report are production-derived, so the report goes outside this repository (default
@@ -217,21 +219,6 @@ def _offset(company: dict, reports: list) -> int:
 
 # --- counting ----------------------------------------------------------------------------------------------------------
 
-def _path_of(row: dict, evidence=None) -> str:
-    if evidence is not None:
-        return evidence.payload()["kind"]
-    locator = row.get("locator") or {}
-    if row.get("method") == "derived" or "derived_as" in locator or "derived_from" in locator:
-        return "derived"
-    if "quote" in locator:
-        return "quote"
-    if "concept" in locator:
-        return "xbrl"
-    if "table" in locator:
-        return "table"
-    return row.get("method") or "other"
-
-
 def _why_partial(payload: dict) -> str:
     if payload.get("kind") == "derivation":
         return "derivation inputs not served"
@@ -240,82 +227,61 @@ def _why_partial(payload: dict) -> str:
     return "the locator did not reopen to the printed text"
 
 
-def tally(lane: str, rows: list[dict], evidenced: list, outcomes: list[dict], truth: dict | None = None) -> dict:
-    """Per extraction path: readings, evidence reproducible/partial (why), reopened, observations requested."""
-    paths: dict[str, Counter] = defaultdict(Counter)
-    with_evidence = {_key(reading.row): reading for reading in evidenced}
-    requested = Counter()
-    for outcome in outcomes:
-        for observation in (outcome.get("request") or {}).get("observations", []):
-            requested[observation["evidence"][0]["kind"]] += 1
-    for row in rows:
-        if row.get("validation_status") != "verified":
-            paths[f"{lane}:{_path_of(row)}"]["held"] += 1
-            continue
-        reading = with_evidence.get(_key(row))
-        evidence = reading.evidence[0] if reading else None
-        counter = paths[f"{lane}:{_path_of(row, evidence)}"]
-        counter["readings"] += 1
-        if truth is not None:
-            stored = truth.get((row["group_key"], row["kpi_key"], str(row["fiscal_year"]), row["fiscal_period"]))
-            counter["agrees_with_stored" if stored is not None and float(stored["value"]) == float(row["value"])
-                    else "differs_or_not_stored"] += 1
-        if evidence is None:
-            counter["no evidence built"] += 1
-            continue
-        payload = evidence.payload()
-        counter[payload["completeness"]] += 1
-        if payload.get("verification"):
-            counter["reopened"] += 1
-        if payload["completeness"] == "partial":
-            counter["partial: " + _why_partial(payload)] += 1
-    for kind, count in requested.items():
-        paths[f"{lane}:{kind}"]["requested"] += count
-    return {path: dict(counter) for path, counter in sorted(paths.items())}
-
-
-def refusals(pipeline, outcomes: list[dict]) -> dict:
-    """For each refused filing, every reading tried alone in a request of its own (the same builder, a scratch control
-    plane): how many would be accepted this side, and why the others are refused. One refused record refuses the whole
-    filing's request today, so this separates the record's problem from the batch's."""
-    from ..steps.publish import publish_readings
-    refused = {o["filing"] for o in outcomes if o["status"] == "refused"}
-    why: Counter = Counter()
-    alone_ok = 0
-    for reading in pipeline.evidenced:
-        if (reading.row.get("source_accession") or "") not in refused:
-            continue
-        scratch = drive.RecordingControl(*pipeline._l5_company, RUN_ID)
-        (outcome, *_) = publish_readings(scratch, [reading], run_id=RUN_ID, job="coverage", stored=dict(pipeline.values),
-                                         company_id=pipeline._l5_company[0], env={"L5_PUBLISH_ENABLED": "true"},
-                                         log=lambda *_: None) or [{"status": "nothing"}]
-        if outcome["status"] == "sent":
-            alone_ok += 1
-        else:
-            payload = reading.evidence[0].payload()
-            reason = re.sub(r"\bo\d+\b", "o?", str(outcome.get("reason")))
-            why[f"{reason} [unit {reading.row.get('unit')}; printed {payload.get('printed_text')!r}; unit_text "
-                f"{payload.get('unit_text')!r}; scale_text {payload.get('scale_text')!r}]"] += 1
-    return {"accepted_alone": alone_ok, "refused_alone": dict(why)} if refused else {}
-
-
-def _outcome_summary(outcomes: list[dict]) -> list[dict]:
-    return [{"filing": o["filing"], "status": o["status"], "reason": o.get("reason"),
-             "observations": len((o.get("request") or {}).get("observations", [])),
-             "evidence_added": len((o.get("request") or {}).get("evidence", [])),
-             "documents": len((o.get("request") or {}).get("source_documents", [])), "skipped": o.get("skipped", [])[:10]}
-            for o in outcomes]
-
-
-# --- the two lanes -----------------------------------------------------------------------------------------------------
-
 def _key(row: dict) -> tuple:
     return row["group_key"], row["kpi_key"], str(row["fiscal_year"]), row["fiscal_period"]
 
 
+def summarize(outcomes: list[dict], evidenced: list, written: dict[str, float], truth: dict[str, float]) -> dict:
+    """The publish step's per-path summary (`coverage_summary`: readings, evidence complete, reopened, request built,
+    decisions, reasons), with why evidence stayed partial and, beside it, agreement with the stored figure."""
+    from ..steps.publish import coverage_summary, slot_name
+    summary = coverage_summary(outcomes)
+    partial = {slot_name(r.row): _why_partial(r.evidence[0].payload()) for r in evidenced
+               if r.evidence and all(e.completeness != "reproducible" for e in r.evidence)}
+    for item in outcomes:
+        row = summary[item["path"]]
+        if item["evidence"] == "partial" and item["slot"] in partial:
+            reasons = row.setdefault("partial_why", {})
+            reasons[partial[item["slot"]]] = reasons.get(partial[item["slot"]], 0) + 1
+        if item["slot"] in written:
+            agrees = truth.get(item["slot"]) is not None and float(truth[item["slot"]]) == float(written[item["slot"]])
+            name = "agrees_with_stored" if agrees else "differs_or_not_stored"
+            row[name] = row.get(name, 0) + 1
+    return summary
+
+
+def request_records(lane: str, symbol: str, company_id: str, results: list[dict]) -> list[dict]:
+    """Every request the step built, with each observation's extraction path (by slot), for the backend replay."""
+    from ..steps.publish import slot_name
+    records = []
+    for result in results:
+        if not result.get("request"):
+            continue
+        paths = {o["slot"] + ("#supporting" if o.get("role") == "supporting" else ""): o["path"]
+                 for o in result.get("outcomes") or [] if o.get("in_request")}
+        records.append({"lane": lane, "symbol": symbol, "company_id": company_id, "filing": result["filing"],
+                        "status_here": result["status"], "paths": paths, "request": result["request"]})
+    for record in records:
+        for observation in record["request"].get("observations", []):
+            slot = slot_name(observation) + ("#supporting" if observation.get("role") == "supporting" else "")
+            observation_path = record["paths"].get(slot)
+            record.setdefault("observation_paths", {})[observation["ref"]] = observation_path
+    return records
+
+
+def _filing_results(results: list[dict]) -> list[dict]:
+    return [{"filing": r["filing"], "status": r["status"], "reason": r.get("reason"),
+             "observations": len((r.get("request") or {}).get("observations", [])),
+             "evidence_added": len((r.get("request") or {}).get("evidence", [])),
+             "documents": len((r.get("request") or {}).get("source_documents", []))} for r in results]
+
+
+# --- the two lanes -----------------------------------------------------------------------------------------------------
+
 def owner_case(snapshot: Snapshot, fetcher: Fetcher, symbol: str) -> dict:
     from ..owner.refresh import OwnerRefresh
-    from ..steps.publish import EvidencedReading
+    from ..steps.publish import EvidencedReading, path_of, slot_name
+    from ..steps.publish_derived import owner_derived
     company = snapshot.company(symbol)
     decided = [v for v in company["values"] if v.get("owner_decision") and v["fiscal_period"].startswith("Q")]
     end = max(_day(v["period_end"]) for v in decided)
@@ -333,27 +299,31 @@ def owner_case(snapshot: Snapshot, fetcher: Fetcher, symbol: str) -> dict:
     with drive.publication_on():
         pipeline = drive.pipeline_for(source, control, symbol=symbol, company_id=company["company_id"], cik=company["cik"],
                                       fiscal_year_end=company["fiscal_year_end"] or "1231",
-                                      offset=_offset(company, reports), values=before_values)
+                                      offset=_offset(company, reports), values=before_values, filings=company["filings"])
         try:
             refresh = OwnerRefresh(symbol, spec, before_values, before_filings, facts=pipeline._owner_facts,
                                    document=pipeline._owner_document, capture=pipeline._owner_captured)
             plan = refresh.plan(reports, releases)
             pipeline.store.write(plan.rows)
-            pipeline.evidenced = [EvidencedReading(row, (evidence,), documents=(doc.payload(),) if doc else ())
-                                  for row, evidence, doc in refresh.evidenced(plan)]
-            outcomes = pipeline._publish_l5([row for row in plan.rows if row["method"] == "derived"])
-            diagnosis = refusals(pipeline, outcomes)
+            pipeline.evidenced = [EvidencedReading(row, (evidence,), documents=(doc.payload(),) if doc else (),
+                                                   path=path_of(row, True)) for row, evidence, doc in refresh.evidenced(plan)]
+            results = pipeline._publish_l5(owner_derived([row for row in plan.rows if row["method"] == "derived"],
+                                                         refresh.derived_inputs(plan)), owner=True, written=plan.rows)
+            outcomes = list(pipeline.l5_outcomes)
         finally:
             pipeline._prefetch.shutdown(wait=True)
-    truth = {_key(v): v for v in company["values"] if within(_day(v["period_end"]))}
-    return {"lane": "owner", "symbol": symbol, "period_end": end.isoformat(),
+    truth = {slot_name(v): v["value"] for v in company["values"] if within(_day(v["period_end"]))}
+    written = {slot_name(row): row["value"] for row in plan.rows}
+    return {"lane": "owner", "symbol": symbol, "company_id": company["company_id"], "period_end": end.isoformat(),
             "filings": [f"{r.form} {r.role} {r.filed}" for r in [*reports, *releases]],
             "rows": len(plan.rows), "hand": Counter(h.kind for h in plan.hand), "stored_rows_in_period": len(truth),
-            "paths": tally("owner", plan.rows, pipeline.evidenced, outcomes, truth),
-            "requests": _outcome_summary(outcomes), "refused_filings": diagnosis, "notes": notes + plan.log[:20]}
+            "paths": summarize(outcomes, pipeline.evidenced, written, truth), "results": _filing_results(results),
+            "outcomes": outcomes, "requests": request_records("owner", symbol, company["company_id"], results),
+            "notes": notes + plan.log[:20]}
 
 
 def automated_case(snapshot: Snapshot, fetcher: Fetcher, symbol: str) -> dict:
+    from ..steps.publish import slot_name
     company = snapshot.company(symbol)
     reports = [f for f in company["filings"] if f["document_role"] == "periodic_report" and f["form"] in ("10-Q", "10-K")
                and f["status"] == "processed" and str(f["filed_at"]) >= "2026-10-01"]
@@ -374,36 +344,48 @@ def automated_case(snapshot: Snapshot, fetcher: Fetcher, symbol: str) -> dict:
         pipeline = drive.pipeline_for(source, control, symbol=symbol, company_id=company["company_id"], cik=company["cik"],
                                       fiscal_year_end=company["fiscal_year_end"] or "1231",
                                       offset=_offset(company, report_refs),
-                                      values=[v for v in company["values"] if _key(v) not in held])
+                                      values=[v for v in company["values"] if _key(v) not in held], filings=company["filings"])
         try:
             reading = drive.read_report(pipeline, report_refs[0]) if report_refs[0].accession in source.submissions else None
             records = list(reading.records) if reading is not None else []
             ready = [ref for ref in release_refs if all(e.url in source.documents for e in ref.exhibits)]
-            letters = {re.match(r"^([A-Z])_", str(v["locator"]["table"]))[1] for v in cell_rows
-                       if re.match(r"^([A-Z])_", str(v["locator"]["table"]))}
+            letters = {m[1] for v in cell_rows if (m := re.match(r"^([A-Z])_", str(v["locator"]["table"])))}
             if ready and letters and max(letters) > string.ascii_uppercase[len(ready[0].exhibits) - 1]:
                 notes.append(f"cell rows name exhibit {max(letters)} but {len(ready[0].exhibits)} exhibits are known")
             if ready:
                 drive.read_cells(pipeline, ready[0], ready[0].exhibits, [{**v, "value": float(v["value"])} for v in cell_rows])
-            outcomes = drive.publish(pipeline)
-            diagnosis = refusals(pipeline, outcomes)
+            results = drive.publish(pipeline)
+            outcomes = list(pipeline.l5_outcomes)
         finally:
             pipeline._prefetch.shutdown(wait=True)
-    cell_written = [dict(pipeline.values[_key(v)]) for v in cell_rows if _key(v) in pipeline.values]
-    truth = {_key(v): v for v in company["values"]}
-    paths = tally("automated", records + cell_written, pipeline.evidenced, outcomes, truth)
-    requested = Counter(o["evidence"][0]["kind"] for out in outcomes for o in (out.get("request") or {}).get("observations", []))
-    return {"lane": "automated", "symbol": symbol, "report": f"{report['form']} {report['filed_at']}",
-            "release": release[0]["filed_at"] if release else None, "report_records": len(records),
+    truth = {slot_name(v): v["value"] for v in company["values"]}
+    written = {slot_name(row): row["value"] for row in records + [dict(v) for v in pipeline.values.values()
+                                                                  if _key(v) in {_key(c) for c in cell_rows}]}
+    return {"lane": "automated", "symbol": symbol, "company_id": company["company_id"],
+            "report": f"{report['form']} {report['filed_at']}", "release": release[0]["filed_at"] if release else None,
             "report_reading": [reading.status, *reading.notes] if reading is not None else None,
-            "cell_rows": len(cell_rows), "paths": paths, "requested_by_kind": dict(requested),
-            "requests": _outcome_summary(outcomes), "refused_filings": diagnosis, "notes": notes}
+            "report_records": len(records), "cell_rows": len(cell_rows),
+            "paths": summarize(outcomes, pipeline.evidenced, written, truth), "results": _filing_results(results),
+            "outcomes": outcomes, "requests": request_records("auto", symbol, company["company_id"], results), "notes": notes}
 
 
 # --- the run -----------------------------------------------------------------------------------------------------------
 
-def run(companies: list[tuple[str, str]], snapshot: Snapshot, fetcher: Fetcher, log=print) -> dict:
-    cases = []
+def _merge(totals: dict, paths: dict) -> None:
+    for path, row in paths.items():
+        into = totals.setdefault(path, {})
+        for name, value in row.items():
+            if isinstance(value, dict):
+                bucket = into.setdefault(name, {})
+                for key, count in value.items():
+                    bucket[key] = bucket.get(key, 0) + count
+            else:
+                into[name] = into.get(name, 0) + value
+
+
+def run(companies: list[tuple[str, str]], snapshot: Snapshot, fetcher: Fetcher, log=print,
+        requests_out: Path | None = None) -> dict:
+    cases, totals = [], {}
     for lane, symbol in companies:
         started = time.time()
         try:
@@ -411,16 +393,18 @@ def run(companies: list[tuple[str, str]], snapshot: Snapshot, fetcher: Fetcher, 
         except Exception as error:  # noqa: BLE001 - one company's failure is reported, the rest still run
             case = {"lane": lane, "symbol": symbol, "error": f"{type(error).__name__}: {error}"[:500]}
         case["seconds"] = round(time.time() - started, 1)
-        log(f"{lane} {symbol}: {case.get('error') or case['paths']}")
+        log(f"{lane} {symbol}: {case.get('error') or {p: r['decisions'] for p, r in case['paths'].items()}}")
+        _merge(totals, case.get("paths") or {})
+        if requests_out is not None:
+            requests_out.mkdir(parents=True, exist_ok=True)
+            for record in case.get("requests") or []:
+                (requests_out / f"{lane}_{symbol}_{record['filing'] or 'none'}.json").write_text(
+                    json.dumps(record, indent=2, default=str) + "\n")
+        case["requests"] = [{k: v for k, v in r.items() if k != "request"} for r in case.get("requests") or []]
         cases.append(case)
-    totals: dict[str, Counter] = defaultdict(Counter)
-    for case in cases:
-        for path, counts in (case.get("paths") or {}).items():
-            totals[path].update(counts)
     return {"sample_rule": {"owner": " ".join(OWNER_SAMPLE.split()), "automated": " ".join(AUTO_SAMPLE.split()), "seed": SEED},
             "companies": [f"{lane}:{symbol}" for lane, symbol in companies], "fetches": {"fetched": fetcher.fetched,
-            "cached": fetcher.cached, "budget": fetcher.budget}, "totals": {p: dict(c) for p, c in sorted(totals.items())},
-            "cases": cases}
+            "cached": fetcher.cached, "budget": fetcher.budget}, "totals": dict(sorted(totals.items())), "cases": cases}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -430,6 +414,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--auto", type=int, default=6)
     parser.add_argument("--budget", type=int, default=120, help="most SEC requests this run may make")
     parser.add_argument("--out", type=Path, default=REPORTS / "coverage.json")
+    parser.add_argument("--requests-out", type=Path, help="a folder for every built request (one file per company and "
+                        "filing; production-derived: keep it outside the repository)")
     args = parser.parse_args(argv)
     snapshot, fetcher = Snapshot(), Fetcher(budget=args.budget)
     if args.companies:
@@ -438,7 +424,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         companies = ([("owner", r["symbol"]) for r in snapshot.rows(OWNER_SAMPLE)[:args.owner]]
                      + [("auto", r["symbol"]) for r in snapshot.rows(AUTO_SAMPLE)[:args.auto]])
-    report = run(companies, snapshot, fetcher)
+    report = run(companies, snapshot, fetcher, requests_out=args.requests_out)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2, default=str) + "\n")
     print(json.dumps(report["totals"], indent=1))

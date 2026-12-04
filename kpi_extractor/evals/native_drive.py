@@ -9,9 +9,8 @@ What stands in:
 - `LocalSource`: the filing's documents and XBRL parts from the bytes given (the SEC source would fetch the same files);
 - `RecordingControl`: answers `l5_slots` and commits `publish` with synthetic IDs, as the backend control tests do;
   AI and OCR operations are refused (an acceptance run never asks a model);
-- `DownloadCapture._capture`: registers the exact downloaded document bytes as capture `download`. The pipeline's own
-  `_capture` knows only the R2 archive's raw submission (capture `archive`); an offline run has no archive and must not
-  claim one. The bytes are still registered only when they decode to exactly the text the reader parsed.
+- capture: an offline run has no archive and must not claim one; the pipeline's own `_capture` falls back to
+  `LocalSource.document_bytes` (capture `download`), registering bytes only when they decode to exactly the text read.
 """
 from __future__ import annotations
 
@@ -25,7 +24,6 @@ from ..ops.control import ControlError
 from ..pipeline import SymbolPipeline
 from ..sources.archive import XBRL_PARTS, submission_document, xbrl_from_parts
 from ..sources.base import FilingRef
-from ..sources.capture import CapturedFiling, capture_part
 
 _REFUSED = ("ai", "ocr")
 _SUFFIX = {"schema": ".xsd", "label": "_lab.xml", "presentation": "_pre.xml", "calculation": "_cal.xml",
@@ -100,25 +98,14 @@ class LocalSource:
         raw = self.documents.get(exhibit.url)
         return raw.decode("utf-8", errors="replace") if raw is not None else None
 
-
-class DownloadCapture:
-    """The pipeline's `_capture` for an offline run (see the module): capture `download` of the exact bytes fetched."""
-
-    def _capture(self, ref: FilingRef, text: str | None, prefix: str, document: str, document_type: str, url: str) -> None:
-        if self._l5_company is None or not text or not isinstance(text, str):
-            return
-        raw = self.source.documents.get(url)
-        if raw is None:
-            return
-        company_id, cik = self._l5_company
-        part = capture_part(raw, prefix=prefix, ref=ref, company_id=company_id, cik=cik, document=document,
-                            document_type=document_type, url=url, capture="download", text_read=text)
-        if part is not None:
-            self.__dict__.setdefault("_captured", {}).setdefault(ref.accession, CapturedFiling()).parts[prefix] = part
+    def document_bytes(self, url: str) -> bytes | None:
+        """The exact bytes fetched for a document: the pipeline's download-capture fallback (steps/owner_inputs.py)."""
+        return self.documents.get(url)
 
 
-class AcceptancePipeline(DownloadCapture, SymbolPipeline):
-    """The automated pipeline with download capture; everything else is the pipeline's own code."""
+class AcceptancePipeline(SymbolPipeline):
+    """The automated pipeline as it is: with no archive, its own capture falls back to the source's downloaded bytes
+    (`LocalSource.document_bytes`, capture `download`)."""
 
 
 @contextmanager
@@ -137,13 +124,13 @@ def publication_on():
 
 def pipeline_for(source: LocalSource, control: RecordingControl, *, symbol: str, company_id: str, cik: str,
                  fiscal_year_end: str, offset: int = 0, today: date | None = None, values: list[dict] = (),
-                 log=lambda *_: None) -> AcceptancePipeline:
+                 filings: list[dict] = (), log=lambda *_: None) -> AcceptancePipeline:
     """A pipeline ready to read (publication must be on: see `publication_on`): the company's profile, its year
     naming, its stored values, and the log's slots read once as a run does."""
     pipeline = AcceptancePipeline(control, symbol, quarters=8, force=True, today=today, log=log, source=source)
     pipeline.profile = SimpleNamespace(fiscal_year_end=fiscal_year_end, cik=int(cik), name=symbol)
     pipeline.offset = offset
-    pipeline.store.load(list(values), [], [])
+    pipeline.store.load(list(values), list(filings), [])
     pipeline._l5_start({"companyId": company_id, "cik": cik})
     return pipeline
 
@@ -175,5 +162,5 @@ def read_cells(pipeline: AcceptancePipeline, ref: FilingRef, exhibits: list, row
 
 
 def publish(pipeline: AcceptancePipeline) -> list[dict]:
-    """The run's L5 step, as it runs after the v1 store."""
-    return pipeline._publish_l5(pipeline._l5_derived)
+    """The run's L5 step, as it runs after the v1 store (its outcomes then in `pipeline.l5_outcomes`)."""
+    return pipeline._publish_l5(pipeline._l5_derived, written=pipeline._l5_written())
