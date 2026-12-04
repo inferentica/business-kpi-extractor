@@ -59,6 +59,9 @@ class RecordingControl:
                            "type": event["type"], "observation_id": refs.get(event["observation"], event["observation"])})
         return {"result": {"outcome": "committed", "events": events, "observations": refs}}
 
+    def ai(self, *args, **kwargs) -> str:
+        raise ControlError("ai refused: an acceptance run never asks a model")
+
     def published(self) -> list[dict]:
         return [payload["request"] for operation, payload in self.calls if operation == "publish"]
 
