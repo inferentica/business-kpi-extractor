@@ -79,3 +79,15 @@ def test_a_record_is_reproducible_only_with_a_reopened_text_that_equals_the_prin
 
 def test_the_reader_version_is_the_package_version_with_the_commit_when_known():
     assert reader_version().startswith("1.0.0")
+
+
+def test_registration_payload_passes_the_request_builders_check():
+    """One definition of a registered document: what sources/documents.py registers is what ops/publication.py accepts."""
+    from kpi_extractor.domain.registered_documents import document_ref_of, registration_problem
+    from kpi_extractor.sources.documents import SourceDocument
+    doc = SourceDocument.from_bytes(b"<html>fixture</html>", company_id="co_fixture", cik="1", document="ex99.htm",
+                                    document_type="EX-99.1", url="https://example.invalid/ex99.htm", capture="fixture",
+                                    accession="0000000000-26-000001", form="8-K", disclosed_at="2026-07-30T21:05:00Z",
+                                    disclosed_precision="second", disclosed_basis="edgar_acceptance")
+    assert registration_problem(doc.payload()) is None
+    assert doc.document_ref == document_ref_of("co_fixture", "0000000000-26-000001", "ex99.htm", doc.content_sha256)

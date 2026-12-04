@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from ..evidence import Evidence, ModelRef, Verification, evidence_problem, sha256_hex
+from ..domain.registered_documents import document_ref_of
+from ..evidence import Evidence, ModelRef, Verification, evidence_problem
 
 CAPTURES = ("archive", "download", "fixture")
 PRECISIONS = ("second", "date", "unknown")
@@ -97,7 +98,7 @@ class SourceDocument:
 
     @property
     def document_ref(self) -> str:
-        return "doc_" + sha256_hex(f"{self.company_id}|{self.accession or ''}|{self.document}|{self.content_sha256}")
+        return document_ref_of(self.company_id, self.accession, self.document, self.content_sha256)
 
     def matches(self, raw: bytes | None) -> bool:
         """Whether these are the registered bytes (a reader never claims a reopening in any others)."""
