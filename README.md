@@ -126,17 +126,28 @@ public source documents are cached once, with hashes, by `kpi_extractor/evals/so
 
 ## Verifying a change before it is pushed
 
-Every change passes the regression net first, in one command:
+Every change passes the offline regression net first:
 
 ```bash
-python -m kpi_extractor.evals.verify --trial eval-results/trial.json --remote
+python -m kpi_extractor.evals.verify --trial eval-results/trial.json
 ```
 
 1. All tests, by their real exit code.
 2. The rule replay (`kpi_extractor.evals.rule_replay`): each figure the last trial accepted is read again from its own filing with
    the current code, no AI, and every figure whose value or status would change is listed. Each change must be one the
    change meant.
-3. With `--remote`, the 88-value golden set and the hand-audited set (`evals/audited.json`) on GitHub.
+3. Only with `--remote`, and only when that evaluation is authorized: the 88-value golden set and the hand-audited set
+   (`evals/audited.json`) are dispatched on GitHub (`gh workflow run evaluate.yml`). These are **production-connected
+   evaluations**: they run through the production control plane, write evaluation-run and AI usage records and call DeepSeek.
+   Never add `--remote` by habit, and never use it to investigate an unexpected run.
+
+### Workflows and execution boundaries
+
+A merge, a test, an evaluation, a deployment and a production operation each need their own authorization; one never
+implies another. `test.yml` is the only workflow a push to `main` or a pull request starts here; `tests/test_workflow_safety.py`
+fails if a workflow that calls the control plane gains a `push`, `pull_request` or `workflow_run` trigger. Before merging, list
+every workflow the merge's push can start (branch and path filters included) and its side effects; if an unauthorized
+production-connected run starts, cancel it (`gh run cancel <id>`) and report it.
 
 A 50-company trial is a confirmation, not a test: rerun one only after the net passes, with `lists_from` set to an
 earlier trial's run id so the rerun measures the readers alone, not a newly written list.

@@ -92,26 +92,20 @@ on:
         options:
           - x64
           - arm64-image
-  # Weekly with fresh lists, and with stored lists whenever the prompts or the reader change.
+  # Weekly with fresh lists (an established operational schedule). There is deliberately no `push` trigger: every
+  # suite here calls the production control plane (an evaluation run, AI usage records, DeepSeek), so a merge must
+  # never start one by itself; run it by hand when that evaluation is authorized. Workflow governance: the backend's
+  # docs/architecture/quotiva-engineering-standards.md (merge safety); guarded by tests/test_workflow_safety.py.
   schedule:
     - cron: "17 3 * * 1"
-  push:
-    branches: [main]
-    paths:
-      # What ai.py and extract.py held before the restructure: the prompts and schemas, the reading rules, the reader.
-      - kpi_extractor/ai/**
-      - kpi_extractor/rules/**
-      - kpi_extractor/readers/extract.py
-      # Where filings come from: listing, downloads and XBRL, behind the source adapter.
-      - kpi_extractor/sources/**
 
 permissions:
   contents: read
   actions: read     # to fetch an earlier run's lists (lists_from)
   id-token: write
 
-# A push scores the quick set, and a newer push replaces a run still going: only the latest code needs scoring. Runs
-# started by hand or by the schedule are never cancelled.
+# Runs started by hand or by the schedule are never cancelled (the push group below is kept for compatibility; no push
+# starts this workflow).
 concurrency:
   group: ${{ github.event_name == 'push' && 'evaluate-push' || format('evaluate-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
