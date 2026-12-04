@@ -87,6 +87,12 @@ class RegistryView:
         series = {"group_key": group_key, "kpi_key": kpi_key}
         return [r for r in self.relationships if series in (r.get("from_series") or []) + (r.get("to_series") or [])]
 
+    @staticmethod
+    def relationship_documents(relationship: dict) -> set[str]:
+        """The documents a relationship's quotations cite (`evidence_documents`, when the read gives them): its source
+        scope. Empty when unknown, so nothing is continued on a scope the extractor cannot see."""
+        return set(relationship.get("evidence_documents") or [])
+
     def certainty(self, group_key: str, kpi_key: str) -> str:
         """contracts §3.4 as registry.certainty derives it (without commit order, the last record listed decides)."""
         named = self.relationships_of(group_key, kpi_key)

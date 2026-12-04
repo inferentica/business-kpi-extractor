@@ -1,0 +1,182 @@
+"""Run the identity resolver on an identity benchmark's exported inputs (`identity_transitions --inputs`: labels, overlapping
+printings and source documents, no reference labels) and write its predictions, scored by `identity_transitions`.
+
+    python -m kpi_extractor.evals.identity_resolve --inputs inputs.json --out predictions.json \
+        [--details details.json] [--sources "$QUOTIVA_SOURCES"] [--fetch --max-fetch 60]
+
+Source documents are read from the public-source cache (`<cik>/<accession>/<file>`, also under `identity/`); with
+`--fetch` a missing one is fetched from SEC once, serially and paced, and cached under `identity/` (public documents
+only; the caller names itself with `--user-agent`). No model is called and nothing is published.
+
+Two prediction sets are written: `predictions` (strict: a type only when the decision carries every quotation the backend
+requires, reopened in the document; otherwise UNCERTAIN) and `typed` (the type the issuer's statements point to, decided
+or not). The details file holds each case's outcome, quotations and missing evidence; it quotes issuer text and stays
+outside the repository."""
+from __future__ import annotations
+
+import argparse
+import json
+import time
+from collections import Counter
+from decimal import Decimal
+from pathlib import Path
+
+from ..identity.candidates import Printed
+from ..identity.decisions import request_sections
+from ..identity.passages import SourceText
+from ..identity.resolver import DECIDED, Overlap, Question, Resolution, resolve
+from ..identity.statements import Line, find_definitions
+from ..registry import requests as build
+from ..sources.documents import SourceDocument
+from .local_paths import sources_dir
+from .source_cache import Source, SourceCache
+
+
+def source_path(root: Path, source: dict) -> Path | None:
+    cik = source["url"].split("/")[6]
+    for base in (root, root / "identity"):
+        path = base / cik / source["accession"] / source["document"]
+        if path.exists():
+            return path
+    return None
+
+
+def load_sources(inputs: dict, root: Path, fetch: bool = False, max_fetch: int = 60, user_agent: str | None = None,
+                 pause: float = 0.3) -> tuple[dict[str, SourceText], list[str], int]:
+    """{source id: SourceText} for every source the cache holds (fetching missing ones when asked), the ids missing, and
+    how many were fetched."""
+    loaded, missing, fetched = {}, [], 0
+    cache = SourceCache(root / "identity", user_agent, pause) if fetch else None
+    for key, source in inputs["sources"].items():
+        path = source_path(root, source)
+        if path is None and cache is not None and fetched < max_fetch:
+            cik = source["url"].split("/")[6]
+            path = cache.fetch(Source(source["url"], f"{cik}/{source['accession']}/{source['document']}"))
+            fetched += 1
+        if path is None:
+            missing.append(key)
+            continue
+        loaded[key] = SourceText(key, path.read_bytes(), source["url"], meta=dict(source))
+    return loaded, missing, fetched
+
+
+def question_of(case: dict, sources: dict[str, SourceText]) -> Question:
+    overlaps = [Overlap(pair["period"], Printed(pair["old"]["printed_value"], Decimal(pair["old"]["scale"])),
+                        Printed(pair["new"]["printed_value"], Decimal(pair["new"]["scale"])),
+                        pair["old"]["location"]["source"], pair["new"]["location"]["source"],
+                        pair["old"]["location"].get("row", ""), pair["new"]["location"].get("row", ""))
+                for pair in case.get("overlaps") or []]
+    unique = lambda keys: tuple(dict.fromkeys(keys))  # noqa: E731
+    return Question(company_id=case.get("symbol", ""),
+                    old=Line.of(case.get("old_label") or "", *(o.old_row for o in overlaps)),
+                    new=Line.of(case.get("new_label") or "", *(o.new_row for o in overlaps)),
+                    overlaps=overlaps, sources={k: sources[k] for k in case.get("source_ids") or [] if k in sources},
+                    new_sources=unique(o.new_source for o in overlaps if o.new_source in sources),
+                    old_sources=unique(o.old_source for o in overlaps if o.old_source in sources))
+
+
+def detail(case: dict, resolution: Resolution, seconds: float, missing_sources: list[str]) -> dict:
+    return {"id": case["id"], "outcome": resolution.outcome, "type": resolution.type, "proposed": resolution.proposed,
+            "decided_by": resolution.decided_by, "complete": resolution.complete, "rationale": resolution.rationale,
+            "signals": resolution.candidate.signals if resolution.candidate else [],
+            "quotes": [{"purpose": purpose, "source": p.source, "kind": p.kind, "locator": p.locator, "reopened": p.reopened,
+                        "quote": p.text} for purpose, p in resolution.quotes],
+            "conflicting": resolution.conflicting, "missing": resolution.missing, "questions": resolution.questions,
+            "missing_sources": [k for k in case.get("source_ids") or [] if k in missing_sources],
+            "seconds": round(seconds, 3)}
+
+
+def run(inputs: dict, sources: dict[str, SourceText], missing: list[str]) -> dict:
+    strict, typed, details = {}, {}, []
+    started = time.perf_counter()
+    for case in inputs["cases"]:
+        begin = time.perf_counter()
+        resolution = resolve(question_of(case, sources))
+        strict[case["id"]] = resolution.type if resolution.outcome == DECIDED else "UNCERTAIN"
+        typed[case["id"]] = resolution.proposed or "UNCERTAIN"
+        details.append(detail(case, resolution, time.perf_counter() - begin, missing))
+    quotes = [q for d in details if d["outcome"] == DECIDED for q in d["quotes"]]
+    summary = {"cases": len(details), "outcomes": dict(Counter(d["outcome"] for d in details)),
+               "deterministic_decisions": sum(d["outcome"] == DECIDED for d in details),
+               "decision_quotes": len(quotes), "decision_quotes_reopened": sum(q["reopened"] for q in quotes),
+               "cases_with_missing_sources": sum(bool(d["missing_sources"]) for d in details),
+               "missing_candidates": sum(not d["signals"] for d in details),
+               "runtime_seconds": round(time.perf_counter() - started, 2)}
+    return {"dataset_version": inputs["dataset_version"], "predictions": strict, "typed": typed, "summary": summary,
+            "details": details}
+
+
+# Registry requests for the backend's integrated tests (tests/fixtures/identity/registry_requests): real cases whose
+# outcome the resolver reaches from the cached SEC bytes. Series keys and the company are SYNTHETIC.
+FIXTURES = {
+    "renamed_app_advertising": ("APP-adv-rename", ("segments", "software_platform"), ("segments", "advertising"), None),
+    "redefined_jci_emea_la": ("JCI-emea-2022", ("segments", "building_solutions_emea_la"),
+                              ("segments", "building_solutions_emea_la"), None),
+    "unsafe_adbe_digital_media": ("ADBE-dm-round", ("segments", "digital_media"), ("segments", "digital_media"),
+                                  "digital_media_revenue"),
+}
+FIXTURE_COMPANY = "co_fixture"
+
+
+def registry_fixture(name: str, inputs: dict, sources: dict[str, SourceText]) -> dict:
+    """An L5 request carrying one case's registry sections, its quotations and the documents they cite (the real
+    content_sha256 of the cached bytes), and what the backend should do with it."""
+    case_id, old_series, new_series, metric_key = FIXTURES[name]
+    case = next(c for c in inputs["cases"] if c["id"] == case_id)
+    question = question_of(case, sources)
+    resolution = resolve(question)
+    documents, refs = [], {}
+    for key, source in question.sources.items():
+        meta = inputs["sources"][key]
+        document = SourceDocument.from_bytes(source.raw, company_id=FIXTURE_COMPANY, cik=meta["url"].split("/")[6],
+                                             document=meta["document"], document_type=meta["form"], url=meta["url"],
+                                             capture="download", accession=meta["accession"], form=meta["form"])
+        documents.append(document.payload())
+        refs[key] = document.document_ref
+    year, period = case["overlaps"][0]["period"].split("-")
+    sections = request_sections(resolution, FIXTURE_COMPANY, [old_series], [new_series], documents, refs,
+                                effective_from={"fiscal_year": year, "fiscal_period": period}, metric_key=metric_key)
+    if metric_key:      # the provisional link's metric, established on the issuer's definition of the line
+        definition = next(iter(find_definitions(question.sources[question.new_sources[0]], question.new)), None)
+        quote = build.Quote("d1", FIXTURE_COMPANY, "definition", refs[definition.source], definition.text, "text",
+                            definition.locator, reopened=definition.reopened, reader="identity-statements")
+        entity_key = metric_key.rsplit("_", 1)[0]
+        sections = build.with_quotes(sections, [quote])
+        sections["entities"] = [build.entity(FIXTURE_COMPANY, entity_key, "segment", [quote.token])]
+        sections["metrics"] = [build.metric(FIXTURE_COMPANY, metric_key, entity_key, "revenue", "amount", [quote.token])]
+    request = {"contract_version": 2, "operation_id": build.stable_uuid(FIXTURE_COMPANY, "identity-fixture", name),
+               "actor": {"kind": "extractor", "ref": "extractor"}, **sections}
+    expect = {"outcome": resolution.outcome, "type": resolution.type, "proposed": resolution.proposed,
+              "backend": "committed" if resolution.outcome == DECIDED or resolution.type == "UNCERTAIN" else "refused"}
+    return {"company_id": FIXTURE_COMPANY, "case": case_id, "description": f"{case_id}: {resolution.rationale}",
+            "expect": expect, "request": request}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="predictions JSON (strict and typed)")
+    parser.add_argument("--details", type=Path, help="per-case details (quotes issuer text: keep outside the repository)")
+    parser.add_argument("--sources", type=Path, default=None)
+    parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--max-fetch", type=int, default=60)
+    parser.add_argument("--user-agent")
+    parser.add_argument("--fixtures", type=Path, help="also write the registry request fixtures into this folder")
+    args = parser.parse_args()
+    inputs = json.loads(args.inputs.read_text(encoding="utf-8"))
+    sources, missing, fetched = load_sources(inputs, args.sources or sources_dir(), args.fetch, args.max_fetch, args.user_agent)
+    result = run(inputs, sources, missing)
+    result["summary"].update({"sources_missing": missing, "sources_fetched": fetched})
+    args.out.write_text(json.dumps({k: result[k] for k in ("dataset_version", "predictions", "typed", "summary")}, indent=2))
+    if args.details:
+        args.details.write_text(json.dumps(result["details"], indent=2, ensure_ascii=False))
+    if args.fixtures:
+        args.fixtures.mkdir(parents=True, exist_ok=True)
+        for name in FIXTURES:
+            fixture = registry_fixture(name, inputs, sources)
+            (args.fixtures / f"{name}.json").write_text(json.dumps(fixture, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+    print(json.dumps(result["summary"], indent=2))
+
+
+if __name__ == "__main__":
+    main()
