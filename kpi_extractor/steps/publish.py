@@ -125,7 +125,7 @@ def evidence_state(evidence) -> tuple[str, bool]:
 def reason_of(problem: str) -> str:
     """A code for a refusal this side found in one reading's evidence."""
     text = problem.lower()
-    if "currency" in text or "percent" in text or "basis points" in text or "basis-point" in text:
+    if any(words in text for words in ("does not establish", "is not a ", "currency amount", "basis points")):
         return "currency_or_measure"
     if "at the printed scale" in text:
         return "printed_value"

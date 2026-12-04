@@ -294,9 +294,10 @@ class PublicationRequest:
         """Another disclosure of an observation already recorded (contracts 2.4 scenario 7): no event; an earlier verified
         disclosure moves its availability, a later one adds the record only. `continuity` (contract v2 section 8.2,
         `{"basis", "ref"}`) says why this printing is that observation; equal numbers never do."""
-        if not continuity or continuity.get("basis") not in ("xbrl_fact", "mapping", "relationship") or not continuity.get("ref"):
+        if not continuity or continuity.get("basis") not in ("xbrl_fact", "mapping", "relationship") \
+                or (continuity["basis"] == "relationship") != bool(continuity.get("ref")):
             raise PublicationBuildError("evidence added to a recorded observation needs its continuity basis (contract v2 "
-                                        "section 8.2): xbrl_fact, mapping or relationship, with its ref")
+                                        "section 8.2): xbrl_fact, mapping, or relationship with its relationship's ID")
         self._evidence.append((observation_id, evidence, dict(continuity)))
 
     def add_public_keys(self, keys: list[dict]) -> None:

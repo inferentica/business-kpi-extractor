@@ -10,7 +10,8 @@ Inputs come from two places:
   less (`q4_from_fy_less_9m`, fiscal period `9M`), a chart's printed share and total (`share_of_total`). It is
   published in the same request (`role: "supporting"`, reason `calculation_input`, the series' own keys) before the
   derived figure, which cites it by `o<n>` and `#n`. One the log already serves with the same figure is cited as it is.
-  One it serves with another figure is corrected only when the reading is the same document read again (`misread_value`),
+  One it serves with another figure is corrected only when the reading is the same printing place read again (its XBRL
+  fact or owner mapping, `misread_value`),
   with the derived figure corrected in the same batch (`input_corrected`); otherwise both are held (`input_changed`).
 - `share_of_total` needs both inputs' reproducible evidence to cite one common document (contract v2 section 8.5): the
   slide that prints the share and the total together. Otherwise the amount is held (`no_common_document`).
@@ -125,13 +126,13 @@ def _support(batch: Batch, name: str, reading: EvidencedReading, target_basis: s
                                 head.get("available_confidence") or "unknown", head.get("available_zone"))
         return _Support(name, reading, basis, "cite", head, value), "", ""
     if serving:
-        read_again = {e.accession for e in proven} & {i.get("accession") for i in head.get("evidence") or []}
-        if not read_again:
+        # The same printing place read again (its XBRL fact or owner mapping) giving another figure is a misreading;
+        # anything else (another document, a restatement) is left for review.
+        same_place, _ = batch.book.attach({**head, "value": reading.row["value"]}, reading.row, proven)
+        if not same_place:
             return None, "input_changed", (f"the log serves {name} {head.get('value')}, the reading gives "
-                                           f"{reading.row['value']} from another document: left for review")
+                                           f"{reading.row['value']} from another place: left for review")
         return _Support(name, reading, basis, "correct", head, _pending(reading, basis, proven)), "", ""
-    if why := batch.book.continues(batch.company, reading.row, proven):
-        return None, "continuity_unestablished", f"{name}: {why}"
     decision = batch.book.decide(batch.company, reading.row, proven)
     if problem := batch.problem(reading, replace(decision, basis_ref=basis), role="supporting"):
         return None, reason_of(problem), f"{name}: {problem}"

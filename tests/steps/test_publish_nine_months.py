@@ -134,7 +134,8 @@ def test_a_served_supporting_nine_months_with_the_same_figure_is_cited_not_publi
               "fiscal_period": "9M", "basis_ref": f"basis:{COMPANY}:segments:1", "head_event_id": "00000000-0000-4000-8000-0000000009a1",
               "head_type": "PUBLISH", "observation_id": "obs_synthetic_alpha_9m", "value": "1900000000", "unit": "currency",
               "currency": "USD", "definition_ref": f"def:{COMPANY}:segments:alpha:1", "role": "supporting",
-              "available_at": "2026-10-30", "available_precision": "date", "available_confidence": "source", "evidence": []}
+              "available_at": "2026-10-30", "available_precision": "date", "available_confidence": "source",
+              "xbrl_identity": None, "mapping_refs": []}
     # The served 9M makes segments.alpha a recorded series: its new periods continue on the owner mapping.
     control, results = owner_publish([served])
     (request,) = control.published()
@@ -155,10 +156,11 @@ def test_a_corrected_nine_months_corrects_its_supporting_observation_and_the_fou
     served_nine = {**base, "kpi_key": "alpha", "fiscal_period": "9M", "head_event_id": "00000000-0000-4000-8000-0000000009a1",
                    "observation_id": "obs_synthetic_alpha_9m", "value": "1900000000", "role": "supporting",
                    "definition_ref": f"def:{COMPANY}:segments:alpha:1",
-                   "evidence": [{"kind": "xbrl", "completeness": "reproducible", "accession": Q3.accession}]}
+                   "xbrl_identity": {"concept": "us-gaap:Revenues", "dimensions": {SEG: "fake:AlphaMember"}},
+                   "mapping_refs": []}
     served_q4 = {**base, "kpi_key": "alpha", "fiscal_period": "Q4", "head_event_id": "00000000-0000-4000-8000-0000000004a1",
                  "observation_id": "obs_synthetic_alpha_q4", "value": "500000000", "definition_ref": f"def:{COMPANY}:segments:alpha:1",
-                 "evidence": []}
+                 "xbrl_identity": None, "mapping_refs": []}
     control, results = owner_publish([served_nine, served_q4], owner_plan(True, nine))
     (request,) = control.published()
     corrections = [(e["type"], e["reason_code"], e.get("replaces_observation_id"), e.get("related_event_ids"))
@@ -179,7 +181,8 @@ def test_a_nine_months_served_from_another_document_with_another_figure_is_held(
                    "head_event_id": "00000000-0000-4000-8000-0000000009a1", "observation_id": "obs_synthetic_alpha_9m",
                    "value": "1850000000", "unit": "currency", "currency": "USD", "role": "supporting",
                    "definition_ref": f"def:{COMPANY}:segments:alpha:1",
-                   "evidence": [{"kind": "xbrl", "completeness": "reproducible", "accession": "acc-other"}]}
+                   "xbrl_identity": {"concept": "us-gaap:OtherRevenues", "dimensions": {SEG: "fake:AlphaMember"}},
+                   "mapping_refs": []}
     control, results = owner_publish([served_nine])
     held = [o for o in step.outcomes_of(results) if o["slot"] == "segments.alpha.2026.Q4"]
     assert held[0]["decision"] == "held" and held[0]["reason"] == "input_changed"
@@ -279,21 +282,24 @@ def test_the_automated_lane_holds_what_it_cannot_read_as_one_fact():
         type("Off", (), {"_l5_company": None})(), [balancing], [Q3]) == [balancing]          # publication off: unchanged
 
 
-def test_an_automated_q4_in_a_series_the_log_holds_needs_its_xbrl_identity():
-    """A derivation states no XBRL identity of its own: in a recorded series it is held (contract v2 section 8.2), while
-    its year continues on its concept and dimensions."""
+def test_an_automated_q4_continues_a_recorded_series_as_a_period_rule_derivation():
+    """Contract v2 section 8.7: the year continues on its concept and dimensions, the Q4 as a period-rule derivation, and
+    the supporting nine months need no continuation (no served series)."""
     lane = Lane()
     (item,) = lane._l5_nine_months([derived_q4()], [Q3, ANNUAL])
     earlier = {"company_id": COMPANY, "group_key": "segments", "kpi_key": "alpha", "fiscal_year": "2026",
                "fiscal_period": "Q3", "basis_ref": f"basis:{COMPANY}:segments:1", "head_type": "PUBLISH",
                "head_event_id": "00000000-0000-4000-8000-0000000003a1", "observation_id": "obs_synthetic_alpha_q3",
                "value": "600000000", "unit": "currency", "currency": "USD", "definition_ref": f"def:{COMPANY}:segments:alpha:1",
-               "evidence": [{"kind": "xbrl", "completeness": "reproducible", "accession": Q3.accession,
-                             "concept": "us-gaap:Revenues", "dimensions": {SEG: "fake:AlphaMember"}}]}
+               "xbrl_identity": {"concept": "us-gaap:Revenues", "dimensions": {SEG: "fake:AlphaMember"}}, "mapping_refs": []}
     control = Control([earlier])
     results = step.publish_readings(control, [year_reading()], run_id="r", job="j", derived=[item], env=ON,
                                     company_id=COMPANY, log=lambda *_: None)
     decided = {(o["slot"], o["role"]): (o["decision"], o["reason"]) for o in step.outcomes_of(results)}
     assert decided[("segments.alpha.2026.FY", "served")] == ("published", "")
-    assert decided[("segments.alpha.2026.Q4", "served")] == ("held", "continuity_unestablished")
-    assert all(o["fiscal_period"] != "9M" for o in control.published()[0]["observations"])   # no dangling input
+    assert decided[("segments.alpha.2026.Q4", "served")] == ("published", "")
+    assert decided[("segments.alpha.2026.9M", "supporting")] == ("published", "calculation_input")
+    other = dict(earlier, xbrl_identity={"concept": "us-gaap:Revenues", "dimensions": {SEG: "fake:BetaMember"}})
+    held = step.publish_readings(Control([other]), [year_reading()], run_id="r", job="j", env=ON, company_id=COMPANY,
+                                 log=lambda *_: None)
+    assert [(o["decision"], o["reason"]) for o in step.outcomes_of(held)] == [("held", "continuity_unestablished")]

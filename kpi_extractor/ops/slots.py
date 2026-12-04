@@ -17,9 +17,11 @@ concept and dimensions of the series' earlier native XBRL evidence; a new series
 (`continuity_unestablished`, `attachment_unestablished`), never published: Phase 3 resolves identity. `legacy:unknown`
 stays unknown: a legacy-only series has no native evidence, so only an owner mapping continues it.
 
-What the observation already holds comes from `l5_slots`: each slot's `evidence`, a list of the served observation's
-reproducible native records' identities `{evidence_id, kind, completeness, accession, concept, dimensions, mapping_ref}`
-(PROPOSED to the backend: without it nothing is attached), and its `role` ("supporting" or null).
+What the observation already holds comes from `l5_slots` (contract v2 section 8.7): each slot's `xbrl_identity`
+(`{concept, dimensions}` of its reproducible XBRL evidence, or null), its `mapping_refs` (the owner mappings its
+reproducible records cite) and its `role` ("supporting" or null). A slot answer without them attaches nothing. Besides
+the mapping and XBRL supports, a reproducible derivation by a period rule continues its series (its inputs are the
+series' own periods); supporting observations are no served series and need no continuation.
 """
 from __future__ import annotations
 
@@ -48,15 +50,30 @@ def names_series(mapping_ref: str | None, row: dict) -> bool:
     return match is not None and match["line"] == f"{row['group_key']}.{row['kpi_key']}"
 
 
+PERIOD_RULES = ("q4_from_fy_less_q1_q3", "q4_from_fy_less_9m", "h2_from_fy_less_h1", "fy_from_quarters")
+
+
 def _identity(evidence) -> tuple[str, str] | None:
     """(concept, dimensions as canonical JSON) of a reproducible XBRL record, or None."""
-    payload = evidence if isinstance(evidence, dict) else evidence.payload()
+    payload = evidence.payload()
     if payload.get("kind") != "xbrl" or payload.get("completeness") != "reproducible":
         return None
-    locator = payload.get("locator") or payload
-    if not locator.get("concept"):
+    locator = payload.get("locator") or {}
+    return (locator["concept"], json.dumps(locator.get("dimensions") or {}, sort_keys=True)) if locator.get("concept") else None
+
+
+def _held_identity(slot: dict) -> tuple[str, str] | None:
+    """The slot's `xbrl_identity` as (concept, dimensions JSON), or None."""
+    identity = slot.get("xbrl_identity")
+    if not isinstance(identity, dict) or not identity.get("concept"):
         return None
-    return locator["concept"], json.dumps(locator.get("dimensions") or {}, sort_keys=True)
+    return identity["concept"], json.dumps(identity.get("dimensions") or {}, sort_keys=True)
+
+
+def _period_rule(evidence) -> bool:
+    payload = evidence.payload()
+    return payload.get("kind") == "derivation" and payload.get("completeness") == "reproducible" \
+        and (payload.get("locator") or {}).get("rule") in PERIOD_RULES
 
 
 def _period_end(evidence) -> str | None:
@@ -133,21 +150,21 @@ class SlotBook:
                                         basis))
 
     def series_xbrl(self, company: str, row: dict) -> set[tuple[str, str]]:
-        """The (concept, dimensions) of the series' earlier native reproducible XBRL evidence, as `l5_slots` lists it."""
-        return {identity for slot in self._series(company, row) for item in slot.get("evidence") or []
-                if (identity := _identity(item)) is not None}
+        """The (concept, dimensions) of the series' earlier native reproducible XBRL evidence (`xbrl_identity`)."""
+        return {identity for slot in self._series(company, row) if (identity := _held_identity(slot)) is not None}
 
     # --- decisions --------------------------------------------------------------------------------------------------
 
     def continues(self, company: str, row: dict, evidence=()) -> str | None:
         """None when the reading may publish a new period of its series (a new series, an owner mapping naming the series,
         or XBRL evidence of the series' concept and dimensions); otherwise why not (contract v2 section 8.2)."""
-        series = self._series(company, row)
+        series = [slot for slot in self._series(company, row) if slot.get("role") != "supporting"]
         if not series:
             return None
         known = self.series_xbrl(company, row)
         for item in evidence:
-            if names_series(item.mapping_ref, row) or (_identity(item) is not None and _identity(item) in known):
+            if names_series(item.mapping_ref, row) or (_identity(item) is not None and _identity(item) in known) \
+                    or _period_rule(item):
                 return None
         legacy = all(slot.get("basis_ref") == "legacy:unknown" for slot in series)
         return (f"{'a legacy-only' if legacy else 'the'} series already has observations and the reading names no owner "
@@ -155,21 +172,15 @@ class SlotBook:
 
     def attach(self, head: dict, row: dict, evidence=()) -> tuple[tuple, str]:
         """((evidence, continuity), ...) for each record that may join the served observation, and why none may."""
-        held = head.get("evidence")
-        if held is None:
-            return (), "l5_slots names no evidence of the served observation, so no continuity can be stated"
-        xbrl = {(identity, item.get("evidence_id")) for item in held if (identity := _identity(item)) is not None}
-        mapped = {item.get("mapping_ref") for item in held
-                  if item.get("completeness") == "reproducible" and item.get("mapping_ref")}
+        if "xbrl_identity" not in head and "mapping_refs" not in head:
+            return (), "l5_slots names no identity of the served observation, so no continuity can be stated"
+        held, mapped = _held_identity(head), set(head.get("mapping_refs") or ())
         added = []
         for item in evidence:
-            identity = _identity(item)
-            refs = [ref for known, ref in xbrl if identity is not None and known == identity]
-            if refs and _period_end(item) == str(row.get("period_end"))[:10]:
-                added.append((item, {"basis": "xbrl_fact", "ref": refs[0] or f"{identity[0]}|{identity[1]}"}))
-                continue
-            if item.mapping_ref and item.mapping_ref in mapped and names_series(item.mapping_ref, row):
-                added.append((item, {"basis": "mapping", "ref": item.mapping_ref}))
+            if held is not None and _identity(item) == held and _period_end(item) == str(row.get("period_end"))[:10]:
+                added.append((item, {"basis": "xbrl_fact"}))
+            elif item.mapping_ref and item.mapping_ref in mapped and names_series(item.mapping_ref, row):
+                added.append((item, {"basis": "mapping"}))
         return tuple(added), ("" if added else "no record is the served observation's XBRL fact or owner mapping: equal "
                                                "numbers never make two printings one observation")
 
@@ -203,10 +214,10 @@ class SlotBook:
             if observation is None or event.get("type") == "WITHDRAW":
                 continue
             at = available.get(observation["ref"], (None, "unknown", "unknown", None))
-            held = [{"evidence_id": None, "kind": e["kind"], "completeness": e["completeness"], "accession": e.get("accession"),
-                     "concept": (e.get("locator") or {}).get("concept"), "dimensions": (e.get("locator") or {}).get("dimensions"),
-                     "mapping_ref": e.get("mapping_ref")} for e in observation.get("evidence") or []
-                    if e.get("completeness") == "reproducible"]
+            proven = [e for e in observation.get("evidence") or [] if e.get("completeness") == "reproducible"]
+            xbrl = next(({"concept": e["locator"]["concept"], "dimensions": e["locator"].get("dimensions") or {}}
+                         for e in proven if e["kind"] == "xbrl"), None)
+            mapped = sorted({e["mapping_ref"] for e in proven if e.get("mapping_ref")})
             self.slots[_slot_key(observation["company_id"], observation["group_key"], observation["kpi_key"],
                                  observation["fiscal_year"], observation["fiscal_period"], observation["basis_ref"])] = {
                 **{name: observation[name] for name in ("company_id", "group_key", "kpi_key", "fiscal_year",
@@ -214,7 +225,7 @@ class SlotBook:
                                                         "value")},
                 "head_event_id": event["event_id"], "head_type": event.get("type"),
                 "observation_id": event["observation_id"], "available_at": at[0], "available_precision": at[1],
-                "available_confidence": at[2], "available_zone": at[3], "role": observation.get("role"), "evidence": held}
+                "available_confidence": at[2], "available_zone": at[3], "role": observation.get("role"), "xbrl_identity": xbrl, "mapping_refs": mapped}
 
 
 def same_figure(slot: dict, row: dict) -> bool:

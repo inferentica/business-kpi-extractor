@@ -109,19 +109,17 @@ def test_a_slot_never_served_gets_a_publish_named_by_the_series_convention():
 
 
 def test_the_served_same_figure_gets_the_evidence_alone_only_on_the_same_owner_mapping():
-    held = [{"evidence_id": "00000000-0000-4000-8000-00000000e001", "kind": "table", "completeness": "reproducible",
-             "accession": "0000000000-26-000001", "mapping_ref": MAP}]
-    control = Control([slot(evidence=held)])
+    control = Control([slot(xbrl_identity=None, mapping_refs=[MAP])])
     results = publish(control, [reading(MAP)])
     (request,) = control.published()
     assert "events" not in request and request["evidence"][0]["observation"] == "obs_synthetic_europe"
-    assert request["evidence"][0]["continuity"] == {"basis": "mapping", "ref": MAP}
+    assert request["evidence"][0]["continuity"] == {"basis": "mapping"}
     assert decisions(results) == [("segments.europe.2026.Q2", "evidence_added", "mapping")]
 
 
-XBRL_HELD = [{"evidence_id": "00000000-0000-4000-8000-00000000e002", "kind": "xbrl", "completeness": "reproducible",
-              "accession": "0000000000-26-000001", "concept": "us-gaap:OperatingIncomeLoss",
-              "dimensions": {"us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"}}]
+XBRL_HELD = {"xbrl_identity": {"concept": "us-gaap:OperatingIncomeLoss",
+                                "dimensions": {"us-gaap:StatementBusinessSegmentsAxis": "aapl:AmericasSegmentMember"}},
+             "mapping_refs": []}
 
 
 def xbrl_reading(**locator) -> step.EvidencedReading:
@@ -133,7 +131,7 @@ def xbrl_reading(**locator) -> step.EvidencedReading:
 
 def xbrl_slot(**change) -> dict:
     return slot(**{"kpi_key": "americas", "value": "21701000000", "observation_id": "obs_synthetic_americas",
-                   "evidence": XBRL_HELD, **change})
+                   **XBRL_HELD, **change})
 
 
 def test_the_served_same_figure_gets_an_xbrl_fact_of_the_same_concept_and_dimensions():
@@ -141,13 +139,13 @@ def test_the_served_same_figure_gets_an_xbrl_fact_of_the_same_concept_and_dimens
     reading_ = xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"})
     results = publish(control, [reading_])
     (request,) = control.published()
-    assert request["evidence"][0]["continuity"] == {"basis": "xbrl_fact", "ref": XBRL_HELD[0]["evidence_id"]}
+    assert request["evidence"][0]["continuity"] == {"basis": "xbrl_fact"}
     assert decisions(results) == [("segments.americas.2026.Q2", "evidence_added", "xbrl_fact")]
 
 
 @pytest.mark.parametrize("why, held, reading_", [
     ("no evidence identity in l5_slots", None, lambda: xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"})),
-    ("legacy only: nothing native held", [], lambda: xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"})),
+    ("legacy only: nothing native held", {"xbrl_identity": None, "mapping_refs": []}, lambda: xbrl_reading(period={"start": "2026-03-29", "end": "2026-06-27"})),
     ("another XBRL context (dimensions)", XBRL_HELD, lambda: xbrl_reading(
         period={"start": "2026-03-29", "end": "2026-06-27"},
         dimensions={"us-gaap:StatementBusinessSegmentsAxis": "aapl:EuropeSegmentMember"})),
@@ -157,7 +155,7 @@ def test_the_served_same_figure_gets_an_xbrl_fact_of_the_same_concept_and_dimens
     ("a table printing the same figure", XBRL_HELD, lambda: step.EvidencedReading(
         row(kpi_key="americas", value=21701000000.0), (typed(reprinted(fixture("valid_table"), "21,701")),),
         documents=(registration(),))),
-    ("another series' mapping", [{**XBRL_HELD[0], "kind": "table", "mapping_ref": "sources:v1:segments.asia@0"}],
+    ("another series' mapping", {"xbrl_identity": None, "mapping_refs": ["sources:v1:segments.asia@0"]},
      lambda: step.EvidencedReading(row(kpi_key="americas", value=21701000000.0),
                                    (replace(typed(reprinted(fixture("valid_table"), "21,701")),
                                             mapping_ref="sources:v1:segments.asia@0"),), documents=(registration(),))),
@@ -165,8 +163,8 @@ def test_the_served_same_figure_gets_an_xbrl_fact_of_the_same_concept_and_dimens
 def test_equal_value_unit_and_currency_never_attach_evidence(why, held, reading_):
     """B.1: the slot serves exactly the reading's value, unit and currency; without a stated continuity basis the
     reading is held, nothing is sent, and the outcome says so."""
-    control, logged = Control([xbrl_slot(evidence=held) if held is not None else
-                               {k: v for k, v in xbrl_slot().items() if k != "evidence"}]), []
+    control, logged = Control([xbrl_slot(**held) if held is not None else
+                               {k: v for k, v in xbrl_slot().items() if k not in XBRL_HELD}]), []
     results = publish(control, [reading_()], log=logged.append)
     assert control.published() == [], why
     assert decisions(results) == [("segments.americas.2026.Q2", "held", "attachment_unestablished")]
@@ -316,11 +314,13 @@ def test_h2_becomes_a_derivation_of_the_year_published_beside_it_and_the_served_
     assert [e["type"] for e in request["events"]] == ["PUBLISH", "PUBLISH"]
 
 
-def test_a_derivation_with_no_mapping_does_not_continue_its_series():
+def test_a_period_rule_derivation_continues_its_series_without_a_mapping():
+    """Contract v2 section 8.7: a reproducible derivation by a period rule continues its series (its inputs are the
+    series' own periods)."""
     control = Control([served_h1()])
     results = publish(control, [year_reading()], derived=[h2_row()])
-    assert [o["fiscal_period"] for o in control.published()[0]["observations"]] == ["FY"]
-    assert ("segments.europe.2026.H2", "held", "continuity_unestablished") in decisions(results)
+    assert [o["fiscal_period"] for o in control.published()[0]["observations"]] == ["FY", "H2"]
+    assert ("segments.europe.2026.H2", "published", "") in decisions(results)
 
 
 @pytest.mark.parametrize("h1, derived_row, why", [
@@ -353,8 +353,7 @@ def test_an_earlier_filings_committed_figure_is_an_input_of_a_later_one():
 
 
 def test_the_book_decides_from_the_answer():
-    book = SlotBook({"result": {"slots": [slot(evidence=[{"kind": "table", "completeness": "reproducible",
-                                                          "mapping_ref": MAP}])], "basis_defaults": []}})
+    book = SlotBook({"result": {"slots": [slot(xbrl_identity=None, mapping_refs=[MAP])], "basis_defaults": []}})
     evidence = (replace(typed(fixture("valid_table")), mapping_ref=MAP),)
     assert book.company_id == COMPANY and book.decide(COMPANY, row(), evidence).action == "add"
     assert book.decide(COMPANY, row(), (typed(fixture("valid_table")),)).reason == "attachment_unestablished"

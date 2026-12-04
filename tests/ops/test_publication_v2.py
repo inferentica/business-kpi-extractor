@@ -180,15 +180,15 @@ def test_a_registration_that_fails_section_2_is_refused():
 def test_an_earlier_equivalent_disclosure_is_evidence_alone_with_its_continuity():
     built = request()
     built.register(registration())
-    continuity = {"basis": "mapping", "ref": "sources:v1:segments.europe@0123456789abcdef"}
+    continuity = {"basis": "mapping"}
     built.add_evidence("obs_synthetic_europe_q2", typed(fixture("valid_text")), continuity)
     out = built.build()
     assert "events" not in out and "observations" not in out
     assert out["evidence"] == [{"observation": "obs_synthetic_europe_q2", **fixture("valid_text"), "continuity": continuity}]
 
 
-@pytest.mark.parametrize("continuity", [None, {}, {"basis": "same_value", "ref": "x"}, {"basis": "xbrl_fact"},
-                                        {"basis": "owner_decision", "ref": "owner"}])
+@pytest.mark.parametrize("continuity", [None, {}, {"basis": "same_value"}, {"basis": "relationship"},
+                                        {"basis": "owner_decision"}])
 def test_evidence_is_never_attached_without_a_continuity_basis_the_extractor_can_state(continuity):
     """Contract v2 section 8.2: equal value, unit and currency never make two printings one observation; the extractor
     states xbrl_fact, mapping or relationship (owner_decision is the owner's, never the extractor's)."""
