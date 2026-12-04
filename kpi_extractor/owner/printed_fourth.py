@@ -7,8 +7,12 @@ nine months 308 is 133 in the release's Table 3 and 132 from the rounded segment
 - a line with a release source whose release prints the Q4 within rounding of FY less nine months takes the printed one;
   rounding is half of the coarsest input's last digit, for each of the three cells (the year, the nine months, the quarter);
 - a printed Q4 further than that from FY less nine months proves neither: the line goes to the hand-reading queue;
-- a group takes its printed figures all or none: one line with no printed Q4, one that differs, or lines that no longer
-  tie to the group's total leave the whole group on FY less nine months. A printed Q4 is never partly applied.
+- a printed Q4 coarser than the facts FY less nine months is made of (a release in millions over XBRL to the thousand) only
+  confirms them: the finer figure stays, and the printed one is never taken for more than it prints;
+- a group takes its printed figures all or none: one line with no printed Q4 (or a coarser one), one that differs, or lines
+  that no longer tie to the group's total leave the whole group on FY less nine months, and a group FY less nine months
+  would not build (members no line maps, parts that do not tie) is no group the printed figures build. A printed Q4 is
+  never partly applied.
 Lines with no release source, or whose release does not print the quarter, keep FY less nine months.
 """
 from __future__ import annotations
@@ -76,6 +80,12 @@ class PrintedFourths:
             if far:
                 held.update(far)
                 continue
+            if any(rounding(got, document) > rounding(derived[key]) for key, got in printed.items()):
+                kept[group] = f"a printed {period.label} is coarser than the facts FY less nine months is made of, so they stay"
+                continue
+            if why := self._derived_group_problem(group, period, docs, chosen, lines, duration):
+                kept[group] = f"FY less nine months does not build {group} ({why}), so the printed {period.label} lines do not either"
+                continue
             if len(printed) < len(keys):
                 kept[group] = (f"{', '.join(sorted(set(keys) - set(printed)))} print no {period.label} in the release, so "
                                f"the group stays on FY less nine months")
@@ -99,3 +109,17 @@ class PrintedFourths:
         less nine months."""
         total = self._total(group, "release", period, docs, chosen, duration)
         return total if total is not None else self._total(group, "derived", period, docs, chosen, duration)
+
+    def _derived_group_problem(self, group: str, period: Period, docs: _Docs, chosen: dict[str, Reading], lines: dict,
+                               duration: str) -> str | None:
+        """Why the group's lines, read as FY less nine months, would not be built (the refresh's own tie and member checks);
+        None where they would be. The printed figures only replace the figures of a group that is built."""
+        members = {key: lines[key] for key in chosen if lines[key].group == group}
+        parts = [chosen[key] for key in members]
+        total = self._total(group, "derived", period, docs, chosen, duration)
+        if total is None:
+            new = self._new_members(group, members, docs, period, duration)
+            return f"the filing tags members no line maps: {', '.join(new[:3])}" if new else None
+        if total.found.status != ONE or total.remainder_problem:
+            return "its total is not read as one figure"
+        return mismatch(sum(r.found.value for r in parts), parts, total)

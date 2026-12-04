@@ -23,6 +23,10 @@ class YearRows:
             release = docs.release_of_year
             if release is None:
                 return [Reading(Found(NONE, reason="the year's Q4 release is not listed"), "release", docs.report, "")]
+            if mapping.release.column is not None or mapping.release.span is not None:
+                # A source that names its column by index (or a span every quarter's release prints) cannot find the year's.
+                return [Reading(Found(NONE, reason="the line's release source names a fixed column, so the year's column is not read"),
+                                "release", release, "")]
             return [self._read(mapping.release, release, year.end, "fy", "release")]
         if mapping is None or mapping.report is None:
             return []

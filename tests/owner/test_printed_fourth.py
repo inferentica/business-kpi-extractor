@@ -94,28 +94,34 @@ def _stored():
     return rows
 
 
-def _fact(value, start, end, member=None):
+def _fact(value, start, end, member=None, decimals=-6):
     return {"concept": "us-gaap:Revenues", "numeric_value": value, "period_type": "duration", "period_start": start,
-            "period_end": end, SEG: member}
+            "period_end": end, "decimals": decimals, SEG: member}
 
 
-YEAR = facts_of(pd.DataFrame([_fact(6150e6, "2025-01-01", "2025-12-31"), _fact(3194e6, "2025-01-01", "2025-12-31", "mlm:EastMember"),
-                              _fact(2515e6, "2025-01-01", "2025-12-31", "mlm:WestMember"),
-                              _fact(441e6, "2025-01-01", "2025-12-31", "mlm:SpecialtiesMember")]))
-NINE = facts_of(pd.DataFrame([_fact(4617e6, "2025-01-01", "2025-09-30"), _fact(2419e6, "2025-01-01", "2025-09-30", "mlm:EastMember"),
-                              _fact(1889e6, "2025-01-01", "2025-09-30", "mlm:WestMember"),
-                              _fact(309e6, "2025-01-01", "2025-09-30", "mlm:SpecialtiesMember")]))
+def _facts(year_total=6150e6, decimals=-6):
+    year = [_fact(year_total, "2025-01-01", "2025-12-31", None, decimals), _fact(3194e6, "2025-01-01", "2025-12-31", "mlm:EastMember", decimals),
+            _fact(2515e6, "2025-01-01", "2025-12-31", "mlm:WestMember", decimals),
+            _fact(441e6, "2025-01-01", "2025-12-31", "mlm:SpecialtiesMember", decimals)]
+    nine = [_fact(4617e6, "2025-01-01", "2025-09-30", None, decimals), _fact(2419e6, "2025-01-01", "2025-09-30", "mlm:EastMember", decimals),
+            _fact(1889e6, "2025-01-01", "2025-09-30", "mlm:WestMember", decimals),
+            _fact(309e6, "2025-01-01", "2025-09-30", "mlm:SpecialtiesMember", decimals)]
+    return facts_of(pd.DataFrame(year)), facts_of(pd.DataFrame(nine))
+
+
+YEAR, NINE = _facts()
 Q3 = FilingRef("acc-q3", "10-Q", date(2025, 11, 4), "periodic_report", "https://www.sec.gov/q3.htm", period_end=date(2025, 9, 30))
 TENK = FilingRef("acc-10k", "10-K", date(2026, 2, 20), "periodic_report", "https://www.sec.gov/10k.htm", period_end=date(2025, 12, 31))
 REL = FilingRef("acc-rel", "8-K", date(2026, 2, 11), "earnings_release", "https://www.sec.gov/rel.htm", period_end=date(2025, 12, 31))
 FILINGS = {"acc-q3": {"accession": "acc-q3", "status": "processed"}}
 
 
-def _plan(document=None, sources=None, values=None, filings=None, releases=(REL,), reports=(Q3, TENK)):
+def _plan(document=None, sources=None, values=None, filings=None, releases=(REL,), reports=(Q3, TENK), facts=None):
     document = document or _release()
+    year, nine = facts or (YEAR, NINE)
     refresh = OwnerRefresh("MLM", {"model": "owner", "version": 3, "sources": sources or _sources()},
                            _stored() if values is None else values, filings or FILINGS,
-                           facts=lambda ref: YEAR if ref is TENK else NINE, document=lambda ref: document if ref.role == "earnings_release" else None)
+                           facts=lambda ref: year if ref is TENK else nine, document=lambda ref: document if ref.role == "earnings_release" else None)
     return refresh.plan(list(reports), list(releases))
 
 
@@ -198,3 +204,17 @@ def test_a_line_with_no_group_total_takes_its_printed_fourth_quarter_without_bei
     plan = _plan(sources=sources, values=values)
     row = next(r for r in plan.rows if r["fiscal_period"] == "Q4")
     assert (row["value"], row["validation_status"]) == (133e6, "verified")
+
+
+def test_a_printed_fourth_quarter_coarser_than_the_facts_it_is_checked_against_changes_nothing():
+    # The 10-K and the 10-Q tag the segments to the thousand (decimals -3); the release prints millions.
+    plan = _plan(facts=_facts(decimals=-3))
+    assert {k: r["value"] for k, r in _q4(plan).items()} == {"east": 775e6, "west": 626e6, "spec": 132e6}
+
+
+def test_printed_lines_do_not_build_a_group_that_fy_less_nine_months_would_not():
+    # The year's total is 50 more than its segments: FY less nine months leaves 1,583 for lines adding up to 1,533 (a basis
+    # change for a person), though the release's own lines tie to the release's own total.
+    plan = _plan(facts=_facts(year_total=6200e6))
+    assert not _q4(plan)
+    assert any(h.kind == "basis" and h.group_key == "segments" and h.fiscal_period == "Q4" for h in plan.hand)
