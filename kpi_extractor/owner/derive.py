@@ -483,13 +483,18 @@ def derive_total(group: str, parts: dict[str, list[Evidence]], totals: list[tupl
         stored = {(e.row["fiscal_year"], e.row["fiscal_period"]): e.value for e in evidence}
         if all(_same(stored.get((e.row["fiscal_year"], e.row["fiscal_period"]), float("nan")), t) for e, t in totals):
             return LineRef(line=key)
-    first, value = totals[0]
     checks = [_as_total(e, t) for e, t in totals]
     source = None
     if origin == "report":
-        source, _ = proven(xbrl_candidates(_as_total(first, value)), checks)
+        source, _ = proven(xbrl_candidates(checks[0]), checks)
     if source is None:
-        source, _ = proven(table_candidates(_as_total(first, value)), checks)
+        # Cells from every period's filing, newest first: a release that titles its table differently one quarter
+        # (VEEV's Q4 "CONSOLIDATED STATEMENTS OF COMPREHENSIVE INCOME", the others "CONDENSED CONSOLIDATED ...") gives
+        # the anchor all of them share, where the newest filing's own would fail the odd one out.
+        pool = []
+        for check_ in checks:
+            pool += [c for c in table_candidates(check_) if c not in pool]
+        source, _ = _prove(pool, checks, f"{group} {origin} total", [], True)
     return source
 
 

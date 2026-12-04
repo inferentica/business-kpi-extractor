@@ -562,3 +562,22 @@ def shared_sources(lines: dict) -> list[tuple[str, str]]:
             else:
                 seen[ident] = key
     return pairs
+
+
+def group_problems(sources, breakdowns) -> list[tuple[str, str, str]]:
+    """A breakdown's sides that read lines with no total to tie them, each as (group, side, why): a breakdown with a
+    `release` line source and no `release_total` (or `report`/`interim` sources and no `report_total`) holds every
+    figure that side reads, however right, until a filing with a total replaces it (VEEV's Q3 FY2027 release rows,
+    2026-12-04: its type and product tables had a report total only). `sources` is an OwnerSources; `breakdowns` the
+    group keys whose rows are a revenue breakdown."""
+    problems = []
+    for group in sorted(set(breakdowns)):
+        mapping = sources.group(group)
+        lines = [m for key, m in sources.lines.items() if key.split(".")[0] == group]
+        if any(m.release is not None for m in lines) and mapping.release_total is None:
+            problems.append((group, "release", f"{group}: its lines read the release, and no release total is mapped, "
+                             "so every release figure is held until the report"))
+        if any(m.report is not None or m.interim is not None for m in lines) and mapping.report_total is None:
+            problems.append((group, "report", f"{group}: its lines read the report, and no report total is mapped, so "
+                             "every report figure is held"))
+    return problems
