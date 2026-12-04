@@ -435,6 +435,19 @@ def _anchored(document: Document, anchor: str) -> list[Table]:
     return tables
 
 
+_EMPTY_CELL = re.compile(r"[\s$()%,]*")
+
+
+def _heading_row(row: list[str]) -> bool:
+    """A row that names a block and carries no figure: a label, then cells that are empty or hold only a "$"."""
+    if not clean(row[0]):
+        return False
+    if all(_EMPTY_CELL.fullmatch(clean(cell)) for cell in row[1:]):
+        return True
+    # A heading's footnote mark may follow its colon: HP's "Earnings before taxes:(a)".
+    return _FOOTNOTE.sub("", clean(row[0])).endswith(":") and not any(_amount(cell) is not None for cell in row[1:])
+
+
 def _rows(table: Table, source: TableSource) -> list[int]:
     pattern = re.compile(source.row, re.I)
     start, stop = 0, len(table.rows)
@@ -444,16 +457,17 @@ def _rows(table: Table, source: TableSource) -> list[int]:
         if opening is None:
             return []
         start, stop, seen = opening + 1, len(table.rows), False
-        # Up to the next heading once the section has figures: a labelled row ending in a colon with none ("Operating
-        # income:"); a heading before its first figure is the section's own ("Net revenue:").
+        # Up to the next heading once the section has figures. A heading is a labelled row with nothing in its other
+        # cells: with a colon even a row of cells that are not amounts counts ("Operating income:"); without one the
+        # issuer still moves to a new block ("Gross profit (loss)" after "Earnings (Loss) from operations", Martin
+        # Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither. A heading before the
+        # first figure is the section's own ("Net revenue:").
         for index in range(start, len(table.rows)):
             row = table.rows[index]
-            figures = bool(row) and any(_amount(cell) is not None for cell in row[1:])
-            # A heading's footnote mark may follow its colon: HP's "Earnings before taxes:(a)".
-            if row and _FOOTNOTE.sub("", clean(row[0])).endswith(":") and not figures and seen:
+            if row and seen and _heading_row(row):
                 stop = index
                 break
-            seen = seen or figures
+            seen = seen or bool(row) and any(_amount(cell) is not None for cell in row[1:])
     return [index for index in range(start, stop) if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
 
 
