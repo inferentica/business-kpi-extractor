@@ -55,6 +55,7 @@ from .steps.trace_links import TraceLinks
 from .steps.publish import EvidencedReading, L5Publish, path_of
 from .steps.publish_derived import owner_derived
 from .steps.owner_inputs import OwnerInputs
+from .steps.chart_evidence import ChartEvidence
 from .steps.l5_evidence import AutomatedEvidence
 from .store import CompanyStore, FilingReading
 
@@ -106,7 +107,7 @@ class SymbolResult:
 class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReading, ReleaseTableReading,
                      TaggedKpiReading, ListingHistory, KpiListUpkeep, ReleaseFlow, ReplayReading, LocateDocument, AiReading,
                      SeriesIdentity, SeriesChecks, StatedFigures, TraceLinks, RecordBuilding, L5Publish,
-                     OwnerInputs, AutomatedEvidence):
+                     OwnerInputs, AutomatedEvidence, ChartEvidence):
     """The run order, and every write of a step's rows: steps read through self.values and self.filings (read-only) and
     hand back what they want written."""
 
@@ -366,7 +367,9 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
             raise
         self.store.release()
         self._l5_cell_records()  # off unless L5_PUBLISH_ENABLED: evidence for this run's cell and quote readings
-        self._publish_l5(self._l5_nine_months(self._l5_derived, reports))  # off unless L5 is on; never in production
+        # Off unless L5 is on; never in production.
+        self._publish_l5(self._l5_nine_months(self._l5_derived, reports) + self._l5_chart_derived(),
+                         written=self._l5_written())
         self.result.q4_gaps = self._q4_gaps()
         self.result.served_changes = self.store.served_changes()
         if self.result.served_changes:
@@ -442,7 +445,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
                                 refresh._facts_of)
         self.store.gap_findings([finding.record() for finding in findings])
         self._publish_l5(owner_derived([row for row in plan.rows if row["method"] == "derived"],  # off unless L5 is on
-                                       refresh.derived_inputs(plan)), owner=True)
+                                       refresh.derived_inputs(plan)), owner=True, written=plan.rows)
         self.result.gap_findings = len(findings)
         self.result.needs_review = sum(1 for row in plan.rows if row["validation_status"] == "needs_review")
         self.result.served_changes = self.store.served_changes()

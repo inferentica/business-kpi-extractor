@@ -162,6 +162,9 @@ def _common_document(supports: dict[str, _Support], inputs: dict[str, Derivation
 def place_derived(batch: Batch, item: DerivedReading) -> None:
     """One derived row: a derivation published (with its supporting inputs), held, or left v1-only, with its outcome."""
     rule, places = _rule(item)
+    if rule is None and item.hold:
+        batch.outcome(item, "held", "inputs_unread", item.hold)
+        return
     if rule is None:
         how = (item.row.get("locator") or {}).get("derived_as") or "its rule"
         batch.outcome(item, "v1_only", "no_rule", f"{how} has no rule with served or supporting inputs")

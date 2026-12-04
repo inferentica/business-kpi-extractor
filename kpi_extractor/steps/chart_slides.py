@@ -226,6 +226,7 @@ class ChartReading:
                                     unconfirmed[key] = dict(chart.shares)
                                     continue
                             records.extend(rows)
+                            self._l5_keep_chart(chart, rows, image, words, link, ref)  # off unless L5 is on
                             have.add((rows[0]["group_key"], *quarter))
                             groups.add(rows[0]["group_key"])
                 if records:

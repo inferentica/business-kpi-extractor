@@ -368,10 +368,14 @@ class L5Publish:
         return {accession: filing.get("currency") for accession, filing in (getattr(self, "filings", None) or {}).items()
                 if isinstance(filing, dict) and "currency" in filing}
 
-    def _publish_l5(self, derived: list = (), owner: bool = False) -> list[dict]:
-        readings = getattr(self, "evidenced", None) or []
-        if not publish_enabled() or not (readings or derived):
+    def _publish_l5(self, derived: list = (), owner: bool = False, written: list[dict] = ()) -> list[dict]:
+        """`written`: the run's v1 rows; those with no evidence at all are reported (v1_only), never left unsaid."""
+        readings = list(getattr(self, "evidenced", None) or [])
+        if not publish_enabled() or not (readings or derived or written):
             return []
+        have = {_key(reading.row) for reading in readings} | {_key(_row_of(item)) for item in derived}
+        readings += [EvidencedReading(row, (), path=path_of(row, owner)) for row in written
+                     if row.get("validation_status") == "verified" and _key(row) not in have and row.get("method") != "derived"]
         results = publish_readings(self.control, readings, run_id=getattr(self.control, "run_id", None) or "",
                                    job=f"extract:{self.symbol}", stored=dict(self.values), derived=list(derived),
                                    company_id=self._l5_book.company_id if self._l5_book else None, book=self._l5_book,

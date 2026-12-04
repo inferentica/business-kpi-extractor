@@ -124,6 +124,13 @@ class AutomatedEvidence:
                 continue
             self.evidenced.append(EvidencedReading(row, (evidence,), documents=(source.payload(),) if source else ()))
 
+    def _l5_written(self) -> list[dict]:
+        """The rows this run stored or changed (the outcomes report those without evidence too); [] with publication off."""
+        if getattr(self, "_l5_company", None) is None:
+            return []
+        loaded = getattr(self.store, "_loaded", {})
+        return [dict(value) for key, value in self.values.items() if dict(loaded.get(key) or {}) != dict(value)]
+
     def _l5_nine_months(self, derived: list[dict], reports: list) -> list:
         """The run's derived rows for publication: a fourth quarter worked out as the year less its first nine months
         carries those nine months as a supporting input with their own XBRL evidence (see the module) where the Q3
