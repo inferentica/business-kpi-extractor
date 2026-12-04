@@ -1,0 +1,784 @@
+{
+ "note": "Same pinned workload (evals/docling_models.lock.json, evals/docling_requirements.lock), two passes in one worker process: cold = process start, model load and first inference; warm = second pass. Times in seconds. Other processes (other agents, the owner's tools) shared the Mac during the Mac runs. Modal's reported nproc and memory are the host's, not the container's (4 CPU cores and 16 GiB requested).",
+ "runs": {
+  "mac_arm64_pages_run1": {
+   "provider": {
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.14",
+    "cpu_count": 8,
+    "num_threads": 4,
+    "device_requested": "cpu",
+    "docling_version": "2.155.0",
+    "config_fingerprint": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c"
+   },
+   "workload": {
+    "images": [
+     "ABEV-004",
+     "ABEV-007",
+     "ASML-presentation015",
+     "ASX-image009",
+     "ASX-image015",
+     "BBD-003",
+     "BBD-007",
+     "F-2026002",
+     "NMR-g08p11",
+     "RIO-results024",
+     "TSM-presentatione004",
+     "VALE-014",
+     "WFC-pres007"
+    ],
+    "cells": 1304
+   },
+   "timing": {
+    "process_total_seconds": 291.86,
+    "setup_seconds": 5.474,
+    "model_load_seconds": 6.255,
+    "cold_pass_seconds": 131.34,
+    "warm_pass_seconds": 146.88,
+    "warm_median_per_image": 12.4,
+    "warm_throughput_images_per_min": 5.31
+   },
+   "peak_rss_mib": 2313,
+   "gpu": {
+    "stages": {
+     "layout": {
+      "cpu": 177
+     },
+     "table_structure": {
+      "cpu": 13
+     },
+     "ocr": {
+      "cpu": 241
+     }
+    },
+    "cuda_peak_bytes": null,
+    "cuda_device": null
+   },
+   "per_image_cold_warm_seconds": {
+    "ABEV-004": [
+     3.603,
+     5.586
+    ],
+    "ABEV-007": [
+     3.416,
+     4.492
+    ],
+    "ASML-presentation015": [
+     5.877,
+     20.876
+    ],
+    "ASX-image009": [
+     7.262,
+     12.449
+    ],
+    "ASX-image015": [
+     16.55,
+     16.131
+    ],
+    "BBD-003": [
+     17.536,
+     17.571
+    ],
+    "BBD-007": [
+     9.331,
+     10.794
+    ],
+    "F-2026002": [
+     11.569,
+     13.737
+    ],
+    "NMR-g08p11": [
+     12.555,
+     12.402
+    ],
+    "RIO-results024": [
+     23.381,
+     17.092
+    ],
+    "TSM-presentatione004": [
+     7.652,
+     6.416
+    ],
+    "VALE-014": [
+     4.293,
+     3.957
+    ],
+    "WFC-pres007": [
+     8.316,
+     5.382
+    ]
+   }
+  },
+  "mac_arm64_pages_run2": {
+   "provider": {
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.14",
+    "cpu_count": 8,
+    "num_threads": 4,
+    "device_requested": "cpu",
+    "docling_version": "2.155.0",
+    "config_fingerprint": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c"
+   },
+   "workload": {
+    "images": [
+     "ABEV-004",
+     "ABEV-007",
+     "ASML-presentation015",
+     "ASX-image009",
+     "ASX-image015",
+     "BBD-003",
+     "BBD-007",
+     "F-2026002",
+     "NMR-g08p11",
+     "RIO-results024",
+     "TSM-presentatione004",
+     "VALE-014",
+     "WFC-pres007"
+    ],
+    "cells": 1304
+   },
+   "timing": {
+    "process_total_seconds": 339.68,
+    "setup_seconds": 6.313,
+    "model_load_seconds": 8.385,
+    "cold_pass_seconds": 166.27,
+    "warm_pass_seconds": 155.26,
+    "warm_median_per_image": 8.87,
+    "warm_throughput_images_per_min": 5.02
+   },
+   "peak_rss_mib": 2212,
+   "gpu": {
+    "stages": {
+     "layout": {
+      "cpu": 177
+     },
+     "table_structure": {
+      "cpu": 13
+     },
+     "ocr": {
+      "cpu": 241
+     }
+    },
+    "cuda_peak_bytes": null,
+    "cuda_device": null
+   },
+   "per_image_cold_warm_seconds": {
+    "ABEV-004": [
+     5.79,
+     3.844
+    ],
+    "ABEV-007": [
+     5.221,
+     4.071
+    ],
+    "ASML-presentation015": [
+     15.268,
+     7.287
+    ],
+    "ASX-image009": [
+     12.899,
+     8.473
+    ],
+    "ASX-image015": [
+     15.457,
+     19.282
+    ],
+    "BBD-003": [
+     14.807,
+     32.004
+    ],
+    "BBD-007": [
+     9.205,
+     8.87
+    ],
+    "F-2026002": [
+     10.019,
+     10.764
+    ],
+    "NMR-g08p11": [
+     14.621,
+     13.159
+    ],
+    "RIO-results024": [
+     28.767,
+     23.613
+    ],
+    "TSM-presentatione004": [
+     8.63,
+     10.492
+    ],
+    "VALE-014": [
+     10.274,
+     6.558
+    ],
+    "WFC-pres007": [
+     15.31,
+     6.84
+    ]
+   }
+  },
+  "mac_arm64_cells": {
+   "provider": {
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "python": "3.12.14",
+    "cpu_count": 8,
+    "num_threads": 4,
+    "device_requested": "cpu",
+    "docling_version": "2.155.0",
+    "config_fingerprint": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c"
+   },
+   "workload": {
+    "images": [
+     "BBD-003",
+     "ABEV-007",
+     "RIO-results024",
+     "ASX-image015",
+     "F-2026002",
+     "TSM-presentatione004"
+    ],
+    "cells": 925
+   },
+   "timing": {
+    "process_total_seconds": 160.21,
+    "setup_seconds": 4.874,
+    "model_load_seconds": 6.102,
+    "cold_pass_seconds": 73.16,
+    "warm_pass_seconds": 74.06,
+    "warm_median_per_image": 12.8,
+    "warm_throughput_images_per_min": 4.86
+   },
+   "peak_rss_mib": 2199,
+   "gpu": {
+    "stages": {
+     "layout": {
+      "cpu": 177
+     },
+     "table_structure": {
+      "cpu": 13
+     },
+     "ocr": {
+      "cpu": 241
+     }
+    },
+    "cuda_peak_bytes": null,
+    "cuda_device": null
+   },
+   "per_image_cold_warm_seconds": {
+    "BBD-003": [
+     15.556,
+     19.343
+    ],
+    "ABEV-007": [
+     4.664,
+     4.606
+    ],
+    "RIO-results024": [
+     18.428,
+     17.901
+    ],
+    "ASX-image015": [
+     16.416,
+     15.56
+    ],
+    "F-2026002": [
+     11.48,
+     10.048
+    ],
+    "TSM-presentatione004": [
+     6.613,
+     6.598
+    ]
+   }
+  },
+  "github_actions_cpu_pages": {
+   "provider": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "python": "3.14.4",
+    "cpu_count": 4,
+    "num_threads": 4,
+    "device_requested": "cpu",
+    "docling_version": "2.155.0",
+    "config_fingerprint": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c"
+   },
+   "workload": {
+    "images": [
+     "ABEV-004",
+     "ABEV-007",
+     "ASML-presentation015",
+     "ASX-image009",
+     "ASX-image015",
+     "BBD-003",
+     "BBD-007",
+     "F-2026002",
+     "NMR-g08p11",
+     "RIO-results024",
+     "TSM-presentatione004",
+     "VALE-014",
+     "WFC-pres007"
+    ],
+    "cells": 1304
+   },
+   "timing": {
+    "process_total_seconds": 446.22,
+    "setup_seconds": 3.915,
+    "model_load_seconds": 7.525,
+    "cold_pass_seconds": 215.94,
+    "warm_pass_seconds": 217.15,
+    "warm_median_per_image": 12.65,
+    "warm_throughput_images_per_min": 3.59
+   },
+   "peak_rss_mib": 2367,
+   "gpu": {
+    "stages": {
+     "layout": {
+      "cpu": 177
+     },
+     "table_structure": {
+      "cpu": 13
+     },
+     "ocr": {
+      "cpu": 241
+     }
+    },
+    "cuda_peak_bytes": null,
+    "cuda_device": null
+   },
+   "per_image_cold_warm_seconds": {
+    "ABEV-004": [
+     4.599,
+     4.273
+    ],
+    "ABEV-007": [
+     6.653,
+     6.664
+    ],
+    "ASML-presentation015": [
+     11.13,
+     11.916
+    ],
+    "ASX-image009": [
+     15.397,
+     16.017
+    ],
+    "ASX-image015": [
+     32.136,
+     32.021
+    ],
+    "BBD-003": [
+     26.9,
+     27.668
+    ],
+    "BBD-007": [
+     10.118,
+     10.252
+    ],
+    "F-2026002": [
+     19.424,
+     18.886
+    ],
+    "NMR-g08p11": [
+     22.944,
+     23.324
+    ],
+    "RIO-results024": [
+     37.625,
+     37.291
+    ],
+    "TSM-presentatione004": [
+     12.402,
+     12.647
+    ],
+    "VALE-014": [
+     7.215,
+     7.066
+    ],
+    "WFC-pres007": [
+     9.398,
+     9.129
+    ]
+   }
+  },
+  "modal_cpu_pages": {
+   "provider": {
+    "provider": "modal-cpu",
+    "gpu": null,
+    "machine": {
+     "nproc": 20,
+     "cpu_model": "unknown",
+     "mem_total_kb": 415729504
+    },
+    "docling_version": "2.155.0",
+    "device_requested": "cpu",
+    "config_fingerprint": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+    "num_threads": 4,
+    "python": "3.12"
+   },
+   "workload": {
+    "images": [
+     "ABEV-004",
+     "ABEV-007",
+     "ASML-presentation015",
+     "ASX-image009",
+     "ASX-image015",
+     "BBD-003",
+     "BBD-007",
+     "F-2026002",
+     "NMR-g08p11",
+     "RIO-results024",
+     "TSM-presentatione004",
+     "VALE-014",
+     "WFC-pres007"
+    ],
+    "cells": 1304
+   },
+   "timing": {
+    "process_total_seconds": 380.68,
+    "setup_seconds": 7.586,
+    "model_load_seconds": 9.836,
+    "cold_pass_seconds": 176.73,
+    "warm_pass_seconds": 184.14,
+    "warm_median_per_image": 11.01,
+    "warm_throughput_images_per_min": 4.24,
+    "modal_end_to_end_seconds": 389.99,
+    "in_container_total_seconds": 380.77
+   },
+   "peak_rss_mib": 3352,
+   "gpu": {
+    "stages": {
+     "layout": {
+      "cpu": 177
+     },
+     "table_structure": {
+      "cpu": 13
+     },
+     "ocr": {
+      "cpu": 241
+     }
+    },
+    "cuda_peak_bytes": null,
+    "cuda_device": null
+   },
+   "per_image_cold_warm_seconds": {
+    "ABEV-004": [
+     6.099,
+     2.915
+    ],
+    "ABEV-007": [
+     5.906,
+     5.596
+    ],
+    "ASML-presentation015": [
+     9.553,
+     10.807
+    ],
+    "ASX-image009": [
+     12.539,
+     11.981
+    ],
+    "ASX-image015": [
+     26.98,
+     23.18
+    ],
+    "BBD-003": [
+     21.116,
+     23.932
+    ],
+    "BBD-007": [
+     7.191,
+     8.897
+    ],
+    "F-2026002": [
+     13.413,
+     16.526
+    ],
+    "NMR-g08p11": [
+     19.18,
+     22.57
+    ],
+    "RIO-results024": [
+     33.307,
+     34.418
+    ],
+    "TSM-presentatione004": [
+     10.146,
+     11.012
+    ],
+    "VALE-014": [
+     4.163,
+     4.608
+    ],
+    "WFC-pres007": [
+     7.135,
+     7.697
+    ]
+   }
+  },
+  "modal_t4_pages": {
+   "provider": {
+    "provider": "modal-gpu",
+    "gpu": "T4",
+    "machine": {
+     "nproc": 20,
+     "cpu_model": "unknown",
+     "mem_total_kb": 175619644
+    },
+    "docling_version": "2.155.0",
+    "device_requested": "cuda",
+    "config_fingerprint": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+    "num_threads": 4,
+    "python": "3.12"
+   },
+   "workload": {
+    "images": [
+     "ABEV-004",
+     "ABEV-007",
+     "ASML-presentation015",
+     "ASX-image009",
+     "ASX-image015",
+     "BBD-003",
+     "BBD-007",
+     "F-2026002",
+     "NMR-g08p11",
+     "RIO-results024",
+     "TSM-presentatione004",
+     "VALE-014",
+     "WFC-pres007"
+    ],
+    "cells": 1304
+   },
+   "timing": {
+    "process_total_seconds": 80.67,
+    "setup_seconds": 9.54,
+    "model_load_seconds": 8.415,
+    "cold_pass_seconds": 31.67,
+    "warm_pass_seconds": 28.53,
+    "warm_median_per_image": 1.84,
+    "warm_throughput_images_per_min": 27.34,
+    "modal_end_to_end_seconds": 90.25,
+    "in_container_total_seconds": 80.74
+   },
+   "peak_rss_mib": 6204,
+   "gpu": {
+    "stages": {
+     "layout": {
+      "cuda:0": 177
+     },
+     "table_structure": {
+      "cuda:0": 13
+     },
+     "ocr": {
+      "cuda:0": 241
+     }
+    },
+    "cuda_peak_bytes": 949032960,
+    "cuda_device": "Tesla T4"
+   },
+   "per_image_cold_warm_seconds": {
+    "ABEV-004": [
+     3.993,
+     0.601
+    ],
+    "ABEV-007": [
+     1.169,
+     0.893
+    ],
+    "ASML-presentation015": [
+     1.648,
+     1.605
+    ],
+    "ASX-image009": [
+     1.897,
+     1.841
+    ],
+    "ASX-image015": [
+     3.848,
+     3.765
+    ],
+    "BBD-003": [
+     3.415,
+     3.376
+    ],
+    "BBD-007": [
+     1.538,
+     1.516
+    ],
+    "F-2026002": [
+     2.561,
+     2.511
+    ],
+    "NMR-g08p11": [
+     2.973,
+     2.944
+    ],
+    "RIO-results024": [
+     4.636,
+     4.504
+    ],
+    "TSM-presentatione004": [
+     1.738,
+     1.728
+    ],
+    "VALE-014": [
+     0.867,
+     1.364
+    ],
+    "WFC-pres007": [
+     1.384,
+     1.879
+    ]
+   }
+  }
+ },
+ "consistency": {
+  "mac_arm64_pages_run1 vs github_actions_cpu_pages": {
+   "images": 13,
+   "identical_text_and_structure": 9,
+   "identical_within_tolerance": 8,
+   "max_bbox_diff_px": 2.06,
+   "differing_cells": 94,
+   "differing_text_cells": [
+    {
+     "image": "ASX-image015",
+     "cell": [
+      0,
+      [
+       0,
+       1,
+       5,
+       6
+      ]
+     ],
+     "field": "text",
+     "a": "FY/2025 12",
+     "b": "FY/2025 142"
+    },
+    {
+     "image": "ASX-image015",
+     "cell": [
+      0,
+      [
+       0,
+       1,
+       1,
+       2
+      ]
+     ],
+     "field": "text",
+     "a": "Q1/2025 112",
+     "b": "Q1/2025 152"
+    },
+    {
+     "image": "ASX-image015",
+     "cell": [
+      0,
+      [
+       0,
+       1,
+       6,
+       7
+      ]
+     ],
+     "field": "text",
+     "a": "Q1/2026 122",
+     "b": "Q1/2026 142"
+    },
+    {
+     "image": "BBD-003",
+     "cell": [
+      0,
+      [
+       10,
+       11,
+       4,
+       5
+      ]
+     ],
+     "field": "text",
+     "a": "(48.930)",
+     "b": "(48,930)"
+    },
+    {
+     "image": "BBD-003",
+     "cell": [
+      0,
+      [
+       15,
+       16,
+       6,
+       7
+      ]
+     ],
+     "field": "text",
+     "a": "(7.8)",
+     "b": "(7,8)"
+    },
+    {
+     "image": "F-2026002",
+     "cell": [
+      0,
+      [
+       13,
+       14,
+       6,
+       7
+      ]
+     ],
+     "field": "text",
+     "a": "(9)%",
+     "b": "%(6)"
+    },
+    {
+     "image": "RIO-results024",
+     "cell": [
+      0,
+      [
+       4,
+       5,
+       1,
+       2
+      ]
+     ],
+     "field": "text",
+     "a": "50 %",
+     "b": "%%"
+    }
+   ]
+  },
+  "modal_cpu_pages vs github_actions_cpu_pages": {
+   "images": 13,
+   "identical_text_and_structure": 13,
+   "identical_within_tolerance": 13,
+   "max_bbox_diff_px": 0.0,
+   "differing_cells": 0,
+   "differing_text_cells": []
+  },
+  "modal_t4_pages vs github_actions_cpu_pages": {
+   "images": 13,
+   "identical_text_and_structure": 13,
+   "identical_within_tolerance": 13,
+   "max_bbox_diff_px": 0.0,
+   "differing_cells": 0,
+   "differing_text_cells": []
+  },
+  "modal_cpu_pages vs modal_t4_pages": {
+   "images": 13,
+   "identical_text_and_structure": 13,
+   "identical_within_tolerance": 13,
+   "max_bbox_diff_px": 0.0,
+   "differing_cells": 0,
+   "differing_text_cells": []
+  },
+  "mac_arm64_pages_run1 vs mac_arm64_pages_run2": {
+   "images": 13,
+   "identical_text_and_structure": 13,
+   "identical_within_tolerance": 13,
+   "max_bbox_diff_px": 0.0,
+   "differing_cells": 0,
+   "differing_text_cells": []
+  }
+ }
+}
