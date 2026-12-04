@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from kpi_extractor.evidence.printed import printed_number, printed_value_problem
+from kpi_extractor.evidence.printed import printed_number, printed_value_problem, reporting_currency
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "fixtures" / "evidence_v2_printed" / "cases.json").read_text())
 
@@ -25,7 +25,7 @@ def test_parse(case):
 @pytest.mark.parametrize("case", CASES["check"], ids=lambda c: c.get("description", "")[:60])
 def test_check(case):
     problem = printed_value_problem(case["evidence"], case["value"], case["unit"], case.get("currency"),
-                                    case.get("filing_currency"))
+                                    reporting_currency(case.get("filing_currency"), case.get("issuer_currencies", [])))
     if case["problem"] is None:
         assert problem is None, problem
     else:

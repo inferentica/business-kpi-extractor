@@ -1,5 +1,5 @@
 {
- "description": "Printed-value consistency (evidence contract v2 §5 and §8.3): how a printed number is read (parse) and whether a record's printed text denotes its observation's value, unit and currency (check). Each check gives the observation's value, unit and currency, and `filing_currency` (business_kpi_filings.currency of the record's accession, or null) for a bare $ or ¥. Run by publication.printed_value_check's database test, the TypeScript printedValueProblem and the extractor's mirror; all must agree. Synthetic values.",
+ "description": "Printed-value consistency (evidence contract v2 §5 and §8.3): how a printed number is read (parse) and whether a record's printed text denotes its observation's value, unit and currency (check). Each check gives the observation's value, unit and currency, `filing_currency` (business_kpi_filings.currency of the record's accession, or null) and `issuer_currencies` (the distinct non-null currencies of the company's filings; [] when absent) for a bare $ or ¥: the filing's currency, else the issuer's when exactly one. Run by publication.printed_value_check's database test, the TypeScript printedValueProblem and the extractor's mirror; all must agree. Synthetic values.",
  "parse": [
   {
    "text": "21,701",
@@ -1263,6 +1263,141 @@
    "unit": "currency",
    "currency": "USD",
    "filing_currency": "USD",
+   "problem": "prints 1,234 which does not establish USD"
+  },
+  {
+   "description": "issuer: bare $ with no filing currency and one issuer currency USD",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "issuer_currencies": [
+    "USD"
+   ],
+   "problem": null
+  },
+  {
+   "description": "issuer: bare dollars with no filing currency and one issuer currency USD",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions of dollars"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "issuer_currencies": [
+    "USD"
+   ],
+   "problem": null
+  },
+  {
+   "description": "issuer: the filing's own currency wins over the issuer's",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": "CAD",
+   "issuer_currencies": [
+    "USD"
+   ],
+   "problem": "prints $1,234 which does not establish USD"
+  },
+  {
+   "description": "issuer: two issuer currencies leave a bare $ unresolved",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "issuer_currencies": [
+    "USD",
+    "CAD"
+   ],
+   "problem": "prints $1,234 which does not establish USD"
+  },
+  {
+   "description": "issuer: no issuer currency leaves a bare $ unresolved",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "issuer_currencies": [],
+   "problem": "prints $1,234 which does not establish USD"
+  },
+  {
+   "description": "issuer: an issuer currency without that sign leaves a bare $ unresolved",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "$1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "issuer_currencies": [
+    "EUR"
+   ],
+   "problem": "prints $1,234 which does not establish USD"
+  },
+  {
+   "description": "issuer: bare yen with one issuer currency JPY",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "¥1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "JPY",
+   "filing_currency": null,
+   "issuer_currencies": [
+    "JPY"
+   ],
+   "problem": null
+  },
+  {
+   "description": "issuer: the issuer's currency never establishes an unmarked cell",
+   "evidence": {
+    "kind": "table",
+    "printed_text": "1,234",
+    "completeness": "reproducible",
+    "scale_text": "in millions"
+   },
+   "value": "1234000000",
+   "unit": "currency",
+   "currency": "USD",
+   "filing_currency": null,
+   "issuer_currencies": [
+    "USD"
+   ],
    "problem": "prints 1,234 which does not establish USD"
   }
  ]

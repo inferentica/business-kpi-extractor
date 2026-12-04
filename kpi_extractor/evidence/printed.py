@@ -128,6 +128,15 @@ def zero_dash(e: dict) -> bool:
     return e.get("kind") == "xbrl" and ZERO_FORMAT.search(fmt) is not None
 
 
+def reporting_currency(filing_currency: str | None, issuer_currencies=()) -> str | None:
+    """The currency a bare `$`/`¥`/"dollars"/"yen" resolves to (contract 8.3, `publication.reporting_currency`): the
+    record's filing's reporting currency, else the issuer's when all its filings with a known currency agree on one."""
+    if filing_currency:
+        return filing_currency
+    known = {c for c in issuer_currencies if c}
+    return known.pop() if len(known) == 1 else None
+
+
 def printed_value_problem(e: dict, value, unit: str, currency: str | None = None, filing_currency=None) -> str | None:
     """None when the record's printed text denotes the observation's value, unit and currency (sections 5 and 8.3);
     otherwise the backend's refusal."""
