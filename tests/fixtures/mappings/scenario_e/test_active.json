@@ -1,0 +1,18 @@
+{
+  "note": "isolated local test authority: test_active exists only in a local test database (quotiva.local_test = on); it is not production promotion",
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "scenario-e"
+    },
+    "contract_version": 2,
+    "mapping_states": [
+      {
+        "mapping_id": "map_5941e43de98e862880dd49c78a9101bc",
+        "reason": "isolated local test authority: test_active exists only in a local test database (quotiva.local_test = on); it is not production promotion",
+        "state": "test_active"
+      }
+    ],
+    "operation_id": "scenario-e:test-active:map_5941e43de98e862880dd49c78a9101bc"
+  }
+}
