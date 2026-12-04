@@ -1,0 +1,2152 @@
+{
+ "candidates": [
+  {
+   "title": "Bradesco: unit read as RS Million",
+   "cell": "BBD-003-tax-3Q25",
+   "candidate": {
+    "candidate_id": "rc_b249fb12f9de0e05",
+    "case": "Bradesco: unit read as RS Million [BBD-003-tax-3Q25]",
+    "published": false,
+    "source": {
+     "document": "bbdpr3q266k_003.jpg",
+     "document_sha256": "d43a6e5d295a7290282f7b531a7b82b2c3b94e10a0356f0f594558185b197391",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 824,
+      "height": 1166
+     },
+     "region": {
+      "x": 379.1,
+      "y": 400.8,
+      "width": 269.3,
+      "height": 92.9
+     },
+     "header_bbox": [
+      486.84,
+      151.05,
+      513.18,
+      163.98
+     ],
+     "page": null,
+     "image": "bbdpr3q266k_003.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      499.13,
+      440.82,
+      528.39,
+      453.75
+     ]
+    },
+    "row_label": "Income Tax / Social Contribution",
+    "section": [],
+    "column_header": [
+     "3Q25"
+    ],
+    "period_sought": "3Q25",
+    "unit_text": "RS Million",
+    "scale_text": null,
+    "raw_amount": "(1,574)",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "(1,574)"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "(1574)"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "(1,574)"
+     }
+    ],
+    "hold_reasons": [
+     {
+      "code": "unit_unverified",
+      "text": "The printed unit or scale of the table could not be verified"
+     }
+    ],
+    "reviewer_checks": [
+     "unit and scale"
+    ],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000129281426004994",
+     "document": "bbdpr3q266k_003.jpg",
+     "document_sha256": "d43a6e5d295a7290282f7b531a7b82b2c3b94e10a0356f0f594558185b197391",
+     "printed_text": "(1,574)",
+     "unit_text": "RS Million",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 824,
+       "height": 1166
+      },
+      "origin": "top_left",
+      "bbox": [
+       499.13,
+       440.82,
+       528.39,
+       453.75
+      ],
+      "label": {
+       "series": "Income Tax / Social Contribution",
+       "category": "3Q25"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "bbdpr3q266k_003.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "3Q25"
+      ]
+     }
+    },
+    "missing": [],
+    "notes": [
+     "Current agreement check: held (read by one OCR model only (DeepSeek))",
+     "Expected handling: held until the unit printed on the same table is verified",
+     "Printed (fixture transcription): (1,574)"
+    ]
+   },
+   "verdict": {
+    "verified": false,
+    "reasons": [
+     "unit_unverified"
+    ]
+   },
+   "current_agreement": "held"
+  },
+  {
+   "title": "Bradesco: unit read as RS Million",
+   "cell": "BBD-003-tax-3Q26",
+   "candidate": {
+    "candidate_id": "rc_de585adf0c69d864",
+    "case": "Bradesco: unit read as RS Million [BBD-003-tax-3Q26]",
+    "published": false,
+    "source": {
+     "document": "bbdpr3q266k_003.jpg",
+     "document_sha256": "d43a6e5d295a7290282f7b531a7b82b2c3b94e10a0356f0f594558185b197391",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 824,
+      "height": 1166
+     },
+     "region": {
+      "x": 270.3,
+      "y": 401.4,
+      "width": 269.3,
+      "height": 92.3
+     },
+     "header_bbox": [
+      366.3,
+      151.05,
+      392.63,
+      163.98
+     ],
+     "page": null,
+     "image": "bbdpr3q266k_003.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      390.29,
+      441.41,
+      419.55,
+      453.75
+     ]
+    },
+    "row_label": "Income Tax / Social Contribution",
+    "section": [],
+    "column_header": [
+     "3Q26"
+    ],
+    "period_sought": "3Q26",
+    "unit_text": "RS Million",
+    "scale_text": null,
+    "raw_amount": "(1,734)",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "(1,734)"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "(1.734)"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "(1,734)"
+     }
+    ],
+    "hold_reasons": [
+     {
+      "code": "digits_disagree",
+      "text": "Readers disagree on the printed digits"
+     },
+     {
+      "code": "unit_unverified",
+      "text": "The printed unit or scale of the table could not be verified"
+     }
+    ],
+    "reviewer_checks": [
+     "amount digits",
+     "unit and scale"
+    ],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000129281426004994",
+     "document": "bbdpr3q266k_003.jpg",
+     "document_sha256": "d43a6e5d295a7290282f7b531a7b82b2c3b94e10a0356f0f594558185b197391",
+     "printed_text": "(1,734)",
+     "unit_text": "RS Million",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 824,
+       "height": 1166
+      },
+      "origin": "top_left",
+      "bbox": [
+       390.29,
+       441.41,
+       419.55,
+       453.75
+      ],
+      "label": {
+       "series": "Income Tax / Social Contribution",
+       "category": "3Q26"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "bbdpr3q266k_003.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "3Q26"
+      ]
+     }
+    },
+    "missing": [],
+    "notes": [
+     "Current agreement check: held (read by one OCR model only (DeepSeek))",
+     "Expected handling: held until the unit printed on the same table is verified",
+     "Printed (fixture transcription): (1,734)"
+    ]
+   },
+   "verdict": {
+    "verified": false,
+    "reasons": [
+     "digits_disagree",
+     "unit_unverified"
+    ]
+   },
+   "current_agreement": "held"
+  },
+  {
+   "title": "ASE: digits disagree",
+   "cell": "ASX-image015-opinc-ex-Q2",
+   "candidate": {
+    "candidate_id": "rc_81cab6b991fb6915",
+    "case": "ASE: digits disagree [ASX-image015-opinc-ex-Q2]",
+    "published": false,
+    "source": {
+     "document": "image_015.jpg",
+     "document_sha256": "43fff7a1f638032a65759500d803b485400f1752b54d47a2b968fad4eaed7e16",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 821,
+      "height": 617
+     },
+     "region": {
+      "x": 523.6,
+      "y": 159.6,
+      "width": 283.1,
+      "height": 90.7
+     },
+     "header_bbox": [
+      635.56,
+      82.22,
+      684.0,
+      95.56
+     ],
+     "page": null,
+     "image": "image_015.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      643.56,
+      199.56,
+      686.67,
+      210.22
+     ]
+    },
+    "row_label": "Operating income excl. PPA",
+    "section": [],
+    "column_header": [
+     "Q2/20261 182"
+    ],
+    "period_sought": "Q2 2026",
+    "unit_text": "(Unaud (NT$ thousand)",
+    "scale_text": null,
+    "raw_amount": "21,932,480",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "21,932,480"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "21,932,480"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "21,932,490"
+     }
+    ],
+    "hold_reasons": [
+     {
+      "code": "digits_disagree",
+      "text": "Readers disagree on the printed digits"
+     },
+     {
+      "code": "period_header_unreadable",
+      "text": "The column's period heading could not be read"
+     }
+    ],
+    "reviewer_checks": [
+     "amount digits",
+     "period heading"
+    ],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000095010326016323",
+     "document": "image_015.jpg",
+     "document_sha256": "43fff7a1f638032a65759500d803b485400f1752b54d47a2b968fad4eaed7e16",
+     "printed_text": "21,932,480",
+     "unit_text": "(Unaud (NT$ thousand)",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 821,
+       "height": 617
+      },
+      "origin": "top_left",
+      "bbox": [
+       643.56,
+       199.56,
+       686.67,
+       210.22
+      ],
+      "label": {
+       "series": "Operating income excl. PPA",
+       "category": "Q2/20261 182"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "image_015.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "Q2/20261 182"
+      ]
+     }
+    },
+    "missing": [],
+    "notes": [
+     "Current agreement check: held (read by one OCR model only (DeepSeek))",
+     "Expected handling: held: 21,932,480 against 21,932,490, and the Q2 header is garbled",
+     "Printed (fixture transcription): 21,932,480"
+    ]
+   },
+   "verdict": {
+    "verified": false,
+    "reasons": [
+     "digits_disagree",
+     "period_header_unreadable"
+    ]
+   },
+   "current_agreement": "held"
+  },
+  {
+   "title": "ASE: digits disagree",
+   "cell": "ASX-image015-nonop-Q3",
+   "candidate": {
+    "candidate_id": "rc_cb1b7cff93c829d3",
+    "case": "ASE: digits disagree [ASX-image015-nonop-Q3]",
+    "published": false,
+    "source": {
+     "document": "image_015.jpg",
+     "document_sha256": "43fff7a1f638032a65759500d803b485400f1752b54d47a2b968fad4eaed7e16",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 821,
+      "height": 617
+     },
+     "region": {
+      "x": 595.6,
+      "y": 172.0,
+      "width": 225.4,
+      "height": 92.4
+     },
+     "header_bbox": [
+      698.67,
+      81.78,
+      747.56,
+      95.11
+     ],
+     "page": null,
+     "image": "image_015.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      715.56,
+      212.0,
+      753.33,
+      224.44
+     ]
+    },
+    "row_label": "Non Op gain/(loss)",
+    "section": [],
+    "column_header": [
+     "Q3/2026 152"
+    ],
+    "period_sought": "Q3 2026",
+    "unit_text": "(Unaud (NT$ thousand)",
+    "scale_text": null,
+    "raw_amount": "(431,762)",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "(431,762)"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "(431,762)"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "(411,762)"
+     }
+    ],
+    "hold_reasons": [
+     {
+      "code": "digits_disagree",
+      "text": "Readers disagree on the printed digits"
+     }
+    ],
+    "reviewer_checks": [
+     "amount digits"
+    ],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000095010326016323",
+     "document": "image_015.jpg",
+     "document_sha256": "43fff7a1f638032a65759500d803b485400f1752b54d47a2b968fad4eaed7e16",
+     "printed_text": "(431,762)",
+     "unit_text": "(Unaud (NT$ thousand)",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 821,
+       "height": 617
+      },
+      "origin": "top_left",
+      "bbox": [
+       715.56,
+       212.0,
+       753.33,
+       224.44
+      ],
+      "label": {
+       "series": "Non Op gain/(loss)",
+       "category": "Q3/2026 152"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "image_015.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "Q3/2026 152"
+      ]
+     }
+    },
+    "missing": [],
+    "notes": [
+     "Current agreement check: held (read by one OCR model only (DeepSeek))",
+     "Expected handling: held: (431,762) against (411,762)",
+     "Printed (fixture transcription): (431,762)"
+    ]
+   },
+   "verdict": {
+    "verified": false,
+    "reasons": [
+     "digits_disagree"
+    ]
+   },
+   "current_agreement": "held"
+  },
+  {
+   "title": "Rio Tinto: garbled Q4 heading",
+   "cell": "RIO-results024-hamersley-Q4",
+   "candidate": {
+    "candidate_id": "rc_cf8dca5d91335d85",
+    "case": "Rio Tinto: garbled Q4 heading [RIO-results024-hamersley-Q4]",
+    "published": false,
+    "source": {
+     "document": "ex1prodresults024.jpg",
+     "document_sha256": "5987db41b44de1f45b75d676c9727f2b7ffd99d1a66aa2e0532be2fab3566641",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 968,
+      "height": 1365
+     },
+     "region": {
+      "x": 430.0,
+      "y": 207.0,
+      "width": 288.8,
+      "height": 97.2
+     },
+     "header_bbox": [
+      512.88,
+      147.92,
+      598.12,
+      181.63
+     ],
+     "page": null,
+     "image": "ex1prodresults024.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      550.0,
+      246.99,
+      598.81,
+      264.19
+     ]
+    },
+    "row_label": "Hamersley mines",
+    "section": [
+     "Production ('000 tonnes) (a)"
+    ],
+    "column_header": [
+     "004 2025"
+    ],
+    "period_sought": "Q4 2025",
+    "unit_text": null,
+    "scale_text": null,
+    "raw_amount": "63,972",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "63,972"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": null
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "63,972"
+     }
+    ],
+    "hold_reasons": [
+     {
+      "code": "period_header_unreadable",
+      "text": "The column's period heading could not be read"
+     }
+    ],
+    "reviewer_checks": [
+     "period heading"
+    ],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000086306426000041",
+     "document": "ex1prodresults024.jpg",
+     "document_sha256": "5987db41b44de1f45b75d676c9727f2b7ffd99d1a66aa2e0532be2fab3566641",
+     "printed_text": "63,972",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 968,
+       "height": 1365
+      },
+      "origin": "top_left",
+      "bbox": [
+       550.0,
+       246.99,
+       598.81,
+       264.19
+      ],
+      "label": {
+       "series": "Hamersley mines",
+       "category": "004 2025"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "ex1prodresults024.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "004 2025"
+      ]
+     }
+    },
+    "missing": [
+     "unit_text"
+    ],
+    "notes": [
+     "Current agreement check: held (read by one OCR model only (DeepSeek))",
+     "Expected handling: Q4 held",
+     "Printed (fixture transcription): 63,972"
+    ]
+   },
+   "verdict": {
+    "verified": false,
+    "reasons": [
+     "period_header_unreadable"
+    ]
+   },
+   "current_agreement": "held"
+  },
+  {
+   "title": "Rio Tinto: positive control",
+   "cell": "RIO-results024-hamersley-Q3",
+   "candidate": {
+    "candidate_id": "rc_c145c0dee6b69a9a",
+    "case": "Rio Tinto: positive control [RIO-results024-hamersley-Q3]",
+    "published": false,
+    "source": {
+     "document": "ex1prodresults024.jpg",
+     "document_sha256": "5987db41b44de1f45b75d676c9727f2b7ffd99d1a66aa2e0532be2fab3566641",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 968,
+      "height": 1365
+     },
+     "region": {
+      "x": 577.1,
+      "y": 206.3,
+      "width": 286.8,
+      "height": 99.3
+     },
+     "header_bbox": [
+      708.12,
+      147.92,
+      744.56,
+      181.63
+     ],
+     "page": null,
+     "image": "ex1prodresults024.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      697.12,
+      246.31,
+      743.88,
+      265.57
+     ]
+    },
+    "row_label": "Hamersley mines",
+    "section": [
+     "Production ('000 tonnes) (a)"
+    ],
+    "column_header": [
+     "Q3 2026"
+    ],
+    "period_sought": "Q3 2026",
+    "unit_text": null,
+    "scale_text": null,
+    "raw_amount": "58,073",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "58,073"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "58,073"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "58,073"
+     }
+    ],
+    "hold_reasons": [],
+    "reviewer_checks": [],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000086306426000041",
+     "document": "ex1prodresults024.jpg",
+     "document_sha256": "5987db41b44de1f45b75d676c9727f2b7ffd99d1a66aa2e0532be2fab3566641",
+     "printed_text": "58,073",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 968,
+       "height": 1365
+      },
+      "origin": "top_left",
+      "bbox": [
+       697.12,
+       246.31,
+       743.88,
+       265.57
+      ],
+      "label": {
+       "series": "Hamersley mines",
+       "category": "Q3 2026"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "ex1prodresults024.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "Q3 2026"
+      ]
+     }
+    },
+    "missing": [
+     "unit_text"
+    ],
+    "notes": [
+     "Current agreement check: accepted",
+     "Expected handling: Q3 reads cleanly",
+     "Printed (fixture transcription): 58,073"
+    ]
+   },
+   "verdict": {
+    "verified": true,
+    "reasons": []
+   },
+   "current_agreement": "accepted"
+  },
+  {
+   "title": "Ambev: merged cell",
+   "cell": "ABEV-007-margin",
+   "candidate": {
+    "candidate_id": "rc_81fe26786d5a8bc2",
+    "case": "Ambev: merged cell [ABEV-007-margin]",
+    "published": false,
+    "source": {
+     "document": "abev202610296k_007.jpg",
+     "document_sha256": "63ea3b80d4626468945306d50ab98058710e9e8dc228a5ccc71c7a7305074d9d",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 1467,
+      "height": 825
+     },
+     "region": {
+      "x": 396.9,
+      "y": 265.6,
+      "width": 457.4,
+      "height": 106.5
+     },
+     "header_bbox": [
+      522.07,
+      219.48,
+      733.56,
+      267.35
+     ],
+     "page": null,
+     "image": "abev202610296k_007.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      516.89,
+      305.65,
+      734.3,
+      332.17
+     ]
+    },
+    "row_label": "BRAZIL BEER",
+    "section": [],
+    "column_header": [
+     "EBITDA",
+     "EBITDA MARGIN"
+    ],
+    "period_sought": "9M26",
+    "unit_text": null,
+    "scale_text": null,
+    "raw_amount": "+6.9% -30 BPS",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "+6.9% -30 BPS"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "+6.9%-30BPS"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "-30 BPS"
+     }
+    ],
+    "hold_reasons": [
+     {
+      "code": "not_scalar",
+      "text": "The cell holds more than one figure (merged or a range)"
+     },
+     {
+      "code": "digits_disagree",
+      "text": "Readers disagree on the printed digits"
+     }
+    ],
+    "reviewer_checks": [
+     "cell boundaries",
+     "amount digits"
+    ],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000129281426005040",
+     "document": "abev202610296k_007.jpg",
+     "document_sha256": "63ea3b80d4626468945306d50ab98058710e9e8dc228a5ccc71c7a7305074d9d",
+     "printed_text": "+6.9% -30 BPS",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 1467,
+       "height": 825
+      },
+      "origin": "top_left",
+      "bbox": [
+       516.89,
+       305.65,
+       734.3,
+       332.17
+      ],
+      "label": {
+       "series": "BRAZIL BEER",
+       "category": "EBITDA / EBITDA MARGIN"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "abev202610296k_007.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "EBITDA",
+       "EBITDA MARGIN"
+      ]
+     }
+    },
+    "missing": [
+     "unit_text"
+    ],
+    "notes": [
+     "Current agreement check: held (read by one OCR model only (DeepSeek))",
+     "Expected handling: scalar rejected; both labels shown",
+     "Printed (fixture transcription): -30 BPS"
+    ]
+   },
+   "verdict": {
+    "verified": false,
+    "reasons": [
+     "not_scalar",
+     "digits_disagree"
+    ]
+   },
+   "current_agreement": "held"
+  },
+  {
+   "title": "Ford: positive control",
+   "cell": "F-2026002-blue-Q3",
+   "candidate": {
+    "candidate_id": "rc_b4c855602745d898",
+    "case": "Ford: positive control [F-2026002-blue-Q3]",
+    "published": false,
+    "source": {
+     "document": "exhibit99tooctober282026002.jpg",
+     "document_sha256": "6384c13f4655a677b7b654f4e671f667bc352a74a1401f69d5c1b84964e3ef9c",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 1055,
+      "height": 1365
+     },
+     "region": {
+      "x": 387.6,
+      "y": 333.6,
+      "width": 290.8,
+      "height": 107.5
+     },
+     "header_bbox": [
+      465.68,
+      246.31,
+      572.15,
+      295.84
+     ],
+     "page": null,
+     "image": "exhibit99tooctober282026002.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      507.58,
+      373.59,
+      558.41,
+      401.11
+     ]
+    },
+    "row_label": "EBIT ($M)",
+    "section": [
+     "Ford Blue Segment"
+    ],
+    "column_header": [
+     "Third Quarter",
+     "2026"
+    ],
+    "period_sought": "Q3 2026",
+    "unit_text": null,
+    "scale_text": null,
+    "raw_amount": "1,392",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "1,392"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "1,392"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "1,392"
+     }
+    ],
+    "hold_reasons": [],
+    "reviewer_checks": [],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000003799626000190",
+     "document": "exhibit99tooctober282026002.jpg",
+     "document_sha256": "6384c13f4655a677b7b654f4e671f667bc352a74a1401f69d5c1b84964e3ef9c",
+     "printed_text": "1,392",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 1055,
+       "height": 1365
+      },
+      "origin": "top_left",
+      "bbox": [
+       507.58,
+       373.59,
+       558.41,
+       401.11
+      ],
+      "label": {
+       "series": "EBIT ($M)",
+       "category": "Third Quarter / 2026"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "exhibit99tooctober282026002.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "Third Quarter",
+       "2026"
+      ]
+     }
+    },
+    "missing": [
+     "unit_text"
+    ],
+    "notes": [
+     "Current agreement check: accepted",
+     "Expected handling: repeated segment names and two-level headers read cleanly",
+     "Printed (fixture transcription): 1,392"
+    ]
+   },
+   "verdict": {
+    "verified": true,
+    "reasons": []
+   },
+   "current_agreement": "accepted"
+  },
+  {
+   "title": "Ford: positive control",
+   "cell": "F-2026002-modele-9M",
+   "candidate": {
+    "candidate_id": "rc_a233ea79d1d9623a",
+    "case": "Ford: positive control [F-2026002-modele-9M]",
+    "published": false,
+    "source": {
+     "document": "exhibit99tooctober282026002.jpg",
+     "document_sha256": "6384c13f4655a677b7b654f4e671f667bc352a74a1401f69d5c1b84964e3ef9c",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 1055,
+      "height": 1365
+     },
+     "region": {
+      "x": 701.5,
+      "y": 489.1,
+      "width": 298.4,
+      "height": 107.5
+     },
+     "header_bbox": [
+      767.9,
+      246.99,
+      905.27,
+      295.84
+     ],
+     "page": null,
+     "image": "exhibit99tooctober282026002.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      821.47,
+      529.08,
+      879.85,
+      556.6
+     ]
+    },
+    "row_label": "EBIT ($M)",
+    "section": [
+     "Ford Model e Segment"
+    ],
+    "column_header": [
+     "First Nine Months",
+     "2026"
+    ],
+    "period_sought": "9M 2026",
+    "unit_text": null,
+    "scale_text": null,
+    "raw_amount": "(2,754)",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "(2,754)"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "(2,754)"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "(2,754)"
+     }
+    ],
+    "hold_reasons": [],
+    "reviewer_checks": [],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000003799626000190",
+     "document": "exhibit99tooctober282026002.jpg",
+     "document_sha256": "6384c13f4655a677b7b654f4e671f667bc352a74a1401f69d5c1b84964e3ef9c",
+     "printed_text": "(2,754)",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 1055,
+       "height": 1365
+      },
+      "origin": "top_left",
+      "bbox": [
+       821.47,
+       529.08,
+       879.85,
+       556.6
+      ],
+      "label": {
+       "series": "EBIT ($M)",
+       "category": "First Nine Months / 2026"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "exhibit99tooctober282026002.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "First Nine Months",
+       "2026"
+      ]
+     }
+    },
+    "missing": [
+     "unit_text"
+    ],
+    "notes": [
+     "Current agreement check: accepted",
+     "Expected handling: repeated segment names and two-level headers read cleanly",
+     "Printed (fixture transcription): (2,754)"
+    ]
+   },
+   "verdict": {
+    "verified": true,
+    "reasons": []
+   },
+   "current_agreement": "accepted"
+  },
+  {
+   "title": "TSMC: positive control",
+   "cell": "TSM-presentatione004-rev-usd-3Q26",
+   "candidate": {
+    "candidate_id": "rc_4aefe36b5ebeb3cb",
+    "case": "TSMC: positive control [TSM-presentatione004-rev-usd-3Q26]",
+    "published": false,
+    "source": {
+     "document": "a3q26presentatione004.jpg",
+     "document_sha256": "fd8dc18d197d07efd484f019f49c9b2616695de2b7746dddb620bb436e3d4f3e",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 1365,
+      "height": 768
+     },
+     "region": {
+      "x": 493.7,
+      "y": 239.1,
+      "width": 286.1,
+      "height": 99.9
+     },
+     "header_bbox": [
+      612.32,
+      211.89,
+      658.42,
+      233.83
+     ],
+     "page": null,
+     "image": "a3q26presentatione004.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      613.7,
+      279.09,
+      659.8,
+      298.97
+     ]
+    },
+    "row_label": "Net Revenue (US$ billions)",
+    "section": [],
+    "column_header": [
+     "3Q26"
+    ],
+    "period_sought": "3Q26",
+    "unit_text": "(In NT$ billions unless otherwise noted)",
+    "scale_text": null,
+    "raw_amount": "46.72",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "46.72"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "46.72"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "46.72"
+     }
+    ],
+    "hold_reasons": [],
+    "reviewer_checks": [],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000104617926000726",
+     "document": "a3q26presentatione004.jpg",
+     "document_sha256": "fd8dc18d197d07efd484f019f49c9b2616695de2b7746dddb620bb436e3d4f3e",
+     "printed_text": "46.72",
+     "unit_text": "(In NT$ billions unless otherwise noted)",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 1365,
+       "height": 768
+      },
+      "origin": "top_left",
+      "bbox": [
+       613.7,
+       279.09,
+       659.8,
+       298.97
+      ],
+      "label": {
+       "series": "Net Revenue (US$ billions)",
+       "category": "3Q26"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "a3q26presentatione004.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "3Q26"
+      ]
+     }
+    },
+    "missing": [],
+    "notes": [
+     "Current agreement check: accepted",
+     "Expected handling: two currencies kept apart",
+     "Printed (fixture transcription): 46.72"
+    ]
+   },
+   "verdict": {
+    "verified": true,
+    "reasons": []
+   },
+   "current_agreement": "accepted"
+  },
+  {
+   "title": "TSMC: positive control",
+   "cell": "TSM-presentatione004-rev-twd-3Q26",
+   "candidate": {
+    "candidate_id": "rc_d37bfd3a87e26ed4",
+    "case": "TSMC: positive control [TSM-presentatione004-rev-twd-3Q26]",
+    "published": false,
+    "source": {
+     "document": "a3q26presentatione004.jpg",
+     "document_sha256": "fd8dc18d197d07efd484f019f49c9b2616695de2b7746dddb620bb436e3d4f3e",
+     "space": "image_pixels",
+     "origin": "top_left",
+     "page_size": {
+      "width": 1365,
+      "height": 768
+     },
+     "region": {
+      "x": 483.4,
+      "y": 266.5,
+      "width": 306.7,
+      "height": 102.6
+     },
+     "header_bbox": [
+      612.32,
+      211.89,
+      658.42,
+      233.83
+     ],
+     "page": null,
+     "image": "a3q26presentatione004.jpg",
+     "crop_transform": null,
+     "crop_png": null,
+     "bbox": [
+      603.38,
+      306.51,
+      670.12,
+      329.14
+     ]
+    },
+    "row_label": "Net Revenue",
+    "section": [],
+    "column_header": [
+     "3Q26"
+    ],
+    "period_sought": "3Q26",
+    "unit_text": "(In NT$ billions unless otherwise noted)",
+    "scale_text": null,
+    "raw_amount": "1,494.24",
+    "readings": [
+     {
+      "reader": "docling",
+      "family": "rapidocr",
+      "text": "1,494.24"
+     },
+     {
+      "reader": "rapidocr-x2",
+      "family": "rapidocr",
+      "text": "1,494.24"
+     },
+     {
+      "reader": "deepseek-layout",
+      "family": "deepseek",
+      "text": "1,494.24"
+     }
+    ],
+    "hold_reasons": [],
+    "reviewer_checks": [],
+    "provenance": {
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ]
+    },
+    "evidence": {
+     "kind": "page",
+     "accession": "000104617926000726",
+     "document": "a3q26presentatione004.jpg",
+     "document_sha256": "fd8dc18d197d07efd484f019f49c9b2616695de2b7746dddb620bb436e3d4f3e",
+     "printed_text": "1,494.24",
+     "unit_text": "(In NT$ billions unless otherwise noted)",
+     "source_published_precision": "unknown",
+     "source_published_confidence": "unknown",
+     "ingested_precision": "unknown",
+     "reader": "docling",
+     "reader_version": "docling-adapter/1+docling-2.155.0",
+     "reader_config": "sha256:00b81275c958fadcaff83558966c6d3b3f545e5ef3e4d101e14353b26d48445c",
+     "models": [
+      {
+       "name": "docling-project/docling-layout-heron",
+       "revision": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+       "role": "locate"
+      },
+      {
+       "name": "docling-project/docling-models:tableformer-accurate",
+       "revision": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+       "role": "structure"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_det_small.pth",
+       "revision": "3.10.0+sha256:fbdc74c97ea7b770",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:PP-OCRv6_rec_small.pth",
+       "revision": "3.10.0+sha256:0107b2ad694ccc9b",
+       "role": "read"
+      },
+      {
+       "name": "rapidocr:ch_ppocr_mobile_v2.0_cls_mobile.pth",
+       "revision": "3.10.0+sha256:bfe13860824b3365",
+       "role": "read"
+      }
+     ],
+     "disclosure_role": "direct",
+     "completeness": "partial",
+     "locator": {
+      "space": "image_pixels",
+      "page_size": {
+       "width": 1365,
+       "height": 768
+      },
+      "origin": "top_left",
+      "bbox": [
+       603.38,
+       306.51,
+       670.12,
+       329.14
+      ],
+      "label": {
+       "series": "Net Revenue",
+       "category": "3Q26"
+      },
+      "value_source": "ocr",
+      "readers": [
+       {
+        "reader": "docling",
+        "version": "2.155.0",
+        "family": "rapidocr"
+       }
+      ],
+      "image": "a3q26presentatione004.jpg",
+      "rotation": 0,
+      "crop": null,
+      "column_header": [
+       "3Q26"
+      ]
+     }
+    },
+    "missing": [],
+    "notes": [
+     "Current agreement check: accepted",
+     "Expected handling: two currencies kept apart",
+     "Printed (fixture transcription): 1,494.24"
+    ]
+   },
+   "verdict": {
+    "verified": true,
+    "reasons": []
+   },
+   "current_agreement": "accepted"
+  }
+ ]
+}

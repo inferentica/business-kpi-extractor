@@ -97,6 +97,17 @@ gh workflow run extract.yml -f symbols=TSM -f quarters=20             # producti
 gh workflow run evaluate.yml                                          # score against the golden set
 ```
 
+## Docling (optional, advisory, review-only)
+
+`kpi_extractor/readers/docling/` can read difficult tables (native PDFs, image-only exhibit pages) with Docling and return
+candidate cells with their place in the original page, as partial `page` evidence. It is never the default parser and
+publishes nothing. Docling is not in the base install: it runs in a separate worker process in its own virtualenv
+(`pip install '.[docling]'` there; `evals/docling_requirements.lock` is the resolved set the evaluation ran in) with bounded
+pages, wall time and concurrency, and the pinned models in `evals/docling_models.lock.json`. A timeout or an unreadable page
+leaves the original reader's result alone. The evaluation (`kpi_extractor/evals/docling_cells.py`), the review handoff
+demonstration (`review_demo.py`), the targeted recovery evaluation (`recovery.py`) and the compute benchmark
+(`docling_benchmark.py`) run on demand, never in the default test run.
+
 ## Verifying a change before it is pushed
 
 Every change passes the regression net first, in one command:
