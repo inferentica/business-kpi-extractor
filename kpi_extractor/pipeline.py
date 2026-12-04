@@ -29,6 +29,7 @@ from .owner.refresh import NOT_RESULTS, OwnerRefresh, is_owner_spec
 from .domain.fiscal import with_first_year
 from .sources import source as filing_source
 from .sources.base import FilingRef, FilingSource
+from .quality.series_links import same_reading_twice
 from .quality.metric_totals import unbalanced_quarters
 from .quality.reasons import METRIC_TOTAL
 from .ai import Spec
@@ -476,6 +477,9 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self.store.write(self._adopt_restated_quarters())
         for rows in self._fix_mislabelled_quarters():
             self.store.write(rows)
+        if held := same_reading_twice(self.values):
+            self.log(f"{self.symbol}: {len(held)} figures held: one reading stored under two keys of a breakdown period")
+            self.store.write(held)
         if held := unbalanced_quarters(self.values, METRIC_TOTAL):
             self.log(f"{self.symbol}: {len(held)} figures held: their group's lines do not add up to its total")
             self.store.write(held)
