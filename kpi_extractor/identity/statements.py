@@ -7,6 +7,7 @@ keyword without the line's name is no statement about the line; the line's name 
 Patterns are generic issuer phrasing (no company, ticker or line is named here)."""
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass
 
@@ -134,6 +135,7 @@ def _spelled(core_name: str) -> str:
     return r"\s*(?:&|and)\s*".join(w.replace(r"\ ", r"\s+") for w in words)
 
 
+@functools.lru_cache(maxsize=4096)
 def _pattern(name: str) -> re.Pattern | None:
     stem = _SUFFIX.sub("", name).strip() or name
     if len(stem) < 3 and stem.lower() not in ("us",):

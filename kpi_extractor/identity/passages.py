@@ -65,12 +65,18 @@ class SourceText:
 
     def sentences(self):
         """(block_id, block_index, sentence) for every sentence of every text block, in document order."""
+        return iter(self._sentences)
+
+    @functools.cached_property
+    def _sentences(self) -> list[tuple[str, int, str]]:
+        out = []
         for index, (block_id, block) in enumerate(self.document.blocks.items()):
             text = block_text(block.text)
             for sentence in _SENTENCE_END.split(text):
                 sentence = sentence.strip()
                 if 12 <= len(sentence) <= MAX_SENTENCE:
-                    yield block_id, index, sentence
+                    out.append((block_id, index, sentence))
+        return out
 
     def sentence_passage(self, block_id: str, block_index: int, sentence: str) -> Passage:
         text = block_text(self.document.blocks[block_id].text)
