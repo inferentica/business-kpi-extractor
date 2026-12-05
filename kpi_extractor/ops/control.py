@@ -180,3 +180,48 @@ class DryRunControl:
 
     def ai(self, symbol: str, purpose: str, system: str, user: str, thinking: bool, model: str = "flash", **_trace) -> str:
         return ""
+
+
+# --- the local test boundary (Quotiva V2 Phase 3 finalization §7.6) ---------------------------------------------------
+
+LOCAL_TEST_FLAG = "QUOTIVA_LOCAL_TEST"
+_LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
+# What the registry flow asks of the control plane: the registry and slot reads, and publication. Nothing else.
+LOCAL_OPERATIONS = ("l5_registry", "l5_slots", "publish")
+
+
+def local_url(url: str) -> bool:
+    parsed = urllib.parse.urlsplit(url)
+    return parsed.scheme == "http" and (parsed.hostname or "") in tuple(h.strip("[]") for h in _LOCAL_HOSTS)
+
+
+class LocalControlPlane(ControlPlane):
+    """The control plane's local test boundary (quotiva-co/quotiva scripts/l5-local/control-server.ts: the real handler
+    code over a local test PostgreSQL). For tests only: refused unless the URL is plain HTTP on this machine and
+    QUOTIVA_LOCAL_TEST=on; it sends no GitHub token, asks no model and reads no OCR, and calls only the registry flow's
+    operations. The production `ControlPlane` is unchanged."""
+
+    def __init__(self, url: str, run_id: str, env=None):
+        environment = os.environ if env is None else env
+        if environment.get(LOCAL_TEST_FLAG) != "on":
+            raise ControlError(f"the local control plane is a test boundary: set {LOCAL_TEST_FLAG}=on")
+        if not local_url(url):
+            raise ControlError(f"the local control plane runs on this machine only, not {url}")
+        super().__init__(url)
+        self.run_id = run_id
+        self.calls: list[str] = []
+
+    def call(self, operation: str, timeout: float = 90, attempts: int = 1, **payload) -> dict:
+        if operation not in LOCAL_OPERATIONS:
+            raise ControlError(f"{operation} is not an operation of the local registry flow")
+        self.calls.append(operation)
+        return super().call(operation, timeout=timeout, attempts=attempts, **payload)
+
+    def ai(self, *_args, **_kwargs) -> str:
+        raise ControlError("ai refused: the local registry flow never asks a model")
+
+    def ocr(self, *_args, **_kwargs) -> dict:
+        raise ControlError("ocr refused: the local registry flow never asks a model")
+
+    def _oidc_token(self) -> str:
+        return "local-test"
