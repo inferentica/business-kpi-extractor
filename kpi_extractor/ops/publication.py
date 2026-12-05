@@ -207,6 +207,7 @@ REASONS = {
     "CORRECT": ("misread_value", "wrong_period", "wrong_unit_scale", "wrong_location", "wrong_source", "input_corrected"),
     "RESTATE": ("issuer_restatement",),
 }
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _EVENT_REF = re.compile(r"^#([0-9]+)$")
 
 
@@ -294,18 +295,30 @@ class PublicationRequest:
         """Another disclosure of an observation already recorded (contracts 2.4 scenario 7): no event; an earlier verified
         disclosure moves its availability, a later one adds the record only. `continuity` (contract v2 section 8.2,
         `{"basis", "ref"}`) says why this printing is that observation; equal numbers never do."""
-        # `relationship` is never the extractor's: it does not know a relationship's source scope (owner, 2026-12-05).
-        if not continuity or continuity.get("basis") not in ("xbrl_fact", "mapping") or continuity.get("ref"):
+        # The bases and their references (one contract with the backend, 20261206100400): xbrl_fact and the owner mapping
+        # name no reference; a registry mapping names its `map_…` ID; a relationship (owner Decision 1, 2026-12-05:
+        # controlled relationship continuity) names the exact live SAME/RENAMED decision. The backend checks the record
+        # against the exact reference; naming one proves nothing by itself.
+        basis, ref = (continuity or {}).get("basis"), (continuity or {}).get("ref")
+        if not (basis == "xbrl_fact" and not ref or basis == "mapping" and (not ref or str(ref).startswith("map_"))
+                or basis == "relationship" and _UUID.match(str(ref or ""))):
             raise PublicationBuildError("evidence added to a recorded observation needs its continuity basis (contract v2 "
-                                        "section 8.2): xbrl_fact or mapping; the extractor never states a relationship")
+                                        "section 8.2): xbrl_fact, mapping (owner, or a registry map_ reference) or "
+                                        "relationship (the exact decision)")
         self._evidence.append((observation_id, evidence, dict(continuity)))
 
     def add_public_keys(self, keys: list[dict]) -> None:
         self._public_keys.extend(keys)
 
     def publish(self, observation: str, *, predecessor_event_id: str | None = None, reason_code: str = "first_disclosure",
-                related_event_ids: tuple[str, ...] = ()) -> str:
-        return self._event("PUBLISH", observation, predecessor_event_id, reason_code, related_event_ids=related_event_ids)
+                related_event_ids: tuple[str, ...] = (), continuity: dict | None = None) -> str:
+        """`continuity` (Phase 3): the exact registry decision a new period of an existing series continues on —
+        `{"kind": "mapping", "ref": "map_…"}` or `{"kind": "relationship", "ref": <uuid>}`; the backend checks it."""
+        if continuity is not None and not (continuity.get("kind") == "mapping" and str(continuity.get("ref", "")).startswith("map_")
+                                           or continuity.get("kind") == "relationship" and _UUID.match(str(continuity.get("ref", "")))):
+            raise PublicationBuildError(f"PUBLISH continuity must name a registry mapping or relationship: {continuity}")
+        return self._event("PUBLISH", observation, predecessor_event_id, reason_code, related_event_ids=related_event_ids,
+                           continuity=continuity)
 
     def correct(self, observation: str, *, replaces_observation_id: str, predecessor_event_id: str, reason_code: str,
                 proof: tuple[str, ...], related_event_ids: tuple[str, ...] = (), reason_text: str | None = None) -> str:

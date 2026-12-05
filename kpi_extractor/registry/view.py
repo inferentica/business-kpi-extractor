@@ -83,9 +83,13 @@ class RegistryView:
         return [n for n in self.names if " ".join(n["name"].lower().split()) == wanted]
 
     # --- relationships and certainty ------------------------------------------------------------------------------
-    def relationships_of(self, group_key: str, kpi_key: str) -> list[dict]:
+    def relationships_of(self, group_key: str, kpi_key: str, period: dict | None = None) -> list[dict]:
+        """The series' live relationships in recording order (the batch's feed_seq, then the record's seq in it: the
+        backend's authoritative order, never the ID); only those whose window covers `period` when given."""
         series = {"group_key": group_key, "kpi_key": kpi_key}
-        return [r for r in self.relationships if series in (r.get("from_series") or []) + (r.get("to_series") or [])]
+        named = [r for r in self.relationships if series in (r.get("from_series") or []) + (r.get("to_series") or [])
+                 and (period is None or covers(r.get("effective_from"), r.get("effective_to"), period))]
+        return sorted(named, key=lambda r: (r.get("feed_seq") or 0, r.get("seq") or 0))
 
     @staticmethod
     def relationship_documents(relationship: dict) -> set[str]:
@@ -93,17 +97,26 @@ class RegistryView:
         scope. Empty when unknown, so nothing is continued on a scope the extractor cannot see."""
         return set(relationship.get("evidence_documents") or [])
 
-    def certainty(self, group_key: str, kpi_key: str) -> str:
-        """contracts §3.4 as registry.certainty derives it (without commit order, the last record listed decides)."""
-        named = self.relationships_of(group_key, kpi_key)
+    def certainty(self, group_key: str, kpi_key: str, period: dict | None = None) -> str:
+        """contracts §3.4 as registry.certainty derives it: for `period`, the latest decision covering it; without a
+        period, a summary over all decisions (never authority for a particular reading)."""
+        named = self.relationships_of(group_key, kpi_key, period)
         if named:
             last = named[-1]
             if last["type"] == "UNCERTAIN":
                 return "uncertain"
             return "provisional" if last.get("decided_by") == "legacy" else "resolved"
-        if any(l["status"] == "provisional" for l in self.links_of(group_key, kpi_key)):
+        if any(l["status"] == "provisional" for l in self.links_of(group_key, kpi_key, period)):
             return "provisional"
         return "resolved"
+
+    def verification(self, group_key: str, kpi_key: str, period: dict | None = None) -> str:
+        """What the registry proves about the series (registry.verification): verified (an established link),
+        provisional, structural (the legacy attachment, semantically unverified) or unlinked. Separate from certainty."""
+        links = self.links_of(group_key, kpi_key, period)
+        if not links:
+            return "unlinked"
+        return "verified" if links[0]["status"] == "established" else links[0]["status"]
 
     # --- mappings -------------------------------------------------------------------------------------------------
     def active_mappings(self, group_key: str, kpi_key: str) -> list[dict]:
@@ -111,11 +124,20 @@ class RegistryView:
                 and m.get("state") in ("active", "test_active")]
 
     def mapping_applies(self, mapping: dict, period: dict) -> str | None:
-        """None when the mapping may read this period (registry.mapping_applies, client side); otherwise why not."""
-        if mapping.get("state") not in ("active", "test_active"):
-            return f"the mapping is {mapping.get('state') or 'unrecorded'}, not active"
+        """None when the mapping may read this period (registry.mapping_applies, client side); otherwise why not. The
+        backend checks again, against the record itself, before anything is published."""
+        semantics = mapping.get("period_semantics") or "quarter"
+        fiscal_period = period["fiscal_period"]
+        if not (semantics == "quarter" and fiscal_period in ("Q1", "Q2", "Q3", "Q4")
+                or semantics == "half" and fiscal_period in ("H1", "H2")
+                or semantics == "nine_months" and fiscal_period == "9M" or semantics == "year" and fiscal_period == "FY"
+                or semantics in ("instant", "ytd")):
+            return f"a {semantics} mapping does not read {fiscal_period}"
         if not covers(mapping.get("effective_from"), mapping.get("effective_to"), period):
             return "outside the mapping's effective periods"
+        if mapping.get("state") not in ("active", "test_active"):
+            return f"the mapping is {mapping.get('state') or 'unrecorded'}, not active"
+        linked = False
         for link in self.links_of(mapping["group_key"], mapping["kpi_key"], period):
             if link["metric_id"] != mapping["metric_id"]:
                 return "the series is linked to another metric for this period"
@@ -123,6 +145,9 @@ class RegistryView:
                 return "the series' definition for this period differs from the mapping's"
             if link.get("basis_ref") and link["basis_ref"] != mapping["basis_ref"]:
                 return "the series' basis for this period differs from the mapping's"
+            linked = linked or link["status"] == "established"
+        if not linked:
+            return "no established identity link of the series covers this period"
         for definition in self.definitions:
             if definition.get("metric_id") == mapping["metric_id"] and definition["definition_ref"] != mapping["definition_ref"] \
                     and definition.get("effective_from") and covers(definition.get("effective_from"), definition.get("effective_to"), period):
