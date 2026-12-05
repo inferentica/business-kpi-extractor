@@ -51,9 +51,35 @@ class Quote:
         return f"&{self.ref}"
 
 
+# The backend's vocabularies (registry.entities.kind, registry.metrics.measure_type); a reader's word for a kind it
+# cannot name more precisely is `other`, and a currency amount is an `amount`.
+ENTITY_KINDS = frozenset({"company", "segment", "product", "business_unit", "geography", "service", "customer_group", "channel",
+                          "property", "other", "unclassified"})
+MEASURE_TYPES = frozenset({"amount", "ratio", "percent", "count", "per_share", "share", "other", "unclassified"})
+_KIND_WORDS = {"business": "other"}
+_MEASURE_WORDS = {"currency": "amount"}
+
+
+def entity_kind(kind: str | None) -> str:
+    kind = _KIND_WORDS.get(kind or "unclassified", kind or "unclassified")
+    if kind not in ENTITY_KINDS:
+        raise ValueError(f"unknown entity kind {kind!r}")
+    return kind
+
+
+def measure_type(value: str | None) -> str:
+    value = _MEASURE_WORDS.get(value or "unclassified", value or "unclassified")
+    if value not in MEASURE_TYPES:
+        raise ValueError(f"unknown measure type {value!r}")
+    return value
+
+
+_measure = measure_type
+
+
 def entity(company_id: str, key: str, kind: str, evidence: list[str], description: str | None = None,
            parent_key: str | None = None) -> dict:
-    out = {"company_id": company_id, "entity_key": key, "kind": kind, "evidence_ids": evidence}
+    out = {"company_id": company_id, "entity_key": key, "kind": entity_kind(kind), "evidence_ids": evidence}
     if description:
         out["description"] = description
     if parent_key:
@@ -64,7 +90,7 @@ def entity(company_id: str, key: str, kind: str, evidence: list[str], descriptio
 def metric(company_id: str, key: str, entity_key: str, measure: str, measure_type: str, evidence: list[str],
            description: str | None = None) -> dict:
     out = {"company_id": company_id, "metric_key": key, "entity_key": entity_key, "measure": measure,
-           "measure_type": measure_type, "evidence_ids": evidence}
+           "measure_type": _measure(measure_type), "evidence_ids": evidence}
     if description:
         out["description"] = description
     return out

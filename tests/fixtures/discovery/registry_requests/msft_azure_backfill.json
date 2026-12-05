@@ -1616,7 +1616,7 @@
     "metric_key": "products.azure",
     "entity_key": "product:azure",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_6e2450e7f7c5"
     ],
@@ -1627,7 +1627,7 @@
     "metric_key": "products.server_products_and_cloud_services",
     "entity_key": "product:server_products_and_cloud_services",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_04b8dab5c154"
     ],

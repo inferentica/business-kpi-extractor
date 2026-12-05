@@ -2530,7 +2530,7 @@
    {
     "company_id": "co_fixture",
     "entity_key": "business:hedging_gains_losses",
-    "kind": "business",
+    "kind": "other",
     "evidence_ids": [
      "&q_print_8388ff077ac0"
     ],
@@ -2552,7 +2552,7 @@
     "metric_key": "products.google_search_and_other",
     "entity_key": "product:google_search_and_other",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_c06b5cec2e67"
     ],
@@ -2563,7 +2563,7 @@
     "metric_key": "products.youtube_ads",
     "entity_key": "product:youtube_ads",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_5a66b1a50744"
     ],
@@ -2574,7 +2574,7 @@
     "metric_key": "products.google_network",
     "entity_key": "product:google_network",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_e85ac8111775"
     ],
@@ -2585,7 +2585,7 @@
     "metric_key": "products.google_subscriptions_platforms_and_devices",
     "entity_key": "product:google_subscriptions_platforms_and_devices",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_ad7b0074e8a7"
     ],
@@ -2596,7 +2596,7 @@
     "metric_key": "geography.united_states",
     "entity_key": "geography:united_states",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_102ec40fe1c3"
     ],
@@ -2607,7 +2607,7 @@
     "metric_key": "geography.emea",
     "entity_key": "geography:emea",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_646d1162329a"
     ],
@@ -2618,7 +2618,7 @@
     "metric_key": "geography.apac",
     "entity_key": "geography:apac",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_926dc44e6b0a"
     ],
@@ -2629,7 +2629,7 @@
     "metric_key": "geography.other_americas",
     "entity_key": "geography:other_americas",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_14ce2709f103"
     ],
@@ -2640,7 +2640,7 @@
     "metric_key": "geography.hedging_gains_losses",
     "entity_key": "business:hedging_gains_losses",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_8388ff077ac0"
     ],
@@ -2651,7 +2651,7 @@
     "metric_key": "segments.hedging_gains_losses",
     "entity_key": "segment:hedging_gains_losses",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_dfc396528c4e"
     ],

@@ -1245,7 +1245,7 @@
     "metric_key": "segments.seg_everyone_everywhere",
     "entity_key": "segment:everyone_everywhere",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_abf631da3a89"
     ],
@@ -1256,7 +1256,7 @@
     "metric_key": "segment_income.oi_everyone_everywhere",
     "entity_key": "segment:everyone_everywhere",
     "measure": "operating_income",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_bcf27e4c7096"
     ],
@@ -1267,7 +1267,7 @@
     "metric_key": "segment_ebitda.eb_everyone_everywhere",
     "entity_key": "segment:everyone_everywhere",
     "measure": "segment_profit",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_6eefe3fc0e5e"
     ],
@@ -1278,7 +1278,7 @@
     "metric_key": "revenue_brand.br_everyone_everywhere",
     "entity_key": "product:everyone_everywhere",
     "measure": "revenue",
-    "measure_type": "currency",
+    "measure_type": "amount",
     "evidence_ids": [
      "&q_print_3d97089efd6e"
     ],
