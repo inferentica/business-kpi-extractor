@@ -250,3 +250,44 @@ def test_no_request_carries_the_case_id(tmp_path):
     ime.run_case(case_id, same_question(), "C", client(transport, tmp_path), "run-x")
     sent = json.dumps(transport.requests)
     assert transport.requests and case_id not in sent and "renamed-SAME" not in sent
+
+
+# Validation v2 in the harness (closure review 2026-12-05): the verifier through the same budget with its own smaller
+# reservation, the parsed proposal stored for offline replay, and the replay itself (no call).
+FOLDED = "Beginning this quarter, the Gadgets accessories business was folded into Widgets."
+NEW_DEF = "The Widgets segment includes our widget hardware, repair services and Gadgets accessories."
+
+
+def folded_question() -> Question:
+    new = synthetic("new", FOLDED, NEW_DEF)
+    return Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": new}, ("new",), ("old",),
+                    measure="revenue")
+
+
+def test_v2_with_the_verifier_shares_the_budget_reserves_less_and_stores_the_proposal(tmp_path):
+    proposal = answer("REDEFINED", [{"document": "new", "text": FOLDED, "purpose": "relationship"},
+                                    {"document": "old", "text": DEFINITION, "purpose": "old_definition"},
+                                    {"document": "new", "text": NEW_DEF, "purpose": "new_definition"}])
+    verdict = json.dumps({"holds": "yes", "passage_id": "p0", "span": FOLDED})
+    transport = ime.FakeTransport([ime.fake_reply(proposal), ime.fake_reply(verdict)])
+    c = client(transport, tmp_path)
+    result = ime.run_case("c1", folded_question(), "B", c, "run1", validator="v2", verify=True)
+    assert (result.final, result.final_by, result.validator) == ("REDEFINED", "model_assisted", "v2")
+    assert c.calls == 2 and len(result.verifier_calls) == 1
+    assert [b["max_tokens"] for b in transport.requests] == [c.limits.max_output_tokens, c.limits.verifier_output_tokens]
+    verifier_user = transport.requests[1]["messages"][1]["content"]
+    assert "REDEFINED" not in verifier_user and "synthetic" not in verifier_user     # nothing of the proposer's answer
+    assert result.report["requirements"]["scope_change"] == "verified" and result.proposal["type"] == "REDEFINED"
+    # Offline replay of the stored proposal: v2 without a verifier cannot meet the unfamiliar wording; no call is made.
+    inputs = {"cases": [{"id": "c1"}]}
+    recorded = {"summary": {"mode": "B"}, "cases": [vars(result)]}
+    import kpi_extractor.evals.identity_verifier as module
+    module_question = module.question_of
+    module.question_of = lambda case, sources: folded_question()
+    try:
+        replayed = ime.replay(recorded, inputs, {}, "v2")
+    finally:
+        module.question_of = module_question
+    row = replayed["cases"][0]
+    assert row["final"] == "UNCERTAIN" and row["report"]["requirements"]["scope_change"] == "missing"
+    assert len(transport.requests) == 2
