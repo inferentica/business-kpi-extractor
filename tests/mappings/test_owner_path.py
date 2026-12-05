@@ -113,16 +113,24 @@ def test_a_candidate_never_overwrites_an_owner_mapping(monkeypatch):
 def test_the_default_path_is_production_and_noai_is_unchanged():
     # No registry: the plan is the one the owner refresh tests pin (tests/owner/test_owner_refresh.py).
     assert len(rows_of(BASELINE)) == 12 and {k[2] for k in rows_of(BASELINE)} == {"Q3"}
-    # Only owner/refresh.py reaches this package, and only inside the gated branch (a function-level import).
-    reach = []
+    # Only owner/refresh.py reaches this package, and only inside the gated branch (a function-level import) — besides the
+    # gated V2 registry flow's own modules (Phase 3 finalization §7), which no production module imports at all: the
+    # pipeline's step (steps/registry_stage.py) loads the flow inside its gate only (tests/pipeline_v2/test_gating.py).
+    gated = {"kpi_extractor/steps/registry_flow.py", "kpi_extractor/steps/registry_eligibility.py"}
+    reach, flow_importers = [], []
     for path in (ROOT / "kpi_extractor").rglob("*.py"):
         if "mappings" in path.parts:
             continue
+        name = path.relative_to(ROOT).as_posix()
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and "mappings" in (node.module or "").split("."):
-                reach.append((path.relative_to(ROOT).as_posix(), node in tree.body))
-    assert reach == [("kpi_extractor/owner/refresh.py", False)]
+            if isinstance(node, ast.ImportFrom) and "mappings" in (node.module or "").split(".") and name not in gated:
+                reach.append((name, node in tree.body))
+            if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[-1] in ("registry_flow", "registry_eligibility") \
+                    and name not in gated:
+                flow_importers.append((name, node in tree.body))
+    assert sorted(set(reach)) == [("kpi_extractor/owner/refresh.py", False), ("kpi_extractor/sources/filing_bytes.py", False)]
+    assert flow_importers == [("kpi_extractor/steps/registry_stage.py", False)]
     guard = NoAi(control=type("C", (), {"call": lambda self, op, **kw: "ok"})())
     with pytest.raises(AiRefused):
         guard.call("ai", prompt="x")
