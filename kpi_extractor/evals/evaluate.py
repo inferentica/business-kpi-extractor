@@ -39,9 +39,14 @@ def fixed_list_row(spec: dict) -> dict:
 class EvalControl:
     """The control plane for AI calls and run bookkeeping; storage and company state stay local."""
 
-    def __init__(self, plane: ControlPlane, stored_lists: bool = False, fixed_lists: dict[str, dict] | None = None):
+    def __init__(self, plane: ControlPlane, stored_lists: bool = False, fixed_lists: dict[str, dict] | None = None,
+                 mode: str | None = None):
         self.plane = plane
-        self.stored_lists = stored_lists
+        # Evaluation modes (owner, 2026-12-05), never combined: `reader` (stored lists, empty state: source-reading
+        # accuracy), `cold` (no list, no owner mapping, no prior identity: onboarding from nothing), `warm` (the stored
+        # list, the stored owner-decided state and curations: owner-built companies take their actual owner refresh).
+        self.mode = mode or ("reader" if stored_lists else "cold")
+        self.stored_lists = self.mode in ("reader", "warm")
         # A trial's KPI lists given whole (an earlier trial's): a rerun then measures the readers alone, never a list
         # Propose writes differently each time (Grifols' 11 KPIs one run, none the next).
         self.fixed_lists = fixed_lists or {}
@@ -62,6 +67,11 @@ class EvalControl:
             cik = state.get("cik")
             if payload.get("symbol") in self.fixed_lists:
                 return {"spec": fixed_list_row(self.fixed_lists[payload["symbol"]]), "filings": [], "values": [], "cik": cik}
+            if self.mode == "warm":
+                # Maintenance: the stored list, owner-decided values and curations as the company holds them, so an
+                # owner-built company runs its actual owner refresh (NoAi unchanged).
+                return {"spec": state.get("spec"), "curations": state.get("curations") or [], "filings": [],
+                        "values": state.get("values") or [], "cik": cik}
             if self.stored_lists:
                 # Production's KPI list and saved row choices, with every filing read fresh: the readers are scored
                 # without paying for (or varying with) a newly written list.
@@ -93,7 +103,7 @@ class EvalControl:
 def evaluate_symbol(plane: ControlPlane, symbol: str, quarters: int) -> tuple[SymbolResult, list[dict], dict | None]:
     """One company in its own process; what it would have stored comes back with its result."""
     stored = os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored"
-    control = EvalControl(plane, stored_lists=stored)
+    control = EvalControl(plane, stored_lists=stored, mode=os.environ.get("KPI_EVAL_MODE") or None)
     try:
         # With stored lists nothing is forced: the state is empty, so every filing is read, and the list is kept.
         result = SymbolPipeline(control, symbol, quarters, not stored, log=lambda line: print(line, flush=True)).run()
@@ -218,6 +228,8 @@ def main(argv: list[str] | None = None) -> int:
         if item["symbol"] in owner_empty and item["outcome"] == "missing":
             item["reason"] = "owner_built_empty_state"
     report["ownerBuiltEmptyState"] = sorted(owner_empty)
+    # One mode per run and per report: its denominators are never combined with another mode's.
+    report["mode"] = os.environ.get("KPI_EVAL_MODE") or ("reader" if os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored" else "cold")
     fresh = {symbol: spec for symbol, (_result, _values, spec) in zip(symbols, outcomes) if spec}
     if fresh and os.environ.get("KPI_EVAL_LISTS", "fresh") != "stored":
         owner = {}

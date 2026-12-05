@@ -21,3 +21,22 @@ def test_fresh_lists_record_nothing():
     control = EvalControl(_Plane(), stored_lists=False)
     control.call("symbol_state", symbol="GOOGL")
     assert control.owner_built_empty == set()
+
+
+class _WarmPlane:
+    run_id = "r"
+
+    def call(self, operation, **payload):
+        return {"spec": {"model": "owner", "groups": []}, "values": [{"kpi_key": "x"}], "curations": [], "cik": "1"}
+
+
+def test_warm_mode_gives_the_owner_state_so_the_owner_refresh_runs():
+    control = EvalControl(_WarmPlane(), mode="warm")
+    state = control.call("symbol_state", symbol="MTCH")
+    assert state["values"] == [{"kpi_key": "x"}] and state["spec"]["model"] == "owner"
+    assert control.owner_built_empty == set()
+
+
+def test_cold_mode_starts_from_nothing():
+    control = EvalControl(_WarmPlane(), mode="cold")
+    assert control.call("symbol_state", symbol="MTCH")["spec"] is None
