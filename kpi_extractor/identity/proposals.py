@@ -21,7 +21,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..registry.view import TYPES
-from .passages import Passage, SourceText, find_verbatim, reopen
+from .passages import Passage, SourceText, find_verbatim, normalize, reopen
 from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
 from .statements import (_OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE, SPLIT,
                          UNCHANGED, core, defines, find_definitions, find_group_statements, kinds_of)
@@ -113,6 +113,9 @@ _REPORTING = re.compile(r"\b(?:segments?|reportable|recast|reclassif\w*|restat\w
                         r"presentation|conform\w*|allocat\w*|methodolog\w*|adopt\w*)\b", re.I)
 
 
+_AMOUNT = re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:%|percent|million|billion|thousand)\b|\bRMB\s?\d", re.I)
+
+
 def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -> list[dict]:
     """The bounded context a model would read, most decisive first, never whole filings and never figures:
     1. the issuer's statements about either line (as the resolver reads them), each with the sentence before and after
@@ -120,7 +123,7 @@ def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -
     2. breakdown-wide changes in the documents that print the new figures;
     3. each side's definition sentences (old line in the earlier documents, new line in the later ones, then anywhere);
     4. other sentences naming a line beside reporting words (reorganization notes, comparatives, scope wording the cue
-       patterns did not recognise), at most `mentions` per document;
+       patterns did not recognise), without amounts, at most `mentions` per document;
     5. the table row labels that name a line (labels only: no figures).
     Each item names its document, locator, role and text; the validator reopens whatever a proposal quotes."""
     from .resolver import _statements      # the resolver's reading of the same documents
@@ -159,16 +162,19 @@ def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -
                 if not add(key, statement.passage.locator, statement.passage.text, "breakdown_change"):
                     return out
     for side, line, keys in (("old", question.old, question.old_sources), ("new", question.new, question.new_sources)):
+        # The old line as the earlier documents define it, the new line as the later ones do; elsewhere a definition
+        # is only "a definition" of the line in that document (its document key says which).
         for key in tuple(keys) + tuple(k for k in question.sources if k not in keys):
             for passage in find_definitions(question.sources[key], line, limit=2):
-                if not add(key, passage.locator, passage.text, f"{side}_definition"):
+                if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition"):
                     return out
     for key, source in question.sources.items():
         taken = 0
         for block_id, index, sentence in source.sentences():
             if taken >= mentions:
                 break
-            if (question.old.found_in(sentence) or question.new.found_in(sentence)) and _REPORTING.search(sentence):
+            if (question.old.found_in(sentence) or question.new.found_in(sentence)) and _REPORTING.search(sentence) \
+                    and not _AMOUNT.search(sentence):
                 if sentence not in seen:
                     taken += 1
                     if not add(key, source.sentence_passage(block_id, index, sentence).locator, sentence, "mention"):
@@ -252,6 +258,25 @@ def _subject_problem(quote: ProposedQuote, kinds: frozenset[str], question: Ques
     return None
 
 
+def _definition_text(text: str, line) -> str:
+    """A definition sentence with the line's own names taken out, for comparing two periods' definitions."""
+    folded = normalize(text).lower()
+    for name in sorted(line.names, key=len, reverse=True):
+        folded = folded.replace(normalize(name).lower(), "<line>")
+    return " ".join(re.sub(r"[^\w<>]+", " ", folded).split())
+
+
+def _same_definition(quote: ProposedQuote, proposal: Proposal, question: Question) -> bool:
+    """Whether a continuity quotation is the new line's definition, printed word for word (names aside) as the old
+    line's definition the proposal also quotes from another document: the issuer's own unchanged definition."""
+    if not defines(quote.text, question.new):
+        return False
+    mine = _definition_text(quote.text, question.new)
+    return any(other.purpose == "old_definition" and other.document != quote.document
+               and defines(other.text, question.old) and _definition_text(other.text, question.old) == mine
+               for other in proposal.quotations)
+
+
 def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[str]]:
     """What the proposal establishes for the question, and every reason a part of it was refused.
 
@@ -268,6 +293,7 @@ def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[s
         return Resolution(UNRESOLVED, rationale="the proposal abstains", **base), refused
     quotes: list[tuple[str, Passage]] = []
     stated: dict[str, set[str]] = {}       # purpose -> kinds the accepted quotations state
+    by_definition = False                  # continuity rests on the old definition repeated word for word
     for quote in proposal.quotations:
         source = question.sources.get(quote.document)
         if source is None:
@@ -300,6 +326,12 @@ def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[s
             if (problem := _subject_problem(quote, kinds, question, proposal, source)) is not None:
                 refused.append(problem)
                 continue
+        if quote.purpose == "continuity" and not (kinds & {UNCHANGED, CORRECTION} and not kinds & _CHANGE_KINDS):
+            if not _same_definition(quote, proposal, question):
+                refused.append("continuity: states neither that the line is unchanged nor the old line's definition word "
+                               "for word")
+                continue
+            by_definition = True
         if quote.purpose in ("old_definition", "new_definition"):
             side = names_old if quote.purpose == "old_definition" else names_new
             line = question.old if quote.purpose == "old_definition" else question.new
@@ -309,6 +341,10 @@ def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[s
         quotes.append((quote.purpose, passage))
         stated.setdefault(quote.purpose, set()).update(kinds)
     purposes = {purpose for purpose, _ in quotes}
+    if by_definition and "old_definition" not in purposes:      # the definition it repeats was itself refused
+        quotes = [(purpose, passage) for purpose, passage in quotes if purpose != "continuity"]
+        purposes.discard("continuity")
+        refused.append("continuity: the old definition it repeats was not established")
     if not purposes & {"relationship", "continuity"}:
         why = "no relevant quotation found verbatim supports the proposed relationship"
         if _NUMBER_REASON.search(proposal.explanation):

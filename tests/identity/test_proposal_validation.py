@@ -98,7 +98,7 @@ def test_a_proposal_that_omits_the_issuers_conflicting_statement_is_conflicting(
 def test_multiple_contradictory_passages_in_one_proposal_are_conflicting():
     moved = "We moved the Gadgets business into the Devices segment."
     doc = synthetic("new", RENAME, moved)
-    out, refused = check(quotes=((RENAME, "relationship"), (moved, "continuity")), q=question(doc))
+    out, refused = check(quotes=((RENAME, "relationship"), (moved, "scope")), q=question(doc))
     assert out.outcome == CONFLICTING and "contradict each other" in refused[-1]
 
 
@@ -113,3 +113,19 @@ def test_fabricated_and_mislocated_quotations_are_refused():
                            "locator": {**place, "block_sha256": "0" * 64}}]}
     out, refused = validate(parse_proposal(raw), question())
     assert out.outcome == UNRESOLVED and "not found verbatim" in refused[0]
+
+
+def test_continuity_needs_an_unchanged_statement_or_the_old_definition_word_for_word():
+    old = synthetic("old", "The Widgets segment includes our widget hardware and repair services.")
+    same = synthetic("new", "The Widgets segment includes our widget hardware and repair services.", "Widgets revenue grew.")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": same}, ("new",), ("old",))
+    defined = (("The Widgets segment includes our widget hardware and repair services.", "old_definition", "old"),
+               ("The Widgets segment includes our widget hardware and repair services.", "continuity"))
+    out, refused = check("SAME", defined, q=q)
+    assert (out.outcome, out.type) == (DECIDED, "SAME") and refused == []
+    out, refused = check("SAME", (("Widgets revenue grew.", "continuity"),), q=q)
+    assert out.outcome == UNRESOLVED and "word for word" in refused[0]
+    changed = synthetic("new", "The Widgets segment includes our widget hardware.")
+    q2 = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": changed}, ("new",), ("old",))
+    out, refused = check("SAME", (defined[0], ("The Widgets segment includes our widget hardware.", "continuity")), q=q2)
+    assert out.outcome == UNRESOLVED and "word for word" in refused[0]
