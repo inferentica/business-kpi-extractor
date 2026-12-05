@@ -13,6 +13,34 @@ def stage_enabled(env=None) -> bool:
     return environment.get("QUOTIVA_REGISTRY_DEV_PATH") == "1" and environment.get("L5_PUBLISH_ENABLED") in ("true", "1")
 
 
+def _recorded_period(filing: dict | None):
+    from datetime import date
+    value = (filing or {}).get("period_end")
+    try:
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except ValueError:
+        return None
+
+
+def _reported_period(ref):
+    from datetime import date
+    value = getattr(getattr(ref, "filing", None), "period_of_report", None)
+    try:
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except ValueError:
+        return None
+
+
+def accepted_at(ref) -> str:
+    """EDGAR's acceptance second for the filing (its listing's acceptanceDateTime, as the source's filing object holds
+    it), ISO with Z; the filing day when the source does not know it."""
+    accepted = getattr(getattr(ref, "filing", None), "acceptance_datetime", None)
+    text = accepted.isoformat() if hasattr(accepted, "isoformat") else str(accepted or "")
+    if "T" in text:
+        return text.replace("+00:00", "Z").split(".")[0].rstrip("Z") + "Z"
+    return str(ref.filed)[:10]
+
+
 class RegistryStage:
     """The pipeline's step (a mixin of SymbolPipeline): after the run's V1 work and its L5 step, each periodic report this
     run read goes through the registry flow — only when `registry_flow_enabled()` (never in production: it is off unless
@@ -30,6 +58,8 @@ class RegistryStage:
         book = getattr(self, "_l5_book", None)
         company_id = getattr(book, "company_id", None)
         if company_id is None:
+            company_id = self._run_company(ControlError)
+        if company_id is None:
             self.log(f"{self.symbol}: registry flow: the company's ID is not known, nothing read")
             return []
         fye = self.profile.fiscal_year_end
@@ -38,14 +68,31 @@ class RegistryStage:
         flow = RegistryFlow(self.control, company_id, log=self.log, job=f"registry:{self.symbol}", fiscal_year_end=fye)
         out, history = [], []
         for ref in sorted(reports, key=lambda r: r.filed):
-            if ref.period_end is None or not ref.source_url:
+            # The automated path's report refs carry no period (the XBRL reading recorded it on the filing); the owner
+            # path's carry the filing's own period of report.
+            period_end = ref.period_end or _recorded_period(self.filings.get(ref.accession)) or _reported_period(ref)
+            if period_end is None or not ref.source_url:
+                self.log(f"{self.symbol}: registry flow {ref.accession}: no period or document, not read")
                 continue
             name = ref.source_url.rsplit("/", 1)[-1]
             document = FilingDocument(source, company_id, str(self.profile.cik), ref.accession, name, ref.form, ref.form,
-                                      ref.period_end, str(ref.filed)[:10], fiscal, self.archive)
+                                      period_end, accepted_at(ref), fiscal, self.archive, source_ref=ref)
             try:
                 out.append(flow.process(document, history=history[-1:]).record())
             except (ControlError, FileNotFoundError) as error:
                 self.log(f"{self.symbol}: registry flow {ref.accession}: {error}"[:300])
             history.append(document)
         return out
+
+    def _run_company(self, control_error) -> str | None:
+        """The company's ID when the run's slot book could not name it (a company with nothing published yet: no slot
+        to infer it from): `l5_slots` lists the run's locked companies with their CIKs; the one with this filer's CIK."""
+        try:
+            answer = self.control.call("l5_slots")
+        except control_error as error:
+            self.log(f"{self.symbol}: registry flow: the run's companies not read: {error}"[:300])
+            return None
+        answer = (answer or {}).get("result", answer or {})
+        matches = [c.get("company_id") for c in answer.get("companies") or []
+                   if str(c.get("cik") or "").lstrip("0") == str(self.profile.cik)]
+        return matches[0] if len(matches) == 1 else None

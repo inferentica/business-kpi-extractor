@@ -83,3 +83,38 @@ def test_the_production_control_plane_is_unchanged(monkeypatch):
     monkeypatch.delenv("ACTIONS_ID_TOKEN_REQUEST_URL", raising=False)
     with pytest.raises(ControlError, match="GitHub OIDC"):
         ControlPlane("http://127.0.0.1:9/")._oidc_token()
+
+
+def test_the_stage_reads_each_reports_period_and_acceptance_from_the_run():
+    """The automated path's report refs carry no period (the XBRL reading records it on the filing) and the SEC source's
+    filing object knows EDGAR's acceptance second; the stage reads both rather than skipping the report (found by the
+    complete SymbolPipeline invocation, pipeline_v2_symbol_test.ts)."""
+    from datetime import date, datetime, timezone
+    from types import SimpleNamespace
+
+    from kpi_extractor.sources.base import FilingRef
+    from kpi_extractor.steps.registry_stage import _recorded_period, _reported_period, accepted_at
+    filing = SimpleNamespace(acceptance_datetime=datetime(2026, 2, 4, 21, 5, 7, tzinfo=timezone.utc), period_of_report="2025-12-31")
+    ref = FilingRef("0001652044-26-000018", "10-K", date(2026, 2, 5), "periodic_report", "https://www.sec.gov/x.htm",
+                    filing=filing)
+    assert accepted_at(ref) == "2026-02-04T21:05:07Z"
+    assert accepted_at(FilingRef("a", "10-Q", date(2026, 5, 6), "periodic_report", "u")) == "2026-05-06"
+    assert _recorded_period({"period_end": "2025-12-31"}) == date(2025, 12, 31) and _recorded_period(None) is None
+    assert _reported_period(ref) == date(2025, 12, 31)
+
+
+def test_the_stage_finds_the_company_among_the_runs_companies_by_cik():
+    from types import SimpleNamespace
+    calls = []
+
+    class Control:
+        def call(self, operation, **_payload):
+            calls.append(operation)
+            return {"companies": [{"company_id": "co_a", "cik": "0000000001"}, {"company_id": "co_b", "cik": "1652044"}]}
+
+    stage = RegistryStage()
+    stage.control, stage.log, stage.symbol = Control(), lambda line: None, "X"
+    stage.profile = SimpleNamespace(cik=1652044)
+    assert stage._run_company(ControlError) == "co_b" and calls == ["l5_slots"]
+    stage.profile = SimpleNamespace(cik=999)
+    assert stage._run_company(ControlError) is None
