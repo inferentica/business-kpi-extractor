@@ -1,0 +1,4505 @@
+{
+ "case": "Alibaba June 2025 segment re-alignment, fiscal 2025 Q1 printed in both structures (L-20261206-BABA-june2025-realignment)",
+ "generator": "kpi_extractor/evals/alibaba_transition.py",
+ "company_id": "co_fixture",
+ "source_documents": [
+  {
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "company_id": "co_fixture",
+   "cik": "1577552",
+   "accession": "0001104659-24-090102",
+   "document": "tm2421791d1_ex99-1.htm",
+   "document_type": "EX-99.1",
+   "form": "6-K",
+   "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465924090102/tm2421791d1_ex99-1.htm",
+   "content_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+   "byte_length": 492546,
+   "capture": "download",
+   "disclosed_at": "2024-08-15",
+   "disclosed_precision": "date",
+   "disclosed_basis": "filing_date",
+   "ingested_precision": "unknown",
+   "disclosed_zone": "America/New_York"
+  },
+  {
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "company_id": "co_fixture",
+   "cik": "1577552",
+   "accession": "0001104659-25-085638",
+   "document": "tm2524743d1_ex99-1.htm",
+   "document_type": "EX-99.1",
+   "form": "6-K",
+   "url": "https://www.sec.gov/Archives/edgar/data/1577552/000110465925085638/tm2524743d1_ex99-1.htm",
+   "content_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+   "byte_length": 473560,
+   "capture": "download",
+   "disclosed_at": "2025-08-29",
+   "disclosed_precision": "date",
+   "disclosed_basis": "filing_date",
+   "ingested_precision": "unknown",
+   "disclosed_zone": "America/New_York"
+  },
+  {
+   "document_ref": "doc_b274d58719adbb2dd61c4ec05a99caaf2e7a8be35486df7e3d460c1a65b660e7",
+   "company_id": "co_fixture",
+   "cik": "1577552",
+   "accession": "0001193125-26-231755",
+   "document": "baba-20260331.htm",
+   "document_type": "20-F",
+   "form": "20-F",
+   "url": "https://www.sec.gov/Archives/edgar/data/1577552/000119312526231755/baba-20260331.htm",
+   "content_sha256": "8f94b4ade25b71104857e73e5d859d8aa672a9d5a935c863ca0eefe63b75a603",
+   "byte_length": 11745274,
+   "capture": "download",
+   "disclosed_at": "2026-05-20",
+   "disclosed_precision": "date",
+   "disclosed_basis": "filing_date",
+   "ingested_precision": "unknown",
+   "disclosed_zone": "America/New_York"
+  }
+ ],
+ "decision_evidence": [
+  {
+   "ref": "combination",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "relationship",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "we undertook a strategic combination of Taobao and Tmall Group, Ele.me and Fliggy into Alibaba China E-commerce Group.",
+   "locator": {
+    "block_id": "P6",
+    "block_index": 6,
+    "block_sha256": "dccfb02e4f8b7714804ef6e5bcbffbca7f51bddec64f58abe126dbe35b62a0c3"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "combination_def",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "new_definition",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "we undertook a strategic combination of Taobao and Tmall Group, Ele.me and Fliggy into Alibaba China E-commerce Group.",
+   "locator": {
+    "block_id": "P6",
+    "block_index": 6,
+    "block_sha256": "dccfb02e4f8b7714804ef6e5bcbffbca7f51bddec64f58abe126dbe35b62a0c3"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "reclassification",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "relationship",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "We simplified the financial reporting structure by reclassifying Cainiao, Amap and Digital Media and Entertainment Group (rebranded to Hujing Digital Media and Entertainment Group, “Hujing DME”) into “All others”.",
+   "locator": {
+    "block_id": "P6",
+    "block_index": 6,
+    "block_sha256": "dccfb02e4f8b7714804ef6e5bcbffbca7f51bddec64f58abe126dbe35b62a0c3"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "new_structure",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "scope",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "(1) Alibaba China E-commerce Group, (2) Alibaba International Digital Commerce Group, (3) Cloud Intelligence Group and (4) All others.",
+   "locator": {
+    "block_id": "P7",
+    "block_index": 7,
+    "block_sha256": "aeb17e4595ba2808b70604fb2603d75bc9f2de90c3861436eb6e511cb5bbe769"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "recast_note_rev",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "(1) | The above presentation has been updated to conform with the new reporting structure, as reviewed by our chief operating decision maker.",
+   "locator": {
+    "table_id": "T14",
+    "table_index": 14,
+    "row_index": 0,
+    "row_label": "(1)"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "recast_note_eb",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "(1) | The above presentation has been updated to conform with the new reporting structure, as reviewed by our chief operating decision maker.",
+   "locator": {
+    "table_id": "T19",
+    "table_index": 19,
+    "row_index": 0,
+    "row_label": "(1)"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "aceg_rows",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "new_definition",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "Total Alibaba China E-commerce Group | 127,670 | 140,072 | 19,553 | 10%",
+   "locator": {
+    "table_id": "T13",
+    "table_index": 13,
+    "row_index": 11,
+    "row_label": "Total Alibaba China E-commerce Group"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "quick_commerce_note",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "new_definition",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "(3) | Quick commerce revenue represents quick commerce business revenue, including revenue generated through “Taobao Instant Commerce” service and the Ele.me app. Quick commerce revenue is net of subsidies that are contra revenue.",
+   "locator": {
+    "table_id": "T16",
+    "table_index": 16,
+    "row_index": 0,
+    "row_label": "(3)"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "all_others_new",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "new_definition",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "(4) | All others include Freshippo, Cainiao, Alibaba Health, Hujing DME, Amap, Intelligent Information Platform (which mainly consists of UCWeb and Quark businesses), Lingxi Games, DingTalk and other businesses. The majority of revenue within All others consists of direct sales, where revenue and cost of inventory are recorded on a gross basis, and revenue from logistics services. The decrease was primarily due to the revenue decrease as a result of disposal of Sun Art and Intime businesses, as well as the decrease in revenue from Cainiao, partly offset by the increase in revenue from Freshippo, Alibaba Health and Amap.",
+   "locator": {
+    "table_id": "T17",
+    "table_index": 17,
+    "row_index": 0,
+    "row_label": "(4)"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "elim_rev_new",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "Inter-segment elimination | (22,049) | (19,677) | (2,747)",
+   "locator": {
+    "table_id": "T13",
+    "table_index": 13,
+    "row_index": 19,
+    "row_label": "Inter-segment elimination"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "elim_eb_new",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "Inter-segment elimination | (401) | (606) | (85)",
+   "locator": {
+    "table_id": "T18",
+    "table_index": 18,
+    "row_index": 9,
+    "row_label": "Inter-segment elimination"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "ebita_def_new",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "definition",
+   "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+   "quote": "Adjusted EBITA represents net income before interest and investment income, net, interest expense, other income (expense), net, income tax expenses, share of results of equity method investees, certain non-cash expenses, consisting of share-based compensation expense, amortization and impairment of intangible assets, impairment of goodwill, and others",
+   "locator": {
+    "block_id": "P66",
+    "block_index": 66,
+    "block_sha256": "dddd28da62d422e3d471fb04779e87721e22bf2ba9f6e1cd0dfbbef8850acb4a"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "ttg_rows",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "old_definition",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "Total Taobao and Tmall Group | 114,953 | 113,373 | 15,601 | (1)%",
+   "locator": {
+    "table_id": "T12",
+    "table_index": 12,
+    "row_index": 10,
+    "row_label": "Total Taobao and Tmall Group"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "ttg_eb_row",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "old_definition",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "Taobao and Tmall Group | 49,319 | 48,810 | 6,716 | (1)%",
+   "locator": {
+    "table_id": "T16",
+    "table_index": 16,
+    "row_index": 4,
+    "row_label": "Taobao and Tmall Group"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "all_others_old",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "old_definition",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "(3) | All others include Sun Art, Freshippo, Alibaba Health, Lingxi Games, Intime, Intelligent Information Platform (which mainly consists of UCWeb and Quark businesses), Fliggy, DingTalk (previously reported under Cloud Intelligence Group segment) and other businesses. The majority of revenue within All others consists of direct sales revenue, which is recorded on a gross basis.",
+   "locator": {
+    "table_id": "T15",
+    "table_index": 15,
+    "row_index": 0,
+    "row_label": "(3)"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "lsg_eleme_amap",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "old_definition",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "an increase of 12% compared to RMB14,450 million in the same quarter of 2023, driven by the order growth of both Amap and Ele.me",
+   "locator": {
+    "block_id": "P27",
+    "block_index": 27,
+    "block_sha256": "b10abe1c0c4033e4d73ce51c1f14ff5e1e9ce21da070ff0aca4dd3bc91f770dd"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "total_segment_rev",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "Total segment revenue | 250,934 | 264,837 | 36,443 | 6%",
+   "locator": {
+    "table_id": "T12",
+    "table_index": 12,
+    "row_index": 20,
+    "row_label": "Total segment revenue"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "elim_rev_old",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "Inter-segment elimination | (17,027) | (22,020) | (3,031)",
+   "locator": {
+    "table_id": "T12",
+    "table_index": 12,
+    "row_index": 22,
+    "row_label": "Inter-segment elimination"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "elim_eb_old",
+   "company_id": "co_fixture",
+   "kind": "table",
+   "purpose": "basis",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "Inter-segment elimination | (206) | (401) | (55)",
+   "locator": {
+    "table_id": "T16",
+    "table_index": 16,
+    "row_index": 13,
+    "row_label": "Inter-segment elimination"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "ebita_def_old",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "definition",
+   "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+   "quote": "income, net, interest expense, other income, net, income tax expenses, share of results of equity method investees, certain non-cash expenses, consisting of share-based compensation expense, amortization and impairment of intangible assets, impairment of goodwill, and others (including provision in relation to matters outside the ordinary course of business)",
+   "locator": {
+    "block_id": "P73",
+    "block_index": 73,
+    "block_sha256": "8379d0c8be71d78ad328b9dea5210055e46b7c5f0b1af67960928f1a1139a683"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "six_segments",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "entity",
+   "document_ref": "doc_b274d58719adbb2dd61c4ec05a99caaf2e7a8be35486df7e3d460c1a65b660e7",
+   "quote": "Prior to the quarter ended June 30, 2025, the Company had six reportable segments, namely Taobao and Tmall Group, Alibaba International Digital Commerce Group, Cloud Intelligence Group, Cainiao Smart Logistics Network Limited, Local Services Group, and Hujing Digital Media and Entertainment Group.",
+   "locator": {
+    "block_id": "P1772",
+    "block_index": 1772,
+    "block_sha256": "0193de061841565c4b6b651b0272ea2ad1096d5e78a4a8baa8300f12b4a24e67"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "annual_recast",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "basis",
+   "document_ref": "doc_b274d58719adbb2dd61c4ec05a99caaf2e7a8be35486df7e3d460c1a65b660e7",
+   "quote": "Comparative figures for the years ended March 31, 2024 and 2025 were reclassified to conform to the segment presentation.",
+   "locator": {
+    "block_id": "P1772",
+    "block_index": 1772,
+    "block_sha256": "0193de061841565c4b6b651b0272ea2ad1096d5e78a4a8baa8300f12b4a24e67"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "before_elimination",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "basis",
+   "document_ref": "doc_b274d58719adbb2dd61c4ec05a99caaf2e7a8be35486df7e3d460c1a65b660e7",
+   "quote": "Segment information is presented before elimination of inter-segment transactions.",
+   "locator": {
+    "block_id": "P1773",
+    "block_index": 1773,
+    "block_sha256": "05dc66954ee0517e75dea112c596f3cda57479bc68d6eb60a9d1d4e32f0b3386"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  },
+  {
+   "ref": "elimination_content",
+   "company_id": "co_fixture",
+   "kind": "text",
+   "purpose": "basis",
+   "document_ref": "doc_b274d58719adbb2dd61c4ec05a99caaf2e7a8be35486df7e3d460c1a65b660e7",
+   "quote": "Inter-segment elimination consisted of revenue primarily from Cloud Intelligence Group and Cainiao.",
+   "locator": {
+    "block_id": "P1608",
+    "block_index": 1608,
+    "block_sha256": "6e7e7207a0111808dbbce5d2f7ab413287d22fa5371d49af477d24506253a244"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "identity.passages.reopen (alibaba_transition.py)"
+   },
+   "reader": "registry-quote",
+   "reader_version": "p3-1"
+  }
+ ],
+ "observations": [
+  {
+   "ref": "seg_rev.taobao_tmall_group.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "taobao_tmall_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "113373000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:taobao_tmall_group:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Total Taobao and Tmall Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "113,373",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "113,373",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Total Taobao and Tmall Group",
+      "row_index": 10,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "113,373",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.cloud_intelligence_group.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "cloud_intelligence_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "26549000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:cloud_intelligence_group:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Cloud Intelligence Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "26,549",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "26,549",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cloud Intelligence Group",
+      "row_index": 11,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "26,549",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.aidc.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "aidc",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "29293000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:aidc:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Total Alibaba International Digital Commerce Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "29,293",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "29,293",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Total Alibaba International Digital Commerce Group",
+      "row_index": 15,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "29,293",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.cainiao.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "cainiao",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "26811000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:cainiao:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Cainiao Smart Logistics Network Limited",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "26,811",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "26,811",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cainiao Smart Logistics Network Limited",
+      "row_index": 16,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "26,811",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.local_services_group.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "local_services_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "16229000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:local_services_group:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Local Services Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "16,229",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "16,229",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Local Services Group",
+      "row_index": 17,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "16,229",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.digital_media_entertainment.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "digital_media_entertainment",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "5581000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:digital_media_entertainment:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Digital Media and Entertainment Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "5,581",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "5,581",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Digital Media and Entertainment Group",
+      "row_index": 18,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "5,581",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.all_others.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "all_others",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "47001000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:all_others:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "All others(3)",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "47,001",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "47,001",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "All others(3)",
+      "row_index": 19,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "47,001",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.unallocated.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "unallocated",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "419000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:unallocated:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Unallocated",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "419",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "419",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Unallocated",
+      "row_index": 21,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "419",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.intersegment_elimination.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "intersegment_elimination",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-22020000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:intersegment_elimination:1",
+   "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Inter-segment elimination",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(22,020)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(22,020)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T12",
+      "table_index": 12,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Inter-segment elimination",
+      "row_index": 22,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(22,020)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.taobao_tmall_group.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "taobao_tmall_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "48810000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:taobao_tmall_group:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Taobao and Tmall Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "48,810",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "48,810",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Taobao and Tmall Group",
+      "row_index": 4,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "48,810",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.cloud_intelligence_group.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "cloud_intelligence_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "2337000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:cloud_intelligence_group:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Cloud Intelligence Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "2,337",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "2,337",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cloud Intelligence Group",
+      "row_index": 5,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "2,337",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.aidc.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "aidc",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-3706000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:aidc:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Alibaba International Digital Commerce Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(3,706)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(3,706)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Alibaba International Digital Commerce Group",
+      "row_index": 6,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(3,706)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.cainiao.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "cainiao",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "618000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:cainiao:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Cainiao Smart Logistics Network Limited",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "618",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "618",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cainiao Smart Logistics Network Limited",
+      "row_index": 7,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "618",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.local_services_group.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "local_services_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-386000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:local_services_group:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Local Services Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(386)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(386)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Local Services Group",
+      "row_index": 8,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(386)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.digital_media_entertainment.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "digital_media_entertainment",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-103000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:digital_media_entertainment:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Digital Media and Entertainment Group",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(103)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(103)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Digital Media and Entertainment Group",
+      "row_index": 9,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(103)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.all_others.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "all_others",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-1263000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:all_others:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "All others(2)",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(1,263)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(1,263)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "All others(2)",
+      "row_index": 10,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(1,263)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.unallocated.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "unallocated",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-871000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:unallocated:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Unallocated(3)",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(871)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(871)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Unallocated(3)",
+      "row_index": 12,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(871)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.intersegment_elimination.2025-Q1.pre_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "intersegment_elimination",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-401000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:intersegment_elimination:1",
+   "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Inter-segment elimination",
+    "structure": "pre_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_057613ee24eb736de7e1179b65c230de9a412ccc61aa179316d80fe3ab95a668",
+     "accession": "0001104659-24-090102",
+     "document": "tm2421791d1_ex99-1.htm",
+     "document_sha256": "2ddb436ba772a6541b48f76ed8a3a1290ec8b085ee904e4dc8b82be501f1ee57",
+     "printed_text": "(401)",
+     "scale_text": "in millions",
+     "source_published_at": "2024-08-15",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(401)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T16",
+      "table_index": 16,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Inter-segment elimination",
+      "row_index": 13,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(401)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.china_ecommerce_group.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "china_ecommerce_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "127670000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:china_ecommerce_group:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Total Alibaba China E-commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "127,670",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "127,670",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Total Alibaba China E-commerce Group",
+      "row_index": 11,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "127,670",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.aidc_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "aidc_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "29293000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:aidc_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Total Alibaba International Digital Commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "29,293",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "29,293",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Total Alibaba International Digital Commerce Group",
+      "row_index": 15,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "29,293",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.cloud_intelligence_group_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "cloud_intelligence_group_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "26549000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:cloud_intelligence_group_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Cloud Intelligence Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "26,549",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "26,549",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cloud Intelligence Group",
+      "row_index": 16,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "26,549",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.all_others_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "all_others_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "81354000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:all_others_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "All others(4)",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "81,354",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "81,354",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "All others(4)",
+      "row_index": 17,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "81,354",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.unallocated_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "unallocated_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "419000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:unallocated_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Unallocated",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "419",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "419",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Unallocated",
+      "row_index": 18,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "419",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.intersegment_elimination_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "intersegment_elimination_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-22049000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:intersegment_elimination_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Inter-segment elimination",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(22,049)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(22,049)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Inter-segment elimination",
+      "row_index": 19,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "(22,049)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.china_ecommerce_group.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "china_ecommerce_group",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "140072000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:china_ecommerce_group:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Total Alibaba China E-commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "140,072",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "140,072",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Total Alibaba China E-commerce Group",
+      "row_index": 11,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "140,072",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.aidc_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "aidc_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "34741000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:aidc_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Total Alibaba International Digital Commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "34,741",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "34,741",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Total Alibaba International Digital Commerce Group",
+      "row_index": 15,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "34,741",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.cloud_intelligence_group_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "cloud_intelligence_group_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "33398000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:cloud_intelligence_group_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Cloud Intelligence Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "33,398",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "33,398",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cloud Intelligence Group",
+      "row_index": 16,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "33,398",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.all_others_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "all_others_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "58599000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:all_others_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "All others(4)",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "58,599",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "58,599",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "All others(4)",
+      "row_index": 17,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "58,599",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.unallocated_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "unallocated_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "519000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:unallocated_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Unallocated",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "519",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "519",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Unallocated",
+      "row_index": 18,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "519",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_rev.intersegment_elimination_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_rev",
+   "kpi_key": "intersegment_elimination_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "-19677000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_rev:intersegment_elimination_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+   "attributes": {
+    "group_label": "seg_rev",
+    "kpi_label": "Inter-segment elimination",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(19,677)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(19,677)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T13",
+      "table_index": 13,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Inter-segment elimination",
+      "row_index": 19,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(19,677)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.china_ecommerce_group.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "china_ecommerce_group",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "48753000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:china_ecommerce_group:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Alibaba China E-commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "48,753",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "48,753",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Alibaba China E-commerce Group",
+      "row_index": 4,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "48,753",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.aidc_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "aidc_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-3706000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:aidc_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Alibaba International Digital Commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(3,706)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(3,706)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Alibaba International Digital Commerce Group",
+      "row_index": 5,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "(3,706)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.cloud_intelligence_group_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "cloud_intelligence_group_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "2337000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:cloud_intelligence_group_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Cloud Intelligence Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "2,337",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "2,337",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cloud Intelligence Group",
+      "row_index": 6,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "2,337",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.all_others_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "all_others_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-1077000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:all_others_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "All others",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(1,077)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(1,077)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "All others",
+      "row_index": 7,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "(1,077)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.unallocated_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "unallocated_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-871000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:unallocated_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Unallocated(2)",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(871)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(871)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Unallocated(2)",
+      "row_index": 8,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "(871)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.intersegment_elimination_fy2026.2025-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "intersegment_elimination_fy2026",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q1",
+   "period_end": "2024-06-30",
+   "value": "-401000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:intersegment_elimination_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Inter-segment elimination",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(401)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(401)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Inter-segment elimination",
+      "row_index": 9,
+      "column_header": [
+       "Three months ended June 30,",
+       "2024",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 1,
+      "cell_text": "(401)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.china_ecommerce_group.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "china_ecommerce_group",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "38389000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:china_ecommerce_group:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Alibaba China E-commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "38,389",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "38,389",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Alibaba China E-commerce Group",
+      "row_index": 4,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "38,389",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.aidc_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "aidc_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "-59000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:aidc_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Alibaba International Digital Commerce Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(59)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(59)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Alibaba International Digital Commerce Group",
+      "row_index": 5,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(59)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.cloud_intelligence_group_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "cloud_intelligence_group_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "2954000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:cloud_intelligence_group_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Cloud Intelligence Group",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "2,954",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "2,954",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Cloud Intelligence Group",
+      "row_index": 6,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "2,954",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.all_others_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "all_others_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "-1415000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:all_others_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "All others",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(1,415)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(1,415)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "All others",
+      "row_index": 7,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(1,415)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.unallocated_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "unallocated_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "-419000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:unallocated_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Unallocated(2)",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(419)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(419)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Unallocated(2)",
+      "row_index": 8,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(419)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  },
+  {
+   "ref": "seg_eb.intersegment_elimination_fy2026.2026-Q1.from_june2025",
+   "company_id": "co_fixture",
+   "group_key": "seg_eb",
+   "kpi_key": "intersegment_elimination_fy2026",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2025-06-30",
+   "value": "-606000000",
+   "unit": "currency",
+   "currency": "CNY",
+   "definition_ref": "def:co_fixture:seg_eb:intersegment_elimination_fy2026:1",
+   "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+   "attributes": {
+    "group_label": "seg_eb",
+    "kpi_label": "Inter-segment elimination",
+    "structure": "from_june2025"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "table",
+     "document_ref": "doc_f8c907eff4d74ca610b75818dc0352008f1cbdee9e92082e16f65f26a4dbe2c4",
+     "accession": "0001104659-25-085638",
+     "document": "tm2524743d1_ex99-1.htm",
+     "document_sha256": "0dd2c8e4bed5a1098ce181031ac64d8aad995958b7ff7256100c75b1aa4d6f9f",
+     "printed_text": "(606)",
+     "scale_text": "in millions",
+     "source_published_at": "2025-08-29",
+     "source_published_precision": "date",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "html-table",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "(606)",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "table": "T18",
+      "table_index": 18,
+      "heading": "JUNE QUARTER SEGMENT RESULTS",
+      "section": [],
+      "row_label": "Inter-segment elimination",
+      "row_index": 9,
+      "column_header": [
+       "Three months ended June 30,",
+       "2025",
+       "RMB",
+       "(in millions, except percentages)"
+      ],
+      "column_index": 2,
+      "cell_text": "(606)",
+      "spans": {
+       "row": 1,
+       "col": 1
+      },
+      "unit_scope": "table"
+     },
+     "unit_text": "RMB",
+     "source_published_zone": "America/New_York"
+    }
+   ]
+  }
+ ],
+ "printed_totals": {
+  "seg_rev|pre_june2025|2025-Q1": "243236000000",
+  "seg_eb|pre_june2025|2025-Q1": "45035000000",
+  "seg_rev|from_june2025|2025-Q1": "243236000000",
+  "seg_rev|from_june2025|2026-Q1": "247652000000",
+  "seg_eb|from_june2025|2025-Q1": "45035000000",
+  "seg_eb|from_june2025|2026-Q1": "38844000000"
+ },
+ "original": {
+  "bases": [
+   {
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "label": "Segment revenue, six reportable segments and All others (original)",
+    "evidence_ids": [
+     "&total_segment_rev",
+     "&elim_rev_old"
+    ],
+    "terms": {
+     "revenue_scope": "gross_of_intersegment",
+     "structure": "original",
+     "segments": "Taobao and Tmall Group, Cloud Intelligence Group, AIDC, Cainiao, Local Services Group, Digital Media and Entertainment Group, All others"
+    },
+    "effective_to": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q4"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "label": "Segment adjusted EBITA, six reportable segments and All others (original)",
+    "evidence_ids": [
+     "&elim_eb_old",
+     "&ttg_eb_row"
+    ],
+    "terms": {
+     "measure_scope": "segment adjusted EBITA before inter-segment elimination",
+     "structure": "original",
+     "segments": "Taobao and Tmall Group, Cloud Intelligence Group, AIDC, Cainiao, Local Services Group, Digital Media and Entertainment Group, All others"
+    },
+    "effective_to": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q4"
+    }
+   }
+  ],
+  "memberships": [
+   {
+    "record_id": "9d8d5a93-1e89-5a47-b71e-b192ff7f6e4d",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "taobao_tmall_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "231e5679-dbab-5418-9632-7f726000dea0",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "cloud_intelligence_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "d248db36-0e7b-56f6-8096-b3709776df42",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "aidc",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "8bf77aca-3be4-5225-a0bf-018a55c3330f",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "cainiao",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "5ddc29b5-76d8-5105-baad-b6e120e4f7e1",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "local_services_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "d32c7bae-de5b-58fb-b4d8-f3fc384e48bf",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "digital_media_entertainment",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "2ca79925-d6e0-53e8-a6c8-7d269e98b408",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "all_others",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "426b1b98-d71d-51a1-a929-cd23ba653c1d",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "unallocated",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "ef68418c-7e3b-5161-9d37-23bcec508644",
+    "basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "intersegment_elimination",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&total_segment_rev"
+    ]
+   },
+   {
+    "record_id": "0374761d-fa62-5f97-8476-165e1adde2c2",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "taobao_tmall_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "66a9f0c0-341c-5d80-86d7-414ef11f890e",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "cloud_intelligence_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "dd062264-5b1c-534c-b53b-d429cffd0800",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "aidc",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "cff7e513-1216-517e-9797-5bb5aa2503e7",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "cainiao",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "d2ec57e9-eb99-5c57-9d97-3e7b1986cf88",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "local_services_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "5b8dd7c7-929e-5936-b502-098a8478cb3d",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "digital_media_entertainment",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "a0302e03-2e3a-5dc6-819d-201b84cb59b8",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "all_others",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "72b1dbb7-e099-520d-bce8-67716e290d8d",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "unallocated",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   },
+   {
+    "record_id": "ee65db15-3a9e-52c6-b106-261badb19827",
+    "basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "intersegment_elimination",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2024-08-15T04:00:00Z",
+    "evidence_ids": [
+     "&elim_eb_old"
+    ]
+   }
+  ]
+ },
+ "recast_complete": {
+  "bases": [
+   {
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "label": "Segment revenue, structure from the June 2025 quarter (recast)",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "terms": {
+     "revenue_scope": "gross_of_intersegment",
+     "structure": "recast",
+     "segments": "Alibaba China E-commerce Group, AIDC, Cloud Intelligence Group, All others"
+    },
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z"
+   },
+   {
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "label": "Segment adjusted EBITA, structure from the June 2025 quarter (recast)",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "terms": {
+     "measure_scope": "segment adjusted EBITA before inter-segment elimination",
+     "structure": "recast",
+     "segments": "Alibaba China E-commerce Group, AIDC, Cloud Intelligence Group, All others"
+    },
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z"
+   }
+  ],
+  "memberships": [
+   {
+    "record_id": "696f20d2-a6b4-5560-91e6-97824bdc4ba2",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "aidc_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "d60a8a4b-8cad-5a68-bd95-38b078a61259",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "all_others_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "f3fe1b96-6fb9-5034-ace6-862771a21a13",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "china_ecommerce_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "16e19ea1-da20-5b27-a6d7-1c574d98b833",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "cloud_intelligence_group_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "ff8ee67f-591a-52f6-b80f-b31193df2b90",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "intersegment_elimination_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "81dbd526-525d-502f-b9e5-1eb5128534f0",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "unallocated_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "607ec12a-0f9b-528c-9f28-c8938d483ba8",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "aidc_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "df5d1f74-aaa7-562b-949c-57e88ffc9667",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "all_others_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "8cf89174-86f8-5d6a-aa9c-fe13cb121dfe",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "china_ecommerce_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "b4253979-6c01-51c3-9671-fd9e3d2ee189",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "cloud_intelligence_group_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "864ac950-f66f-572f-a792-5850070bf4f9",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "intersegment_elimination_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "8ff74f77-051e-5679-aab0-9797506856e3",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "unallocated_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   }
+  ],
+  "basis_transitions": [
+   {
+    "transition_id": "f8fc5035-57cf-5064-8194-7e533f6172f7",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "from_basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "to_basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "periods": [
+     {
+      "fiscal_year": "2025",
+      "fiscal_period": "Q1"
+     }
+    ],
+    "replacement_set": [
+     "aidc_fy2026",
+     "all_others_fy2026",
+     "china_ecommerce_group",
+     "cloud_intelligence_group_fy2026",
+     "intersegment_elimination_fy2026",
+     "unallocated_fy2026"
+    ],
+    "adopted_for_default": true,
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "printed_totals": {
+     "2025-Q1": 243236000000
+    },
+    "total_unit": "currency",
+    "total_currency": "CNY",
+    "total_rounding": 0
+   },
+   {
+    "transition_id": "dde0166f-761a-5890-b9e4-77eb271af69e",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "from_basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "to_basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "periods": [
+     {
+      "fiscal_year": "2025",
+      "fiscal_period": "Q1"
+     }
+    ],
+    "replacement_set": [
+     "aidc_fy2026",
+     "all_others_fy2026",
+     "china_ecommerce_group",
+     "cloud_intelligence_group_fy2026",
+     "intersegment_elimination_fy2026",
+     "unallocated_fy2026"
+    ],
+    "adopted_for_default": true,
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "printed_totals": {
+     "2025-Q1": 45035000000
+    },
+    "total_unit": "currency",
+    "total_currency": "CNY",
+    "total_rounding": 0
+   }
+  ],
+  "notes": []
+ },
+ "recast_incomplete": {
+  "bases": [
+   {
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "label": "Segment revenue, structure from the June 2025 quarter (recast)",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "terms": {
+     "revenue_scope": "gross_of_intersegment",
+     "structure": "recast",
+     "segments": "Alibaba China E-commerce Group, AIDC, Cloud Intelligence Group, All others"
+    },
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z"
+   },
+   {
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "label": "Segment adjusted EBITA, structure from the June 2025 quarter (recast)",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "terms": {
+     "measure_scope": "segment adjusted EBITA before inter-segment elimination",
+     "structure": "recast",
+     "segments": "Alibaba China E-commerce Group, AIDC, Cloud Intelligence Group, All others"
+    },
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z"
+   }
+  ],
+  "memberships": [
+   {
+    "record_id": "696f20d2-a6b4-5560-91e6-97824bdc4ba2",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "aidc_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "f3fe1b96-6fb9-5034-ace6-862771a21a13",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "china_ecommerce_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "16e19ea1-da20-5b27-a6d7-1c574d98b833",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "cloud_intelligence_group_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "ff8ee67f-591a-52f6-b80f-b31193df2b90",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "intersegment_elimination_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "81dbd526-525d-502f-b9e5-1eb5128534f0",
+    "basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "kpi_key": "unallocated_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "607ec12a-0f9b-528c-9f28-c8938d483ba8",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "aidc_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "df5d1f74-aaa7-562b-949c-57e88ffc9667",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "all_others_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "8cf89174-86f8-5d6a-aa9c-fe13cb121dfe",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "china_ecommerce_group",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "b4253979-6c01-51c3-9671-fd9e3d2ee189",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "cloud_intelligence_group_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "864ac950-f66f-572f-a792-5850070bf4f9",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "intersegment_elimination_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   },
+   {
+    "record_id": "8ff74f77-051e-5679-aab0-9797506856e3",
+    "basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "kpi_key": "unallocated_fy2026",
+    "action": "member",
+    "effective_from": {
+     "fiscal_year": "2025",
+     "fiscal_period": "Q1"
+    },
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ]
+   }
+  ],
+  "basis_transitions": [
+   {
+    "transition_id": "f8fc5035-57cf-5064-8194-7e533f6172f7",
+    "company_id": "co_fixture",
+    "group_key": "seg_rev",
+    "from_basis_ref": "basis:co_fixture:seg_rev:pre_june2025",
+    "to_basis_ref": "basis:co_fixture:seg_rev:from_june2025",
+    "periods": [
+     {
+      "fiscal_year": "2025",
+      "fiscal_period": "Q1"
+     }
+    ],
+    "replacement_set": [
+     "aidc_fy2026",
+     "china_ecommerce_group",
+     "cloud_intelligence_group_fy2026",
+     "intersegment_elimination_fy2026",
+     "unallocated_fy2026"
+    ],
+    "adopted_for_default": false,
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "printed_totals": {
+     "2025-Q1": 243236000000
+    },
+    "total_unit": "currency",
+    "total_currency": "CNY",
+    "total_rounding": 0
+   },
+   {
+    "transition_id": "dde0166f-761a-5890-b9e4-77eb271af69e",
+    "company_id": "co_fixture",
+    "group_key": "seg_eb",
+    "from_basis_ref": "basis:co_fixture:seg_eb:pre_june2025",
+    "to_basis_ref": "basis:co_fixture:seg_eb:from_june2025",
+    "periods": [
+     {
+      "fiscal_year": "2025",
+      "fiscal_period": "Q1"
+     }
+    ],
+    "replacement_set": [
+     "aidc_fy2026",
+     "all_others_fy2026",
+     "china_ecommerce_group",
+     "cloud_intelligence_group_fy2026",
+     "intersegment_elimination_fy2026",
+     "unallocated_fy2026"
+    ],
+    "adopted_for_default": false,
+    "known_from": "2025-08-29T04:00:00Z",
+    "evidence_ids": [
+     "&combination",
+     "&new_structure",
+     "&recast_note_rev",
+     "&recast_note_eb",
+     "&elim_rev_new",
+     "&elim_eb_new"
+    ],
+    "printed_totals": {
+     "2025-Q1": 45035000000
+    },
+    "total_unit": "currency",
+    "total_currency": "CNY",
+    "total_rounding": 0
+   }
+  ],
+  "notes": [
+   "seg_rev 2025-Q1: the members add up to 161882000000, not the printed total 243236000000",
+   "seg_eb 2025-Q1: complete, but a linked measure's recast is not; no default moves"
+  ]
+ },
+ "complete_check": {
+  "seg_rev": true,
+  "seg_eb": true
+ }
+}
