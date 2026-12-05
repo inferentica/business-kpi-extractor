@@ -1,0 +1,772 @@
+{
+  "bases": [
+    {
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "evidence_ids": [
+        "&basis"
+      ],
+      "group_key": "revenue_by_type",
+      "label": "Revenues disaggregated by type",
+      "terms": {
+        "revenue_scope": "external",
+        "scale": "millions",
+        "structure": "original",
+        "unit": "USD"
+      }
+    }
+  ],
+  "company_id": "co_sce0000001",
+  "decision_evidence": [
+    {
+      "company_id": "co_sce0000001",
+      "completeness": "reproducible",
+      "document_ref": "doc_17586cd010134b73521dcbccfe12eca74c9e013fda577d84e2f0043a25702a14",
+      "kind": "text",
+      "locator": {
+        "block_index": 3,
+        "block_sha256": "7a5696242db02ba9a480432c68044961ecdc3e79f1d847174485b0bf03180a97"
+      },
+      "purpose": "relationship",
+      "quote": "(1) Formerly “Google other.”",
+      "reader": "registry_v2",
+      "reader_version": "1",
+      "ref": "rename",
+      "verification": {
+        "reader": "text-anchor",
+        "reopened": true
+      }
+    },
+    {
+      "company_id": "co_sce0000001",
+      "completeness": "reproducible",
+      "document_ref": "doc_6a104bc49ef8aa40b2defa0713dee119d80eb0ad0d73c75c0e6f5ac1896be3cb",
+      "kind": "text",
+      "locator": {
+        "block_index": 361,
+        "block_sha256": "71e0630ea7bd525771a1d8f8fac2bbdf5d740f4a34323d1c360d834b5e71e0d3"
+      },
+      "purpose": "old_definition",
+      "quote": "Google other revenues consist of revenues from:",
+      "reader": "registry_v2",
+      "reader_version": "1",
+      "ref": "def_old",
+      "verification": {
+        "reader": "text-anchor",
+        "reopened": true
+      }
+    },
+    {
+      "company_id": "co_sce0000001",
+      "completeness": "reproducible",
+      "document_ref": "doc_6a104bc49ef8aa40b2defa0713dee119d80eb0ad0d73c75c0e6f5ac1896be3cb",
+      "kind": "text",
+      "locator": {
+        "block_index": 362,
+        "block_sha256": "60eac7dc3ccb4bcd750fb532bef7ecc8688347d20165c635586cce6eda996c4f"
+      },
+      "purpose": "definition",
+      "quote": "•Google Play, which includes sales of apps and in-app purchases; •hardware, which includes sales of Fitbit wearable devices, Google Nest home products, and Pixel devices; •YouTube non-advertising, which includes subscription revenues from services such as YouTube Premium and YouTube TV; and •other products and services.",
+      "reader": "registry_v2",
+      "reader_version": "1",
+      "ref": "def_old_terms",
+      "verification": {
+        "reader": "text-anchor",
+        "reopened": true
+      }
+    },
+    {
+      "company_id": "co_sce0000001",
+      "completeness": "reproducible",
+      "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+      "kind": "text",
+      "locator": {
+        "block_index": 395,
+        "block_sha256": "4617cb0c897ce7a15f32ba689eb9b721718228dfc963e6ca2f4f6470e154b76d"
+      },
+      "purpose": "new_definition",
+      "quote": "Google subscriptions, platforms, and devices revenues consist of revenues from:",
+      "reader": "registry_v2",
+      "reader_version": "1",
+      "ref": "def_new",
+      "verification": {
+        "reader": "text-anchor",
+        "reopened": true
+      }
+    },
+    {
+      "company_id": "co_sce0000001",
+      "completeness": "reproducible",
+      "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+      "kind": "text",
+      "locator": {
+        "block_index": 396,
+        "block_sha256": "5bf3f52254a8d238b47bae554e883dcecc78595c2b0a6f63d7ebedf96afb3c6a"
+      },
+      "purpose": "definition",
+      "quote": "•consumer subscriptions, which primarily include revenues from YouTube services, such YouTube TV, YouTube Music and Premium, and NFL Sunday Ticket, as well as Google One; •platforms, which primarily include revenues from Google Play from the sales of apps and in-app purchases; •devices, which primarily include sales of the Pixel family of devices; and •other products and services.",
+      "reader": "registry_v2",
+      "reader_version": "1",
+      "ref": "def_new_terms",
+      "verification": {
+        "reader": "text-anchor",
+        "reopened": true
+      }
+    },
+    {
+      "company_id": "co_sce0000001",
+      "completeness": "reproducible",
+      "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+      "kind": "text",
+      "locator": {
+        "block_index": 449,
+        "block_sha256": "3ad54f348abcd6c92f12ba2c87cc5ac7327a9cf80a6c2365209c2c7f940dd6b3"
+      },
+      "purpose": "basis",
+      "quote": "The following table presents revenues disaggregated by type (in millions):",
+      "reader": "registry_v2",
+      "reader_version": "1",
+      "ref": "basis",
+      "verification": {
+        "reader": "text-anchor",
+        "reopened": true
+      }
+    }
+  ],
+  "definitions": [
+    {
+      "company_id": "co_sce0000001",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_other:1",
+      "description": "Google other revenues (the label before Q4 2023)",
+      "effective_to": {
+        "fiscal_period": "Q3",
+        "fiscal_year": "2023"
+      },
+      "evidence_ids": [
+        "&def_old",
+        "&def_old_terms"
+      ],
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "metric_key": "google_subscriptions_platforms_devices:revenue",
+      "terms": {
+        "includes": [
+          "Google Play (net)",
+          "hardware: Fitbit, Google Nest, Pixel",
+          "YouTube non-advertising subscriptions",
+          "other products and services"
+        ],
+        "measurement": "revenue, external"
+      },
+      "version": 1
+    },
+    {
+      "company_id": "co_sce0000001",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+      "description": "Google subscriptions, platforms, and devices revenues",
+      "evidence_ids": [
+        "&def_new",
+        "&def_new_terms"
+      ],
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_subscriptions_platforms_devices",
+      "metric_key": "google_subscriptions_platforms_devices:revenue",
+      "terms": {
+        "includes": [
+          "consumer subscriptions: YouTube services, Google One",
+          "platforms: Google Play (net)",
+          "devices: Pixel family",
+          "other products and services"
+        ],
+        "measurement": "revenue, external"
+      },
+      "version": 1
+    }
+  ],
+  "description": "Scenario E manual historical onboarding (owner): Alphabet's Google other -> Google subscriptions, platforms, and devices, from SEC filings D22, R23 and D23 (tests/scenario_e/generate.py)",
+  "entities": [
+    {
+      "company_id": "co_sce0000001",
+      "description": "Google Services' non-advertising revenue: subscriptions, platforms and devices",
+      "entity_key": "product_group:google_subscriptions_platforms_devices",
+      "evidence_ids": [
+        "&def_new",
+        "&def_old"
+      ],
+      "kind": "product"
+    }
+  ],
+  "events": [
+    {
+      "observation": "o1",
+      "predecessor_event_id": null,
+      "reason_code": "first_disclosure",
+      "type": "PUBLISH"
+    },
+    {
+      "observation": "o2",
+      "predecessor_event_id": null,
+      "reason_code": "first_disclosure",
+      "type": "PUBLISH"
+    },
+    {
+      "observation": "o3",
+      "predecessor_event_id": null,
+      "reason_code": "first_disclosure",
+      "type": "PUBLISH"
+    },
+    {
+      "observation": "o4",
+      "predecessor_event_id": null,
+      "reason_code": "first_disclosure",
+      "type": "PUBLISH"
+    }
+  ],
+  "expected": {
+    "old_mapping_id": "map_46025c9d7b21e10227d60adee6deacd0",
+    "old_owner_mapping_ref": "sources:spec1:revenue_by_type.google_other@4fff32f1e1f060ac"
+  },
+  "mapping_states": [
+    {
+      "mapping": 0,
+      "reason": "the owner's V1 spec line (owner Allow)",
+      "state": "active"
+    }
+  ],
+  "metrics": [
+    {
+      "company_id": "co_sce0000001",
+      "entity_key": "product_group:google_subscriptions_platforms_devices",
+      "evidence_ids": [
+        "&def_new",
+        "&basis"
+      ],
+      "measure": "revenue",
+      "measure_type": "amount",
+      "metric_key": "google_subscriptions_platforms_devices:revenue"
+    }
+  ],
+  "names": [
+    {
+      "company_id": "co_sce0000001",
+      "effective_to": {
+        "fiscal_period": "Q3",
+        "fiscal_year": "2023"
+      },
+      "entity_key": "product_group:google_subscriptions_platforms_devices",
+      "evidence_ids": [
+        "&def_old"
+      ],
+      "name": "Google other",
+      "name_id": "af38a6cc-038c-5e3d-8577-73ee1ed5ac5f",
+      "subject_kind": "entity"
+    },
+    {
+      "company_id": "co_sce0000001",
+      "effective_from": {
+        "fiscal_period": "Q4",
+        "fiscal_year": "2023"
+      },
+      "entity_key": "product_group:google_subscriptions_platforms_devices",
+      "evidence_ids": [
+        "&rename"
+      ],
+      "name": "Google subscriptions, platforms, and devices",
+      "name_id": "e4e2b851-06d3-5105-8be5-dabb16e993e8",
+      "subject_kind": "entity"
+    }
+  ],
+  "observations": [
+    {
+      "attributes": {
+        "group_kind": "revenue_breakdown",
+        "group_label": "Revenues by Type",
+        "group_order": 1,
+        "kpi_label": "Google other",
+        "kpi_order": 3
+      },
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "currency": "USD",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_other:1",
+      "evidence": [
+        {
+          "accession": "0001652044-23-000016",
+          "completeness": "reproducible",
+          "disclosure_role": "direct",
+          "document": "goog-20221231.htm",
+          "document_ref": "doc_6a104bc49ef8aa40b2defa0713dee119d80eb0ad0d73c75c0e6f5ac1896be3cb",
+          "document_sha256": "70319f700bfb358bbf2043ba7a6f065757094a8d4da338a9de892325ce14070f",
+          "ingested_precision": "unknown",
+          "kind": "xbrl",
+          "locator": {
+            "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "context_ref": "i43d6d86655944306980c0a6dd5bd2d38_D20200101-20201231",
+            "decimals": "-6",
+            "dimensions": {
+              "srt:ProductOrServiceAxis": "goog:OtherRevenuesMember",
+              "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+            },
+            "entity": "1652044",
+            "fact_id": "id3VybDovL2RvY3MudjEvZG9jOmE5NmU0ZmIwNDc2NTQ5Yzk5ZGMzYTJiMjM2OGY2NDNmL3NlYzphOTZlNGZiMDQ3NjU0OWM5OWRjM2EyYjIzNjhmNjQzZl8yMTcvZnJhZzo1ZDJlZDI4ZDg2MTM0YmU0YTkzZmM5NzkwYWQzYTM2Ny90YWJsZTplMmZjNzUxYTQ4YWQ0Y2ZkYjI1ZWQzZGI3YTllODA4ZS90YWJsZXJhbmdlOmUyZmM3NTFhNDhhZDRjZmRiMjVlZDNkYjdhOWU4MDhlXzYtMS0xLTEtMjE5MjQ1_84f095ef-e1af-425a-85c3-41629096c27e",
+            "ix": {
+              "format": "ixt:num-dot-decimal",
+              "scale": "6",
+              "sign": null
+            },
+            "period": {
+              "end": "2020-12-31",
+              "start": "2020-01-01"
+            },
+            "unit": "iso4217:USD",
+            "unit_ref": "usd"
+          },
+          "mapping_ref": "sources:spec1:revenue_by_type.google_other@4fff32f1e1f060ac",
+          "printed_text": "21,711",
+          "reader": "owner",
+          "reader_config": "sha256:9866bc3e6d64dbca7f674b52bcf4a8d956b75263f092cc8cb7175aeb16e8c3ee",
+          "reader_version": "registry_v2@1",
+          "source_published_at": "2023-02-03",
+          "source_published_confidence": "source",
+          "source_published_precision": "date",
+          "source_published_zone": "America/New_York",
+          "verification": {
+            "method": "reopened",
+            "reader_version": "registry_v2@1",
+            "reopened_text": "21,711"
+          }
+        }
+      ],
+      "fiscal_period": "FY",
+      "fiscal_year": "2020",
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "period_end": "2020-12-31",
+      "ref": "o1",
+      "unit": "currency",
+      "validity": "valid",
+      "value": "21711000000"
+    },
+    {
+      "attributes": {
+        "group_kind": "revenue_breakdown",
+        "group_label": "Revenues by Type",
+        "group_order": 1,
+        "kpi_label": "Google other",
+        "kpi_order": 3
+      },
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "currency": "USD",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_other:1",
+      "evidence": [
+        {
+          "accession": "0001652044-23-000016",
+          "completeness": "reproducible",
+          "disclosure_role": "direct",
+          "document": "goog-20221231.htm",
+          "document_ref": "doc_6a104bc49ef8aa40b2defa0713dee119d80eb0ad0d73c75c0e6f5ac1896be3cb",
+          "document_sha256": "70319f700bfb358bbf2043ba7a6f065757094a8d4da338a9de892325ce14070f",
+          "ingested_precision": "unknown",
+          "kind": "xbrl",
+          "locator": {
+            "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "context_ref": "i7013c13d89d647d6b24df3a99ae9eb0e_D20210101-20211231",
+            "decimals": "-6",
+            "dimensions": {
+              "srt:ProductOrServiceAxis": "goog:OtherRevenuesMember",
+              "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+            },
+            "entity": "1652044",
+            "fact_id": "id3VybDovL2RvY3MudjEvZG9jOmE5NmU0ZmIwNDc2NTQ5Yzk5ZGMzYTJiMjM2OGY2NDNmL3NlYzphOTZlNGZiMDQ3NjU0OWM5OWRjM2EyYjIzNjhmNjQzZl8yMTcvZnJhZzo1ZDJlZDI4ZDg2MTM0YmU0YTkzZmM5NzkwYWQzYTM2Ny90YWJsZTplMmZjNzUxYTQ4YWQ0Y2ZkYjI1ZWQzZGI3YTllODA4ZS90YWJsZXJhbmdlOmUyZmM3NTFhNDhhZDRjZmRiMjVlZDNkYjdhOWU4MDhlXzYtMy0xLTEtMjE5MjQ1_dd3e9178-b8fb-4441-80c3-52497fe550b5",
+            "ix": {
+              "format": "ixt:num-dot-decimal",
+              "scale": "6",
+              "sign": null
+            },
+            "period": {
+              "end": "2021-12-31",
+              "start": "2021-01-01"
+            },
+            "unit": "iso4217:USD",
+            "unit_ref": "usd"
+          },
+          "mapping_ref": "sources:spec1:revenue_by_type.google_other@4fff32f1e1f060ac",
+          "printed_text": "28,032",
+          "reader": "owner",
+          "reader_config": "sha256:9866bc3e6d64dbca7f674b52bcf4a8d956b75263f092cc8cb7175aeb16e8c3ee",
+          "reader_version": "registry_v2@1",
+          "source_published_at": "2023-02-03",
+          "source_published_confidence": "source",
+          "source_published_precision": "date",
+          "source_published_zone": "America/New_York",
+          "verification": {
+            "method": "reopened",
+            "reader_version": "registry_v2@1",
+            "reopened_text": "28,032"
+          }
+        }
+      ],
+      "fiscal_period": "FY",
+      "fiscal_year": "2021",
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "period_end": "2021-12-31",
+      "ref": "o2",
+      "unit": "currency",
+      "validity": "valid",
+      "value": "28032000000"
+    },
+    {
+      "attributes": {
+        "group_kind": "revenue_breakdown",
+        "group_label": "Revenues by Type",
+        "group_order": 1,
+        "kpi_label": "Google other",
+        "kpi_order": 3
+      },
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "currency": "USD",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_other:1",
+      "evidence": [
+        {
+          "accession": "0001652044-23-000016",
+          "completeness": "reproducible",
+          "disclosure_role": "direct",
+          "document": "goog-20221231.htm",
+          "document_ref": "doc_6a104bc49ef8aa40b2defa0713dee119d80eb0ad0d73c75c0e6f5ac1896be3cb",
+          "document_sha256": "70319f700bfb358bbf2043ba7a6f065757094a8d4da338a9de892325ce14070f",
+          "ingested_precision": "unknown",
+          "kind": "xbrl",
+          "locator": {
+            "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "context_ref": "i189c0e18d3724c9e918f2aa24e23e03d_D20220101-20221231",
+            "decimals": "-6",
+            "dimensions": {
+              "srt:ProductOrServiceAxis": "goog:OtherRevenuesMember",
+              "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+            },
+            "entity": "1652044",
+            "fact_id": "id3VybDovL2RvY3MudjEvZG9jOmE5NmU0ZmIwNDc2NTQ5Yzk5ZGMzYTJiMjM2OGY2NDNmL3NlYzphOTZlNGZiMDQ3NjU0OWM5OWRjM2EyYjIzNjhmNjQzZl8yMTcvZnJhZzo1ZDJlZDI4ZDg2MTM0YmU0YTkzZmM5NzkwYWQzYTM2Ny90YWJsZTplMmZjNzUxYTQ4YWQ0Y2ZkYjI1ZWQzZGI3YTllODA4ZS90YWJsZXJhbmdlOmUyZmM3NTFhNDhhZDRjZmRiMjVlZDNkYjdhOWU4MDhlXzYtNS0xLTEtMjE5MjQ1_8343571e-a841-4658-8555-9345e00ff9af",
+            "ix": {
+              "format": "ixt:num-dot-decimal",
+              "scale": "6",
+              "sign": null
+            },
+            "period": {
+              "end": "2022-12-31",
+              "start": "2022-01-01"
+            },
+            "unit": "iso4217:USD",
+            "unit_ref": "usd"
+          },
+          "mapping_ref": "sources:spec1:revenue_by_type.google_other@4fff32f1e1f060ac",
+          "printed_text": "29,055",
+          "reader": "owner",
+          "reader_config": "sha256:9866bc3e6d64dbca7f674b52bcf4a8d956b75263f092cc8cb7175aeb16e8c3ee",
+          "reader_version": "registry_v2@1",
+          "source_published_at": "2023-02-03",
+          "source_published_confidence": "source",
+          "source_published_precision": "date",
+          "source_published_zone": "America/New_York",
+          "verification": {
+            "method": "reopened",
+            "reader_version": "registry_v2@1",
+            "reopened_text": "29,055"
+          }
+        }
+      ],
+      "fiscal_period": "FY",
+      "fiscal_year": "2022",
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "period_end": "2022-12-31",
+      "ref": "o3",
+      "unit": "currency",
+      "validity": "valid",
+      "value": "29055000000"
+    },
+    {
+      "attributes": {
+        "group_kind": "revenue_breakdown",
+        "group_label": "Revenues by Type",
+        "group_order": 1,
+        "kpi_label": "Google subscriptions, platforms, and devices",
+        "kpi_order": 3
+      },
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "currency": "USD",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+      "evidence": [
+        {
+          "accession": "0001652044-24-000022",
+          "completeness": "reproducible",
+          "disclosure_role": "direct",
+          "document": "goog-20231231.htm",
+          "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+          "document_sha256": "6567e2e2ac53ef8ff6ba176e899c6f2ecc23ec3f24afe67d07d421f7c925fc48",
+          "ingested_precision": "unknown",
+          "kind": "xbrl",
+          "locator": {
+            "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+            "context_ref": "c-64",
+            "decimals": "-6",
+            "dimensions": {
+              "srt:ProductOrServiceAxis": "goog:SubscriptionsPlatformsAndDevicesRevenueMember",
+              "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+            },
+            "entity": "1652044",
+            "fact_id": "f-447",
+            "ix": {
+              "format": "ixt:num-dot-decimal",
+              "scale": "6",
+              "sign": null
+            },
+            "period": {
+              "end": "2023-12-31",
+              "start": "2023-01-01"
+            },
+            "unit": "iso4217:USD",
+            "unit_ref": "usd"
+          },
+          "printed_text": "34,688",
+          "reader": "owner",
+          "reader_config": "sha256:9866bc3e6d64dbca7f674b52bcf4a8d956b75263f092cc8cb7175aeb16e8c3ee",
+          "reader_version": "registry_v2@1",
+          "source_published_at": "2024-01-31",
+          "source_published_confidence": "source",
+          "source_published_precision": "date",
+          "source_published_zone": "America/New_York",
+          "verification": {
+            "method": "reopened",
+            "reader_version": "registry_v2@1",
+            "reopened_text": "34,688"
+          }
+        }
+      ],
+      "fiscal_period": "FY",
+      "fiscal_year": "2023",
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_subscriptions_platforms_devices",
+      "period_end": "2023-12-31",
+      "ref": "o4",
+      "unit": "currency",
+      "validity": "valid",
+      "value": "34688000000"
+    }
+  ],
+  "owner_spec": {
+    "sources": {
+      "groups": {
+        "revenue_by_type": {
+          "fy_rows": true
+        }
+      },
+      "lines": {
+        "revenue_by_type.google_other": {
+          "balance": false,
+          "report": {
+            "concepts": [
+              "RevenueFromContractWithCustomerExcludingAssessedTax"
+            ],
+            "ignore": [],
+            "instant": false,
+            "kind": "xbrl",
+            "members": {
+              "ProductOrServiceAxis": "OtherRevenuesMember",
+              "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+            },
+            "sign": 1
+          }
+        }
+      },
+      "version": 1
+    },
+    "symbol": "SCNE",
+    "version": 1
+  },
+  "public_keys": [
+    {
+      "company_id": "co_sce0000001",
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "public_group": "revenue_by_type",
+      "public_line": "google_other"
+    },
+    {
+      "company_id": "co_sce0000001",
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_subscriptions_platforms_devices",
+      "public_group": "revenue_by_type",
+      "public_line": "google_other",
+      "relationship_id": "0953c98e-739b-5de1-a84f-815c491dc3eb"
+    }
+  ],
+  "relationships": [
+    {
+      "company_id": "co_sce0000001",
+      "decided_by": "owner:scenario-e",
+      "decision": {
+        "method": "issuer_statement",
+        "rationale": "The Q4 2023 release footnotes the new label as formerly Google other; both annual reports define the same revenue streams."
+      },
+      "effective_from": {
+        "fiscal_period": "Q4",
+        "fiscal_year": "2023"
+      },
+      "evidence_ids": [
+        "&rename",
+        "&def_old",
+        "&def_new"
+      ],
+      "from_series": [
+        {
+          "group_key": "revenue_by_type",
+          "kpi_key": "google_other"
+        }
+      ],
+      "relationship_id": "0953c98e-739b-5de1-a84f-815c491dc3eb",
+      "to_series": [
+        {
+          "group_key": "revenue_by_type",
+          "kpi_key": "google_subscriptions_platforms_devices"
+        }
+      ],
+      "type": "RENAMED"
+    }
+  ],
+  "series_links": [
+    {
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "decided_by": "owner:scenario-e",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_other:1",
+      "effective_to": {
+        "fiscal_period": "Q3",
+        "fiscal_year": "2023"
+      },
+      "evidence_ids": [
+        "&rename",
+        "&def_old",
+        "&def_new"
+      ],
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "link_id": "067115df-1805-5028-8119-4b6ab611520a",
+      "metric_key": "google_subscriptions_platforms_devices:revenue",
+      "status": "established"
+    },
+    {
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "decided_by": "owner:scenario-e",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+      "evidence_ids": [
+        "&rename",
+        "&def_old",
+        "&def_new"
+      ],
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_subscriptions_platforms_devices",
+      "link_id": "9f815d5d-a1d5-59f9-97b9-a15a1bb5573b",
+      "metric_key": "google_subscriptions_platforms_devices:revenue",
+      "status": "established"
+    }
+  ],
+  "source_documents": [
+    {
+      "accession": "0001652044-23-000016",
+      "byte_length": 3038525,
+      "capture": "download",
+      "cik": "1652044",
+      "company_id": "co_sce0000001",
+      "content_sha256": "70319f700bfb358bbf2043ba7a6f065757094a8d4da338a9de892325ce14070f",
+      "disclosed_at": "2023-02-03",
+      "disclosed_basis": "filing_date",
+      "disclosed_precision": "date",
+      "document": "goog-20221231.htm",
+      "document_ref": "doc_6a104bc49ef8aa40b2defa0713dee119d80eb0ad0d73c75c0e6f5ac1896be3cb",
+      "document_type": "10-K",
+      "form": "10-K",
+      "ingested_precision": "unknown",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204423000016/goog-20221231.htm"
+    },
+    {
+      "accession": "0001652044-24-000022",
+      "byte_length": 2410515,
+      "capture": "download",
+      "cik": "1652044",
+      "company_id": "co_sce0000001",
+      "content_sha256": "6567e2e2ac53ef8ff6ba176e899c6f2ecc23ec3f24afe67d07d421f7c925fc48",
+      "disclosed_at": "2024-01-31",
+      "disclosed_basis": "filing_date",
+      "disclosed_precision": "date",
+      "document": "goog-20231231.htm",
+      "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+      "document_type": "10-K",
+      "form": "10-K",
+      "ingested_precision": "unknown",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+    },
+    {
+      "accession": "0001652044-24-000014",
+      "byte_length": 418479,
+      "capture": "download",
+      "cik": "1652044",
+      "company_id": "co_sce0000001",
+      "content_sha256": "b6bc58d338ef2da9a431fedcae946be368eba937dfafd25039f1b405e5b8b696",
+      "disclosed_at": "2024-01-30",
+      "disclosed_basis": "filing_date",
+      "disclosed_precision": "date",
+      "document": "googexhibit991q42023.htm",
+      "document_ref": "doc_17586cd010134b73521dcbccfe12eca74c9e013fda577d84e2f0043a25702a14",
+      "document_type": "EX-99.1",
+      "form": "8-K",
+      "ingested_precision": "unknown",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000014/googexhibit991q42023.htm"
+    }
+  ],
+  "source_mappings": [
+    {
+      "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+      "company_id": "co_sce0000001",
+      "definition_ref": "def:co_sce0000001:revenue_by_type:google_other:1",
+      "effective_to": {
+        "fiscal_period": "Q3",
+        "fiscal_year": "2023"
+      },
+      "evidence_ids": [
+        "&def_old"
+      ],
+      "filing_types": [
+        "10-Q",
+        "10-K"
+      ],
+      "group_key": "revenue_by_type",
+      "kpi_key": "google_other",
+      "locator": {
+        "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+        "concepts": [
+          "RevenueFromContractWithCustomerExcludingAssessedTax"
+        ],
+        "ignore": [],
+        "instant": false,
+        "kind": "xbrl",
+        "members": {
+          "ProductOrServiceAxis": "OtherRevenuesMember",
+          "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+        },
+        "side": "report",
+        "sign": 1
+      },
+      "metric_key": "google_subscriptions_platforms_devices:revenue",
+      "owner_mapping_ref": "sources:spec1:revenue_by_type.google_other@4fff32f1e1f060ac",
+      "period_semantics": "year",
+      "source_kind": "xbrl",
+      "unit": "USD",
+      "version": 1
+    }
+  ]
+}

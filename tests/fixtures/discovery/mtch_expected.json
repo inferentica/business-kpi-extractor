@@ -1,0 +1,467 @@
+{
+ "description": "Independently expected MTCH observations, typed from the printed tables of the cited 10-Qs (kept out of the discovery inputs): Q2 2026 Form 10-Q 0000891103-26-000130 Note 1 Direct Revenue, Note 7 segment revenue, operating income and Adjusted EBITDA tables (three months ended June 30, 2026 and the recast 2025 column) and MD&A Payers/RPP; Q3 2026 Form 10-Q 0000891103-26-000163, same tables. Amounts in USD (thousands as printed, times 1,000). Payers and RPP are expected but unsupported (operating statistics need their own definitions): they stay in the denominator.",
+ "q2_2026": [
+  {
+   "group": "segments",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 469413000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 203533000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 181981000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Eliminations",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": -1822000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 210890000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 63094000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 21001000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 232999000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 79443000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 54094000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 457464000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 203533000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 178936000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q2",
+   "period_end": "2025-06-30",
+   "value": 220504000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q2",
+   "period_end": "2025-06-30",
+   "value": -4659000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q2",
+   "period_end": "2025-06-30",
+   "value": 32023000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2025",
+   "fiscal_period": "Q2",
+   "period_end": "2025-06-30",
+   "value": 216795000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "payers",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 8518,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "payers",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 2049,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "payers",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 2683,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "payers",
+   "label": "Total",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": 13250,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": "17.90",
+   "unit": "usd_per_payer",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": "33.11",
+   "unit": "usd_per_payer",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": "22.24",
+   "unit": "usd_per_payer",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Total",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q2",
+   "period_end": "2026-06-30",
+   "value": "21.13",
+   "unit": "usd_per_payer",
+   "supported": false
+  }
+ ],
+ "q3_2026": [
+  {
+   "group": "segments",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 493552000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 220586000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 179302000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segments",
+   "label": "Eliminations",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": -2208000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 222938000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 70214000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_income",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 21835000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 244367000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 87852000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "segment_ebitda",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 45118000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 480019000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 220586000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "revenue_brand",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 176019000,
+   "unit": "currency",
+   "supported": true
+  },
+  {
+   "group": "payers",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 8879,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "payers",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 2312,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "payers",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 2598,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "payers",
+   "label": "Total",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": 13789,
+   "unit": "count_thousands",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": "18.02",
+   "unit": "usd_per_payer",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": "31.81",
+   "unit": "usd_per_payer",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Everyone Everywhere",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": "22.58",
+   "unit": "usd_per_payer",
+   "supported": false
+  },
+  {
+   "group": "rpp",
+   "label": "Total",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q3",
+   "period_end": "2026-09-30",
+   "value": "21.19",
+   "unit": "usd_per_payer",
+   "supported": false
+  }
+ ]
+}

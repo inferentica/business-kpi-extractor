@@ -1,0 +1,300 @@
+{
+ "description": "MTCH (CIK 891103) known structure before the Q2 2026 reorganization, as its Q1 2026 Form 10-Q (accession 0000891103-26-000073, filed 2026-05-06) tags and prints it: the predecessor-only state the cold-transition acceptance starts from. Public facts only (XBRL member names, printed row labels and table sections); no successor line, no stored values, no private mapping. Keys follow the public regression record (.claude/skills/quotiva-manual-stock/references/mtch_transition_regression.md).",
+ "company_id": "co_fixture",
+ "cik": "891103",
+ "as_of": "2026-05-06",
+ "fiscal_year_end": "1231",
+ "lines": {
+  "segments.seg_tinder": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_income.oi_tinder": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_ebitda.eb_tinder": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segments.seg_hinge": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_income.oi_hinge": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_ebitda.eb_hinge": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segments.seg_ee": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_income.oi_ee": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_ebitda.eb_ee": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segments.seg_mga": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_income.oi_mga": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "segment_ebitda.eb_mga": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ]
+   }
+  },
+  "revenue_brand.br_tinder": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "TinderMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": []
+   }
+  },
+  "revenue_brand.br_hinge": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "HingeMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": []
+   }
+  },
+  "revenue_brand.br_ee": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "EvergreenEmergingMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": []
+   }
+  },
+  "revenue_brand.br_mga": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "MatchGroupAsiaMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": []
+   }
+  },
+  "segments.seg_elim": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ConsolidationItemsAxis": "IntersegmentEliminationMember"
+    },
+    "ignore": []
+   }
+  },
+  "revenue_type.rt_direct": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": []
+   }
+  },
+  "revenue_type.rt_indirect": {
+   "report": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelThroughIntermediaryMember"
+    },
+    "ignore": []
+   }
+  }
+ },
+ "labels": {
+  "segments.seg_tinder": "Tinder",
+  "segment_income.oi_tinder": "Tinder",
+  "segment_ebitda.eb_tinder": "Tinder",
+  "segments.seg_hinge": "Hinge",
+  "segment_income.oi_hinge": "Hinge",
+  "segment_ebitda.eb_hinge": "Hinge",
+  "segments.seg_ee": "Evergreen & Emerging",
+  "segment_income.oi_ee": "Evergreen & Emerging",
+  "segment_ebitda.eb_ee": "Evergreen & Emerging",
+  "segments.seg_mga": "MG Asia",
+  "segment_income.oi_mga": "MG Asia",
+  "segment_ebitda.eb_mga": "MG Asia",
+  "revenue_brand.br_tinder": "Tinder",
+  "revenue_brand.br_hinge": "Hinge",
+  "revenue_brand.br_ee": "Evergreen & Emerging",
+  "revenue_brand.br_mga": "MG Asia | Match Group Asia",
+  "segments.seg_elim": "Eliminations",
+  "revenue_type.rt_direct": "Direct Revenue",
+  "revenue_type.rt_indirect": "Indirect Revenue (principally advertising revenue) | Indirect Revenue"
+ },
+ "tables": {
+  "segments": {
+   "section": "Revenue:"
+  },
+  "segment_income": {
+   "section": "Operating income (loss):"
+  },
+  "segment_ebitda": {
+   "section": "Adjusted EBITDA:"
+  },
+  "revenue_brand": {
+   "section": "Direct Revenue:"
+  }
+ }
+}

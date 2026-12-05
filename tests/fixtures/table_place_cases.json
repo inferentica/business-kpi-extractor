@@ -1,0 +1,16 @@
+{
+  "purpose": "One table-place rule for the backend (registry.table_place_problem) and the extractor (SlotBook _at_mapping): a table record continues a registry table mapping only at the mapping's literal place. Cases from the MTCH Q3 2026 brand-revenue fix (L-20261206-GENERAL-table-mapping-place). SYNTHETIC labels except MTCH's.",
+  "cases": [
+    {"id": "footnote-marker", "record": {"row_label": "Everyone Everywhere(a)", "heading": "", "section": ["Direct Revenue:"]}, "mapping": {"row_label": "Everyone Everywhere", "section_path": ["Direct Revenue:"]}, "at_place": true},
+    {"id": "footnote-star", "record": {"row_label": "Cloud *", "heading": "Segment revenue", "section": []}, "mapping": {"row_label": "Cloud", "heading": "Segment revenue"}, "at_place": true},
+    {"id": "other-row", "record": {"row_label": "Devices", "heading": "Segment revenue", "section": []}, "mapping": {"row_label": "Cloud", "heading": "Segment revenue"}, "at_place": false},
+    {"id": "measure-in-label", "record": {"row_label": "Cloud operating income", "heading": "Segment revenue", "section": []}, "mapping": {"row_label": "Cloud", "heading": "Segment revenue"}, "at_place": false},
+    {"id": "heading-other-table", "record": {"row_label": "Cloud", "heading": "Revenue by geography", "section": []}, "mapping": {"row_label": "Cloud", "heading": "Segment revenue"}, "at_place": false},
+    {"id": "heading-case-spacing", "record": {"row_label": "cloud", "heading": "SEGMENT   REVENUE", "section": []}, "mapping": {"row_label": "Cloud", "heading": "Segment revenue"}, "at_place": true},
+    {"id": "section-path-literal", "record": {"row_label": "Tinder", "heading": "", "section": ["Direct Revenue:"]}, "mapping": {"row_label": "Tinder", "section_path": ["direct revenue:"]}, "at_place": true},
+    {"id": "section-path-other-block", "record": {"row_label": "Tinder", "heading": "", "section": ["Indirect Revenue:"]}, "mapping": {"row_label": "Tinder", "section_path": ["Direct Revenue:"]}, "at_place": false},
+    {"id": "owner-section-string", "record": {"row_label": "Americas", "heading": "", "section": ["Revenue"]}, "mapping": {"row_label": "Americas", "section": "Revenue"}, "at_place": true},
+    {"id": "regex-anchor-not-literal", "record": {"row_label": "Everyone Everywhere", "heading": "", "section": ["Direct Revenue:"]}, "mapping": {"row_label": "Everyone Everywhere", "anchor": "Disaggregation\\\\ of\\\\ Revenue"}, "at_place": false},
+    {"id": "nothing-to-check", "record": {"row_label": "Cloud", "heading": "", "section": []}, "mapping": {"row_label": "Cloud"}, "at_place": false}
+  ]
+}

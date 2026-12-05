@@ -11,7 +11,7 @@ from ..store import FilingReading, failed_reading
 from ..readers.segment_income import (GROUP_KEY as INCOME_GROUP, LEFT_OVER_KEY, REVENUE_GROUP_KEY as OWN_REVENUE_GROUP,
                               segment_income, segment_revenue)
 from ..xbrl import extract_breakdowns, member_children, member_key, official_labels
-from ..xbrl.basis import report_basis
+from ..xbrl.report_standard import report_standard_and_currency
 from ..xbrl.labels import without_footnote
 from .shared import _XBRL_READER, value_key
 
@@ -156,7 +156,7 @@ class ReportReading:
             status = "failed" if ai_pending else "processed" if records else "skipped"
             notes = [_XBRL_READER, *([_AI_PENDING] if ai_pending else [] if records
                                      else ["no revenue breakdown reconciles to reported revenue"])]
-            standard, currency = report_basis(facts)
+            standard, currency = report_standard_and_currency(facts)
             self._l5_xbrl_records(ref, facts, records, breakdowns.period_end, breakdowns.annual)  # off unless L5 is on
             return FilingReading(ref, status, records=records, period_end=breakdowns.period_end,
                                  fiscal_year=fiscal_year, fiscal_period=fiscal_period, notes=notes,

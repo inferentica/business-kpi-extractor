@@ -24,23 +24,36 @@ evidence, or null; without `period` nothing is attached by `xbrl_fact`) and `map
 (`[{company_id, line, mapping_ref}]`: the backend's fingerprints of the active owner spec's lines,
 `sources:spec<version>:<group>.<kpi>@<16 hex>`), the only mapping_ref an owner record ever states. Supporting
 observations are no served series and need no continuation.
+
+Registry continuation (Phase 3, §14.4; only when the book is given the run's `RegistryView`s): a new period of an
+existing series, legacy ones included, may continue on a registry decision instead of an owner mapping, and never on its
+stored keys alone. The series' live link for the period must be `established` (an unresolved legacy identity, an
+UNCERTAIN relationship or a provisional link holds), its definition and basis must be the reading's (a changed
+definition or basis holds), no entity-level change may cover the period (cross-measure), and then either an active
+registry source mapping applies to the period (`RegistryView.mapping_applies`) and the reading's own reproducible record
+is that mapping's place (its XBRL concept and dimensions, table row or text anchor), or a live decided SAME or RENAMED
+relationship of the series covers the period and its quotations cite the reading's document (`evidence_documents`). The
+decision carries its `continuity` (`{"kind": "mapping" | "relationship", "ref"}`); nothing pretends to be an owner mapping.
+An earlier disclosure of a served observation joins it with `relationship` continuity only under such a relationship
+whose quotations cite that earlier document; a different figure is held as before.
 """
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
 from ..domain.derivation import exact
+from ..registry.view import CONTINUOUS, SEPARATE, RegistryView, covers, period_rank
 
 
-def definition_name(company_id: str, group_key: str, kpi_key: str) -> str:
+def definition_ref_for(company_id: str, group_key: str, kpi_key: str) -> str:
     return f"def:{company_id}:{group_key}:{kpi_key}:1"
 
 
-def basis_name(company_id: str, group_key: str) -> str:
+def basis_ref_for(company_id: str, group_key: str) -> str:
     return f"basis:{company_id}:{group_key}:1"
 
 
@@ -133,6 +146,7 @@ class Decision:
     why: str = ""
     reason: str = ""                  # "hold": continuity_unestablished | attachment_unestablished | served_figure_differs
     added: tuple = ()                 # "add": ((evidence, continuity), ...) for the records whose continuity is stated
+    continuity: dict | None = None    # "publish": the registry decision a new period continues on ({"kind", "ref"})
 
 
 _RANK = {"Q1": 1, "H1": 2, "Q2": 2, "Q3": 3, "Q4": 4, "H2": 4, "FY": 5}
@@ -145,8 +159,10 @@ def _slot_key(company: str, group: str, kpi: str, year, period: str, basis: str)
 class SlotBook:
     """The `l5_slots` answer, kept for the run and moved forward by each committed batch (`record`)."""
 
-    def __init__(self, answer: dict | None, company_id: str | None = None):
+    def __init__(self, answer: dict | None, company_id: str | None = None,
+                 registry: dict[str, RegistryView] | None = None):
         answer = (answer or {}).get("result", answer or {})
+        self.registry = dict(registry or {})
         self.slots: dict[tuple, dict] = {}
         for slot in answer.get("slots") or []:
             self.slots[_slot_key(slot["company_id"], slot["group_key"], slot["kpi_key"], slot["fiscal_year"],
@@ -163,8 +179,8 @@ class SlotBook:
         return {line: ref for (owner, line), ref in self.owner_mappings.items() if owner == company}
 
     @classmethod
-    def load(cls, control, company_id: str | None = None) -> "SlotBook":
-        return cls(control.call("l5_slots"), company_id)
+    def load(cls, control, company_id: str | None = None, registry: dict[str, RegistryView] | None = None) -> "SlotBook":
+        return cls(control.call("l5_slots"), company_id, registry)
 
     # --- references -------------------------------------------------------------------------------------------------
 
@@ -182,14 +198,14 @@ class SlotBook:
         if len(served) == 1:
             return served[0]
         series = self._series(company, row)
-        return series[-1]["basis_ref"] if series else basis_name(company, row["group_key"])
+        return series[-1]["basis_ref"] if series else basis_ref_for(company, row["group_key"])
 
     def definition_of(self, company: str, row: dict, basis: str) -> str:
         head = self.head(company, row, basis)
         if head and head.get("definition_ref"):
             return head["definition_ref"]
         series = [slot for slot in self._series(company, row) if slot.get("definition_ref")]
-        return series[-1]["definition_ref"] if series else definition_name(company, row["group_key"], row["kpi_key"])
+        return series[-1]["definition_ref"] if series else definition_ref_for(company, row["group_key"], row["kpi_key"])
 
     def head(self, company: str, row: dict, basis: str) -> dict | None:
         return self.slots.get(_slot_key(company, row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"],
@@ -232,8 +248,11 @@ class SlotBook:
                 added.append((item, {"basis": "xbrl_fact"}))
             elif item.mapping_ref and item.mapping_ref in mapped and names_series(item.mapping_ref, row):
                 added.append((item, {"basis": "mapping"}))
-        return tuple(added), ("" if added else "no record is the served observation's XBRL fact or owner mapping: equal "
-                                               "numbers never make two printings one observation")
+            elif (relationship := self._covering_relationship(head.get("company_id") or self.company_id, row, item)) is not None:
+                added.append((item, {"basis": "relationship", "ref": relationship}))
+        return tuple(added), ("" if added else "no record is the served observation's XBRL fact or owner mapping, nor a "
+                                               "document a SAME relationship of the series cites: equal numbers never "
+                                               "make two printings one observation")
 
     def decide(self, company: str, row: dict, evidence=()) -> Decision:
         basis = self.basis_of(company, row)
@@ -248,11 +267,105 @@ class SlotBook:
             if not added:
                 return Decision("hold", basis, definition, reason="attachment_unestablished", why=why)
             return Decision("add", basis, definition, observation_id=head["observation_id"], added=added)
+        continuity = None
         if why := self.continues(company, row, evidence):
-            return Decision("hold", basis, definition, reason="continuity_unestablished", why=why)
+            continuity, registry_why = self.registry_continuity(company, row, basis, definition, evidence)
+            if continuity is None:
+                return Decision("hold", basis, definition, reason="continuity_unestablished",
+                                why=why + (f"; registry: {registry_why}" if registry_why else ""))
         if head is None:
-            return Decision("publish", basis, definition)
-        return Decision("publish", basis, definition, head["head_event_id"], "republish", (head["head_event_id"],))
+            return Decision("publish", basis, definition, continuity=continuity)
+        return Decision("publish", basis, definition, head["head_event_id"], "republish", (head["head_event_id"],),
+                        continuity=continuity)
+
+    # --- registry continuation (Phase 3) ----------------------------------------------------------------------------
+
+    def _covering_relationship(self, company: str | None, row: dict, item) -> str | None:
+        """A live decided SAME or RENAMED relationship of the row's series covering its period whose quotations cite the
+        record's document (and the record is reproducible), or None."""
+        view = self.registry.get(company) if company else None
+        payload = item.payload()
+        if view is None or payload.get("completeness") != "reproducible" or not payload.get("document_ref"):
+            return None
+        period = {"fiscal_year": str(row["fiscal_year"]), "fiscal_period": row["fiscal_period"]}
+        for relationship in view.relationships_of(row["group_key"], row["kpi_key"]):
+            if relationship["type"] in CONTINUOUS and relationship.get("decided_by") not in (None, "legacy") \
+                    and covers(relationship.get("effective_from"), relationship.get("effective_to"), period) \
+                    and payload["document_ref"] in view.relationship_documents(relationship):
+                return relationship["relationship_id"]
+        return None
+
+    def registry_continuity(self, company: str, row: dict, basis: str, definition: str, evidence=()) -> tuple[dict | None, str]:
+        """({"kind", "ref"}, "") when a registry decision continues the series for this reading; otherwise (None, why)."""
+        view = self.registry.get(company)
+        if view is None:
+            return None, ""
+        from ..identity.resolver import cross_measure_hold    # identity reads the registry; slots only asks it
+        series, period = (row["group_key"], row["kpi_key"]), {"fiscal_year": str(row["fiscal_year"])[:4],
+                                                             "fiscal_period": row["fiscal_period"]}
+        if held := cross_measure_hold(view, series, period):
+            return None, held
+        certainty = view.certainty(*series)
+        if certainty != "resolved":
+            return None, f"the series' registry identity is {certainty} (unresolved identity)"
+        links = [l for l in view.links_of(*series, period) if l["status"] == "established"]
+        if not links:
+            return None, "no established registry link of the series covers this period (unresolved identity)"
+        link = links[0]
+        if link.get("definition_ref") and link["definition_ref"] != definition:
+            return None, f"changed definition: the series is linked under {link['definition_ref']}, the reading is {definition}"
+        if link.get("basis_ref") and link["basis_ref"] != basis:
+            return None, f"changed basis: the series is linked under {link['basis_ref']}, the reading is on {basis}"
+        if why := self._registry_change(view, company, row, series, period, basis, definition, link["metric_id"]):
+            return None, why
+        tried = []
+        for mapping in view.active_mappings(*series):
+            why = view.mapping_applies(mapping, period)
+            if why is None and any(_at_mapping(item, mapping, row) for item in evidence):
+                return {"kind": "mapping", "ref": mapping["mapping_id"]}, ""
+            tried.append(f"{mapping['mapping_id'][:12]}: {why or 'the reading is not at its place'}")
+        for item in evidence:
+            if (relationship := self._covering_relationship(company, row, item)) is not None:
+                return {"kind": "relationship", "ref": relationship}, ""
+        return None, ("the series' registry identity is established, but no active mapping applies to this reading's "
+                      "place and no SAME or RENAMED relationship's quotations cite its document"
+                      + (f" (mappings: {'; '.join(tried)})" if tried else " (no active mapping)"))
+
+    def cite_mapping(self, company: str, row: dict, evidence, continuity: dict | None) -> tuple:
+        """The evidence with each record read at the continuing registry mapping's place citing it (`mapping_ref`): the
+        backend checks the record against the exact mapping it names (evidence contract §8.2, Phase 3). Unchanged for any
+        other continuity, and records elsewhere keep their own references."""
+        evidence = tuple(evidence)
+        if not continuity or continuity.get("kind") != "mapping":
+            return evidence
+        view = self.registry.get(company)
+        mapping = next((m for m in (view.mappings if view else ()) if m["mapping_id"] == continuity.get("ref")), None)
+        if mapping is None:
+            return evidence
+        return tuple(replace(item, mapping_ref=mapping["mapping_id"]) if item.mapping_ref is None and _at_mapping(item, mapping, row)
+                     else item for item in evidence)
+
+    def _registry_change(self, view: RegistryView, company: str, row: dict, series, period, basis, definition,
+                         metric_id) -> str:
+        """A recorded change between the series' latest served period and this one: another definition version of the
+        metric or another basis of the group covering the period, or a separating relationship of the series."""
+        for version in view.definitions:
+            if version.get("metric_id") == metric_id and version["definition_ref"] != definition \
+                    and version.get("effective_from") and covers(version.get("effective_from"), version.get("effective_to"), period):
+                return f"changed definition: {version['definition_ref']} covers this period"
+        for other in view.bases:
+            if other.get("group_key") == row["group_key"] and other["basis_ref"] != basis and other.get("effective_from") \
+                    and covers(other.get("effective_from"), other.get("effective_to"), period):
+                return f"changed basis: {other['basis_ref']} covers this period"
+        served = [slot for slot in self._series(company, row) if slot.get("role") != "supporting"]
+        latest = period_rank({"fiscal_year": str(served[-1]["fiscal_year"])[:4], "fiscal_period": served[-1]["fiscal_period"]}) \
+            if served else None
+        for relationship in view.relationships_of(*series):
+            start = period_rank(relationship.get("effective_from"))
+            if relationship["type"] in SEPARATE - {"NEW"} and start is not None and start <= period_rank(period) \
+                    and (latest is None or start > latest):
+                return f"the registry records a {relationship['type']} of the series from {relationship['effective_from']}"
+        return ""
 
     def record(self, request: dict, answer: dict | None, available: dict[str, tuple[str, str, str, str | None]]) -> None:
         """A committed batch's new heads: each event's observation now heads its slot. `available` gives, per observation
@@ -277,6 +390,41 @@ class SlotBook:
                 "head_event_id": event["event_id"], "head_type": event.get("type"),
                 "observation_id": event["observation_id"], "available_at": at[0], "available_precision": at[1],
                 "available_confidence": at[2], "available_zone": at[3], "role": observation.get("role"), "xbrl_identity": xbrl, "mapping_refs": mapped}
+
+
+def _at_mapping(evidence, mapping: dict, row: dict) -> bool:
+    """Whether a reproducible record was read at the registry mapping's place: its XBRL concept and dimensions over a
+    period that fits the observation, its table row label, or its text anchor phrase. A caller's metric ID is no proof."""
+    payload = evidence.payload()
+    if payload.get("completeness") != "reproducible":
+        return False
+    locator, place = payload.get("locator") or {}, mapping.get("locator") or {}
+    kind = mapping.get("source_kind")
+    if kind == "xbrl" and payload.get("kind") == "xbrl":
+        return locator.get("concept") == place.get("concept") \
+            and (locator.get("dimensions") or {}) == (place.get("dimensions") or {}) and period_fits(locator.get("period"), row)
+    # Case and spacing aside, and a trailing footnote marker ("Everyone Everywhere(a)") dropped, as the owner reader
+    # matches a row and the backend checks it.
+    squash = lambda text: re.sub(r"(?:\s*(?:\([0-9a-z]\)|\*+))+\s*$", "", re.sub(r"\s+", " ", str(text or "")).strip()).casefold()   # noqa: E731
+    if kind == "table" and payload.get("kind") == "table":
+        # The row, and the table the mapping was proven in, as the backend checks them: its literal heading when it has
+        # one (in the record's heading or section path), else the row that opens its block (the owner source's
+        # `section`) in the record's section path, else a literal anchor there; none of these: not checkable.
+        sections = [squash(part) for part in locator.get("section") or []]
+        where = squash(" ".join([str(locator.get("heading") or "")] + [str(part) for part in locator.get("section") or []]))
+        if not place.get("row_label") or squash(locator.get("row_label")) != squash(place.get("row_label")):
+            return False
+        if place.get("heading"):
+            return squash(place["heading"]) in where
+        if isinstance(place.get("section"), str) and place["section"]:
+            return squash(place["section"]) in sections
+        for key in ("section", "section_path"):
+            if isinstance(place.get(key), list) and place[key]:
+                return all(squash(part) in sections for part in place[key])
+        return bool(place.get("anchor")) and squash(place["anchor"]) in where
+    if kind == "text" and payload.get("kind") == "text":
+        return bool(place.get("anchor")) and squash(place.get("anchor")) in squash(locator.get("quote"))
+    return False
 
 
 def same_figure(slot: dict, row: dict) -> bool:

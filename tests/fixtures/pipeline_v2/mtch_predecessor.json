@@ -1,0 +1,4956 @@
+{
+ "description": "MTCH predecessor-only state (owner onboarding through registry_v2.py): the Q1 2026 Form 10-Q's structure and figures, before the Q2 2026 reorganization. No successor identity, template, alias, mapping or Q2/Q3 result (tests/pipeline_v2/generate.py).",
+ "company_id": "co_mtch000001",
+ "owner_spec": {
+  "version": 1,
+  "symbol": "MTCH",
+  "sources": {
+   "version": 1,
+   "lines": {
+    "revenue_brand.br_ee": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ProductOrServiceAxis": "EvergreenEmergingMember",
+       "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Direct Revenue:",
+      "section": "Direct Revenue:",
+      "row": "Evergreen & Emerging",
+      "scale": 1000.0
+     }
+    },
+    "revenue_brand.br_hinge": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ProductOrServiceAxis": "HingeMember",
+       "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Direct Revenue:",
+      "section": "Direct Revenue:",
+      "row": "Hinge",
+      "scale": 1000.0
+     }
+    },
+    "revenue_brand.br_mga": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ProductOrServiceAxis": "MatchGroupAsiaMember",
+       "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Direct Revenue:",
+      "section": "Direct Revenue:",
+      "row": "Match Group Asia",
+      "scale": 1000.0
+     }
+    },
+    "revenue_brand.br_tinder": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ProductOrServiceAxis": "TinderMember",
+       "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Direct Revenue:",
+      "section": "Direct Revenue:",
+      "row": "Tinder",
+      "scale": 1000.0
+     }
+    },
+    "revenue_type.rt_direct": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false
+    },
+    "revenue_type.rt_indirect": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ContractWithCustomerSalesChannelAxis": "SalesChannelThroughIntermediaryMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false
+    },
+    "segment_ebitda.eb_ee": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Adjusted EBITDA:",
+      "section": "Adjusted EBITDA:",
+      "row": "Evergreen & Emerging",
+      "scale": 1000.0
+     }
+    },
+    "segment_ebitda.eb_hinge": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Adjusted EBITDA:",
+      "section": "Adjusted EBITDA:",
+      "row": "Hinge",
+      "scale": 1000.0
+     }
+    },
+    "segment_ebitda.eb_mga": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Adjusted EBITDA:",
+      "section": "Adjusted EBITDA:",
+      "row": "MG Asia",
+      "scale": 1000.0
+     }
+    },
+    "segment_ebitda.eb_tinder": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Adjusted EBITDA:",
+      "section": "Adjusted EBITDA:",
+      "row": "Tinder",
+      "scale": 1000.0
+     }
+    },
+    "segment_income.oi_ee": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "OperatingIncomeLoss"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Operating income (loss):",
+      "section": "Operating income (loss):",
+      "row": "Evergreen & Emerging",
+      "scale": 1000.0
+     }
+    },
+    "segment_income.oi_hinge": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "OperatingIncomeLoss"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Operating income (loss):",
+      "section": "Operating income (loss):",
+      "row": "Hinge",
+      "scale": 1000.0
+     }
+    },
+    "segment_income.oi_mga": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "OperatingIncomeLoss"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Operating income (loss):",
+      "section": "Operating income (loss):",
+      "row": "MG Asia",
+      "scale": 1000.0
+     }
+    },
+    "segment_income.oi_tinder": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "OperatingIncomeLoss"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Operating income (loss):",
+      "section": "Operating income (loss):",
+      "row": "Tinder",
+      "scale": 1000.0
+     }
+    },
+    "segments.seg_ee": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Revenue:",
+      "section": "Revenue:",
+      "row": "Evergreen & Emerging",
+      "scale": 1000.0
+     }
+    },
+    "segments.seg_elim": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "ConsolidationItemsAxis": "IntersegmentEliminationMember"
+      },
+      "ignore": [],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Revenue:",
+      "section": "Revenue:",
+      "row": "Eliminations",
+      "scale": 1000.0
+     }
+    },
+    "segments.seg_hinge": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Revenue:",
+      "section": "Revenue:",
+      "row": "Hinge",
+      "scale": 1000.0
+     }
+    },
+    "segments.seg_mga": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Revenue:",
+      "section": "Revenue:",
+      "row": "MG Asia",
+      "scale": 1000.0
+     }
+    },
+    "segments.seg_tinder": {
+     "report": {
+      "kind": "xbrl",
+      "concepts": [
+       "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "members": {
+       "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+      },
+      "ignore": [
+       "OperatingSegmentsMember"
+      ],
+      "sign": 1,
+      "instant": false
+     },
+     "balance": false,
+     "release": {
+      "kind": "table",
+      "anchor": "Revenue:",
+      "section": "Revenue:",
+      "row": "Tinder",
+      "scale": 1000.0
+     }
+    }
+   },
+   "groups": {
+    "revenue_brand": {},
+    "revenue_type": {},
+    "segment_ebitda": {},
+    "segment_income": {},
+    "segments": {}
+   }
+  }
+ },
+ "source_documents": [
+  {
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "company_id": "co_mtch000001",
+   "cik": "891103",
+   "accession": "0000891103-26-000073",
+   "document": "mtch-20260331.htm",
+   "document_type": "10-Q",
+   "form": "10-Q",
+   "url": "https://www.sec.gov/Archives/edgar/data/891103/000089110326000073/mtch-20260331.htm",
+   "content_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+   "byte_length": 2092890,
+   "capture": "download",
+   "disclosed_at": "2026-05-05T22:24:57Z",
+   "disclosed_precision": "second",
+   "disclosed_basis": "edgar_acceptance",
+   "ingested_precision": "unknown"
+  }
+ ],
+ "decision_evidence": [
+  {
+   "ref": "q_revenue_brand_br_ee",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Evergreen & Emerging(a) | 139,144 | 149,150",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Evergreen & Emerging(a)",
+    "row_index": 10
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_revenue_brand_br_hinge",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Hinge | 194,497 | 152,241",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Hinge",
+    "row_index": 9
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_revenue_brand_br_mga",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "MG Asia | 59,520 | (4,135) | (6)% | 63,655",
+   "locator": {
+    "table_index": 27,
+    "table": "T32",
+    "row_label": "MG Asia",
+    "row_index": 8
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_revenue_brand_br_tinder",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Tinder | $454,697 | $447,403",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Tinder",
+    "row_index": 8
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_revenue_type_rt_direct",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Direct Revenue: |  | ",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Direct Revenue:",
+    "row_index": 7
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_ebitda_eb_ee",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Evergreen & Emerging | 39,418 | 28,675",
+   "locator": {
+    "table_index": 24,
+    "table": "T29",
+    "row_label": "Evergreen & Emerging",
+    "row_index": 6
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_ebitda_eb_hinge",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Hinge | 70,517 | 42,575",
+   "locator": {
+    "table_index": 24,
+    "table": "T29",
+    "row_label": "Hinge",
+    "row_index": 5
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_ebitda_eb_mga",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "MG Asia | 21,070 | 18,980",
+   "locator": {
+    "table_index": 24,
+    "table": "T29",
+    "row_label": "MG Asia",
+    "row_index": 7
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_ebitda_eb_tinder",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Tinder | $237,052 | $228,468",
+   "locator": {
+    "table_index": 24,
+    "table": "T29",
+    "row_label": "Tinder",
+    "row_index": 4
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_income_oi_ee",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Evergreen & Emerging | 21,496 | 6,678",
+   "locator": {
+    "table_index": 23,
+    "table": "T28",
+    "row_label": "Evergreen & Emerging",
+    "row_index": 6
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_income_oi_hinge",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Hinge | 56,112 | 28,625",
+   "locator": {
+    "table_index": 23,
+    "table": "T28",
+    "row_label": "Hinge",
+    "row_index": 5
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_income_oi_mga",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "MG Asia | (17,595) | 3,447",
+   "locator": {
+    "table_index": 23,
+    "table": "T28",
+    "row_label": "MG Asia",
+    "row_index": 7
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segment_income_oi_tinder",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Tinder | $215,924 | $193,348",
+   "locator": {
+    "table_index": 23,
+    "table": "T28",
+    "row_label": "Tinder",
+    "row_index": 4
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segments_seg_ee",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Evergreen & Emerging(a) | 139,144 | 149,150",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Evergreen & Emerging(a)",
+    "row_index": 10
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segments_seg_elim",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Eliminations | (1,677) | (733)",
+   "locator": {
+    "table_index": 22,
+    "table": "T27",
+    "row_label": "Eliminations",
+    "row_index": 8
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segments_seg_hinge",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Hinge | 194,497 | 152,241",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Hinge",
+    "row_index": 9
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segments_seg_mga",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "MG Asia | 59,801 | 63,823",
+   "locator": {
+    "table_index": 22,
+    "table": "T27",
+    "row_label": "MG Asia",
+    "row_index": 7
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "q_segments_seg_tinder",
+   "company_id": "co_mtch000001",
+   "kind": "table",
+   "purpose": "definition",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "Tinder | $454,697 | $447,403",
+   "locator": {
+    "table_index": 10,
+    "table": "T15",
+    "row_label": "Tinder",
+    "row_index": 8
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "html-table"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  },
+  {
+   "ref": "basis",
+   "company_id": "co_mtch000001",
+   "kind": "text",
+   "purpose": "basis",
+   "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+   "quote": "The following tables present",
+   "locator": {
+    "block_index": 41,
+    "block_sha256": "dce55fc43220bf7ff5bcb7a093f14a41ebd65ca9b2f2992f9d2a8cac23dc69da"
+   },
+   "completeness": "reproducible",
+   "verification": {
+    "reopened": true,
+    "reader": "text-anchor"
+   },
+   "reader": "registry_v2",
+   "reader_version": "1"
+  }
+ ],
+ "entities": [
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "brand:evergreen_and_emerging",
+   "kind": "product",
+   "description": "Evergreen & Emerging",
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "brand:hinge",
+   "kind": "product",
+   "description": "Hinge",
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "brand:mg_asia",
+   "kind": "product",
+   "description": "MG Asia",
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "brand:tinder",
+   "kind": "product",
+   "description": "Tinder",
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "channel:direct_revenue",
+   "kind": "channel",
+   "description": "Direct Revenue",
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "channel:indirect_revenue_principally_advertising_revenue",
+   "kind": "channel",
+   "description": "Indirect Revenue (principally advertising revenue)",
+   "evidence_ids": [
+    "&basis"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "segment:evergreen_and_emerging",
+   "kind": "segment",
+   "description": "Evergreen & Emerging",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "segment:hinge",
+   "kind": "segment",
+   "description": "Hinge",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "segment:mg_asia",
+   "kind": "segment",
+   "description": "MG Asia",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "segment:tinder",
+   "kind": "segment",
+   "description": "Tinder",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "entity_key": "other:eliminations",
+   "kind": "other",
+   "description": "Eliminations",
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_ee",
+   "entity_key": "brand:evergreen_and_emerging",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Evergreen & Emerging revenue",
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_hinge",
+   "entity_key": "brand:hinge",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Hinge revenue",
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_mga",
+   "entity_key": "brand:mg_asia",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "MG Asia revenue",
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_tinder",
+   "entity_key": "brand:tinder",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Tinder revenue",
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_type.rt_direct",
+   "entity_key": "channel:direct_revenue",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Direct Revenue revenue",
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_type.rt_indirect",
+   "entity_key": "channel:indirect_revenue_principally_advertising_revenue",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Indirect Revenue (principally advertising revenue) revenue",
+   "evidence_ids": [
+    "&basis"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_ee",
+   "entity_key": "segment:evergreen_and_emerging",
+   "measure": "segment_profit",
+   "measure_type": "amount",
+   "description": "Evergreen & Emerging segment profit",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_hinge",
+   "entity_key": "segment:hinge",
+   "measure": "segment_profit",
+   "measure_type": "amount",
+   "description": "Hinge segment profit",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_mga",
+   "entity_key": "segment:mg_asia",
+   "measure": "segment_profit",
+   "measure_type": "amount",
+   "description": "MG Asia segment profit",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_tinder",
+   "entity_key": "segment:tinder",
+   "measure": "segment_profit",
+   "measure_type": "amount",
+   "description": "Tinder segment profit",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_ee",
+   "entity_key": "segment:evergreen_and_emerging",
+   "measure": "operating_income",
+   "measure_type": "amount",
+   "description": "Evergreen & Emerging operating income",
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_hinge",
+   "entity_key": "segment:hinge",
+   "measure": "operating_income",
+   "measure_type": "amount",
+   "description": "Hinge operating income",
+   "evidence_ids": [
+    "&q_segment_income_oi_hinge"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_mga",
+   "entity_key": "segment:mg_asia",
+   "measure": "operating_income",
+   "measure_type": "amount",
+   "description": "MG Asia operating income",
+   "evidence_ids": [
+    "&q_segment_income_oi_mga"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_tinder",
+   "entity_key": "segment:tinder",
+   "measure": "operating_income",
+   "measure_type": "amount",
+   "description": "Tinder operating income",
+   "evidence_ids": [
+    "&q_segment_income_oi_tinder"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_ee",
+   "entity_key": "segment:evergreen_and_emerging",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Evergreen & Emerging revenue",
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_elim",
+   "entity_key": "other:eliminations",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Eliminations revenue",
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_hinge",
+   "entity_key": "segment:hinge",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Hinge revenue",
+   "evidence_ids": [
+    "&q_segments_seg_hinge"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_mga",
+   "entity_key": "segment:mg_asia",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "MG Asia revenue",
+   "evidence_ids": [
+    "&q_segments_seg_mga"
+   ]
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_tinder",
+   "entity_key": "segment:tinder",
+   "measure": "revenue",
+   "measure_type": "amount",
+   "description": "Tinder revenue",
+   "evidence_ids": [
+    "&q_segments_seg_tinder"
+   ]
+  }
+ ],
+ "names": [
+  {
+   "name_id": "2b23e5a8-4a2f-58bb-a491-bab51f6d3047",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_brand.br_ee",
+   "name": "Evergreen & Emerging",
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ]
+  },
+  {
+   "name_id": "70207664-67cd-51db-b6aa-b99acc049799",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_brand.br_hinge",
+   "name": "Hinge",
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ]
+  },
+  {
+   "name_id": "ef199a61-e9f4-508f-ba9f-b7a7a77fc003",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_brand.br_mga",
+   "name": "MG Asia",
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ]
+  },
+  {
+   "name_id": "28e17ad2-b009-5247-aae2-0e09b63b4616",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_brand.br_mga",
+   "name": "Match Group Asia",
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ]
+  },
+  {
+   "name_id": "22355b4b-02bd-51cf-a500-c3b059e242de",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_brand.br_tinder",
+   "name": "Tinder",
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ]
+  },
+  {
+   "name_id": "aa90a137-b282-5ecf-8f48-251a0354d02c",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_type.rt_direct",
+   "name": "Direct Revenue",
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ]
+  },
+  {
+   "name_id": "8e4eb8a6-1185-5a15-b5cb-b2f1f959889e",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_type.rt_indirect",
+   "name": "Indirect Revenue (principally advertising revenue)",
+   "evidence_ids": [
+    "&basis"
+   ]
+  },
+  {
+   "name_id": "e938f6a1-9f48-568d-bc81-4af444fae7c1",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "revenue_type.rt_indirect",
+   "name": "Indirect Revenue",
+   "evidence_ids": [
+    "&basis"
+   ]
+  },
+  {
+   "name_id": "08e2d20a-a53f-58f0-9729-8aaaba554ad5",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_ebitda.eb_ee",
+   "name": "Evergreen & Emerging",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ]
+  },
+  {
+   "name_id": "a973ec09-11d9-5bae-a717-ccfbe3b1ffb9",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_ebitda.eb_hinge",
+   "name": "Hinge",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ]
+  },
+  {
+   "name_id": "f3484f43-aff5-5697-a34e-deee81379f17",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_ebitda.eb_mga",
+   "name": "MG Asia",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ]
+  },
+  {
+   "name_id": "af3a05eb-2f30-5045-af07-39b8d03006be",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_ebitda.eb_tinder",
+   "name": "Tinder",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ]
+  },
+  {
+   "name_id": "5b4f71e6-d180-5ac3-9b4a-bb9c8294b00f",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_income.oi_ee",
+   "name": "Evergreen & Emerging",
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ]
+  },
+  {
+   "name_id": "9697bde4-8361-5dd0-8495-832597cffc17",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_income.oi_hinge",
+   "name": "Hinge",
+   "evidence_ids": [
+    "&q_segment_income_oi_hinge"
+   ]
+  },
+  {
+   "name_id": "7cd56e26-2d44-5c3f-9eef-bae85ecf6913",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_income.oi_mga",
+   "name": "MG Asia",
+   "evidence_ids": [
+    "&q_segment_income_oi_mga"
+   ]
+  },
+  {
+   "name_id": "5ed87c36-2034-5b7d-acb3-ea91ec7bce18",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segment_income.oi_tinder",
+   "name": "Tinder",
+   "evidence_ids": [
+    "&q_segment_income_oi_tinder"
+   ]
+  },
+  {
+   "name_id": "669c2f0b-469a-5a2e-bfea-d12583af7310",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segments.seg_ee",
+   "name": "Evergreen & Emerging",
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ]
+  },
+  {
+   "name_id": "9f0a1329-906b-5f09-a0c9-d560ea116683",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segments.seg_elim",
+   "name": "Eliminations",
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ]
+  },
+  {
+   "name_id": "e0e4f61e-4142-5341-9671-d2f93d95c499",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segments.seg_hinge",
+   "name": "Hinge",
+   "evidence_ids": [
+    "&q_segments_seg_hinge"
+   ]
+  },
+  {
+   "name_id": "95e31d11-107b-5e4c-858f-2b8beae60e2e",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segments.seg_mga",
+   "name": "MG Asia",
+   "evidence_ids": [
+    "&q_segments_seg_mga"
+   ]
+  },
+  {
+   "name_id": "5b9b8894-488a-5b79-82d1-89b0c555810d",
+   "company_id": "co_mtch000001",
+   "subject_kind": "metric",
+   "metric_key": "segments.seg_tinder",
+   "name": "Tinder",
+   "evidence_ids": [
+    "&q_segments_seg_tinder"
+   ]
+  }
+ ],
+ "bases": [
+  {
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "label": "revenue_brand (original)",
+   "terms": {
+    "structure": "original",
+    "revenue_scope": "external"
+   },
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ]
+  },
+  {
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "label": "revenue_type (original)",
+   "terms": {
+    "structure": "original",
+    "revenue_scope": "external"
+   },
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ]
+  },
+  {
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "label": "segment_ebitda (original)",
+   "terms": {
+    "structure": "original",
+    "revenue_scope": "segment_profit"
+   },
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ]
+  },
+  {
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "label": "segment_income (original)",
+   "terms": {
+    "structure": "original",
+    "revenue_scope": "operating_income"
+   },
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ]
+  },
+  {
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "label": "segments (original)",
+   "terms": {
+    "structure": "original",
+    "revenue_scope": "external"
+   },
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ]
+  }
+ ],
+ "definitions": [
+  {
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_ee:1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_ee",
+   "version": 1,
+   "metric_key": "revenue_brand.br_ee",
+   "description": "Evergreen & Emerging: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Evergreen & Emerging"
+   },
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_hinge:1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_hinge",
+   "version": 1,
+   "metric_key": "revenue_brand.br_hinge",
+   "description": "Hinge: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Hinge"
+   },
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_mga:1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_mga",
+   "version": 1,
+   "metric_key": "revenue_brand.br_mga",
+   "description": "MG Asia: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "MG Asia"
+   },
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_tinder:1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_tinder",
+   "version": 1,
+   "metric_key": "revenue_brand.br_tinder",
+   "description": "Tinder: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Tinder"
+   },
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_direct:1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_direct",
+   "version": 1,
+   "metric_key": "revenue_type.rt_direct",
+   "description": "Direct Revenue: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Direct Revenue"
+   },
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_indirect:1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_indirect",
+   "version": 1,
+   "metric_key": "revenue_type.rt_indirect",
+   "description": "Indirect Revenue (principally advertising revenue): revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Indirect Revenue (principally advertising revenue)"
+   },
+   "evidence_ids": [
+    "&basis"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_ee:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_ee",
+   "version": 1,
+   "metric_key": "segment_ebitda.eb_ee",
+   "description": "Evergreen & Emerging: segment profit as printed",
+   "terms": {
+    "measure": "segment_profit",
+    "entity": "Evergreen & Emerging"
+   },
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_hinge:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_hinge",
+   "version": 1,
+   "metric_key": "segment_ebitda.eb_hinge",
+   "description": "Hinge: segment profit as printed",
+   "terms": {
+    "measure": "segment_profit",
+    "entity": "Hinge"
+   },
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_mga:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_mga",
+   "version": 1,
+   "metric_key": "segment_ebitda.eb_mga",
+   "description": "MG Asia: segment profit as printed",
+   "terms": {
+    "measure": "segment_profit",
+    "entity": "MG Asia"
+   },
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_tinder:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_tinder",
+   "version": 1,
+   "metric_key": "segment_ebitda.eb_tinder",
+   "description": "Tinder: segment profit as printed",
+   "terms": {
+    "measure": "segment_profit",
+    "entity": "Tinder"
+   },
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_income:oi_ee:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_ee",
+   "version": 1,
+   "metric_key": "segment_income.oi_ee",
+   "description": "Evergreen & Emerging: operating income as printed",
+   "terms": {
+    "measure": "operating_income",
+    "entity": "Evergreen & Emerging"
+   },
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_income:oi_hinge:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_hinge",
+   "version": 1,
+   "metric_key": "segment_income.oi_hinge",
+   "description": "Hinge: operating income as printed",
+   "terms": {
+    "measure": "operating_income",
+    "entity": "Hinge"
+   },
+   "evidence_ids": [
+    "&q_segment_income_oi_hinge"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_income:oi_mga:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_mga",
+   "version": 1,
+   "metric_key": "segment_income.oi_mga",
+   "description": "MG Asia: operating income as printed",
+   "terms": {
+    "measure": "operating_income",
+    "entity": "MG Asia"
+   },
+   "evidence_ids": [
+    "&q_segment_income_oi_mga"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segment_income:oi_tinder:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_tinder",
+   "version": 1,
+   "metric_key": "segment_income.oi_tinder",
+   "description": "Tinder: operating income as printed",
+   "terms": {
+    "measure": "operating_income",
+    "entity": "Tinder"
+   },
+   "evidence_ids": [
+    "&q_segment_income_oi_tinder"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segments:seg_ee:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_ee",
+   "version": 1,
+   "metric_key": "segments.seg_ee",
+   "description": "Evergreen & Emerging: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Evergreen & Emerging"
+   },
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segments:seg_elim:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_elim",
+   "version": 1,
+   "metric_key": "segments.seg_elim",
+   "description": "Eliminations: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Eliminations"
+   },
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segments:seg_hinge:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_hinge",
+   "version": 1,
+   "metric_key": "segments.seg_hinge",
+   "description": "Hinge: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Hinge"
+   },
+   "evidence_ids": [
+    "&q_segments_seg_hinge"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segments:seg_mga:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_mga",
+   "version": 1,
+   "metric_key": "segments.seg_mga",
+   "description": "MG Asia: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "MG Asia"
+   },
+   "evidence_ids": [
+    "&q_segments_seg_mga"
+   ]
+  },
+  {
+   "definition_ref": "def:co_mtch000001:segments:seg_tinder:1",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_tinder",
+   "version": 1,
+   "metric_key": "segments.seg_tinder",
+   "description": "Tinder: revenue as printed",
+   "terms": {
+    "measure": "revenue",
+    "entity": "Tinder"
+   },
+   "evidence_ids": [
+    "&q_segments_seg_tinder"
+   ]
+  }
+ ],
+ "series_links": [
+  {
+   "link_id": "d86d4db1-fcb4-5845-825d-2a1225ec3800",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_ee",
+   "metric_key": "revenue_brand.br_ee",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_ee:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ]
+  },
+  {
+   "link_id": "c12a6f02-fb57-5bd6-a95d-8e318abb302f",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_hinge",
+   "metric_key": "revenue_brand.br_hinge",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_hinge:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ]
+  },
+  {
+   "link_id": "5818091f-c402-52ba-94c2-8d0302689ff4",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_mga",
+   "metric_key": "revenue_brand.br_mga",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_mga:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ]
+  },
+  {
+   "link_id": "5b708764-a5fe-5ef2-90ec-fd3ca1bfa9c2",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_tinder",
+   "metric_key": "revenue_brand.br_tinder",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_tinder:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ]
+  },
+  {
+   "link_id": "8a51321e-1c38-5e01-ad62-07d9ab8b7b7c",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_direct",
+   "metric_key": "revenue_type.rt_direct",
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_direct:1",
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ]
+  },
+  {
+   "link_id": "21304648-eb4b-526d-9e72-6ddfda2be6a9",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_indirect",
+   "metric_key": "revenue_type.rt_indirect",
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_indirect:1",
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&basis"
+   ]
+  },
+  {
+   "link_id": "0ef7a7e9-59ff-587b-a77c-dd3207ee3bf4",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_ee",
+   "metric_key": "segment_ebitda.eb_ee",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ]
+  },
+  {
+   "link_id": "ac88b35e-6083-5f20-baf2-fb0fed967c3e",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_hinge",
+   "metric_key": "segment_ebitda.eb_hinge",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ]
+  },
+  {
+   "link_id": "b096c6ed-1c5a-539f-8729-d33a9208ad75",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_mga",
+   "metric_key": "segment_ebitda.eb_mga",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ]
+  },
+  {
+   "link_id": "e671a91a-e22b-51a1-9ef7-111e32020055",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_tinder",
+   "metric_key": "segment_ebitda.eb_tinder",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ]
+  },
+  {
+   "link_id": "559d5495-2f43-5488-9146-091d45a30505",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_ee",
+   "metric_key": "segment_income.oi_ee",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ]
+  },
+  {
+   "link_id": "cadab617-dcfa-5acb-823f-5abb5d200be9",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_hinge",
+   "metric_key": "segment_income.oi_hinge",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_income_oi_hinge"
+   ]
+  },
+  {
+   "link_id": "543dfeab-d251-5272-ac88-cfdb3168641a",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_mga",
+   "metric_key": "segment_income.oi_mga",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_income_oi_mga"
+   ]
+  },
+  {
+   "link_id": "733ccd5e-0a63-57d8-81f8-bb9c62ec248d",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_tinder",
+   "metric_key": "segment_income.oi_tinder",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segment_income_oi_tinder"
+   ]
+  },
+  {
+   "link_id": "799a1b9e-5eca-5908-b0b5-54b85081094f",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_ee",
+   "metric_key": "segments.seg_ee",
+   "definition_ref": "def:co_mtch000001:segments:seg_ee:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ]
+  },
+  {
+   "link_id": "4652ef5b-0fdb-5ad6-b049-5ba850e88c52",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_elim",
+   "metric_key": "segments.seg_elim",
+   "definition_ref": "def:co_mtch000001:segments:seg_elim:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ]
+  },
+  {
+   "link_id": "ebedd046-9580-52c3-95d8-15eef55c2ea2",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_hinge",
+   "metric_key": "segments.seg_hinge",
+   "definition_ref": "def:co_mtch000001:segments:seg_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segments_seg_hinge"
+   ]
+  },
+  {
+   "link_id": "8af51f95-f21b-524b-a4d0-69b1b154c3e6",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_mga",
+   "metric_key": "segments.seg_mga",
+   "definition_ref": "def:co_mtch000001:segments:seg_mga:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segments_seg_mga"
+   ]
+  },
+  {
+   "link_id": "88f2f374-6e7a-581a-a4ac-2e9b497c29f0",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_tinder",
+   "metric_key": "segments.seg_tinder",
+   "definition_ref": "def:co_mtch000001:segments:seg_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "status": "established",
+   "decided_by": "owner:pipeline-v2-mtch",
+   "evidence_ids": [
+    "&q_segments_seg_tinder"
+   ]
+  }
+ ],
+ "source_mappings": [
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_ee",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_ee",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_ee:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Direct Revenue:",
+    "section": "Direct Revenue:",
+    "row": "Evergreen & Emerging",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Evergreen & Emerging"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_ee@96c449095a051c2f"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_ee",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_ee",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_ee:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "EvergreenEmergingMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_ee"
+   ],
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_ee@96c449095a051c2f"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_hinge",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_hinge",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_hinge:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Direct Revenue:",
+    "section": "Direct Revenue:",
+    "row": "Hinge",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Hinge"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_hinge@8f7b9f134f1975d6"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_hinge",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_hinge",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_hinge:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "HingeMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_hinge"
+   ],
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_hinge@8f7b9f134f1975d6"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_mga",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_mga",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_mga:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Direct Revenue:",
+    "section": "Direct Revenue:",
+    "row": "Match Group Asia",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Match Group Asia"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_mga@28f3b62e9dd2a40e"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_mga",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_mga",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_mga:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "MatchGroupAsiaMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_mga"
+   ],
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_mga@28f3b62e9dd2a40e"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_tinder",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_tinder",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_tinder:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Direct Revenue:",
+    "section": "Direct Revenue:",
+    "row": "Tinder",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Tinder"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_tinder@335489cf18f9ddfc"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_brand.br_tinder",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_tinder",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_tinder:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ProductOrServiceAxis": "TinderMember",
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_brand_br_tinder"
+   ],
+   "owner_mapping_ref": "sources:spec1:revenue_brand.br_tinder@335489cf18f9ddfc"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_type.rt_direct",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_direct",
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_direct:1",
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelDirectlyToConsumerMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_revenue_type_rt_direct"
+   ],
+   "owner_mapping_ref": "sources:spec1:revenue_type.rt_direct@f7f2e360752bbe72"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "revenue_type.rt_indirect",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_indirect",
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_indirect:1",
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ContractWithCustomerSalesChannelAxis": "SalesChannelThroughIntermediaryMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&basis"
+   ],
+   "owner_mapping_ref": "sources:spec1:revenue_type.rt_indirect@07371c2e1d8601b6"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_ee",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_ee",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Adjusted EBITDA:",
+    "section": "Adjusted EBITDA:",
+    "row": "Evergreen & Emerging",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Evergreen & Emerging"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_ee@a280d294b67321b5"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_ee",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_ee",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_ee"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_ee@a280d294b67321b5"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_hinge",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_hinge",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Adjusted EBITDA:",
+    "section": "Adjusted EBITDA:",
+    "row": "Hinge",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Hinge"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_hinge@72444f4f9cd96844"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_hinge",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_hinge",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_hinge"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_hinge@72444f4f9cd96844"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_mga",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_mga",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Adjusted EBITDA:",
+    "section": "Adjusted EBITDA:",
+    "row": "MG Asia",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "MG Asia"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_mga@74b5f42ff51cfeab"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_mga",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_mga",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_mga"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_mga@74b5f42ff51cfeab"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_tinder",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_tinder",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Adjusted EBITDA:",
+    "section": "Adjusted EBITDA:",
+    "row": "Tinder",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Tinder"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_tinder@4256f0e383757c9f"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_ebitda.eb_tinder",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_tinder",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_ebitda_eb_tinder"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_ebitda.eb_tinder@4256f0e383757c9f"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_ee",
+   "group_key": "segment_income",
+   "kpi_key": "oi_ee",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Operating income (loss):",
+    "section": "Operating income (loss):",
+    "row": "Evergreen & Emerging",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Evergreen & Emerging"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_ee@4107c10a22125d56"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_ee",
+   "group_key": "segment_income",
+   "kpi_key": "oi_ee",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:OperatingIncomeLoss"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_ee"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_ee@4107c10a22125d56"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_hinge",
+   "group_key": "segment_income",
+   "kpi_key": "oi_hinge",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Operating income (loss):",
+    "section": "Operating income (loss):",
+    "row": "Hinge",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Hinge"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_hinge"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_hinge@8a4ee9687c5c87d0"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_hinge",
+   "group_key": "segment_income",
+   "kpi_key": "oi_hinge",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:OperatingIncomeLoss"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_hinge"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_hinge@8a4ee9687c5c87d0"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_mga",
+   "group_key": "segment_income",
+   "kpi_key": "oi_mga",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Operating income (loss):",
+    "section": "Operating income (loss):",
+    "row": "MG Asia",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "MG Asia"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_mga"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_mga@bedb9777580c0ee3"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_mga",
+   "group_key": "segment_income",
+   "kpi_key": "oi_mga",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:OperatingIncomeLoss"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_mga"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_mga@bedb9777580c0ee3"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_tinder",
+   "group_key": "segment_income",
+   "kpi_key": "oi_tinder",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Operating income (loss):",
+    "section": "Operating income (loss):",
+    "row": "Tinder",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Tinder"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_tinder"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_tinder@92b9ce129d16b4a5"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segment_income.oi_tinder",
+   "group_key": "segment_income",
+   "kpi_key": "oi_tinder",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "OperatingIncomeLoss"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:OperatingIncomeLoss"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segment_income_oi_tinder"
+   ],
+   "owner_mapping_ref": "sources:spec1:segment_income.oi_tinder@92b9ce129d16b4a5"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_ee",
+   "group_key": "segments",
+   "kpi_key": "seg_ee",
+   "definition_ref": "def:co_mtch000001:segments:seg_ee:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Revenue:",
+    "section": "Revenue:",
+    "row": "Evergreen & Emerging",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Evergreen & Emerging"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segments.seg_ee@42595cc55b568102"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_ee",
+   "group_key": "segments",
+   "kpi_key": "seg_ee",
+   "definition_ref": "def:co_mtch000001:segments:seg_ee:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "EvergreenAndEmergingSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_ee"
+   ],
+   "owner_mapping_ref": "sources:spec1:segments.seg_ee@42595cc55b568102"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_elim",
+   "group_key": "segments",
+   "kpi_key": "seg_elim",
+   "definition_ref": "def:co_mtch000001:segments:seg_elim:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Revenue:",
+    "section": "Revenue:",
+    "row": "Eliminations",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Eliminations"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segments.seg_elim@75f8dbf9b19f7685"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_elim",
+   "group_key": "segments",
+   "kpi_key": "seg_elim",
+   "definition_ref": "def:co_mtch000001:segments:seg_elim:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "ConsolidationItemsAxis": "IntersegmentEliminationMember"
+    },
+    "ignore": [],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_elim"
+   ],
+   "owner_mapping_ref": "sources:spec1:segments.seg_elim@75f8dbf9b19f7685"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_hinge",
+   "group_key": "segments",
+   "kpi_key": "seg_hinge",
+   "definition_ref": "def:co_mtch000001:segments:seg_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Revenue:",
+    "section": "Revenue:",
+    "row": "Hinge",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Hinge"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_hinge"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segments.seg_hinge@41aee55a6d977bf9"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_hinge",
+   "group_key": "segments",
+   "kpi_key": "seg_hinge",
+   "definition_ref": "def:co_mtch000001:segments:seg_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "HingeSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_hinge"
+   ],
+   "owner_mapping_ref": "sources:spec1:segments.seg_hinge@41aee55a6d977bf9"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_mga",
+   "group_key": "segments",
+   "kpi_key": "seg_mga",
+   "definition_ref": "def:co_mtch000001:segments:seg_mga:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Revenue:",
+    "section": "Revenue:",
+    "row": "MG Asia",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "MG Asia"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_mga"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segments.seg_mga@e58a13e3a5ac46c3"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_mga",
+   "group_key": "segments",
+   "kpi_key": "seg_mga",
+   "definition_ref": "def:co_mtch000001:segments:seg_mga:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "MGAsiaSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_mga"
+   ],
+   "owner_mapping_ref": "sources:spec1:segments.seg_mga@e58a13e3a5ac46c3"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_tinder",
+   "group_key": "segments",
+   "kpi_key": "seg_tinder",
+   "definition_ref": "def:co_mtch000001:segments:seg_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "table",
+   "locator": {
+    "kind": "table",
+    "anchor": "Revenue:",
+    "section": "Revenue:",
+    "row": "Tinder",
+    "column": null,
+    "column_header": null,
+    "scale": 1000.0,
+    "sign": 1,
+    "instant": false,
+    "span": null,
+    "side": "release",
+    "row_label": "Tinder"
+   },
+   "filing_types": [
+    "8-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_tinder"
+   ],
+   "scale": 3,
+   "owner_mapping_ref": "sources:spec1:segments.seg_tinder@1bd8eb96f92cb45a"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "metric_key": "segments.seg_tinder",
+   "group_key": "segments",
+   "kpi_key": "seg_tinder",
+   "definition_ref": "def:co_mtch000001:segments:seg_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "source_kind": "xbrl",
+   "locator": {
+    "kind": "xbrl",
+    "concepts": [
+     "RevenueFromContractWithCustomerExcludingAssessedTax"
+    ],
+    "members": {
+     "StatementBusinessSegmentsAxis": "TinderSegmentMember"
+    },
+    "ignore": [
+     "OperatingSegmentsMember"
+    ],
+    "sign": 1,
+    "instant": false,
+    "side": "report",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+   },
+   "filing_types": [
+    "10-Q",
+    "10-K"
+   ],
+   "period_semantics": "quarter",
+   "unit": "USD",
+   "version": 1,
+   "evidence_ids": [
+    "&q_segments_seg_tinder"
+   ],
+   "owner_mapping_ref": "sources:spec1:segments.seg_tinder@1bd8eb96f92cb45a"
+  }
+ ],
+ "mapping_states": [
+  {
+   "mapping": 0,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 1,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 2,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 3,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 4,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 5,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 6,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 7,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 8,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 9,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 10,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 11,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 12,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 13,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 14,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 15,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 16,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 17,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 18,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 19,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 20,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 21,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 22,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 23,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 24,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 25,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 26,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 27,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 28,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 29,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 30,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 31,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 32,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 33,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 34,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  },
+  {
+   "mapping": 35,
+   "state": "active",
+   "reason": "the owner's V1 spec line (owner Allow)"
+  }
+ ],
+ "public_keys": [
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_ee",
+   "public_group": "revenue_brand",
+   "public_line": "br_ee"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_hinge",
+   "public_group": "revenue_brand",
+   "public_line": "br_hinge"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_mga",
+   "public_group": "revenue_brand",
+   "public_line": "br_mga"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_tinder",
+   "public_group": "revenue_brand",
+   "public_line": "br_tinder"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_direct",
+   "public_group": "revenue_type",
+   "public_line": "rt_direct"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_indirect",
+   "public_group": "revenue_type",
+   "public_line": "rt_indirect"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_ee",
+   "public_group": "segment_ebitda",
+   "public_line": "eb_ee"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_hinge",
+   "public_group": "segment_ebitda",
+   "public_line": "eb_hinge"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_mga",
+   "public_group": "segment_ebitda",
+   "public_line": "eb_mga"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_tinder",
+   "public_group": "segment_ebitda",
+   "public_line": "eb_tinder"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_ee",
+   "public_group": "segment_income",
+   "public_line": "oi_ee"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_hinge",
+   "public_group": "segment_income",
+   "public_line": "oi_hinge"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_mga",
+   "public_group": "segment_income",
+   "public_line": "oi_mga"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_tinder",
+   "public_group": "segment_income",
+   "public_line": "oi_tinder"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_ee",
+   "public_group": "segments",
+   "public_line": "seg_ee"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_elim",
+   "public_group": "segments",
+   "public_line": "seg_elim"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_hinge",
+   "public_group": "segments",
+   "public_line": "seg_hinge"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_mga",
+   "public_group": "segments",
+   "public_line": "seg_mga"
+  },
+  {
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_tinder",
+   "public_group": "segments",
+   "public_line": "seg_tinder"
+  }
+ ],
+ "observations": [
+  {
+   "ref": "o1",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_ee",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "139144000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_ee:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "attributes": {
+    "group_label": "revenue_brand",
+    "kpi_label": "Evergreen & Emerging"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "139,144",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "139,144",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ProductOrServiceAxis": "mtch:EvergreenEmergingMember",
+       "us-gaap:ContractWithCustomerSalesChannelAxis": "us-gaap:SalesChannelDirectlyToConsumerMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-66",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-354",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o2",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "194497000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_hinge:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "attributes": {
+    "group_label": "revenue_brand",
+    "kpi_label": "Hinge"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "194,497",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "194,497",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ProductOrServiceAxis": "mtch:HingeMember",
+       "us-gaap:ContractWithCustomerSalesChannelAxis": "us-gaap:SalesChannelDirectlyToConsumerMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-64",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-352",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o3",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_mga",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "59520000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_mga:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "attributes": {
+    "group_label": "revenue_brand",
+    "kpi_label": "MG Asia"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "59,520",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "59,520",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ProductOrServiceAxis": "mtch:MatchGroupAsiaMember",
+       "us-gaap:ContractWithCustomerSalesChannelAxis": "us-gaap:SalesChannelDirectlyToConsumerMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-68",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-356",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o4",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_brand",
+   "kpi_key": "br_tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "454697000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:revenue_brand:br_tinder:1",
+   "basis_ref": "basis:co_mtch000001:revenue_brand:original",
+   "attributes": {
+    "group_label": "revenue_brand",
+    "kpi_label": "Tinder"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "454,697",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "454,697",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ProductOrServiceAxis": "mtch:TinderMember",
+       "us-gaap:ContractWithCustomerSalesChannelAxis": "us-gaap:SalesChannelDirectlyToConsumerMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-62",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-350",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o5",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_direct",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "847858000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_direct:1",
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "attributes": {
+    "group_label": "revenue_type",
+    "kpi_label": "Direct Revenue"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "847,858",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "847,858",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "us-gaap:ContractWithCustomerSalesChannelAxis": "us-gaap:SalesChannelDirectlyToConsumerMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-58",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-344",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o6",
+   "company_id": "co_mtch000001",
+   "group_key": "revenue_type",
+   "kpi_key": "rt_indirect",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "16076000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:revenue_type:rt_indirect:1",
+   "basis_ref": "basis:co_mtch000001:revenue_type:original",
+   "attributes": {
+    "group_label": "revenue_type",
+    "kpi_label": "Indirect Revenue (principally advertising revenue)"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "16,076",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "16,076",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "us-gaap:ContractWithCustomerSalesChannelAxis": "us-gaap:SalesChannelThroughIntermediaryMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-60",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-346",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o7",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_ee",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "39418000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "attributes": {
+    "group_label": "segment_ebitda",
+    "kpi_label": "Evergreen & Emerging"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "39,418",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "39,418",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:EvergreenAndEmergingSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-155",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-654",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o8",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "70517000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "attributes": {
+    "group_label": "segment_ebitda",
+    "kpi_label": "Hinge"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "70,517",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "70,517",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:HingeSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-153",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-652",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o9",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_mga",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "21070000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "attributes": {
+    "group_label": "segment_ebitda",
+    "kpi_label": "MG Asia"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "21,070",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "21,070",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:MGAsiaSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-157",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-656",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o10",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_ebitda",
+   "kpi_key": "eb_tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "237052000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_ebitda:eb_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_ebitda:original",
+   "attributes": {
+    "group_label": "segment_ebitda",
+    "kpi_label": "Tinder"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "237,052",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "237,052",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:TinderSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-151",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-650",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o11",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_ee",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "21496000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_ee:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "attributes": {
+    "group_label": "segment_income",
+    "kpi_label": "Evergreen & Emerging"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "21,496",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "21,496",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:OperatingIncomeLoss",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:EvergreenAndEmergingSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-155",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-636",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o12",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "56112000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "attributes": {
+    "group_label": "segment_income",
+    "kpi_label": "Hinge"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "56,112",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "56,112",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:OperatingIncomeLoss",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:HingeSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-153",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-634",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o13",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_mga",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "-17595000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_mga:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "attributes": {
+    "group_label": "segment_income",
+    "kpi_label": "MG Asia"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "17,595",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "17,595",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:OperatingIncomeLoss",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:MGAsiaSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-157",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-638",
+      "ix": {
+       "scale": "3",
+       "sign": "-",
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o14",
+   "company_id": "co_mtch000001",
+   "group_key": "segment_income",
+   "kpi_key": "oi_tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "215924000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segment_income:oi_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segment_income:original",
+   "attributes": {
+    "group_label": "segment_income",
+    "kpi_label": "Tinder"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "215,924",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "215,924",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:OperatingIncomeLoss",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:TinderSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-151",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-632",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o15",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_ee",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "142675000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segments:seg_ee:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "attributes": {
+    "group_label": "segments",
+    "kpi_label": "Evergreen & Emerging"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "142,675",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "142,675",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:EvergreenAndEmergingSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-155",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-623",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o16",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_elim",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "-1677000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segments:seg_elim:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "attributes": {
+    "group_label": "segments",
+    "kpi_label": "Eliminations"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "1,677",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "1,677",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:IntersegmentEliminationMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-159",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-627",
+      "ix": {
+       "scale": "3",
+       "sign": "-",
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o17",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_hinge",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "194497000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segments:seg_hinge:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "attributes": {
+    "group_label": "segments",
+    "kpi_label": "Hinge"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "194,497",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "194,497",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:HingeSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-153",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-621",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o18",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_mga",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "59801000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segments:seg_mga:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "attributes": {
+    "group_label": "segments",
+    "kpi_label": "MG Asia"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "59,801",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "59,801",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:MGAsiaSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-157",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-625",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "ref": "o19",
+   "company_id": "co_mtch000001",
+   "group_key": "segments",
+   "kpi_key": "seg_tinder",
+   "fiscal_year": "2026",
+   "fiscal_period": "Q1",
+   "period_end": "2026-03-31",
+   "value": "468638000",
+   "unit": "currency",
+   "currency": "USD",
+   "definition_ref": "def:co_mtch000001:segments:seg_tinder:1",
+   "basis_ref": "basis:co_mtch000001:segments:original",
+   "attributes": {
+    "group_label": "segments",
+    "kpi_label": "Tinder"
+   },
+   "validity": "valid",
+   "evidence": [
+    {
+     "kind": "xbrl",
+     "document_ref": "doc_d0298221e716d8e5f01a8e7e6682ed33d747005bc8a995b8331fad481570daaf",
+     "accession": "0000891103-26-000073",
+     "document": "mtch-20260331.htm",
+     "document_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+     "printed_text": "468,638",
+     "source_published_at": "2026-05-05T22:24:57Z",
+     "source_published_precision": "second",
+     "source_published_confidence": "source",
+     "ingested_precision": "unknown",
+     "reader": "xbrl",
+     "reader_version": "1.0.0+g98c78cfaa00a",
+     "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+     "disclosure_role": "direct",
+     "completeness": "reproducible",
+     "verification": {
+      "method": "reopened",
+      "reopened_text": "468,638",
+      "reader_version": "1.0.0+g98c78cfaa00a"
+     },
+     "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "dimensions": {
+       "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+       "us-gaap:StatementBusinessSegmentsAxis": "mtch:TinderSegmentMember"
+      },
+      "period": {
+       "start": "2026-01-01",
+       "end": "2026-03-31"
+      },
+      "context_ref": "c-151",
+      "unit_ref": "usd",
+      "unit": "iso4217:USD",
+      "decimals": "-3",
+      "entity": "891103",
+      "fact_id": "f-619",
+      "ix": {
+       "scale": "3",
+       "sign": null,
+       "format": "ixt:num-dot-decimal"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "events": [
+  {
+   "type": "PUBLISH",
+   "observation": "o1",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o2",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o3",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o4",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o5",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o6",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o7",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o8",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o9",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o10",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o11",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o12",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o13",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o14",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o15",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o16",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o17",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o18",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  },
+  {
+   "type": "PUBLISH",
+   "observation": "o19",
+   "predecessor_event_id": null,
+   "reason_code": "first_disclosure"
+  }
+ ]
+}

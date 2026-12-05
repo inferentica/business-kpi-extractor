@@ -10,7 +10,7 @@ import pytest
 
 from kpi_extractor.evidence import evidence_problem
 from kpi_extractor.ops.control import ControlError
-from kpi_extractor.ops.slots import SlotBook, basis_name, definition_name
+from kpi_extractor.ops.slots import SlotBook, basis_ref_for, definition_ref_for
 from kpi_extractor.steps import publish as step
 from kpi_extractor.steps.publish_derived import DerivedReading
 from tests.ops.test_publication_v2 import COMPANY, fixture, registration, reprinted, typed
@@ -102,7 +102,7 @@ def test_a_slot_never_served_gets_a_publish_named_by_the_series_convention():
     assert [o["status"] for o in outcomes] == ["sent"]
     (request,) = control.published()
     assert [(o["kpi_key"], o["basis_ref"], o["definition_ref"]) for o in request["observations"]] == [
-        ("europe", basis_name(COMPANY, "segments"), definition_name(COMPANY, "segments", "europe")),
+        ("europe", basis_ref_for(COMPANY, "segments"), definition_ref_for(COMPANY, "segments", "europe")),
         ("asia", "basis:co_fixture:segments:1", "def:co_fixture:segments:asia:1")]
     assert [(e["type"], e["predecessor_event_id"]) for e in request["events"]] == [("PUBLISH", None), ("PUBLISH", None)]
     assert request["source_documents"] == [registration()] and request["actor"]["kind"] == "extractor"
@@ -247,13 +247,19 @@ def test_an_xbrl_period_fits_the_observations_fiscal_period(period, row_change, 
     assert period_fits(period, row(**row_change)) is fits
 
 
-def test_the_extractor_never_states_a_relationship_continuity():
-    """A relationship's source scope is not the extractor's to know: it never sends that basis (contract v2 8.2)."""
+def test_relationship_continuity_names_the_exact_decision():
+    """Owner Decision 1 (2026-12-05): the extractor may state relationship continuity, always with the exact decision's
+    reference (the backend checks the record against it); a bare or malformed reference is refused here."""
     from kpi_extractor.ops.publication import PublicationBuildError, PublicationRequest
     request = PublicationRequest(run_id="r", job="j", filing="f")
+    request.add_evidence("obs_synthetic", typed(fixture("valid_table")), {"basis": "relationship", "ref": "00000000-0000-4000-8000-000000000001"})
+    for bad in ({"basis": "relationship"}, {"basis": "relationship", "ref": "rel-1"}, {"basis": "mapping", "ref": "sources:spec1:x@ab"},
+                {"basis": "same_value"}):
+        with pytest.raises(PublicationBuildError):
+            request.add_evidence("obs_synthetic", typed(fixture("valid_table")), bad)
+    request.add_evidence("obs_synthetic", typed(fixture("valid_table")), {"basis": "mapping", "ref": "map_" + "0" * 32})
     with pytest.raises(PublicationBuildError):
-        request.add_evidence("obs_synthetic", typed(fixture("valid_table")),
-                             {"basis": "relationship", "ref": "00000000-0000-4000-8000-000000000001"})
+        request.publish("o1", continuity={"kind": "relationship", "ref": "nope"})
 
 def test_figures_v1_did_not_store_as_verified_with_the_same_value_are_reported_v1_only():
     control = Control()

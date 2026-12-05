@@ -1,0 +1,11 @@
+{
+  "definition_changed_fy2026": "mapping not applicable: another definition version of the metric covers this period",
+  "old_owner_mapping_fy2025": "mapping not applicable: outside the mapping's effective periods",
+  "old_owner_mapping_over_h24": {
+    "failures": [
+      "0001652044-25-000014 2024 FY: series 'revenue_by_type.google_other' is not the expected 'revenue_by_type.google_subscriptions_platforms_devices'; definition 'def:co_sce0000001:revenue_by_type:google_other:1' is not the expected 'def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1'; nothing read: no RevenueFromContractWithCustomerExcludingAssessedTax fact for OtherRevenuesMember + GoogleServicesMember (fy to 2024-12-31)"
+    ],
+    "passed": false
+  },
+  "unit_changed_fy2025": "the fact's unit 'shares' is no currency"
+}

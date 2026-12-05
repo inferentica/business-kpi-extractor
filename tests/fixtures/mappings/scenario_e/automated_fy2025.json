@@ -1,0 +1,150 @@
+{
+  "control_calls": [
+    "l5_slots",
+    "publish"
+  ],
+  "mapping_id": "map_5941e43de98e862880dd49c78a9101bc",
+  "model_calls": 0,
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "scenario-e"
+    },
+    "contract_version": 2,
+    "events": [
+      {
+        "observation": "o1",
+        "predecessor_event_id": null,
+        "reason_code": "first_disclosure",
+        "type": "PUBLISH"
+      }
+    ],
+    "observations": [
+      {
+        "attributes": {
+          "group_kind": "revenue_breakdown",
+          "group_label": "Revenues by Type",
+          "group_order": 1,
+          "kpi_label": "Google subscriptions, platforms, and devices",
+          "kpi_order": 3
+        },
+        "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+        "company_id": "co_sce0000001",
+        "currency": "USD",
+        "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+        "evidence": [
+          {
+            "accession": "0001652044-26-000018",
+            "completeness": "reproducible",
+            "disclosure_role": "direct",
+            "document": "goog-20251231.htm",
+            "document_ref": "doc_3788c8de29894c3d23a66357e227fafd6dca14b00f8353c26d3f279d5623ae81",
+            "document_sha256": "5707f647236582dd35f9bbe369ee404e839dce041dd0091f6b3c1037ee85b3e9",
+            "ingested_precision": "unknown",
+            "kind": "xbrl",
+            "locator": {
+              "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+              "context_ref": "c-71",
+              "decimals": "-6",
+              "dimensions": {
+                "srt:ProductOrServiceAxis": "goog:SubscriptionsPlatformsAndDevicesRevenueMember",
+                "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+              },
+              "entity": "1652044",
+              "fact_id": "f-496",
+              "ix": {
+                "format": "ixt:num-dot-decimal",
+                "scale": "6",
+                "sign": null
+              },
+              "period": {
+                "end": "2025-12-31",
+                "start": "2025-01-01"
+              },
+              "unit": "iso4217:USD",
+              "unit_ref": "usd"
+            },
+            "printed_text": "48,030",
+            "reader": "xbrl",
+            "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+            "reader_version": "1.0.0+g00000000e2e5",
+            "source_published_at": "2026-02-05",
+            "source_published_confidence": "source",
+            "source_published_precision": "date",
+            "verification": {
+              "method": "reopened",
+              "reader_version": "1.0.0+g00000000e2e5",
+              "reopened_text": "48,030"
+            }
+          }
+        ],
+        "fiscal_period": "FY",
+        "fiscal_year": "2025",
+        "group_key": "revenue_by_type",
+        "kpi_key": "google_subscriptions_platforms_devices",
+        "period_end": "2025-12-31",
+        "ref": "o1",
+        "unit": "currency",
+        "validity": "valid",
+        "value": "48030000000"
+      }
+    ],
+    "operation_id": "ext_90b41d54ad1eb38de26cb72bdbf66896ac0a4849",
+    "source_documents": [
+      {
+        "accession": "0001652044-26-000018",
+        "byte_length": 2616611,
+        "capture": "download",
+        "cik": "1652044",
+        "company_id": "co_sce0000001",
+        "content_sha256": "5707f647236582dd35f9bbe369ee404e839dce041dd0091f6b3c1037ee85b3e9",
+        "disclosed_at": "2026-02-05",
+        "disclosed_basis": "filing_date",
+        "disclosed_precision": "date",
+        "document": "goog-20251231.htm",
+        "document_ref": "doc_3788c8de29894c3d23a66357e227fafd6dca14b00f8353c26d3f279d5623ae81",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm"
+      }
+    ]
+  },
+  "view_mapping": {
+    "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+    "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+    "effective_from": null,
+    "effective_to": null,
+    "filing_types": [
+      "10-Q",
+      "10-K"
+    ],
+    "group_key": "revenue_by_type",
+    "kpi_key": "google_subscriptions_platforms_devices",
+    "locator": {
+      "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+      "concepts": [
+        "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "ignore": [],
+      "instant": false,
+      "kind": "xbrl",
+      "members": {
+        "ProductOrServiceAxis": "SubscriptionsPlatformsAndDevicesRevenueMember",
+        "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+      },
+      "side": "report",
+      "sign": 1
+    },
+    "mapping_id": "map_5941e43de98e862880dd49c78a9101bc",
+    "metric_id": "met_scenario_e",
+    "origin": "candidate",
+    "owner_mapping_ref": null,
+    "period_semantics": "year",
+    "scale": null,
+    "source_kind": "xbrl",
+    "state": "test_active",
+    "unit": "USD",
+    "version": 1
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "context": {
+    "also_printed": [],
+    "found": {
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "concepts": [
+        "RevenueFromContractWithCustomerExcludingAssessedTax"
+      ],
+      "duration": "fy",
+      "members": {
+        "ProductOrServiceAxis": "SubscriptionsPlatformsAndDevicesRevenueMember",
+        "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+      },
+      "precision": 1000000.0,
+      "start": "2023-01-01"
+    },
+    "from": {
+      "accession": "0001652044-24-000022",
+      "fiscal_period": "FY",
+      "fiscal_year": "2023",
+      "form": "10-K",
+      "period_end": "2023-12-31"
+    },
+    "label": "Google subscriptions, platforms, and devices",
+    "rejected": [],
+    "value": 34688000000
+  },
+  "mapping_id": "map_5941e43de98e862880dd49c78a9101bc",
+  "request": {
+    "actor": {
+      "kind": "extractor",
+      "ref": "scenario-e"
+    },
+    "contract_version": 2,
+    "decision_evidence": [
+      {
+        "company_id": "co_sce0000001",
+        "completeness": "reproducible",
+        "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+        "kind": "table",
+        "locator": {
+          "row_index": 6,
+          "row_label": "Google subscriptions, platforms, and devices",
+          "table": "T98",
+          "table_index": 30
+        },
+        "purpose": "scope",
+        "quote": "Google subscriptions, platforms, and devices | 28,032 | 29,055 | 34,688",
+        "reader": "registry_v2",
+        "reader_version": "1",
+        "ref": "row",
+        "verification": {
+          "reader": "html-table",
+          "reopened": true
+        }
+      }
+    ],
+    "operation_id": "scenario-e:candidate:map_5941e43de98e862880dd49c78a9101bc",
+    "source_documents": [
+      {
+        "accession": "0001652044-24-000022",
+        "byte_length": 2410515,
+        "capture": "download",
+        "cik": "1652044",
+        "company_id": "co_sce0000001",
+        "content_sha256": "6567e2e2ac53ef8ff6ba176e899c6f2ecc23ec3f24afe67d07d421f7c925fc48",
+        "disclosed_at": "2024-01-31",
+        "disclosed_basis": "filing_date",
+        "disclosed_precision": "date",
+        "document": "goog-20231231.htm",
+        "document_ref": "doc_3e0c99901e4c4a3f777080b24617382d9e32c5dd543e4b9ee4df3a58e496e1d3",
+        "document_type": "10-K",
+        "form": "10-K",
+        "ingested_precision": "unknown",
+        "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204424000022/goog-20231231.htm"
+      }
+    ],
+    "source_mappings": [
+      {
+        "basis_ref": "basis:co_sce0000001:revenue_by_type:1",
+        "company_id": "co_sce0000001",
+        "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+        "evidence_ids": [
+          "&row"
+        ],
+        "filing_types": [
+          "10-Q",
+          "10-K"
+        ],
+        "group_key": "revenue_by_type",
+        "kpi_key": "google_subscriptions_platforms_devices",
+        "locator": {
+          "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+          "concepts": [
+            "RevenueFromContractWithCustomerExcludingAssessedTax"
+          ],
+          "ignore": [],
+          "instant": false,
+          "kind": "xbrl",
+          "members": {
+            "ProductOrServiceAxis": "SubscriptionsPlatformsAndDevicesRevenueMember",
+            "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+          },
+          "side": "report",
+          "sign": 1
+        },
+        "metric_key": "google_subscriptions_platforms_devices:revenue",
+        "period_semantics": "year",
+        "source_kind": "xbrl",
+        "unit": "USD",
+        "version": 1
+      }
+    ]
+  }
+}
