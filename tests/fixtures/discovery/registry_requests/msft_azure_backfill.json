@@ -12,8 +12,8 @@
    "established": 2
   },
   "metrics": [
-   "products.azure",
-   "products.server_products_and_cloud_services"
+   "products.azure~c1fc859b",
+   "products.server_products_and_cloud_services~96bea038"
   ],
   "relationships": [],
   "documents": [
@@ -1593,7 +1593,7 @@
   "entities": [
    {
     "company_id": "co_fixture",
-    "entity_key": "product:azure",
+    "entity_key": "product:azure~60474020",
     "kind": "product",
     "evidence_ids": [
      "&q_print_6e2450e7f7c5"
@@ -1602,7 +1602,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "product:server_products_and_cloud_services",
+    "entity_key": "product:server_products_and_cloud_services~b254622b",
     "kind": "product",
     "evidence_ids": [
      "&q_print_04b8dab5c154"
@@ -1613,8 +1613,8 @@
   "metrics": [
    {
     "company_id": "co_fixture",
-    "metric_key": "products.azure",
-    "entity_key": "product:azure",
+    "metric_key": "products.azure~c1fc859b",
+    "entity_key": "product:azure~60474020",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -1624,8 +1624,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "products.server_products_and_cloud_services",
-    "entity_key": "product:server_products_and_cloud_services",
+    "metric_key": "products.server_products_and_cloud_services~96bea038",
+    "entity_key": "product:server_products_and_cloud_services~b254622b",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -1642,14 +1642,18 @@
     "kpi_key": "azure",
     "version": 1,
     "description": "Azure: revenue as printed",
-    "metric_key": "products.azure",
+    "metric_key": "products.azure~c1fc859b",
     "evidence_ids": [
      "&q_print_6e2450e7f7c5"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Azure",
-     "source": "table"
+     "source": "table",
+     "group": "products",
+     "section": "as restated",
+     "unit": "currency",
+     "structure": "recast"
     }
    },
    {
@@ -1659,14 +1663,18 @@
     "kpi_key": "server_products_and_cloud_services",
     "version": 1,
     "description": "Server products and cloud services: revenue as printed",
-    "metric_key": "products.server_products_and_cloud_services",
+    "metric_key": "products.server_products_and_cloud_services~96bea038",
     "evidence_ids": [
      "&q_print_04b8dab5c154"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Server products and cloud services",
-     "source": "table"
+     "source": "table",
+     "group": "products",
+     "section": "as reported",
+     "unit": "currency",
+     "structure": "original"
     }
    }
   ],
@@ -1700,11 +1708,11 @@
   ],
   "series_links": [
    {
-    "link_id": "8bea626b-4116-55a3-a423-60afd1fcf51f",
+    "link_id": "169e359b-a906-5200-ba50-fe156c302a65",
     "company_id": "co_fixture",
     "group_key": "products",
     "kpi_key": "azure",
-    "metric_key": "products.azure",
+    "metric_key": "products.azure~c1fc859b",
     "status": "established",
     "evidence_ids": [
      "&q_print_6e2450e7f7c5"
@@ -1714,11 +1722,11 @@
     "basis_ref": "basis:co_fixture:products:recast_fy27"
    },
    {
-    "link_id": "c0782d74-8ce9-5a73-ae6d-df1d660c9eac",
+    "link_id": "1dc58e29-e7c4-5ee9-998c-9b80e440c849",
     "company_id": "co_fixture",
     "group_key": "products",
     "kpi_key": "server_products_and_cloud_services",
-    "metric_key": "products.server_products_and_cloud_services",
+    "metric_key": "products.server_products_and_cloud_services~96bea038",
     "status": "established",
     "evidence_ids": [
      "&q_print_04b8dab5c154"
@@ -1797,7 +1805,7 @@
    {
     "candidate": "c1",
     "state": "established",
-    "metric_key": "products.azure",
+    "metric_key": "products.azure~c1fc859b",
     "series": {
      "group_key": "products",
      "kpi_key": "azure"
@@ -1809,7 +1817,7 @@
    {
     "candidate": "c2",
     "state": "established",
-    "metric_key": "products.server_products_and_cloud_services",
+    "metric_key": "products.server_products_and_cloud_services~96bea038",
     "series": {
      "group_key": "products",
      "kpi_key": "server_products_and_cloud_services"

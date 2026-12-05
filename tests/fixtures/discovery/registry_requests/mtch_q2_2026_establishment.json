@@ -15,10 +15,10 @@
    "unsupported": 8
   },
   "metrics": [
-   "revenue_brand.br_everyone_everywhere",
-   "segment_ebitda.eb_everyone_everywhere",
-   "segment_income.oi_everyone_everywhere",
-   "segments.seg_everyone_everywhere"
+   "revenue_brand.br_everyone_everywhere~2afa3f31",
+   "segment_ebitda.eb_everyone_everywhere~4bb17101",
+   "segment_income.oi_everyone_everywhere~3a762b44",
+   "segments.seg_everyone_everywhere~988e80c3"
   ],
   "relationships": [
    "MERGED",
@@ -1194,7 +1194,7 @@
     "reader_version": "p3-1"
    },
    {
-    "ref": "q_print_3d97089efd6e",
+    "ref": "q_print_2bee803b11ed",
     "company_id": "co_fixture",
     "kind": "table",
     "purpose": "definition",
@@ -1222,7 +1222,7 @@
   "entities": [
    {
     "company_id": "co_fixture",
-    "entity_key": "segment:everyone_everywhere",
+    "entity_key": "segment:everyone_everywhere~37a7b352",
     "kind": "segment",
     "evidence_ids": [
      "&q_print_abf631da3a89"
@@ -1231,10 +1231,10 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "product:everyone_everywhere",
+    "entity_key": "product:everyone_everywhere~6cb7f195",
     "kind": "product",
     "evidence_ids": [
-     "&q_print_3d97089efd6e"
+     "&q_print_2bee803b11ed"
     ],
     "description": "Everyone Everywhere"
    }
@@ -1242,8 +1242,8 @@
   "metrics": [
    {
     "company_id": "co_fixture",
-    "metric_key": "segments.seg_everyone_everywhere",
-    "entity_key": "segment:everyone_everywhere",
+    "metric_key": "segments.seg_everyone_everywhere~988e80c3",
+    "entity_key": "segment:everyone_everywhere~37a7b352",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -1253,8 +1253,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "segment_income.oi_everyone_everywhere",
-    "entity_key": "segment:everyone_everywhere",
+    "metric_key": "segment_income.oi_everyone_everywhere~3a762b44",
+    "entity_key": "segment:everyone_everywhere~37a7b352",
     "measure": "operating_income",
     "measure_type": "amount",
     "evidence_ids": [
@@ -1264,8 +1264,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "segment_ebitda.eb_everyone_everywhere",
-    "entity_key": "segment:everyone_everywhere",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere~4bb17101",
+    "entity_key": "segment:everyone_everywhere~37a7b352",
     "measure": "segment_profit",
     "measure_type": "amount",
     "evidence_ids": [
@@ -1275,12 +1275,12 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "revenue_brand.br_everyone_everywhere",
-    "entity_key": "product:everyone_everywhere",
+    "metric_key": "revenue_brand.br_everyone_everywhere~2afa3f31",
+    "entity_key": "product:everyone_everywhere~6cb7f195",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
-     "&q_print_3d97089efd6e"
+     "&q_print_2bee803b11ed"
     ],
     "description": "Everyone Everywhere revenue"
    }
@@ -1293,14 +1293,19 @@
     "kpi_key": "seg_everyone_everywhere",
     "version": 1,
     "description": "Everyone Everywhere: revenue as printed",
-    "metric_key": "segments.seg_everyone_everywhere",
+    "metric_key": "segments.seg_everyone_everywhere~988e80c3",
     "evidence_ids": [
      "&q_print_abf631da3a89"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Everyone Everywhere",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementBusinessSegmentsAxis": "EveryoneEverywhereSegmentMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     },
     "effective_from": {
      "fiscal_year": "2026",
@@ -1314,14 +1319,19 @@
     "kpi_key": "oi_everyone_everywhere",
     "version": 1,
     "description": "Everyone Everywhere: operating income as printed",
-    "metric_key": "segment_income.oi_everyone_everywhere",
+    "metric_key": "segment_income.oi_everyone_everywhere~3a762b44",
     "evidence_ids": [
      "&q_print_bcf27e4c7096"
     ],
     "terms": {
      "measure": "operating_income",
      "entity": "Everyone Everywhere",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementBusinessSegmentsAxis": "EveryoneEverywhereSegmentMember"
+     },
+     "unit": "currency",
+     "concept": "OperatingIncomeLoss"
     },
     "effective_from": {
      "fiscal_year": "2026",
@@ -1335,14 +1345,19 @@
     "kpi_key": "eb_everyone_everywhere",
     "version": 1,
     "description": "Everyone Everywhere: segment profit as printed",
-    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere~4bb17101",
     "evidence_ids": [
      "&q_print_6eefe3fc0e5e"
     ],
     "terms": {
      "measure": "segment_profit",
      "entity": "Everyone Everywhere",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementBusinessSegmentsAxis": "EveryoneEverywhereSegmentMember"
+     },
+     "unit": "currency",
+     "concept": "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted"
     },
     "effective_from": {
      "fiscal_year": "2026",
@@ -1356,14 +1371,18 @@
     "kpi_key": "br_everyone_everywhere",
     "version": 1,
     "description": "Everyone Everywhere: revenue as printed",
-    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "metric_key": "revenue_brand.br_everyone_everywhere~2afa3f31",
     "evidence_ids": [
-     "&q_print_3d97089efd6e"
+     "&q_print_2bee803b11ed"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Everyone Everywhere",
-     "source": "table"
+     "source": "table",
+     "group": "revenue_brand",
+     "section": "direct revenue",
+     "unit": "currency",
+     "total": "total direct revenue"
     },
     "effective_from": {
      "fiscal_year": "2026",
@@ -1414,7 +1433,7 @@
     "group_key": "revenue_brand",
     "label": "revenue_brand (recast_2026q2)",
     "evidence_ids": [
-     "&q_print_3d97089efd6e"
+     "&q_print_2bee803b11ed"
     ],
     "terms": {
      "structure": "recast_2026q2"
@@ -1423,11 +1442,11 @@
   ],
   "series_links": [
    {
-    "link_id": "60ebf48c-d897-51d2-ae4f-5c2c9dbeaaed",
+    "link_id": "d4282852-97bc-5ce0-9026-255cca7274b1",
     "company_id": "co_fixture",
     "group_key": "segments",
     "kpi_key": "seg_everyone_everywhere",
-    "metric_key": "segments.seg_everyone_everywhere",
+    "metric_key": "segments.seg_everyone_everywhere~988e80c3",
     "status": "established",
     "evidence_ids": [
      "&q_print_abf631da3a89"
@@ -1437,11 +1456,11 @@
     "basis_ref": "basis:co_fixture:segments:recast_2026q2"
    },
    {
-    "link_id": "49213de3-cc84-57b6-9448-6a80ad616b50",
+    "link_id": "36736657-8f19-5f9e-8bd6-18212de1845b",
     "company_id": "co_fixture",
     "group_key": "segment_income",
     "kpi_key": "oi_everyone_everywhere",
-    "metric_key": "segment_income.oi_everyone_everywhere",
+    "metric_key": "segment_income.oi_everyone_everywhere~3a762b44",
     "status": "established",
     "evidence_ids": [
      "&q_print_bcf27e4c7096"
@@ -1451,11 +1470,11 @@
     "basis_ref": "basis:co_fixture:segment_income:recast_2026q2"
    },
    {
-    "link_id": "8f8f182f-a216-5723-b609-4484a829b93e",
+    "link_id": "146d2bd1-dad1-579b-8b26-8326f9402df2",
     "company_id": "co_fixture",
     "group_key": "segment_ebitda",
     "kpi_key": "eb_everyone_everywhere",
-    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere~4bb17101",
     "status": "established",
     "evidence_ids": [
      "&q_print_6eefe3fc0e5e"
@@ -1465,14 +1484,14 @@
     "basis_ref": "basis:co_fixture:segment_ebitda:recast_2026q2"
    },
    {
-    "link_id": "14c9c17e-1a2e-5c68-b4c9-8b30ae3ed38e",
+    "link_id": "97b3cf64-c779-5bb9-a8f9-9935e21d275d",
     "company_id": "co_fixture",
     "group_key": "revenue_brand",
     "kpi_key": "br_everyone_everywhere",
-    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "metric_key": "revenue_brand.br_everyone_everywhere~2afa3f31",
     "status": "established",
     "evidence_ids": [
-     "&q_print_3d97089efd6e"
+     "&q_print_2bee803b11ed"
     ],
     "decided_by": "resolver:p3-1",
     "definition_ref": "def:co_fixture:revenue_brand:br_everyone_everywhere:1",
@@ -1664,7 +1683,8 @@
      "source": "table",
      "group": "segments",
      "section": "revenue",
-     "row": "everyone everywhere"
+     "row": "everyone everywhere",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
@@ -1711,7 +1731,8 @@
      "source": "table",
      "group": "segment_income",
      "section": "operating income loss",
-     "row": "everyone everywhere"
+     "row": "everyone everywhere",
+     "total": "total segment operating income"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
@@ -1758,7 +1779,11 @@
      "source": "table",
      "group": "segment_ebitda",
      "section": "adjusted ebitda",
-     "row": "everyone everywhere"
+     "row": "everyone everywhere",
+     "total": "total segment adjusted ebitda",
+     "scope": [
+      "adjusted"
+     ]
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
@@ -1923,7 +1948,8 @@
      "source": "table",
      "group": "revenue_brand",
      "section": "direct revenue",
-     "row": "everyone everywhere"
+     "row": "everyone everywhere",
+     "total": "total direct revenue"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
@@ -1945,14 +1971,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:payers",
+     "group": "table:payers~total",
      "section": "payers",
-     "row": "tinder"
+     "row": "tinder",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Tinder",
-     "group_key": "table:payers",
+     "group_key": "table:payers~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -1968,14 +1995,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:payers",
+     "group": "table:payers~total",
      "section": "payers",
-     "row": "hinge"
+     "row": "hinge",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Hinge",
-     "group_key": "table:payers",
+     "group_key": "table:payers~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -1991,14 +2019,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:payers",
+     "group": "table:payers~total",
      "section": "payers",
-     "row": "everyone everywhere"
+     "row": "everyone everywhere",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Everyone Everywhere",
-     "group_key": "table:payers",
+     "group_key": "table:payers~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -2014,14 +2043,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:payers",
+     "group": "table:payers~total",
      "section": "payers",
-     "row": "total"
+     "row": "total",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Total",
-     "group_key": "table:payers",
+     "group_key": "table:payers~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -2037,14 +2067,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:rpp",
+     "group": "table:rpp~total",
      "section": "rpp",
-     "row": "tinder"
+     "row": "tinder",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Tinder",
-     "group_key": "table:rpp",
+     "group_key": "table:rpp~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -2060,14 +2091,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:rpp",
+     "group": "table:rpp~total",
      "section": "rpp",
-     "row": "hinge"
+     "row": "hinge",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Hinge",
-     "group_key": "table:rpp",
+     "group_key": "table:rpp~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -2083,14 +2115,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:rpp",
+     "group": "table:rpp~total",
      "section": "rpp",
-     "row": "everyone everywhere"
+     "row": "everyone everywhere",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Everyone Everywhere",
-     "group_key": "table:rpp",
+     "group_key": "table:rpp~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -2106,14 +2139,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:rpp",
+     "group": "table:rpp~total",
      "section": "rpp",
-     "row": "total"
+     "row": "total",
+     "total": "total"
     },
     "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
     "summary": {
      "label": "Total",
-     "group_key": "table:rpp",
+     "group_key": "table:rpp~total",
      "measure": "operating_statistic",
      "periods": [
       "2026-Q2"
@@ -2257,7 +2291,7 @@
    {
     "candidate": "c1",
     "state": "established",
-    "metric_key": "segments.seg_everyone_everywhere",
+    "metric_key": "segments.seg_everyone_everywhere~988e80c3",
     "series": {
      "group_key": "segments",
      "kpi_key": "seg_everyone_everywhere"
@@ -2269,7 +2303,7 @@
    {
     "candidate": "c2",
     "state": "established",
-    "metric_key": "segments.seg_everyone_everywhere",
+    "metric_key": "segments.seg_everyone_everywhere~988e80c3",
     "series": {
      "group_key": "segments",
      "kpi_key": "seg_everyone_everywhere"
@@ -2281,7 +2315,7 @@
    {
     "candidate": "c3",
     "state": "established",
-    "metric_key": "segment_income.oi_everyone_everywhere",
+    "metric_key": "segment_income.oi_everyone_everywhere~3a762b44",
     "series": {
      "group_key": "segment_income",
      "kpi_key": "oi_everyone_everywhere"
@@ -2293,7 +2327,7 @@
    {
     "candidate": "c4",
     "state": "established",
-    "metric_key": "segment_income.oi_everyone_everywhere",
+    "metric_key": "segment_income.oi_everyone_everywhere~3a762b44",
     "series": {
      "group_key": "segment_income",
      "kpi_key": "oi_everyone_everywhere"
@@ -2305,7 +2339,7 @@
    {
     "candidate": "c5",
     "state": "established",
-    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere~4bb17101",
     "series": {
      "group_key": "segment_ebitda",
      "kpi_key": "eb_everyone_everywhere"
@@ -2317,7 +2351,7 @@
    {
     "candidate": "c6",
     "state": "established",
-    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere~4bb17101",
     "series": {
      "group_key": "segment_ebitda",
      "kpi_key": "eb_everyone_everywhere"
@@ -2354,13 +2388,13 @@
    {
     "candidate": "c12",
     "state": "established",
-    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "metric_key": "revenue_brand.br_everyone_everywhere~2afa3f31",
     "series": {
      "group_key": "revenue_brand",
      "kpi_key": "br_everyone_everywhere"
     },
     "evidence_ids": [
-     "&q_print_3d97089efd6e"
+     "&q_print_2bee803b11ed"
     ]
    },
    {
