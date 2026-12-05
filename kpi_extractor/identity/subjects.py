@@ -44,12 +44,14 @@ _SHAPES = (
                r"into|under|as part of|of)?|(?:is|are)\s+now\s+part\s+of|became\s+part\s+of)\s+(?P<b>[^,.;:]{2,160})", re.I),
     # "Investment Banking additionally includes the results from lending to corporate clients, ..., previously reported
     # in Investing & Lending"
-    re.compile(r"(?P<b>[^,;:]{2,160}?)\s+(?:now|additionally)\s+includes?\s+(?P<x>.{3,300}?),?\s+(?:which\s+(?:was|were)\s+)?"
-               r"previously\s+(?:included|reported|presented|recorded)\s+(?:in|within|as part of|under)\s+(?P<a>[^,.;:]{2,160})",
-               re.I),
+    # "... additionally includes the results from our transaction banking business, which are reported in Other
+    # (previously reported in Platform Solutions)"
+    re.compile(r"(?P<b>[^,;:]{2,160}?)\s+(?:now|additionally)\s+includes?\s+(?P<x>.{3,300}?),?\s+(?:which\s+[^()]{0,80}?\(\s*)?"
+               r"(?:which\s+(?:was|were)\s+)?previously\s+(?:included|reported|presented|recorded)\s+(?:in|within|as part of|under)"
+               r"\s+(?P<a>[^,.;:)]{2,160})", re.I),
     # "Raytheon Missiles & Defense (RMD) (a former RTX business segment which became part of Raytheon as a result of ..."
     re.compile(r"(?P<xn>(?:(?:[A-Z][\w.'-]*|&)\s+)*[A-Z][\w.'-]*(?:\s*\([A-Z&]{2,8}\))?)\s*\((?:a|an)\s+(?:former|legacy)"
-               r"[^)]{0,80}?\bbecame\s+part\s+of\s+(?P<b>[^,.;:)]{2,120})"),
+               r"(?:[^()]|\([^()]*\)){0,100}?\bbecame\s+part\s+of\s+(?P<b>[^,.;:)]{2,120})"),
     # "the financial results of Nest are reported in the Google segment"
     re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:is|are|will be)\s+(?:now\s+)?(?:reported|included|presented)\s+(?:in|within|under|"
                r"as part of)\s+(?P<b>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|category))\b", re.I),
@@ -77,20 +79,42 @@ class Move:
 
 
 def _clean(text: str) -> str:
-    text = _TAIL.sub("", normalize(text)).strip(" ,")
-    text = re.sub(r"^[\s•·*\-–]+", "", text)
-    text = re.sub(r"^(?:Effective|In|During|Beginning|Starting|As of|On|Following)\b[^,]{0,80}(?:,\s*\d{4})?,\s*", "", text,
-                  flags=re.I)
+    text = re.sub(r"^[\s•·*\-–]+", "", normalize(text))
+    # a leading date or heading clause ("Retrospective Changes Effective October 1, 2021, ..."), capitalized as printed
+    text = re.sub(r"^(?:[A-Z][\w ]{0,40}?\s)?(?:Effective|In|During|Beginning|Starting|As of|On|Following)\b[^,]{0,80}"
+                  r"(?:,\s*\d{4})?,\s*", "", text)
+    text = _TAIL.sub("", text).strip(" ,")
+    text = re.sub(r"^.*\brenamed\s+(?:as\s+|to\s+)?", "", text, flags=re.I)        # "X has been renamed Y and ..." is Y
+    text = re.sub(r"\s+and$", "", text)
     text = re.sub(r"^(?:the\s+)?(?:Company|Group|Corporation|Firm)(?:'s|’s)\s+", "", text, flags=re.I)
     text = re.sub(rf"^(?:{_ARTICLE})+", "", text, flags=re.I)
     text = re.sub(r"^(?:Additionally|Also|Specifically|Consequently|Accordingly|In addition),?\s+", "", text, flags=re.I)
     text = re.sub(rf"^.*?\b(?:by|we|company|which)\s+(?={_VERB}\b)", "", text, flags=re.I)
+    text = re.sub(r"^(?:new|previous|former|legacy|existing)\s+", "", text, flags=re.I)
+    text = re.sub(r"^(?:(?:the\s+)?(?:financial\s+|operating\s+)?(?:results|revenues?)\s+(?:of|from)\s+(?:our\s+|the\s+)?)", "",
+                  text, flags=re.I)
+    text = re.sub(r",\s*(?:including|such as)\b.*$", "", text, flags=re.I)
     return text.strip(" ,")
 
 
-def parse_move(text: str) -> Move | None:
-    """The move a sentence states, by the first generic shape that holds; None when it states none."""
+# Moves of people, plan balances or benefit plans are not a business changing its reported line.
+_NOT_BUSINESS = re.compile(r"\b401\(k\)|\bplan assets\b|\bemployees\b|\baccount balances\b|\bretirement plans?\b", re.I)
+
+
+def parse_moves(text: str) -> list[Move]:
+    """Every move a passage states: each bulleted or semicolon-separated item read on its own."""
+    return [m for item in re.split(r"\s*[•·]\s*|;\s+", normalize(text)) if (m := parse_move(item, split=False)) is not None]
+
+
+def parse_move(text: str, split: bool = True) -> Move | None:
+    """The move a sentence states, by the first generic shape that holds; None when it states none. A passage of several
+    bulleted items is read item by item (the first move found)."""
+    if split and re.search(r"[•·]", text):
+        moves = parse_moves(text)
+        return moves[0] if moves else None
     folded = normalize(text)
+    if _NOT_BUSINESS.search(folded):
+        return None
     for shape in _SHAPES:
         match = shape.search(folded)
         if match is None:

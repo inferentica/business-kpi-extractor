@@ -7,6 +7,10 @@ database or touches the production control plane; the only network call is the m
     QUOTIVA_EVAL_DEEPSEEK_KEY=... python -m kpi_extractor.evals.identity_model_eval --inputs inputs.json --mode B --live \
         --max-calls 150 --max-cny 10 --log calls.jsonl --out run.json          # or --key-file <path>
 
+Inputs: exported benchmark inputs, a frozen holdout's inputs, or the subject-aware shape (per case a `subjects` list of
+{subject, old_label, new_label}): each subject is one question with id `<case id>#<n>` and is predicted and scored on
+its own. No case id, reference or subject description reaches a prompt (labels and passages only).
+
 Modes: A deterministic only; B deterministic first, the model only where it did not decide; C model only (a small
 control). A model's answer is a proposal (`identity.proposals`): parsed, then validated against the question's own
 documents; it decides nothing the validator does not accept. Model proposal, validator acceptance and final decision are
@@ -415,8 +419,10 @@ def dry_run_estimate(result: dict, pricing: Pricing, limits: Limits, output_toke
 
 
 def metrics(result: dict, references: dict[str, str], continuous=("SAME", "RENAMED")) -> dict:
-    """§13.4 metrics against independent reference types (`references`: case id -> type; a non-relationship reference
-    is scored as must-not-continue). Model proposal, validator acceptance and the final decision are kept apart."""
+    """The owner's measures against independent references (`references`: question id -> type; a subject-aware set is
+    keyed `<case id>#<n>`; a non-relationship reference is scored as must-not-continue). Model proposal, validator
+    acceptance and the final decision are kept apart; a decision on an UNCERTAIN reference is unsupported (never counted
+    as a merge or a split)."""
     out = Counter()
     for case in result["cases"]:
         reference = references.get(case["id"])
@@ -424,32 +430,66 @@ def metrics(result: dict, references: dict[str, str], continuous=("SAME", "RENAM
             continue
         final, proposed = case["final"], case["proposed"]
         out["cases"] += 1
-        out["deterministic_decisions"] += case["deterministic"] != "UNCERTAIN"
+        deterministic = case["deterministic"]
+        out["deterministic_decisions"] += deterministic != "UNCERTAIN"
+        out["deterministic_exact"] += deterministic != "UNCERTAIN" and deterministic == reference
         if final == "UNCERTAIN":
             out["unresolved"] += 1
+        elif reference == "UNCERTAIN":
+            out["decided"] += 1
+            out["unsupported_accepted"] += 1
         else:
             out["decided"] += 1
             out["exact"] += final == reference
-            same_side = (final in continuous) == (reference in continuous)
-            out["continuity_correct"] += same_side
+            out["continuity_correct"] += (final in continuous) == (reference in continuous)
             out["false_merges"] += final in continuous and reference not in continuous
             out["false_splits"] += final not in continuous and reference in continuous
         if case["called"]:
             out["model_calls"] += 1
+            out["proposals"] += proposed is not None
             out["proposal_exact"] += proposed == reference
             out["proposal_abstained"] += proposed in (None, "UNCERTAIN")
+            out["unsupported_proposals"] += reference == "UNCERTAIN" and proposed not in (None, "UNCERTAIN")
             accepted = case["validator_outcome"] == DECIDED
             out["validator_accepted"] += accepted
             out["validator_accepted_correct"] += accepted and case["validator_type"] == reference
+            out["validator_rejections"] += (not accepted) and proposed not in (None, "UNCERTAIN")
             out["validator_rejected_wrong_proposal"] += (not accepted) and proposed not in (None, "UNCERTAIN", reference)
             out["validator_rejected_correct_proposal"] += (not accepted) and proposed == reference
             out["additional_correct_by_model"] += case["final_by"] == "model_assisted" and final == reference \
-                and case["deterministic"] == "UNCERTAIN"
+                and deterministic == "UNCERTAIN"
+            out["model_false_merges"] += case["final_by"] == "model_assisted" and final in continuous \
+                and reference not in continuous and reference != "UNCERTAIN"
     decided = out["decided"]
     out_dict = dict(out)
-    out_dict["exact_rate_of_decided"] = round(out["exact"] / decided, 4) if decided else None
+    rate = lambda a, b: round(a / b, 4) if b else None  # noqa: E731
+    out_dict["exact_rate_of_decided"] = rate(out["exact"], decided)
     out_dict["meets_90_percent_exact"] = bool(decided) and out["exact"] / decided >= 0.9
+    out_dict["proposal_correctness"] = rate(out["proposal_exact"], out["proposals"])
+    out_dict["validator_acceptance_correctness"] = rate(out["validator_accepted_correct"], out["validator_accepted"])
+    out_dict["final_decision_correctness"] = out_dict["exact_rate_of_decided"]
     return out_dict
+
+
+def report(result: dict, references: dict[str, str]) -> dict:
+    """The categories exactly as the owner asked, for one run: calls, tokens, cost, additional correctly resolved (B
+    over A), exact-type accuracy, unsupported proposals, validator rejections, false merges, false splits, unresolved;
+    and model proposal vs validator acceptance vs final decision correctness."""
+    m, summary = metrics(result, references), result["summary"]
+    return {"calls": summary["model_calls"], "retries": summary["retries"], "tokens": summary["tokens"],
+            "cost_cny": summary["spent_cny"],
+            "failed_requests_charged_at_reservation": summary.get("failed_requests_charged_at_reservation", 0),
+            "additional_correct_b_over_a": m.get("additional_correct_by_model", 0),
+            "exact_type_accuracy": {"exact": m.get("exact", 0), "decided": m.get("decided", 0),
+                                    "rate": m["exact_rate_of_decided"]},
+            "unsupported_proposals": m.get("unsupported_proposals", 0),
+            "unsupported_accepted": m.get("unsupported_accepted", 0),
+            "validator_rejections": m.get("validator_rejections", 0),
+            "false_merges": m.get("false_merges", 0), "false_splits": m.get("false_splits", 0),
+            "unresolved": m.get("unresolved", 0), "scored": m.get("cases", 0),
+            "model_proposal_correctness": m["proposal_correctness"],
+            "validator_acceptance_correctness": m["validator_acceptance_correctness"],
+            "final_decision_correctness": m["final_decision_correctness"]}
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -478,6 +518,7 @@ def main() -> None:
     parser.add_argument("--run-id", default=time.strftime("idm-%Y%m%dT%H%M%S", time.gmtime()))
     parser.add_argument("--log", type=Path, help="JSONL call log (local)")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--references", type=Path, help="question id -> reference type (JSON), to print the report")
     args = parser.parse_args()
 
     limits = Limits(args.max_calls, args.max_cny, args.max_retries, args.max_output_tokens, args.max_prompt_tokens)
@@ -504,6 +545,8 @@ def main() -> None:
                         "system_sha256": hashlib.sha256(SYSTEM.encode()).hexdigest()}
     if args.dry_run:
         result["estimate"] = dry_run_estimate(result, pricing, limits, args.expected_output_tokens)
+    if args.references:
+        result["report"] = report(result, json.loads(args.references.read_text(encoding="utf-8")))
     args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False))
     print(json.dumps({**result["summary"], **({"estimate": result["estimate"]} if args.dry_run else {})}, indent=2))
 
