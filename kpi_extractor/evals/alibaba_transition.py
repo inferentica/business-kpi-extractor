@@ -15,7 +15,7 @@ reopened in the registered bytes; decision quotations are a text block's verbati
 reopened at their place (identity.passages). The output holds the documents, quotations, the observations of both
 printings of fiscal 2025 Q1 (and fiscal 2026 Q1 in the new structure), the printed totals, and the basis-transition
 records built by discovery.transitions for the complete set and for an incomplete one (revenue missing "All others").
-Identity decisions (relationships, metrics, links) are the owner's and live in the backend test that consumes this.
+Identity decisions (relationships, metrics, links) are proposed rule decisions awaiting owner approval and live in the backend test that consumes this.
 
 Run (sources under $QUOTIVA_SOURCES/1577552/<accession>/, default ~/quotiva-local/sources/alibaba):
     python -m kpi_extractor.evals.alibaba_transition --company co_fixture > tests/fixtures/alibaba/baba_june2025_realignment.json
