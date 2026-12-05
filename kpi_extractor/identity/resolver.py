@@ -29,7 +29,7 @@ from .candidates import (COMPARATIVE, ISSUER_REFERENCE, NUMBERS_AGREE, NUMBERS_D
 from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
                          UNCHANGED, Line, Statement, core, find_definitions, find_group_statements, find_statements)
-from .subjects import DESTINATION, MOVED, SOURCE, parse_move, sides
+from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
 
 DECIDER = f"resolver:{RESOLVER_VERSION}"
 ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
@@ -322,10 +322,10 @@ def _subject_type(statement: Statement, question: Question, kind: str | None) ->
     sentence without a parsed move keeps its kind."""
     if kind is None:
         return None, None
-    move = parse_move(statement.passage.text)
-    if move is None:
+    roles = [r for move in parse_moves(statement.passage.text) if (r := move.role(question.new) or move.role(question.old))]
+    if not roles:
         return kind, None
-    role = move.role(question.new) or move.role(question.old)
+    role = roles[0]
     if role == MOVED:
         return (None, role) if question.subject_kind == "metric" else ("RECLASSIFIED", role)
     if role in (SOURCE, DESTINATION) and kind == "RECLASSIFIED":
@@ -338,15 +338,15 @@ def subject_relationships(statements: list[Statement], question: Question) -> li
     it left to the lines it joined, and each of those lines REDEFINED (except the question's own line, which is the
     resolution itself). A move whose sentence was not reopened at its place is left out."""
     out, seen = [], set()
-    for statement in statements:
-        move = parse_move(statement.passage.text) if statement.passage.reopened else None
-        if move is None:
-            continue
+    moves = [(statement, move) for statement in statements if statement.passage.reopened
+             for move in parse_moves(statement.passage.text)]
+    for statement, move in moves:
         olds, news = sides(move)
         quotes = [("relationship", statement.passage), ("old_definition", statement.passage),
                   ("new_definition", statement.passage)]
         key = ("entity", core(move.subject))
-        if key not in seen:
+        known = [k for k in seen if k[0] == "entity" and (k[1] in key[1] or key[1] in k[1])]
+        if not known:
             seen.add(key)
             out.append(SubjectRelationship(move.subject, "entity", "RECLASSIFIED", tuple(olds), tuple(news), list(quotes),
                                            "the issuer states the business moved between reported lines"))
