@@ -112,3 +112,9 @@ def test_an_accounting_change_the_issuer_says_did_not_affect_the_line_is_no_chan
     new = synthetic("new", "The change in allocation methodology had no impact on revenues or Widgets segment results.")
     out = resolve(question("Widgets", "Widgets", synthetic("old", "x."), new))
     assert out.outcome == UNRESOLVED and out.proposed is None
+
+
+def test_unchanged_said_of_the_lines_margins_is_no_continuity_statement():
+    new = synthetic("new", "As prices fluctuate, our Widgets segment revenues fluctuate; however, dollar margins remain "
+                           "unchanged.")
+    assert find_statements(new, Line.of("Widgets"), Line.of("Widgets")) == []

@@ -215,6 +215,8 @@ def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]
         if following is not None and following[0] == block_id and not old.found_in(following[2]) \
                 and not new.found_in(following[2]) and kinds_of(following[2]) & CHANGES and _ANAPHORA.match(following[2]):
             text, kinds = f"{sentence} {following[2]}", kinds | kinds_of(following[2])
+        if UNCHANGED in kinds and _OTHER_UNCHANGED.search(text):
+            kinds -= {UNCHANGED}    # "margins remain unchanged" says nothing about the line's own identity
         if not kinds & PRIMARY:     # a correction word alone ("errors" in a risk factor) states nothing about a line
             continue
         if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
@@ -225,6 +227,11 @@ def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]
         separate = any(not (a < d and c < b) for a, b in olds for c, d in news)
         found.append(Statement(source.sentence_passage(block_id, index, text), kinds, on_old, on_new, separate))
     return found
+
+
+# "Unchanged" said of another quantity than the line (its margins, prices or rates), not of the line.
+_OTHER_UNCHANGED = re.compile(r"\b(?:margins?|prices?|rates?|percentages?|costs?)\b[^.;]{0,40}\b(?:remain(?:s|ed)?|is|are|was|"
+                              r"were) (?:otherwise )?unchanged\b", re.I)
 
 
 # A sentence that continues the previous one's subject: it opens by referring back to it.
