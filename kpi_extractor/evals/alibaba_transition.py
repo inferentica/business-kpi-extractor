@@ -126,6 +126,10 @@ QUOTES = [
     ("all_others_old", "q1fy25", "old_definition", "table", ("(3)", "Total segment revenue")),
     ("lsg_eleme_amap", "q1fy25", "old_definition", "text",
      "an increase of 12% compared to RMB14,450 million in the same quarter of 2023, driven by the order growth of both Amap and Ele.me"),
+    # The original segments' own rows (entity evidence public on 2024-08-15, so the entities are not dated by a later document).
+    ("cainiao_row", "q1fy25", "entity", "table", ("Cainiao Smart Logistics Network Limited", "Total segment revenue")),
+    ("dme_row", "q1fy25", "entity", "table", ("Digital Media and Entertainment Group", "Total segment revenue")),
+    ("lsg_row", "q1fy25", "entity", "table", ("Local Services Group", "Total segment revenue")),
     ("total_segment_rev", "q1fy25", "basis", "table", ("Total segment revenue", None)),
     ("elim_rev_old", "q1fy25", "basis", "table", ("Inter-segment elimination", "Total segment revenue")),
     ("elim_eb_old", "q1fy25", "basis", "table", ("Inter-segment elimination", "Total segment adjusted EBITA")),
@@ -133,7 +137,8 @@ QUOTES = [
      "income, net, interest expense, other income, net, income tax expenses, share of results of equity method investees, "
      "certain non-cash expenses, consisting of share-based compensation expense, amortization and impairment of intangible "
      "assets, impairment of goodwill, and others (including provision in relation to matters outside the ordinary course of business)"),
-    # The fiscal 2026 20-F, note 29 and note 5 (disclosed 2026-05-20): corroboration, cited by entities only.
+    # The fiscal 2026 20-F, note 29 and note 5 (disclosed 2026-05-20): later corroboration only. No decision or entity cites
+    # it: a record citing it would be known only from 2026-05-20 (registry.evidence_public_at), not from the 6-K.
     ("six_segments", "fy26_20f", "entity", "text",
      "Prior to the quarter ended June 30, 2025, the Company had six reportable segments, namely Taobao and Tmall Group, "
      "Alibaba International Digital Commerce Group, Cloud Intelligence Group, Cainiao Smart Logistics Network Limited, "
