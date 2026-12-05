@@ -253,6 +253,22 @@ def generate(reading: VerifiedReading, *, company_id: str, metric_key: str, defi
     known = {f.concept: f.row["xbrl_fact"].concept.split(":")[0] for f in reading.facts or []
              if isinstance(f.row, dict) and isinstance(f.row.get("xbrl_fact"), XbrlFact)}
     locator = locator_of(source, source.document if isinstance(source, TextSource) else side, {**known, **(prefixes or {})})
+    if isinstance(source, TableSource) and isinstance(got.locator, dict):
+        # The backend checks a later record against the place this mapping was proven at, literally: the printed row
+        # label and the table's heading as the verified reading found them (the owner source keeps its own patterns
+        # for re-reading; contract: evidence §8.2, Phase 3 table).
+        table = (getattr(reading.document, "tables", None) or {}).get(got.locator.get("table")) if reading.document else None
+        heading = got.locator.get("heading") or (getattr(table, "heading", None) if table is not None else None)
+        # The verified printing's own section path (the rows that open its block), when the table has no heading.
+        # (the cell the owner reader found, as the table evidence reader would locate it).
+        section_path: list[str] = []
+        if table is not None and isinstance(got.locator.get("row"), int):
+            try:
+                section_path = [str(part) for part in table.structure().sections[got.locator["row"]] or ()]
+            except (IndexError, AttributeError, ValueError):
+                section_path = []
+        locator = {**locator, "row_label": got.locator.get("row_label") or locator["row_label"],
+                   **({"heading": heading} if heading else {}), **({"section_path": section_path} if section_path else {})}
     context = {"from": {"accession": reading.accession, "form": reading.form, "period_end": str(reading.end),
                         "fiscal_year": str(row["fiscal_year"]), "fiscal_period": row["fiscal_period"]},
                "value": row["value"], "label": row.get("kpi_label"), "found": got.locator,

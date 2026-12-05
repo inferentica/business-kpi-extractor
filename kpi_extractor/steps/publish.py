@@ -220,6 +220,9 @@ class Batch:
     def observe(self, reading, decision, *, role=None, reason_code=None, evidence=None) -> tuple[str, str]:
         """Records the reading's observation and its PUBLISH; returns (ref, event)."""
         evidence = tuple(evidence or reading.evidence)
+        # The records read at a continuing registry mapping's place cite it (the backend checks the exact mapping).
+        evidence = self.book.cite_mapping(self.company, reading.row, evidence, getattr(decision, "continuity", None)) \
+            if getattr(self, "book", None) is not None else evidence
         ref = self.record(reading, decision, role, evidence)
         reason = reason_code or (decision.reason_code if decision.reason_code != "first_disclosure"
                                  else getattr(reading, "reason_code", "first_disclosure"))

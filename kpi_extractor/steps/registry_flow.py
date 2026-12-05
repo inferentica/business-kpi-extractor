@@ -317,6 +317,14 @@ class RegistryFlow(MultiPeriod):
                 continue
             if observation["ref"] in events:
                 events[observation["ref"]]["continuity"] = continuity
+            if continuity.get("kind") == "mapping":
+                # The records read at the mapping's place cite it: the backend checks the record against that mapping.
+                from ..ops.slots import _at_mapping
+                view = book.registry.get(self.company_id)
+                mapping = next((m for m in (view.mappings if view else ()) if m["mapping_id"] == continuity["ref"]), None)
+                for record in observation.get("evidence") or []:
+                    if mapping is not None and not record.get("mapping_ref") and _at_mapping(_Record(record), mapping, row):
+                        record["mapping_ref"] = continuity["ref"]
             kept.append(observation)
         if dropped:
             request["observations"] = kept

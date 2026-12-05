@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -318,14 +318,32 @@ class SlotBook:
             return None, f"changed basis: the series is linked under {link['basis_ref']}, the reading is on {basis}"
         if why := self._registry_change(view, company, row, series, period, basis, definition, link["metric_id"]):
             return None, why
+        tried = []
         for mapping in view.active_mappings(*series):
-            if view.mapping_applies(mapping, period) is None and any(_at_mapping(item, mapping, row) for item in evidence):
+            why = view.mapping_applies(mapping, period)
+            if why is None and any(_at_mapping(item, mapping, row) for item in evidence):
                 return {"kind": "mapping", "ref": mapping["mapping_id"]}, ""
+            tried.append(f"{mapping['mapping_id'][:12]}: {why or 'the reading is not at its place'}")
         for item in evidence:
             if (relationship := self._covering_relationship(company, row, item)) is not None:
                 return {"kind": "relationship", "ref": relationship}, ""
         return None, ("the series' registry identity is established, but no active mapping applies to this reading's "
-                      "place and no SAME or RENAMED relationship's quotations cite its document")
+                      "place and no SAME or RENAMED relationship's quotations cite its document"
+                      + (f" (mappings: {'; '.join(tried)})" if tried else " (no active mapping)"))
+
+    def cite_mapping(self, company: str, row: dict, evidence, continuity: dict | None) -> tuple:
+        """The evidence with each record read at the continuing registry mapping's place citing it (`mapping_ref`): the
+        backend checks the record against the exact mapping it names (evidence contract §8.2, Phase 3). Unchanged for any
+        other continuity, and records elsewhere keep their own references."""
+        evidence = tuple(evidence)
+        if not continuity or continuity.get("kind") != "mapping":
+            return evidence
+        view = self.registry.get(company)
+        mapping = next((m for m in (view.mappings if view else ()) if m["mapping_id"] == continuity.get("ref")), None)
+        if mapping is None:
+            return evidence
+        return tuple(replace(item, mapping_ref=mapping["mapping_id"]) if item.mapping_ref is None and _at_mapping(item, mapping, row)
+                     else item for item in evidence)
 
     def _registry_change(self, view: RegistryView, company: str, row: dict, series, period, basis, definition,
                          metric_id) -> str:
@@ -385,9 +403,25 @@ def _at_mapping(evidence, mapping: dict, row: dict) -> bool:
     if kind == "xbrl" and payload.get("kind") == "xbrl":
         return locator.get("concept") == place.get("concept") \
             and (locator.get("dimensions") or {}) == (place.get("dimensions") or {}) and period_fits(locator.get("period"), row)
-    squash = lambda text: re.sub(r"\s+", " ", str(text or "")).strip().casefold()   # noqa: E731
+    # Case and spacing aside, and a trailing footnote marker ("Everyone Everywhere(a)") dropped, as the owner reader
+    # matches a row and the backend checks it.
+    squash = lambda text: re.sub(r"(?:\s*(?:\([0-9a-z]\)|\*+))+\s*$", "", re.sub(r"\s+", " ", str(text or "")).strip()).casefold()   # noqa: E731
     if kind == "table" and payload.get("kind") == "table":
-        return bool(place.get("row_label")) and squash(locator.get("row_label")) == squash(place.get("row_label"))
+        # The row, and the table the mapping was proven in, as the backend checks them: its literal heading when it has
+        # one (in the record's heading or section path), else the row that opens its block (the owner source's
+        # `section`) in the record's section path, else a literal anchor there; none of these: not checkable.
+        sections = [squash(part) for part in locator.get("section") or []]
+        where = squash(" ".join([str(locator.get("heading") or "")] + [str(part) for part in locator.get("section") or []]))
+        if not place.get("row_label") or squash(locator.get("row_label")) != squash(place.get("row_label")):
+            return False
+        if place.get("heading"):
+            return squash(place["heading"]) in where
+        if isinstance(place.get("section"), str) and place["section"]:
+            return squash(place["section"]) in sections
+        for key in ("section", "section_path"):
+            if isinstance(place.get(key), list) and place[key]:
+                return all(squash(part) in sections for part in place[key])
+        return bool(place.get("anchor")) and squash(place["anchor"]) in where
     if kind == "text" and payload.get("kind") == "text":
         return bool(place.get("anchor")) and squash(place.get("anchor")) in squash(locator.get("quote"))
     return False

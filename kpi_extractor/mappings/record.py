@@ -34,7 +34,7 @@ APPLYING = ("active", "test_active")
 PERIOD_SEMANTICS = ("quarter", "half", "nine_months", "year", "instant", "ytd")
 SIDE_FILINGS = {"release": ("8-K",), "report": ("10-Q", "10-K"), "interim": ("6-K",)}
 # Locator fields the backend's checks need beside the owner source JSON; dropped again to rebuild the owner source.
-_EXTRA = ("side", "concept", "row_label", "pattern")
+_EXTRA = ("side", "concept", "row_label", "pattern", "heading", "section_path")
 _TEXT_RULE = ("kind", "schema_version", "document", "phrase", "sentence", "number", "unit_words", "unit", "sign",
               "period_words", "period_scope", "provenance")
 
