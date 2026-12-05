@@ -1,0 +1,3639 @@
+{
+ "description": "Case C, autonomous discovery beside a successful refresh: Alphabet's Q2 2026 Form 10-Q (0001652044-26-000071). Every known segment line refreshes (segments.google_cloud is published here as the refreshed known metric, XBRL evidence); discovery establishes revenue by product (Search & other, YouTube ads, Network, subscriptions/platforms/devices; Google advertising held as their subtotal), revenue by geography (tagged fact joined with its table cell) and the hedging gains (losses) rows, with the Q2 2025 comparative column as backfill; Alphabet-level activities is held as a reconciling line. kpi_extractor/discovery/case_googl.py",
+ "company_id": "co_fixture",
+ "run_id": "p3-discovery-googl",
+ "expect": {
+  "observations": 21,
+  "events": {
+   "first_disclosure": 11,
+   "backfill": 10
+  },
+  "candidates": 18,
+  "candidate_states": {
+   "established": 14,
+   "held": 2
+  },
+  "metrics": [
+   "geography.apac",
+   "geography.emea",
+   "geography.hedging_gains_losses",
+   "geography.other_americas",
+   "geography.united_states",
+   "products.google_network",
+   "products.google_search_and_other",
+   "products.google_subscriptions_platforms_and_devices",
+   "products.youtube_ads",
+   "segments.hedging_gains_losses"
+  ],
+  "relationships": [],
+  "documents": [
+   "goog-20260630.htm"
+  ]
+ },
+ "request": {
+  "contract_version": 2,
+  "operation_id": "ext_8ba31be0b4879a6c6a1e93fe996e97a5ef3a7d58",
+  "actor": {
+   "kind": "extractor",
+   "ref": "extractor"
+  },
+  "source_documents": [
+   {
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "company_id": "co_fixture",
+    "cik": "1652044",
+    "accession": "0001652044-26-000071",
+    "document": "goog-20260630.htm",
+    "document_type": "10-Q",
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000071/goog-20260630.htm",
+    "content_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+    "byte_length": 2464245,
+    "capture": "download",
+    "disclosed_at": "2026-07-23T01:15:54Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   }
+  ],
+  "observations": [
+   {
+    "ref": "o1",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "google_cloud",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "24768000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segments:google_cloud:1",
+    "basis_ref": "basis:co_fixture:segments:original",
+    "attributes": {
+     "group_label": "segments",
+     "kpi_label": "Google Cloud"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "24,768",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "24,768",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleCloudMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-120",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-581",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o2",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_search_and_other",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "54190000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:google_search_and_other:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Google Search & other"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "54,190",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "54,190",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:GoogleSearchOtherMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-95",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-556",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "$54,190",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$54,190",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "Google Search & other",
+       "row_index": 3,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "$54,190",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o3",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_search_and_other",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "63271000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:google_search_and_other:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Google Search & other"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "63,271",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "63,271",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:GoogleSearchOtherMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-96",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-557",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "$63,271",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$63,271",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "Google Search & other",
+       "row_index": 3,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 2,
+       "cell_text": "$63,271",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o4",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "youtube_ads",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "9796000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:youtube_ads:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "YouTube ads"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "9,796",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "9,796",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:YouTubeAdvertisingRevenueMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-99",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-560",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "9,796",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "9,796",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "YouTube ads",
+       "row_index": 4,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "9,796",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o5",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "youtube_ads",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "11055000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:youtube_ads:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "YouTube ads"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "11,055",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "11,055",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:YouTubeAdvertisingRevenueMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-100",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-561",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "11,055",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "11,055",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "YouTube ads",
+       "row_index": 4,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 2,
+       "cell_text": "11,055",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o6",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_network",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "7354000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:google_network:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Google Network"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "7,354",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "7,354",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:GoogleNetworkMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-103",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-564",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "7,354",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "7,354",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "Google Network",
+       "row_index": 5,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "7,354",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o7",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_network",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "7303000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:google_network:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Google Network"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "7,303",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "7,303",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:GoogleNetworkMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-104",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-565",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "7,303",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "7,303",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "Google Network",
+       "row_index": 5,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 2,
+       "cell_text": "7,303",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o8",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_subscriptions_platforms_and_devices",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "11203000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:google_subscriptions_platforms_and_devices:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Google subscriptions, platforms, and devices"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "11,203",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "11,203",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:SubscriptionsPlatformsAndDevicesRevenueMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-111",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-572",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "11,203",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "11,203",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "Google subscriptions, platforms, and devices",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "11,203",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o9",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_subscriptions_platforms_and_devices",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "12911000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:google_subscriptions_platforms_and_devices:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Google subscriptions, platforms, and devices"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "12,911",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "12,911",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ProductOrServiceAxis": "goog:SubscriptionsPlatformsAndDevicesRevenueMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-112",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-573",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "12,911",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "12,911",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T28",
+       "table_index": 13,
+       "heading": "",
+       "section": [],
+       "row_label": "Google subscriptions, platforms, and devices",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 2,
+       "cell_text": "12,911",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o10",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "united_states",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "46063000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:united_states:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "United States"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "46,063",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "46,063",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "country:US"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-127",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-597",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "$46,063",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$46,063",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "United States",
+       "row_index": 3,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "$46,063",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o11",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "united_states",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "60846000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:united_states:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "United States"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "60,846",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "60,846",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "country:US"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-129",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-599",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o12",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "emea",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "28262000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:emea:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "EMEA"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "28,262",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "28,262",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "us-gaap:EMEAMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-135",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-605",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "28,262",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "28,262",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "EMEA(1)",
+       "row_index": 4,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "28,262",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o13",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "emea",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "32501000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:emea:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "EMEA"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "32,501",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "32,501",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "us-gaap:EMEAMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-137",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-607",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "32,501",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "32,501",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "EMEA(1)",
+       "row_index": 4,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 3,
+       "cell_text": "32,501",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o14",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "apac",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "16480000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:apac:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "APAC"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "16,480",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "16,480",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "srt:AsiaPacificMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-143",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-613",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "16,480",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "16,480",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "APAC(1)",
+       "row_index": 5,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "16,480",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o15",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "apac",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "19317000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:apac:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "APAC"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "19,317",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "19,317",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "srt:AsiaPacificMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-145",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-615",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "19,317",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "19,317",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "APAC(1)",
+       "row_index": 5,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 3,
+       "cell_text": "19,317",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o16",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "other_americas",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "5735000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:other_americas:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "Other Americas"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "5,735",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "5,735",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "goog:AmericasExcludingUnitedStatesMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-151",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-621",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "5,735",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "5,735",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "Other Americas(1)",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "5,735",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o17",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "other_americas",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "7026000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:other_americas:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "Other Americas"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "7,026",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "7,026",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:StatementGeographicalAxis": "goog:AmericasExcludingUnitedStatesMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-153",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-6",
+       "entity": "1652044",
+       "fact_id": "f-623",
+       "ix": {
+        "scale": "6",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "7,026",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "7,026",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "Other Americas(1)",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 3,
+       "cell_text": "7,026",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o18",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "hedging_gains_losses",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "-112000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:hedging_gains_losses:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "Hedging gains (losses)"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "(112)",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "(112)",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "Hedging gains (losses)",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "(112)",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o19",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "hedging_gains_losses",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "106000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:geography:hedging_gains_losses:1",
+    "basis_ref": "basis:co_fixture:geography:original",
+    "attributes": {
+     "group_label": "geography",
+     "kpi_label": "Hedging gains (losses)"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "106",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "106",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 14,
+       "heading": "",
+       "section": [],
+       "row_label": "Hedging gains (losses)",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 3,
+       "cell_text": "106",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o20",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "hedging_gains_losses",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "-112000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segments:hedging_gains_losses:1",
+    "basis_ref": "basis:co_fixture:segments:original",
+    "attributes": {
+     "group_label": "segments",
+     "kpi_label": "Hedging gains (losses)"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "(112)",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "(112)",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T74",
+       "table_index": 54,
+       "heading": "",
+       "section": [],
+       "row_label": "Hedging gains (losses)",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2025"
+       ],
+       "column_index": 1,
+       "cell_text": "(112)",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o21",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "hedging_gains_losses",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "106000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segments:hedging_gains_losses:1",
+    "basis_ref": "basis:co_fixture:segments:original",
+    "attributes": {
+     "group_label": "segments",
+     "kpi_label": "Hedging gains (losses)"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+      "accession": "0001652044-26-000071",
+      "document": "goog-20260630.htm",
+      "document_sha256": "8872c93f2f58698976ce321edf2a2a05113772ed743a0610f7e7ca969680ed02",
+      "printed_text": "106",
+      "unit_text": "$",
+      "scale_text": "in millions",
+      "source_published_at": "2026-07-23T01:15:54Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "106",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T74",
+       "table_index": 54,
+       "heading": "",
+       "section": [],
+       "row_label": "Hedging gains (losses)",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended",
+        "June 30,",
+        "2026"
+       ],
+       "column_index": 2,
+       "cell_text": "106",
+       "spans": {
+        "row": 1,
+        "col": 2
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   }
+  ],
+  "events": [
+   {
+    "type": "PUBLISH",
+    "observation": "o1",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o2",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o3",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o4",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o5",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o6",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o7",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o8",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o9",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o10",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o11",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o12",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o13",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o14",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o15",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o16",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o17",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o18",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o19",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o20",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o21",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   }
+  ],
+  "decision_evidence": [
+   {
+    "ref": "q_print_c06b5cec2e67",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "Google Search & other",
+    "locator": {
+     "table_index": 13,
+     "row_label": "Google Search & other",
+     "row_index": 3,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_5a66b1a50744",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "YouTube ads",
+    "locator": {
+     "table_index": 13,
+     "row_label": "YouTube ads",
+     "row_index": 4,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_e85ac8111775",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "Google Network",
+    "locator": {
+     "table_index": 13,
+     "row_label": "Google Network",
+     "row_index": 5,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_ad7b0074e8a7",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "Google subscriptions, platforms, and devices",
+    "locator": {
+     "table_index": 13,
+     "row_label": "Google subscriptions, platforms, and devices",
+     "row_index": 7,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_102ec40fe1c3",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "United States",
+    "locator": {
+     "table_index": 14,
+     "row_label": "United States",
+     "row_index": 3,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_646d1162329a",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "EMEA(1)",
+    "locator": {
+     "table_index": 14,
+     "row_label": "EMEA(1)",
+     "row_index": 4,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_926dc44e6b0a",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "APAC(1)",
+    "locator": {
+     "table_index": 14,
+     "row_label": "APAC(1)",
+     "row_index": 5,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_14ce2709f103",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "Other Americas(1)",
+    "locator": {
+     "table_index": 14,
+     "row_label": "Other Americas(1)",
+     "row_index": 6,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_8388ff077ac0",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "Hedging gains (losses)",
+    "locator": {
+     "table_index": 14,
+     "row_label": "Hedging gains (losses)",
+     "row_index": 7,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_dfc396528c4e",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "quote": "Hedging gains (losses)",
+    "locator": {
+     "table_index": 54,
+     "row_label": "Hedging gains (losses)",
+     "row_index": 7,
+     "column_header": [
+      "Three Months Ended",
+      "June 30,",
+      "2026"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   }
+  ],
+  "entities": [
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:google_search_and_other",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_c06b5cec2e67"
+    ],
+    "description": "Google Search & other"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:youtube_ads",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_5a66b1a50744"
+    ],
+    "description": "YouTube ads"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:google_network",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_e85ac8111775"
+    ],
+    "description": "Google Network"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:google_subscriptions_platforms_and_devices",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_ad7b0074e8a7"
+    ],
+    "description": "Google subscriptions, platforms, and devices"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "geography:united_states",
+    "kind": "geography",
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ],
+    "description": "United States"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "geography:emea",
+    "kind": "geography",
+    "evidence_ids": [
+     "&q_print_646d1162329a"
+    ],
+    "description": "EMEA"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "geography:apac",
+    "kind": "geography",
+    "evidence_ids": [
+     "&q_print_926dc44e6b0a"
+    ],
+    "description": "APAC"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "geography:other_americas",
+    "kind": "geography",
+    "evidence_ids": [
+     "&q_print_14ce2709f103"
+    ],
+    "description": "Other Americas"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "business:hedging_gains_losses",
+    "kind": "business",
+    "evidence_ids": [
+     "&q_print_8388ff077ac0"
+    ],
+    "description": "Hedging gains (losses)"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "segment:hedging_gains_losses",
+    "kind": "segment",
+    "evidence_ids": [
+     "&q_print_dfc396528c4e"
+    ],
+    "description": "Hedging gains (losses)"
+   }
+  ],
+  "metrics": [
+   {
+    "company_id": "co_fixture",
+    "metric_key": "products.google_search_and_other",
+    "entity_key": "product:google_search_and_other",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_c06b5cec2e67"
+    ],
+    "description": "Google Search & other revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "products.youtube_ads",
+    "entity_key": "product:youtube_ads",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_5a66b1a50744"
+    ],
+    "description": "YouTube ads revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "products.google_network",
+    "entity_key": "product:google_network",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_e85ac8111775"
+    ],
+    "description": "Google Network revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "entity_key": "product:google_subscriptions_platforms_and_devices",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_ad7b0074e8a7"
+    ],
+    "description": "Google subscriptions, platforms, and devices revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "geography.united_states",
+    "entity_key": "geography:united_states",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ],
+    "description": "United States revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "geography.emea",
+    "entity_key": "geography:emea",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_646d1162329a"
+    ],
+    "description": "EMEA revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "geography.apac",
+    "entity_key": "geography:apac",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_926dc44e6b0a"
+    ],
+    "description": "APAC revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "geography.other_americas",
+    "entity_key": "geography:other_americas",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_14ce2709f103"
+    ],
+    "description": "Other Americas revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "geography.hedging_gains_losses",
+    "entity_key": "business:hedging_gains_losses",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_8388ff077ac0"
+    ],
+    "description": "Hedging gains (losses) revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "segments.hedging_gains_losses",
+    "entity_key": "segment:hedging_gains_losses",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_dfc396528c4e"
+    ],
+    "description": "Hedging gains (losses) revenue"
+   }
+  ],
+  "definitions": [
+   {
+    "definition_ref": "def:co_fixture:products:google_search_and_other:1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_search_and_other",
+    "version": 1,
+    "description": "Google Search & other: revenue as printed",
+    "metric_key": "products.google_search_and_other",
+    "evidence_ids": [
+     "&q_print_c06b5cec2e67"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Google Search & other",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:products:youtube_ads:1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "youtube_ads",
+    "version": 1,
+    "description": "YouTube ads: revenue as printed",
+    "metric_key": "products.youtube_ads",
+    "evidence_ids": [
+     "&q_print_5a66b1a50744"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "YouTube ads",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:products:google_network:1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_network",
+    "version": 1,
+    "description": "Google Network: revenue as printed",
+    "metric_key": "products.google_network",
+    "evidence_ids": [
+     "&q_print_e85ac8111775"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Google Network",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:products:google_subscriptions_platforms_and_devices:1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_subscriptions_platforms_and_devices",
+    "version": 1,
+    "description": "Google subscriptions, platforms, and devices: revenue as printed",
+    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "evidence_ids": [
+     "&q_print_ad7b0074e8a7"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Google subscriptions, platforms, and devices",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:geography:united_states:1",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "united_states",
+    "version": 1,
+    "description": "United States: revenue as printed",
+    "metric_key": "geography.united_states",
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "United States",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:geography:emea:1",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "emea",
+    "version": 1,
+    "description": "EMEA: revenue as printed",
+    "metric_key": "geography.emea",
+    "evidence_ids": [
+     "&q_print_646d1162329a"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "EMEA",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:geography:apac:1",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "apac",
+    "version": 1,
+    "description": "APAC: revenue as printed",
+    "metric_key": "geography.apac",
+    "evidence_ids": [
+     "&q_print_926dc44e6b0a"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "APAC",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:geography:other_americas:1",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "other_americas",
+    "version": 1,
+    "description": "Other Americas: revenue as printed",
+    "metric_key": "geography.other_americas",
+    "evidence_ids": [
+     "&q_print_14ce2709f103"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Other Americas",
+     "source": "xbrl"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:geography:hedging_gains_losses:1",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "hedging_gains_losses",
+    "version": 1,
+    "description": "Hedging gains (losses): revenue as printed",
+    "metric_key": "geography.hedging_gains_losses",
+    "evidence_ids": [
+     "&q_print_8388ff077ac0"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Hedging gains (losses)",
+     "source": "table"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:segments:hedging_gains_losses:1",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "hedging_gains_losses",
+    "version": 1,
+    "description": "Hedging gains (losses): revenue as printed",
+    "metric_key": "segments.hedging_gains_losses",
+    "evidence_ids": [
+     "&q_print_dfc396528c4e"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Hedging gains (losses)",
+     "source": "table"
+    }
+   }
+  ],
+  "bases": [
+   {
+    "basis_ref": "basis:co_fixture:products:original",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "label": "products (original)",
+    "evidence_ids": [
+     "&q_print_c06b5cec2e67"
+    ],
+    "terms": {
+     "structure": "original"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:geography:original",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "label": "geography (original)",
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ],
+    "terms": {
+     "structure": "original"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:segments:original",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "label": "segments (original)",
+    "evidence_ids": [
+     "&q_print_dfc396528c4e"
+    ],
+    "terms": {
+     "structure": "original"
+    }
+   }
+  ],
+  "series_links": [
+   {
+    "link_id": "ea0e3a5b-3b19-5ad8-8425-ee79b6be1f5c",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_search_and_other",
+    "metric_key": "products.google_search_and_other",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_c06b5cec2e67"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:products:google_search_and_other:1",
+    "basis_ref": "basis:co_fixture:products:original"
+   },
+   {
+    "link_id": "73f10a37-6008-5600-9b08-36e1d2e8d0f9",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "youtube_ads",
+    "metric_key": "products.youtube_ads",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_5a66b1a50744"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:products:youtube_ads:1",
+    "basis_ref": "basis:co_fixture:products:original"
+   },
+   {
+    "link_id": "7bea83f0-7382-55ec-a53d-17f48c8cc791",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_network",
+    "metric_key": "products.google_network",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_e85ac8111775"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:products:google_network:1",
+    "basis_ref": "basis:co_fixture:products:original"
+   },
+   {
+    "link_id": "8bc5d480-1a7d-5600-ac2e-cfd6316f3706",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "google_subscriptions_platforms_and_devices",
+    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_ad7b0074e8a7"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:products:google_subscriptions_platforms_and_devices:1",
+    "basis_ref": "basis:co_fixture:products:original"
+   },
+   {
+    "link_id": "07dd661c-23f7-59d0-ab54-76e362929de1",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "united_states",
+    "metric_key": "geography.united_states",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:geography:united_states:1",
+    "basis_ref": "basis:co_fixture:geography:original"
+   },
+   {
+    "link_id": "95b424c6-680d-5321-9731-24005247bad9",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "emea",
+    "metric_key": "geography.emea",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_646d1162329a"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:geography:emea:1",
+    "basis_ref": "basis:co_fixture:geography:original"
+   },
+   {
+    "link_id": "12c30488-40ce-543e-9c90-b86f8ce972ac",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "apac",
+    "metric_key": "geography.apac",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_926dc44e6b0a"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:geography:apac:1",
+    "basis_ref": "basis:co_fixture:geography:original"
+   },
+   {
+    "link_id": "9baebcfa-95c5-5719-be6f-fa632647ffdd",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "other_americas",
+    "metric_key": "geography.other_americas",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_14ce2709f103"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:geography:other_americas:1",
+    "basis_ref": "basis:co_fixture:geography:original"
+   },
+   {
+    "link_id": "d19fe36a-f4ef-5734-8db8-278fea8cfbe0",
+    "company_id": "co_fixture",
+    "group_key": "geography",
+    "kpi_key": "hedging_gains_losses",
+    "metric_key": "geography.hedging_gains_losses",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_8388ff077ac0"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:geography:hedging_gains_losses:1",
+    "basis_ref": "basis:co_fixture:geography:original"
+   },
+   {
+    "link_id": "81d8db3f-a2c7-54a9-9cb0-8228adfaa822",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "hedging_gains_losses",
+    "metric_key": "segments.hedging_gains_losses",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_dfc396528c4e"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:segments:hedging_gains_losses:1",
+    "basis_ref": "basis:co_fixture:segments:original"
+   }
+  ],
+  "candidates": [
+   {
+    "company_id": "co_fixture",
+    "kind": "new_group",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "axes": [
+      "ProductOrServiceAxis",
+      "StatementBusinessSegmentsAxis"
+     ]
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "revenue by ProductOrServiceAxis and StatementBusinessSegmentsAxis",
+     "group_key": "axis:ProductOrServiceAxis+StatementBusinessSegmentsAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [],
+     "members": [
+      "GoogleAdvertisingRevenueMember",
+      "GoogleNetworkMember",
+      "GoogleSearchOtherMember",
+      "GoogleServicesMember",
+      "GoogleServicesMember",
+      "GoogleServicesMember",
+      "GoogleServicesMember",
+      "GoogleServicesMember",
+      "SubscriptionsPlatformsAndDevicesRevenueMember",
+      "YouTubeAdvertisingRevenueMember"
+     ]
+    },
+    "ref": "c1"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_group",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "axes": [
+      "StatementGeographicalAxis"
+     ]
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "revenue by StatementGeographicalAxis",
+     "group_key": "axis:StatementGeographicalAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [],
+     "members": [
+      "AmericasExcludingUnitedStatesMember",
+      "AsiaPacificMember",
+      "EMEAMember",
+      "US"
+     ]
+    },
+    "ref": "c2"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "ProductOrServiceAxis": "GoogleSearchOtherMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Google Search & other",
+     "group_key": "axis:ProductOrServiceAxis+StatementBusinessSegmentsAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Google Search & other"
+    },
+    "ref": "c3"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "ProductOrServiceAxis": "YouTubeAdvertisingRevenueMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "YouTube ads",
+     "group_key": "axis:ProductOrServiceAxis+StatementBusinessSegmentsAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "YouTube ads"
+    },
+    "ref": "c4"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "ProductOrServiceAxis": "GoogleNetworkMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Google Network",
+     "group_key": "axis:ProductOrServiceAxis+StatementBusinessSegmentsAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Google Network"
+    },
+    "ref": "c5"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "ProductOrServiceAxis": "GoogleAdvertisingRevenueMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Google advertising",
+     "group_key": "axis:ProductOrServiceAxis+StatementBusinessSegmentsAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Google advertising",
+     "level": "subtotal",
+     "parts": [
+      "Google Network",
+      "Google Search & other",
+      "YouTube ads"
+     ]
+    },
+    "ref": "c6"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "ProductOrServiceAxis": "SubscriptionsPlatformsAndDevicesRevenueMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Google subscriptions, platforms, and devices",
+     "group_key": "axis:ProductOrServiceAxis+StatementBusinessSegmentsAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Google subscriptions, platforms, and devices"
+    },
+    "ref": "c7"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "StatementGeographicalAxis": "US"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "United States",
+     "group_key": "axis:StatementGeographicalAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "United States"
+    },
+    "ref": "c8"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "section": "",
+     "row": "united states"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "United States",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T30",
+     "section": "",
+     "total_row": "Total revenues"
+    },
+    "ref": "c9"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "StatementGeographicalAxis": "EMEAMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "EMEA",
+     "group_key": "axis:StatementGeographicalAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "EMEA"
+    },
+    "ref": "c10"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "section": "",
+     "row": "emea"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "EMEA",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T30",
+     "section": "",
+     "total_row": "Total revenues"
+    },
+    "ref": "c11"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "StatementGeographicalAxis": "AsiaPacificMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "APAC",
+     "group_key": "axis:StatementGeographicalAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "APAC"
+    },
+    "ref": "c12"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "section": "",
+     "row": "apac"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "APAC",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T30",
+     "section": "",
+     "total_row": "Total revenues"
+    },
+    "ref": "c13"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "StatementGeographicalAxis": "AmericasExcludingUnitedStatesMember"
+     }
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Other Americas",
+     "group_key": "axis:StatementGeographicalAxis:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Other Americas"
+    },
+    "ref": "c14"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "section": "",
+     "row": "other americas"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Other Americas",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T30",
+     "section": "",
+     "total_row": "Total revenues"
+    },
+    "ref": "c15"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "section": "",
+     "row": "hedging gains losses"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Hedging gains (losses)",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T30",
+     "section": "",
+     "total_row": "Total revenues"
+    },
+    "ref": "c16"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "segments",
+     "section": "revenues",
+     "row": "hedging gains losses"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Hedging gains (losses)",
+     "group_key": "segments",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T74",
+     "section": "Revenues:",
+     "total_row": "Total revenues"
+    },
+    "ref": "c17"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "segment_income",
+     "section": "operating income loss",
+     "row": "alphabet level activities"
+    },
+    "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
+    "summary": {
+     "label": "Alphabet-level activities",
+     "group_key": "segment_income",
+     "measure": "operating_income",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "table": "T74",
+     "section": "Operating income (loss):",
+     "total_row": "Total income from operations"
+    },
+    "ref": "c18"
+   }
+  ],
+  "candidate_states": [
+   {
+    "candidate": "c3",
+    "state": "established",
+    "metric_key": "products.google_search_and_other",
+    "series": {
+     "group_key": "products",
+     "kpi_key": "google_search_and_other"
+    },
+    "evidence_ids": [
+     "&q_print_c06b5cec2e67"
+    ]
+   },
+   {
+    "candidate": "c4",
+    "state": "established",
+    "metric_key": "products.youtube_ads",
+    "series": {
+     "group_key": "products",
+     "kpi_key": "youtube_ads"
+    },
+    "evidence_ids": [
+     "&q_print_5a66b1a50744"
+    ]
+   },
+   {
+    "candidate": "c5",
+    "state": "established",
+    "metric_key": "products.google_network",
+    "series": {
+     "group_key": "products",
+     "kpi_key": "google_network"
+    },
+    "evidence_ids": [
+     "&q_print_e85ac8111775"
+    ]
+   },
+   {
+    "candidate": "c6",
+    "state": "held",
+    "reason": "a subtotal of Google Network, Google Search & other, YouTube ads in every period printed: held apart from its parts"
+   },
+   {
+    "candidate": "c7",
+    "state": "established",
+    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "series": {
+     "group_key": "products",
+     "kpi_key": "google_subscriptions_platforms_and_devices"
+    },
+    "evidence_ids": [
+     "&q_print_ad7b0074e8a7"
+    ]
+   },
+   {
+    "candidate": "c8",
+    "state": "established",
+    "metric_key": "geography.united_states",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "united_states"
+    },
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ]
+   },
+   {
+    "candidate": "c9",
+    "state": "established",
+    "metric_key": "geography.united_states",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "united_states"
+    },
+    "evidence_ids": [
+     "&q_print_102ec40fe1c3"
+    ]
+   },
+   {
+    "candidate": "c10",
+    "state": "established",
+    "metric_key": "geography.emea",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "emea"
+    },
+    "evidence_ids": [
+     "&q_print_646d1162329a"
+    ]
+   },
+   {
+    "candidate": "c11",
+    "state": "established",
+    "metric_key": "geography.emea",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "emea"
+    },
+    "evidence_ids": [
+     "&q_print_646d1162329a"
+    ]
+   },
+   {
+    "candidate": "c12",
+    "state": "established",
+    "metric_key": "geography.apac",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "apac"
+    },
+    "evidence_ids": [
+     "&q_print_926dc44e6b0a"
+    ]
+   },
+   {
+    "candidate": "c13",
+    "state": "established",
+    "metric_key": "geography.apac",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "apac"
+    },
+    "evidence_ids": [
+     "&q_print_926dc44e6b0a"
+    ]
+   },
+   {
+    "candidate": "c14",
+    "state": "established",
+    "metric_key": "geography.other_americas",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "other_americas"
+    },
+    "evidence_ids": [
+     "&q_print_14ce2709f103"
+    ]
+   },
+   {
+    "candidate": "c15",
+    "state": "established",
+    "metric_key": "geography.other_americas",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "other_americas"
+    },
+    "evidence_ids": [
+     "&q_print_14ce2709f103"
+    ]
+   },
+   {
+    "candidate": "c16",
+    "state": "established",
+    "metric_key": "geography.hedging_gains_losses",
+    "series": {
+     "group_key": "geography",
+     "kpi_key": "hedging_gains_losses"
+    },
+    "evidence_ids": [
+     "&q_print_8388ff077ac0"
+    ]
+   },
+   {
+    "candidate": "c17",
+    "state": "established",
+    "metric_key": "segments.hedging_gains_losses",
+    "series": {
+     "group_key": "segments",
+     "kpi_key": "hedging_gains_losses"
+    },
+    "evidence_ids": [
+     "&q_print_dfc396528c4e"
+    ]
+   },
+   {
+    "candidate": "c18",
+    "state": "held",
+    "reason": "its cell is tagged as a consolidation item (corporate, eliminations): a reconciling line, not a line of the breakdown"
+   }
+  ]
+ }
+}
