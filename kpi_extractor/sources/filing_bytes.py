@@ -54,7 +54,7 @@ class CachedSource:
     def _path(self, cik: str, accession: str, name: str) -> Path | None:
         root = self.root or cache_root()
         for base in [root / str(int(cik)) / accession] + [root / sub / str(int(cik)) / accession
-                                                          for sub in ("discovery", "identity", "mappings")]:
+                                                          for sub in ("discovery", "identity", "mappings", "supplemental")]:
             if (base / name).exists():
                 return base / name
         return None
@@ -103,6 +103,9 @@ class FilingDocument:
     fiscal: Callable | None = None
     archive: object = None
     _facts_override: list | None = field(default=None, repr=False)
+    # The pipeline's own FilingRef for the filing (with the source's filing object), when the document comes from a run:
+    # the source's tagged_facts reads the filing through it (the SEC source needs its filing object).
+    source_ref: FilingRef | None = field(default=None, repr=False)
 
     @property
     def url(self) -> str:
@@ -114,6 +117,8 @@ class FilingDocument:
 
     @property
     def ref(self) -> FilingRef:
+        if self.source_ref is not None:
+            return self.source_ref
         return FilingRef(self.accession, self.form, self.period_end, "periodic_report", self.url, self.period_end)
 
     @cached_property
