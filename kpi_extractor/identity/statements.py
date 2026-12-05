@@ -15,6 +15,7 @@ from .passages import Passage, SourceText, normalize
 
 RENAME, UNCHANGED, SCOPE, MEMBERSHIP, BASIS = "rename", "unchanged", "scope", "membership", "basis"
 SPLIT, MERGE, BEGUN, ENDED, CORRECTION, REVISED = "split", "merge", "begun", "ended", "correction", "revised"
+REPLACE = "replace"
 
 _CUES = {
     RENAME: r"\brenam(?:ed|ing|e)\b|\bformerly\b|\bchanged (?:the|its|our) names?\b|\bname changes?\b|"
@@ -34,10 +35,11 @@ _CUES = {
            r"\b(?:now|became) part of\b(?=.{0,80}\b(?:segments?|groups?|divisions?|business(?:es)?|category|revenues?)\b)|"
            r"\b(?:inclusion|addition) of\b|\bexpanded (?:to include|the scope|its scope|the definition)\b|"
            r"\bno longer includes?\b|\bpreviously (?:included|presented|recorded|reported) (?:in|within|as part of|under)\b|"
-           r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? (?:presentation|segment)|"
+           r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? segment|"
            r"\b(?:classified|reclassified|presented|reported) as discontinued operations?\b|\bprior to the (?:divestiture|sale|disposition)\b",
     # Membership or hierarchy: a line moved between groups, or no longer a reportable segment while still shown.
     MEMBERSHIP: r"\breclassif(?:y|ied|ies|ication|ications)\b|\bnow (?:reported|presented) (?:in|within|as part of|under)\b|"
+                r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? presentation|"
                 r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?reportable segments?\b|"
                 r"\b(?:presented|reported|shown) (?:below|outside(?: of)?|apart from) (?:the |our )?reportable segments?\b",
     # A basis word alone describes a policy ("we report revenues on a gross basis"); a basis change also says it changed.
@@ -52,19 +54,23 @@ _CUES = {
            r"\b(?:will be|became|becomes|is now|as) (?:a )?separate (?:reportable |operating )?segments?\b",
     # "combined" alone is everyday wording ("combined revenue"): it counts when it joins named lines.
     MERGE: r"(?i:\bcombin(?:ed|es|ing|ation of)) (?:[Tt]he |[Oo]ur |[Ii]ts )?[A-Z]|(?i:\bmerg(?:ed|es|ing)\b|"
-           r"\bconsolidated (?:into|under)\b|\bbrought together\b|\bcombined into\b|\bcombination of\b.{0,200}\binto\b)",
+           r"\bconsolidated (?:into|under)\b|\bbrought together\b|\bcombined into\b|\bcombination of\b.{0,200}\binto\b|"
+           r"\b(?:reported|presented|managed) together as\b|\bcombined to form\b)",
     BEGUN: r"\bbegan (?:reporting|to report|disclosing|to disclose|presenting|to present)\b|\bnew(?:ly)? (?:reportable |operating )?"
            r"segments?\b|\bnewly (?:created|formed|established)\b",
     ENDED: r"\bno longer (?:report|reports|reported|present|presents|disclose|discloses|separately)\b|"
            r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?(?:reportable|separate)\b|"
            r"\b(?:excluded|removed)\b.{0,80}\bfrom (?:both )?(?:continuing operations|segment results)\b|"
            r"\b(?:classified|reclassified|presented|reported) as (?:a )?discontinued operations?\b",
+    # Successors that take a predecessor's place ("A, B and C (replacing the previous X segment)"): a shape only, decided by
+    # how many lines each side names (`resolver._structural`), never a type by itself.
+    REPLACE: r"\breplac(?:ing|es|ed)\s+(?:the\s+|our\s+|its\s+)?(?:previous|former|prior|legacy|old)\b|\b(?:replaced|superseded) by\b",
     CORRECTION: r"\b(?:errors?|misstatements?|immaterial corrections?|correction of)\b",
     REVISED: r"\brestat(?:ed|ement|ements|ing)\b|\bpreviously reported\b|\bretrospectively\b|\brevised\b|\brecast\b",
 }
 CUES = {kind: re.compile(pattern, 0 if kind == MERGE else re.I) for kind, pattern in _CUES.items()}
 CHANGES = frozenset({SCOPE, MEMBERSHIP, BASIS, SPLIT, MERGE, BEGUN, ENDED})
-PRIMARY = CHANGES | {RENAME, UNCHANGED, REVISED}
+PRIMARY = CHANGES | {RENAME, UNCHANGED, REVISED, REPLACE}
 
 _DEFINES = r"(?:includes?|consists? of|consist primarily of|comprises?|(?:is|are) comprised of|(?:is|are) composed of|represents?|" \
            r"primarily (?:of|from|includes?)|(?:is|are) generated (?:from|by)|(?:is|are) derived from|(?:is|are) made up of|" \
@@ -83,12 +89,24 @@ _GENERIC = frozenset({"other", "total", "all other", "corporate", "eliminations"
 _NOT_NAMES = re.compile(r"^(?:(?:total |segment |net )*(?:revenues?|net revenues?|net sales|sales|operating income|income)|"
                         r"\(?[\d,.]+\)?|(?:fy|q[1-4])?\s*\d{4}|\(outflows\))$", re.I)
 # A sentence about balance-sheet or tax items is no statement about a line's reported figures.
-_OFF_TOPIC = re.compile(r"\bgoodwill\b|\bintangible|\bincome tax|\bdeferred tax|\blease liabilit|\bshare-based", re.I)
+_OFF_TOPIC = re.compile(r"\bgoodwill\b|\bintangible|\bincome tax|\bdeferred tax|\blease liabilit|\bshare-based|"
+                        r"\bbalances (?:for|of|include)\b|\bfinance obligations?\b|\bpaid-in capital\b|\baccumulated deficit\b", re.I)
+# Boilerplate that names a line in passing: a list of forward-looking topics or risks says nothing about the line.
+_BOILERPLATE = re.compile(r"\bforward-looking statements?\b|\brisks? (?:relating|related) to\b", re.I)
+# A blanket presentation note ("Certain prior year amounts have been reclassified to conform to the current year
+# presentation") is about no line in particular: its words are read out before the sentence's kinds are taken.
+_BLANKET = re.compile(r"\b(?:certain|all|prior[- ](?:year|period)s?'?)\b[^.;]{0,100}?\breclassif\w*\b[^.;]{0,160}?"
+                      r"\bconform\w*\s+(?:to|with)\s+(?:the\s+)?current\b[^.;]{0,40}?\bpresentations?\b", re.I)
 _ON_TOPIC = re.compile(r"\b(?:revenues?|net sales|results|operating income|segment (?:profit|income)|EBITA?)\b", re.I)
+# Words that may follow a one-word line name without making a longer proper name ("Automotive Segment", "Casino Revenues").
+_STRUCTURE_WORDS = r"(?:Segments?|Revenues?|Net|Sales|Business(?:es)?|Groups?|Divisions?|Operations|Operating|Income|Profit|" \
+                   r"Reportable|Results|EBITD?A|Margin|Category|Line|Products?|Services|And|Or|In|The|For|Of)"
 _QUALIFIER = r"(?:\s+(?:segment|revenues?|net revenues?|sales|category|line|business|group|reportable segment))"
 
 
 def kinds_of(text: str) -> frozenset[str]:
+    """The kinds of statement the text makes, blanket presentation notes read out (they name no line's change)."""
+    text = _BLANKET.sub(" ", text)
     return frozenset(kind for kind, pattern in CUES.items() if pattern.search(text))
 
 
@@ -116,7 +134,9 @@ def label_parts(label: str) -> list[str]:
     out = []
     for part in (normalize(p) for p in re.split(r"\s+/\s+", label or "")):
         bare = re.sub(r"\s*\(.*$", "", part).strip()
-        for name in (part, bare) if bare != part else (part,):
+        # "Frito-Lay North America (FLNA)": the issuer's own short form in parentheses is the line's name too.
+        short = re.search(r"\(([A-Z][A-Z&]{1,7})\)\s*$", part)
+        for name in (part, bare, short.group(1) if short else bare) if bare != part else (part,):
             if len(name) >= 2 and re.search(r"[A-Za-z]", name) and not _NOT_NAMES.match(name) and name not in out:
                 out.append(name)
     return out
@@ -144,24 +164,45 @@ def _pattern(name: str) -> re.Pattern | None:
         if stem == name:      # a bare generic name: only with a qualifier ("Other revenue", "Other segment")
             return re.compile(rf"(?<![\w-]){re.escape(stem)}{_QUALIFIER}\b")
         return re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
-    # A one-word name is matched as the issuer capitalizes it ("Casino", not "casino"); a longer name in any case
-    # ("U.S. stores segment" names "U.S. Stores").
-    flags = re.I if " " in stem else 0
-    return re.compile(rf"(?<![\w-]){_spelled(stem)}(?![\w-])", flags)
+    # A one-word name is matched as the issuer capitalizes it ("Casino", not "casino"), and not as the first word of a
+    # longer proper name ("Raytheon" is not "Raytheon Missiles & Defense"; "Google" is not "Google Cloud"): a
+    # capitalized word after it other than a measure or structure word makes another name. A longer name matches in any
+    # case ("U.S. stores segment" names "U.S. Stores").
+    if " " in stem:
+        return re.compile(rf"(?<![\w-]){_spelled(stem)}(?![\w-])", re.I)
+    return re.compile(rf"(?<![\w-]){_spelled(stem)}(?![\w-])(?!\s+(?!{_STRUCTURE_WORDS}\b)[A-Z][a-z])")
 
 
 @dataclass(frozen=True)
 class Line:
-    """One side of a transition: its names (labels, aliases, row labels)."""
+    """One side of a transition: its names (labels, aliases, row labels), and which names spell one line ("Frito-Lay
+    North America (FLNA)", "Frito-Lay North America" and "FLNA" are one line; "Americas / EMEA" are two)."""
     names: tuple[str, ...]
+    parts: tuple[tuple[str, ...], ...] = ()
 
     @classmethod
     def of(cls, *labels: str) -> "Line":
         seen: dict[str, None] = {}
+        parts: list[tuple[str, ...]] = []
         for label in labels:
-            for part in label_parts(label):
-                seen.setdefault(part, None)
-        return cls(tuple(seen))
+            for piece in re.split(r"\s+/\s+", label or ""):
+                names = tuple(label_parts(piece))
+                cores = {core(n) for n in names}
+                same = next((i for i, p in enumerate(parts) if cores & {core(n) for n in p}), None)
+                if same is not None:      # another spelling of a line already named (a row label beside the label)
+                    parts[same] = tuple(dict.fromkeys(parts[same] + names))
+                elif names:
+                    parts.append(names)
+                for name in names:
+                    seen.setdefault(name, None)
+        return cls(tuple(seen), tuple(parts))
+
+    def count(self, found: tuple[str, ...]) -> int:
+        """How many of the side's lines the found names spell (one line however many of its spellings are found)."""
+        if not self.parts:
+            return len({core(name) for name in found})
+        return sum(any(name in found for name in part) for part in self.parts) + \
+            len({core(name) for name in found if not any(name in part for part in self.parts)})
 
     def found_in(self, text: str) -> tuple[str, ...]:
         folded = normalize(text)
@@ -220,6 +261,8 @@ def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]
         if not kinds & PRIMARY:     # a correction word alone ("errors" in a risk factor) states nothing about a line
             continue
         if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
+            continue
+        if _BOILERPLATE.search(text):
             continue
         if _VARIANCE.search(text) and not _STRUCTURAL.search(text):
             continue

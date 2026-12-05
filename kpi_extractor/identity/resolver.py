@@ -27,8 +27,9 @@ from ..registry.view import CONTINUOUS, RegistryView, covers, period_rank
 from .candidates import (COMPARATIVE, ISSUER_REFERENCE, NUMBERS_AGREE, NUMBERS_DIFFER, Candidate, Printed,
                          label_signals, number_signals)
 from .passages import Passage, SourceText, normalize
-from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REVISED, SCOPE, SPLIT, UNCHANGED,
-                         Line, Statement, core, find_definitions, find_group_statements, find_statements)
+from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
+                         UNCHANGED, Line, Statement, core, find_definitions, find_group_statements, find_statements)
+from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
 
 DECIDER = f"resolver:{RESOLVER_VERSION}"
 ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
@@ -69,6 +70,23 @@ class Question:
     new_series: tuple[str, str] | None = None
     period: dict | None = None
     measure: str | None = None         # the series' measure (revenue, operating_income, ...) when known
+    # What the question is about (owner ruling 2026-12-05): "metric" (a series' measure), "entity" (a business or activity
+    # whose reporting membership may change), or None (a line, as the benchmarks ask: the line moved is RECLASSIFIED).
+    subject_kind: str | None = None
+
+
+@dataclass
+class SubjectRelationship:
+    """A relationship the issuer states for another subject of the same transition: the business or activity a sentence
+    moves (`entity`, RECLASSIFIED from its old line to its new one) and each other line it leaves or joins (`metric`,
+    REDEFINED). Each cites its own quotations; the move sentence states where the subject was and where it went."""
+    subject: str
+    kind: str
+    type: str
+    from_lines: tuple[str, ...] = ()
+    to_lines: tuple[str, ...] = ()
+    quotes: list[tuple[str, Passage]] = field(default_factory=list)
+    rationale: str = ""
 
 
 @dataclass
@@ -89,6 +107,10 @@ class Resolution:
     # Other relationships the issuer states at the same time (a rename beside a scope change, a reclassification beside
     # a redefinition): context recorded with the decision, never a second forced label.
     also: list[dict] = field(default_factory=list)
+    # The decided relationship's subject (the question's line: its kind and its part in a stated move), and the
+    # relationships the same sentences state for the transition's other subjects.
+    subject: dict = field(default_factory=dict)
+    subjects: list[SubjectRelationship] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
@@ -151,6 +173,27 @@ def _footnote_rename(statement: Statement, question: Question) -> bool:
     rows = {normalize(label) for _, _, label, _ in source.rows()}
     return any(question.new.found_in(label) for label in rows) and not any(
         core(label) in question.old.cores and core(label) not in question.new.cores for label in rows)
+
+
+_RESPECTIVELY = re.compile(r"\brenam\w*\s+(?:the\s+|our\s+|its\s+)?(?P<a>.+?)\s+(?:(?:reportable\s+)?segments?\s+)?(?:as|to)\s+"
+                           r"(?:the\s+)?(?P<b>.+?)\s*(?:(?:reportable\s+)?segments?)?,?\s+respectively\b", re.I)
+
+
+def _listed(text: str) -> list[str]:
+    return [core(p) for p in re.split(r",\s*(?:and\s+)?|\s+and\s+", re.sub(r"\s+(?:reportable\s+)?segments?$", "", text.strip()))
+            if p.strip()]
+
+
+def _respective_rename(statement: Statement, question: Question) -> bool:
+    """"renamed A, B and C as X, Y and Z, respectively": a rename of the old line to the new one when they stand at the
+    same place of the two lists (compared as whole names, so a generic new name like "Consumer" counts here)."""
+    if RENAME not in statement.kinds or not statement.old:
+        return False
+    match = _RESPECTIVELY.search(normalize(statement.passage.text))
+    if match is None:
+        return False
+    olds, news = _listed(match["a"]), _listed(match["b"])
+    return len(olds) == len(news) and any(o in question.old.cores and n in question.new.cores for o, n in zip(olds, news))
 
 
 def _registry(question: Question) -> Resolution | None:
@@ -257,12 +300,63 @@ def _structural(statement: Statement, question: Question) -> str | None:
     """SPLIT or MERGED when the sentence itself has the shape: one line into several named successors (or a successor that
     did not exist before set apart), several named predecessors into one. The shape decides over the wording of the
     move ("realigned", "reclassified") that usually accompanies it."""
-    if SPLIT in statement.kinds and (len({core(n) for n in statement.new}) >= 2 or any(
+    olds, news = question.old.count(statement.old), question.new.count(statement.new)
+    if SPLIT in statement.kinds and (news >= 2 or any(
             core(n) not in question.old.cores for n in statement.new) and question.old.names and statement.new):
         return "SPLIT"
-    if MERGE in statement.kinds and len({core(n) for n in statement.old}) >= 2 and statement.new:
+    if MERGE in statement.kinds and olds >= 2 and statement.new:
         return "MERGED"
+    # "A, B and C (replacing the previous X segment)": the shape is the count of lines each side names.
+    if REPLACE in statement.kinds and statement.old and statement.new:
+        if olds == 1 and news >= 2:
+            return "SPLIT"
+        if olds >= 2 and news == 1:
+            return "MERGED"
     return None
+
+
+def _subject_type(statement: Statement, question: Question, kind: str | None) -> tuple[str | None, str | None]:
+    """The change type of the question's line in a sentence that moves something (owner ruling 2026-12-05): the line
+    moved is RECLASSIFIED (its membership changed) unless the question is about a metric of it, which the move alone
+    does not change; a line the business left or joined is REDEFINED (its scope changed). Returns (type, role); a
+    sentence without a parsed move keeps its kind."""
+    if kind is None:
+        return None, None
+    roles = [r for move in parse_moves(statement.passage.text) if (r := move.role(question.new) or move.role(question.old))]
+    if not roles:
+        return kind, None
+    role = roles[0]
+    if role == MOVED:
+        return (None, role) if question.subject_kind == "metric" else ("RECLASSIFIED", role)
+    if role in (SOURCE, DESTINATION) and kind == "RECLASSIFIED":
+        return "REDEFINED", role
+    return kind, role
+
+
+def subject_relationships(statements: list[Statement], question: Question) -> list[SubjectRelationship]:
+    """Every move the statements state, as relationships of its subjects: the moved business RECLASSIFIED from the lines
+    it left to the lines it joined, and each of those lines REDEFINED (except the question's own line, which is the
+    resolution itself). A move whose sentence was not reopened at its place is left out."""
+    out, seen = [], set()
+    moves = [(statement, move) for statement in statements if statement.passage.reopened
+             for move in parse_moves(statement.passage.text)]
+    for statement, move in moves:
+        olds, news = sides(move)
+        quotes = [("relationship", statement.passage), ("old_definition", statement.passage),
+                  ("new_definition", statement.passage)]
+        key = ("entity", core(move.subject))
+        known = [k for k in seen if k[0] == "entity" and (k[1] in key[1] or key[1] in k[1])]
+        if not known:
+            seen.add(key)
+            out.append(SubjectRelationship(move.subject, "entity", "RECLASSIFIED", tuple(olds), tuple(news), list(quotes),
+                                           "the issuer states the business moved between reported lines"))
+        for name in olds + news:
+            if question.old.found_in(name) or question.new.found_in(name) or ("metric", core(name)) in seen:
+                continue
+            seen.add(("metric", core(name)))
+            out.append(SubjectRelationship(name, "metric", "REDEFINED", (name,), (name,), list(quotes),
+                                           f"the issuer states a business {'left' if name in olds else 'joined'} the line"))
+    return out
 
 
 def _also(kind: str, statements: list[Statement], renames: list[Statement]) -> list[dict]:
@@ -284,7 +378,8 @@ def resolve(question: Question) -> Resolution:
     candidate = _candidate(question, statements)
     differ = NUMBERS_DIFFER in candidate.signals
     changes = [(t, s) for s in statements if (t := _change_type(s)) is not None]
-    renames = [s for s in statements if RENAME in s.kinds and (s.names_both or _footnote_rename(s, question))
+    renames = [s for s in statements if RENAME in s.kinds and (s.names_both or _footnote_rename(s, question)
+                                                                or _respective_rename(s, question))
                and question.old.cores != question.new.cores]
     same_names = question.old.cores == question.new.cores
     # "X is unchanged" links X to its own past: it continues the old line only when it names it (or the names are one).
@@ -308,6 +403,26 @@ def resolve(question: Question) -> Resolution:
         out.type = out.type if out.outcome == DECIDED else "UNCERTAIN"
         out.decided_by = DECIDER if out.outcome == DECIDED else None
         return out
+    out.subjects = subject_relationships(statements, question)
+    roles: dict[int, str] = {}
+    typed = []
+    for _, statement in changes:
+        kind, role = _subject_type(statement, question, _change_type(statement))
+        if role is not None:
+            roles[id(statement)] = role
+        if kind is not None:
+            typed.append((kind, statement))
+    changes = typed
+    # Two differently named lines are one transition only when the issuer links them: a sentence naming both, or the
+    # same name. A change stated of one side alone ("RMD became part of Raytheon") is about that line, not about its
+    # relation to the other side's line: it is context (the transition's other subjects), never the decision.
+    linked = same_names or bool(question.old.cores & question.new.cores) or bool(renames) or \
+        any(s.names_both for s in statements)
+    if not linked:
+        context = [s for _, s in changes if not s.names_both]
+        changes = [(t, s) for t, s in changes if s.names_both]
+        if context:
+            out.questions.append("a change is stated of one line only; nothing links the old and the new line")
     structural = [(t, s) for s in statements if (t := _structural(s, question)) is not None]
     if structural:
         shaped = {id(s) for _, s in structural}
@@ -321,6 +436,8 @@ def resolve(question: Question) -> Resolution:
         deciding = sorted((s for t, s in changes if t == kind), key=lambda s: not s.names_both)[:2]
         out.also = _also(kind, statements, renames)
         out.proposed = kind
+        out.subject = {"kind": question.subject_kind or "line",
+                       "role": next((roles[id(s)] for s in deciding if id(s) in roles), "line")}
         if unchanged:
             out.outcome = CONFLICTING
             out.conflicting = [f"the issuer states the line unchanged: {unchanged[0].passage.text[:200]}"]
@@ -330,8 +447,12 @@ def resolve(question: Question) -> Resolution:
         out.quotes = [("relationship", s.passage) for s in deciding]
         old_def = _definitions(question, question.old_sources, question.old)
         new_def = _definitions(question, question.new_sources, question.new)
-        delta = next((s.passage for s in deciding if _DELTA.search(s.passage.text) and s.passage.reopened), None)
-        old_def, new_def = old_def or delta, new_def or delta
+        # A sentence that states the before and the after defines a side only when it names that side's line.
+        delta_old = next((s.passage for s in deciding if _DELTA.search(s.passage.text) and s.passage.reopened
+                          and question.old.found_in(s.passage.text)), None)
+        delta_new = next((s.passage for s in deciding if _DELTA.search(s.passage.text) and s.passage.reopened
+                          and question.new.found_in(s.passage.text)), None)
+        old_def, new_def = old_def or delta_old, new_def or delta_new
         if old_def is not None:
             out.quotes.append(("old_definition", old_def))
         else:

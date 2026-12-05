@@ -1,0 +1,254 @@
+{
+  "version": "0.3.0",
+  "base": {
+    "path": "~/Downloads/bke-p3g-identity/evals/identity_transitions.json",
+    "version": "0.2.0",
+    "sha256": "4f202e68218a75baa7a6e1cb687264c82484ddb9311773952e5ba67923e255bf"
+  },
+  "ruling": {
+    "date": "2026-12-05",
+    "source": "owner review",
+    "RECLASSIFIED": "an economic entity or activity changes its reporting membership or presentation hierarchy",
+    "REDEFINED": "the economic scope or measurement definition of the metric itself changes",
+    "sibling_transfer": "a business transferred between two sibling segments: the business's membership is RECLASSIFIED while both affected segment metrics are REDEFINED; an independently reported metric of the transferred business may stay SAME if its definition is unchanged and continuity is supported by evidence"
+  },
+  "scoring": "Each case is scored twice, side by side: the original label (one case-level reference, unchanged) and subject-aware (every subject below; a case not listed has one subject, its original question and reference). A subject with question 'case' is the case's own question (labels and printings as exported); any other subject is asked with its own labels over the case's documents, each read as printing both sides.",
+  "changelog": [
+    {
+      "version": "0.3.0",
+      "date": "2026-12-05",
+      "author": "Rigel lane",
+      "summary": "Subject-aware expectations (owner ruling 2026-12-05) for 13 cases: 21 subjects, 0 changed expectations (each with its original kept), 8 added subjects; the base file and its references are unchanged."
+    }
+  ],
+  "cases": {
+    "ADBE-dm-round": [
+      {
+        "subject": "Digital Media segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Digital Media",
+        "new_label": "Digital Media",
+        "reference": "SAME",
+        "origin": "original",
+        "justification": "the original reference describes the Digital Media segment metric, which the Advertising Cloud transfer between the two other segments does not touch; unchanged",
+        "question": "case"
+      }
+    ],
+    "ADBE-pa-round": [
+      {
+        "subject": "Publishing segment revenue (before the Advertising Cloud transfer)",
+        "subject_kind": "metric",
+        "old_label": "Publishing",
+        "new_label": "Publishing",
+        "reference": "SAME",
+        "origin": "original",
+        "justification": "the original reference describes this subject; unchanged",
+        "question": "case"
+      }
+    ],
+    "ADBE-dx-2020": [
+      {
+        "subject": "Digital Experience segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Digital Experience",
+        "new_label": "Digital Experience",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment the business left: REDEFINED under the ruling, as the original says",
+        "question": "case"
+      },
+      {
+        "subject": "Advertising Cloud (the moved business)",
+        "subject_kind": "entity",
+        "old_label": "Advertising Cloud",
+        "new_label": "Advertising Cloud",
+        "reference": "RECLASSIFIED",
+        "origin": "added",
+        "justification": "the 10-K states Advertising Cloud moved from Digital Experience into Publishing and Advertising: the business's membership changed"
+      }
+    ],
+    "ADBE-pa-2020": [
+      {
+        "subject": "Publishing / Publishing and Advertising segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Publishing",
+        "new_label": "Publishing and Advertising",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment the business joined: REDEFINED under the ruling, as the original says (the moved business is a subject of ADBE-dx-2020)",
+        "question": "case"
+      }
+    ],
+    "GOOGL-other-nest": [
+      {
+        "subject": "Google other revenues",
+        "subject_kind": "metric",
+        "old_label": "Google other revenues",
+        "new_label": "Google other revenues",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the line Nest's revenue joined: REDEFINED, as the original says",
+        "question": "case"
+      },
+      {
+        "subject": "Nest (the moved business)",
+        "subject_kind": "entity",
+        "old_label": "Nest",
+        "new_label": "Nest",
+        "reference": "RECLASSIFIED",
+        "origin": "added",
+        "justification": "the filing states Nest's results are now reported in the Google segment (from Other Bets): the business's membership changed"
+      }
+    ],
+    "GOOGL-ob-nest": [
+      {
+        "subject": "Other Bets revenues",
+        "subject_kind": "metric",
+        "old_label": "Other Bets revenues",
+        "new_label": "Other Bets revenues",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment Nest left: REDEFINED, as the original says (Nest is a subject of GOOGL-other-nest)",
+        "question": "case"
+      }
+    ],
+    "GS-ib-2019": [
+      {
+        "subject": "Investment Banking net revenues",
+        "subject_kind": "metric",
+        "old_label": "Investment Banking",
+        "new_label": "Investment Banking",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment that gained corporate lending and lost derivatives: REDEFINED, as the original says",
+        "question": "case"
+      },
+      {
+        "subject": "lending to corporate clients (the moved activity)",
+        "subject_kind": "entity",
+        "old_label": "lending to corporate clients",
+        "new_label": "lending to corporate clients",
+        "reference": "RECLASSIFIED",
+        "origin": "added",
+        "justification": "the 8-K states Investment Banking additionally includes lending to corporate clients previously reported in Investing & Lending: the activity's membership changed"
+      }
+    ],
+    "GS-ps-2025": [
+      {
+        "subject": "Platform Solutions net revenues",
+        "subject_kind": "metric",
+        "old_label": "Platform Solutions",
+        "new_label": "Platform Solutions",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment the transaction banking business left: REDEFINED, as the original says",
+        "question": "case"
+      },
+      {
+        "subject": "transaction banking business (the moved business)",
+        "subject_kind": "entity",
+        "old_label": "transaction banking business",
+        "new_label": "transaction banking business",
+        "reference": "RECLASSIFIED",
+        "origin": "added",
+        "justification": "the 8-K states Global Banking & Markets additionally includes the transaction banking business previously reported in Platform Solutions: the business's membership changed"
+      }
+    ],
+    "JCI-emea-2022": [
+      {
+        "subject": "Building Solutions EMEA/LA segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Building Solutions EMEA/LA",
+        "new_label": "Building Solutions EMEA/LA",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment the marine businesses joined: REDEFINED, as the original says",
+        "question": "case"
+      },
+      {
+        "subject": "marine businesses (the moved business)",
+        "subject_kind": "entity",
+        "old_label": "marine businesses",
+        "new_label": "marine businesses",
+        "reference": "RECLASSIFIED",
+        "origin": "added",
+        "justification": "the filing states the marine businesses previously included in Building Solutions Asia Pacific and Global Products are now part of Building Solutions EMEA/LA"
+      },
+      {
+        "subject": "Building Solutions Asia Pacific segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Building Solutions Asia Pacific",
+        "new_label": "Building Solutions Asia Pacific",
+        "reference": "REDEFINED",
+        "origin": "added",
+        "justification": "a segment the marine businesses left (same sentence): its scope changed"
+      },
+      {
+        "subject": "Global Products segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Global Products",
+        "new_label": "Global Products",
+        "reference": "REDEFINED",
+        "origin": "added",
+        "justification": "a segment the marine businesses left (same sentence): its scope changed"
+      }
+    ],
+    "AMT-apac-india": [
+      {
+        "subject": "Asia-Pacific property segment revenue",
+        "subject_kind": "metric",
+        "old_label": "Asia-Pacific",
+        "new_label": "Asia-Pacific",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "the segment India left for discontinued operations: REDEFINED, as the original says",
+        "question": "case"
+      },
+      {
+        "subject": "ATC TIPL (India business)",
+        "subject_kind": "entity",
+        "old_label": "ATC TIPL",
+        "new_label": "",
+        "reference": "DISCONTINUED",
+        "origin": "added",
+        "justification": "the release states ATC TIPL, previously in Asia-Pacific, is reported as discontinued operations: a documented end of its continuing-operations reporting"
+      }
+    ],
+    "INTU-seg-cost": [
+      {
+        "subject": "Consumer segment operating income",
+        "subject_kind": "metric",
+        "old_label": "Consumer segment operating income",
+        "new_label": "Consumer segment operating income",
+        "reference": "BASIS_CHANGE",
+        "origin": "original",
+        "justification": "ambiguous subject recorded, label kept: the original describes the Consumer segment operating income measure (costs reallocated to corporate); no other subject is asked",
+        "question": "case"
+      }
+    ],
+    "META-other-rl": [
+      {
+        "subject": "Other revenue line (Family of Apps after Reality Labs was set apart)",
+        "subject_kind": "metric",
+        "old_label": "Other",
+        "new_label": "Other revenue",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "ambiguous subject recorded, label kept: the original describes the Other revenue line's scope",
+        "question": "case"
+      }
+    ],
+    "GOOGL-other-cloud": [
+      {
+        "subject": "Google other revenues (after cloud was set apart)",
+        "subject_kind": "metric",
+        "old_label": "Google other revenues",
+        "new_label": "Google other",
+        "reference": "REDEFINED",
+        "origin": "original",
+        "justification": "ambiguous subject recorded, label kept: the original describes the Google other line's scope",
+        "question": "case"
+      }
+    ]
+  }
+}

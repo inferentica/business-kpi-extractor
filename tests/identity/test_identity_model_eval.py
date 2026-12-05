@@ -89,6 +89,9 @@ def test_transport_failures_retry_within_the_limit_and_every_attempt_is_logged(t
     lines = [json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()]
     assert [line["status"] for line in lines] == ["transport_error", "ok"]
     assert lines[1]["prompt_tokens"] == 1000 and lines[1]["cost_cny"] == pytest.approx(ime.Pricing().cost(1000, 500))
+    # the failed attempt reported no usage: it is charged its full reservation, the answered one its reported usage
+    assert lines[0]["cost_cny"] == pytest.approx(c.reservation) and lines[0]["charged"] == "reservation"
+    assert c.spent == pytest.approx(c.reservation + ime.Pricing().cost(1000, 500))
     transport = ime.FakeTransport([ime.TransportError("timeout")] * 2)
     c = client(transport, tmp_path, max_retries=1)
     result = ime.run_case("c2", same_question(), "B", c, "run1")
@@ -111,8 +114,51 @@ def test_limits_are_checked_before_each_call_and_stop_the_run(tmp_path):
     assert [case["call"]["status"] for case in result["cases"]] == ["ok", "budget_stop", "not_sent_budget_stopped"]
     cheap = client(ime.FakeTransport(lambda body: ime.fake_reply(answer())), tmp_path, max_cny=0.01)
     with pytest.raises(ime.BudgetExceeded, match="max_cny"):
-        cheap.ask("x", ime.SYSTEM, "short prompt")            # worst case (4000 output tokens) exceeds 0.01 yuan
+        cheap.ask("x", ime.SYSTEM, "short prompt")            # the reservation (input + output limits) exceeds 0.01 yuan
     assert cheap.calls == 0 and cheap.transport.requests == []
+
+
+def test_the_reservation_is_both_limits_at_peak_prices_and_refuses_at_the_budget_edge(tmp_path):
+    limits = dict(max_prompt_tokens=6000, max_output_tokens=6000)
+    reservation = (6000 * 2 + 6000 * 8) / 1_000_000          # CNY 2 cache-miss input, CNY 8 output per million
+    assert ime.Pricing() == ime.Pricing(2.0, 0.04, 8.0)
+    exact = client(ime.FakeTransport([ime.TransportError("timeout")] * 2), tmp_path, max_cny=2 * reservation,
+                   max_retries=1, max_consecutive_failures=9, **limits)
+    assert exact.reservation == pytest.approx(reservation)
+    text, record = exact.ask("x", ime.SYSTEM, "short prompt")  # two failures, each charged its reservation: budget used up
+    assert text is None and exact.calls == 2 and exact.spent == pytest.approx(2 * reservation)
+    with pytest.raises(ime.BudgetExceeded, match="max_cny"):
+        exact.ask("y", ime.SYSTEM, "short prompt")             # nothing left to reserve: refused before sending
+    assert exact.calls == 2 and len(exact.transport.requests) == 2
+    short = client(ime.FakeTransport([]), tmp_path, max_cny=reservation * 0.999, **limits)
+    with pytest.raises(ime.BudgetExceeded):
+        short.ask("z", ime.SYSTEM, "short prompt")             # a cent short of one reservation: no request at all
+    assert short.transport.requests == []
+
+
+def test_a_failed_or_refused_request_is_a_call_charged_at_its_full_reservation(tmp_path):
+    c = client(ime.FakeTransport([RuntimeError("HTTP 400")]), tmp_path)
+    with pytest.raises(ime.StopRun):
+        c.ask("x", ime.SYSTEM, "short prompt")
+    assert c.calls == 1 and c.spent == pytest.approx(c.reservation) and c.charged_failures == 1
+    no_usage = client(ime.FakeTransport([{"id": "r1", "choices": [{"message": {"content": "{}"}}]}]), tmp_path)
+    no_usage.ask("y", ime.SYSTEM, "short prompt")
+    assert no_usage.spent == pytest.approx(no_usage.reservation)
+
+
+def test_retries_are_calls_against_the_call_limit(tmp_path):
+    c = client(ime.FakeTransport([ime.TransportError("HTTP 503"), ime.TransportError("HTTP 503")]), tmp_path,
+               max_calls=2, max_retries=5, max_consecutive_failures=9)
+    with pytest.raises(ime.BudgetExceeded, match="max_calls 2"):
+        c.ask("x", ime.SYSTEM, "short prompt")                 # two attempts used the limit; the third is refused
+    assert c.calls == 2 and c.retries == 1 and len(c.transport.requests) == 2
+
+
+def test_every_request_carries_its_output_limit(tmp_path):
+    transport = ime.FakeTransport(lambda body: ime.fake_reply(answer()))
+    c = client(transport, tmp_path, max_output_tokens=1234)
+    c.ask("x", ime.SYSTEM, "short prompt")
+    assert transport.requests[0]["max_tokens"] == 1234
 
 
 def test_a_prompt_over_its_limit_is_not_sent(tmp_path):
@@ -120,6 +166,7 @@ def test_a_prompt_over_its_limit_is_not_sent(tmp_path):
     c = client(transport, tmp_path, max_prompt_tokens=10)
     text, record = c.ask("x", ime.SYSTEM, "a long prompt " * 50)
     assert text is None and record["status"] == "not_sent_prompt_too_large" and transport.requests == []
+    assert c.calls == 0 and c.spent == 0
 
 
 def test_a_dry_run_builds_and_counts_prompts_with_no_transport(tmp_path):
@@ -135,17 +182,32 @@ def test_a_dry_run_builds_and_counts_prompts_with_no_transport(tmp_path):
 def test_credentials_come_only_from_the_named_file_or_variable(tmp_path, monkeypatch):
     key = tmp_path / "key.txt"
     key.write_text("sk-synthetic\n")
+    monkeypatch.setenv("SOME_OTHER_KEY", "sk-other")
+    monkeypatch.delenv("QUOTIVA_EVAL_DEEPSEEK_KEY", raising=False)
     assert ime.load_key(key_file=key) == "sk-synthetic"
+    with pytest.raises(ValueError, match="QUOTIVA_EVAL_DEEPSEEK_KEY"):
+        ime.load_key()                                         # unset: refused, and no other variable is consulted
     monkeypatch.setenv("QUOTIVA_EVAL_DEEPSEEK_KEY", "sk-env")
-    assert ime.load_key(key_env="QUOTIVA_EVAL_DEEPSEEK_KEY") == "sk-env"
-    for bad in ({}, {"key_file": key, "key_env": "QUOTIVA_EVAL_DEEPSEEK_KEY"}):
-        with pytest.raises(ValueError, match="exactly one"):
-            ime.load_key(**bad)
-    monkeypatch.delenv("QUOTIVA_EVAL_DEEPSEEK_KEY")
-    with pytest.raises(ValueError, match="empty"):
-        ime.load_key(key_env="QUOTIVA_EVAL_DEEPSEEK_KEY")
+    assert ime.load_key() == "sk-env"
     transport = ime.HttpTransport("sk-secret")
     assert "sk-secret" not in repr(transport)
+    # the key never reaches the log or the run's output
+    c = client(ime.FakeTransport(lambda body: ime.fake_reply(answer())), tmp_path)
+    c.ask("x", ime.SYSTEM, "short prompt")
+    assert "sk-" not in (tmp_path / "calls.jsonl").read_text()
+
+
+def test_a_live_run_without_the_credential_is_refused_before_any_request(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    monkeypatch.delenv("QUOTIVA_EVAL_DEEPSEEK_KEY", raising=False)
+    inputs = tmp_path / "inputs.json"
+    inputs.write_text(json.dumps({"cases": []}))
+    env = {k: v for k, v in __import__("os").environ.items() if k != "QUOTIVA_EVAL_DEEPSEEK_KEY"}
+    done = subprocess.run([sys.executable, "-m", "kpi_extractor.evals.identity_model_eval", "--inputs", str(inputs),
+                           "--live", "--out", str(tmp_path / "out.json"), "--sources", str(tmp_path)],
+                          capture_output=True, text=True, env=env, cwd=Path(ime.__file__).resolve().parents[2])
+    assert done.returncode != 0 and "QUOTIVA_EVAL_DEEPSEEK_KEY" in done.stderr and not (tmp_path / "out.json").exists()
 
 
 def test_the_adapter_has_no_database_control_plane_or_publication_path():
@@ -179,3 +241,12 @@ def test_repeated_transport_failures_and_a_refused_request_stop_the_run(tmp_path
     c = client(ime.FakeTransport([RuntimeError("HTTP 401")]), tmp_path)
     with pytest.raises(ime.StopRun, match="refused"):
         ime.run_case("c", same_question(), "B", c, "run1")
+
+
+def test_no_request_carries_the_case_id(tmp_path):
+    """Case ids may carry answer words (a holdout builder's naming): they never reach a prompt or a request body."""
+    transport = ime.FakeTransport(lambda body: ime.fake_reply(answer()))
+    case_id = "H3-WIDGETS-renamed-SAME-answer"
+    ime.run_case(case_id, same_question(), "C", client(transport, tmp_path), "run-x")
+    sent = json.dumps(transport.requests)
+    assert transport.requests and case_id not in sent and "renamed-SAME" not in sent

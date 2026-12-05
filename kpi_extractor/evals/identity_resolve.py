@@ -86,6 +86,7 @@ def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, Sourc
     ...}]}`, no overlaps, no URLs) as exported inputs: each document found in the cache by accession and file (never
     fetched: no CIK is given), every document treated as printing both sides. Labels listed with ";" are several lines."""
     sources, missing, converted = {}, [], []
+    cases = expand_subjects(cases)
     for case in cases:
         keys = []
         for accession, name in case.get("documents") or []:
@@ -99,10 +100,27 @@ def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, Sourc
             else:
                 missing.append(key)
         converted.append({"id": case["id"], "symbol": case.get("ticker", ""), "source_ids": keys,
+                          **({"case_id": case["case_id"], "subject": case["subject"]} if "case_id" in case else {}),
                           "old_label": " / ".join(p.strip() for p in (case.get("old_label") or "").split(";")),
                           "new_label": " / ".join(p.strip() for p in (case.get("new_label") or "").split(";")),
                           "overlaps": [], "kind": case.get("kind")})
     return {"dataset_version": "holdout", "sources": {}, "cases": converted}, sources, missing
+
+
+def expand_subjects(cases: list[dict]) -> list[dict]:
+    """The subject-aware input shape (per case a `subjects` list of {subject, old_label, new_label}) as one question per
+    subject, id `<case id>#<n>` (n from 1, in the listed order); a case without `subjects` stays one question. The
+    subject's own words are carried for reporting only: no question reads them."""
+    out = []
+    for case in cases:
+        if not case.get("subjects"):
+            out.append(case)
+            continue
+        for index, subject in enumerate(case["subjects"], start=1):
+            out.append({**{k: v for k, v in case.items() if k != "subjects"}, "id": f"{case['id']}#{index}",
+                        "case_id": case["id"], "subject": subject.get("subject", ""),
+                        "old_label": subject.get("old_label") or "", "new_label": subject.get("new_label") or ""})
+    return out
 
 
 def detail(case: dict, resolution: Resolution, seconds: float, missing_sources: list[str]) -> dict:
