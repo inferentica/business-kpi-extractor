@@ -47,6 +47,9 @@ class EvalControl:
         self.fixed_lists = fixed_lists or {}
         self.values: dict[str, list[dict]] = {}
         self.specs: dict[str, dict] = {}  # the list a run writes (fresh lists): scored against the owner's
+        # Owner-built companies run here from an empty state: the owner refresh then has no owner-decided line and reads
+        # nothing (GOOGL's five golden lines, Phase 3 finalization trace). Their misses are named, never silent.
+        self.owner_built_empty: set[str] = set()
 
     @property
     def run_id(self):
@@ -62,6 +65,8 @@ class EvalControl:
             if self.stored_lists:
                 # Production's KPI list and saved row choices, with every filing read fresh: the readers are scored
                 # without paying for (or varying with) a newly written list.
+                if (state.get("spec") or {}).get("model") == "owner":
+                    self.owner_built_empty.add(payload.get("symbol"))
                 return {"spec": state.get("spec"), "curations": state.get("curations") or [], "filings": [], "values": [],
                         "cik": cik}
             return {"spec": None, "filings": [], "values": [], "cik": cik}
@@ -94,6 +99,8 @@ def evaluate_symbol(plane: ControlPlane, symbol: str, quarters: int) -> tuple[Sy
         result = SymbolPipeline(control, symbol, quarters, not stored, log=lambda line: print(line, flush=True)).run()
     except Exception as error:  # noqa: BLE001
         result = SymbolResult(symbol, errors=[f"{type(error).__name__}: {error}"[:300]])
+    if symbol in control.owner_built_empty:
+        result.errors = [*result.errors, "owner_built_empty_state: an owner-built list run from an empty state reads nothing"]
     return result, control.values.get(symbol, []), control.specs.get(symbol)
 
 
@@ -205,6 +212,12 @@ def main(argv: list[str] | None = None) -> int:
     results = [result for result, _values, _spec in outcomes]
     captured = {symbol: values for symbol, (_result, values, _spec) in zip(symbols, outcomes)}
     report = score(golden, captured)
+    # Name the misses of owner-built companies evaluated from an empty state (their cause is the harness, not a reader).
+    owner_empty = {result.symbol for result in results if any(str(e).startswith("owner_built_empty_state") for e in result.errors)}
+    for item in report["results"]:
+        if item["symbol"] in owner_empty and item["outcome"] == "missing":
+            item["reason"] = "owner_built_empty_state"
+    report["ownerBuiltEmptyState"] = sorted(owner_empty)
     fresh = {symbol: spec for symbol, (_result, _values, spec) in zip(symbols, outcomes) if spec}
     if fresh and os.environ.get("KPI_EVAL_LISTS", "fresh") != "stored":
         owner = {}
