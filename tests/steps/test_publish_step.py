@@ -10,7 +10,7 @@ import pytest
 
 from kpi_extractor.evidence import evidence_problem
 from kpi_extractor.ops.control import ControlError
-from kpi_extractor.ops.slots import SlotBook, basis_name, definition_name
+from kpi_extractor.ops.slots import SlotBook, basis_ref_for, definition_ref_for
 from kpi_extractor.steps import publish as step
 from kpi_extractor.steps.publish_derived import DerivedReading
 from tests.ops.test_publication_v2 import COMPANY, fixture, registration, reprinted, typed
@@ -102,7 +102,7 @@ def test_a_slot_never_served_gets_a_publish_named_by_the_series_convention():
     assert [o["status"] for o in outcomes] == ["sent"]
     (request,) = control.published()
     assert [(o["kpi_key"], o["basis_ref"], o["definition_ref"]) for o in request["observations"]] == [
-        ("europe", basis_name(COMPANY, "segments"), definition_name(COMPANY, "segments", "europe")),
+        ("europe", basis_ref_for(COMPANY, "segments"), definition_ref_for(COMPANY, "segments", "europe")),
         ("asia", "basis:co_fixture:segments:1", "def:co_fixture:segments:asia:1")]
     assert [(e["type"], e["predecessor_event_id"]) for e in request["events"]] == [("PUBLISH", None), ("PUBLISH", None)]
     assert request["source_documents"] == [registration()] and request["actor"]["kind"] == "extractor"

@@ -49,11 +49,11 @@ from ..domain.derivation import exact
 from ..registry.view import CONTINUOUS, SEPARATE, RegistryView, covers, period_rank
 
 
-def definition_name(company_id: str, group_key: str, kpi_key: str) -> str:
+def definition_ref_for(company_id: str, group_key: str, kpi_key: str) -> str:
     return f"def:{company_id}:{group_key}:{kpi_key}:1"
 
 
-def basis_name(company_id: str, group_key: str) -> str:
+def basis_ref_for(company_id: str, group_key: str) -> str:
     return f"basis:{company_id}:{group_key}:1"
 
 
@@ -198,14 +198,14 @@ class SlotBook:
         if len(served) == 1:
             return served[0]
         series = self._series(company, row)
-        return series[-1]["basis_ref"] if series else basis_name(company, row["group_key"])
+        return series[-1]["basis_ref"] if series else basis_ref_for(company, row["group_key"])
 
     def definition_of(self, company: str, row: dict, basis: str) -> str:
         head = self.head(company, row, basis)
         if head and head.get("definition_ref"):
             return head["definition_ref"]
         series = [slot for slot in self._series(company, row) if slot.get("definition_ref")]
-        return series[-1]["definition_ref"] if series else definition_name(company, row["group_key"], row["kpi_key"])
+        return series[-1]["definition_ref"] if series else definition_ref_for(company, row["group_key"], row["kpi_key"])
 
     def head(self, company: str, row: dict, basis: str) -> dict | None:
         return self.slots.get(_slot_key(company, row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"],
