@@ -175,7 +175,7 @@ def run(company_id: str = "co_fixture") -> dict:
         if plan.state == "established":
             resolved.add((plan.series[0], normalized(d.label)))
         if plan.state in ("held", "unsupported") and d.kind != "reporting_change":
-            held.add((d.signature.get("group", d.group_key).replace("table:", ""), normalized(d.label)))
+            held.add((d.signature.get("group", d.group_key).replace("table:", "").split("~")[0], normalized(d.label)))
     q2 = score(expected["q2_2026"], found, resolved, ready, held)
     view = view_after(RegistryView(company_id), request)
     after = successor_known(known, result)
@@ -185,7 +185,7 @@ def run(company_id: str = "co_fixture") -> dict:
     for (group, kpi), value in {**q3_outcome.refreshed, **table_read}.items():
         found3[(group, normalized(label_after.get((group, kpi), kpi)), "2026-Q3")] = value
         resolved3.add((group, normalized(label_after.get((group, kpi), kpi))))
-    held3 = {(p.discovery.signature.get("group", p.discovery.group_key).replace("table:", ""), normalized(p.discovery.label))
+    held3 = {(p.discovery.signature.get("group", p.discovery.group_key).replace("table:", "").split("~")[0], normalized(p.discovery.label))
              for p in q3_plans if p.state in ("held", "unsupported") and p.discovery.kind != "reporting_change"}
     q3 = score(expected["q3_2026"], found3, resolved3, set(), held3)
     new_identities_q3 = [p for p in q3_plans if p.state == "established"]

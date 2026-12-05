@@ -14,16 +14,16 @@
    "held": 2
   },
   "metrics": [
-   "geography.apac",
-   "geography.emea",
-   "geography.hedging_gains_losses",
-   "geography.other_americas",
-   "geography.united_states",
-   "products.google_network",
-   "products.google_search_and_other",
-   "products.google_subscriptions_platforms_and_devices",
-   "products.youtube_ads",
-   "segments.hedging_gains_losses"
+   "geography.apac~209a17e4",
+   "geography.emea~1a2b6c36",
+   "geography.hedging_gains_losses~35533086",
+   "geography.other_americas~8d32d98e",
+   "geography.united_states~1bcf3d0d",
+   "products.google_network~339b73af",
+   "products.google_search_and_other~04cc0d86",
+   "products.google_subscriptions_platforms_and_devices~355e5f8f",
+   "products.youtube_ads~d60f1694",
+   "segments.hedging_gains_losses~380e5678"
   ],
   "relationships": [],
   "documents": [
@@ -2404,7 +2404,7 @@
     "reader_version": "p3-1"
    },
    {
-    "ref": "q_print_8388ff077ac0",
+    "ref": "q_print_2239f47898d3",
     "company_id": "co_fixture",
     "kind": "table",
     "purpose": "definition",
@@ -2429,7 +2429,7 @@
     "reader_version": "p3-1"
    },
    {
-    "ref": "q_print_dfc396528c4e",
+    "ref": "q_print_6355caaa2b46",
     "company_id": "co_fixture",
     "kind": "table",
     "purpose": "definition",
@@ -2457,7 +2457,7 @@
   "entities": [
    {
     "company_id": "co_fixture",
-    "entity_key": "product:google_search_and_other",
+    "entity_key": "product:google_search_and_other~8e71ef85",
     "kind": "product",
     "evidence_ids": [
      "&q_print_c06b5cec2e67"
@@ -2466,7 +2466,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "product:youtube_ads",
+    "entity_key": "product:youtube_ads~0ef8c496",
     "kind": "product",
     "evidence_ids": [
      "&q_print_5a66b1a50744"
@@ -2475,7 +2475,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "product:google_network",
+    "entity_key": "product:google_network~161d8c92",
     "kind": "product",
     "evidence_ids": [
      "&q_print_e85ac8111775"
@@ -2484,7 +2484,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "product:google_subscriptions_platforms_and_devices",
+    "entity_key": "product:google_subscriptions_platforms_and_devices~e728e41d",
     "kind": "product",
     "evidence_ids": [
      "&q_print_ad7b0074e8a7"
@@ -2493,7 +2493,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "geography:united_states",
+    "entity_key": "geography:united_states~4aa968cc",
     "kind": "geography",
     "evidence_ids": [
      "&q_print_102ec40fe1c3"
@@ -2502,7 +2502,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "geography:emea",
+    "entity_key": "geography:emea~8fe3b737",
     "kind": "geography",
     "evidence_ids": [
      "&q_print_646d1162329a"
@@ -2511,7 +2511,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "geography:apac",
+    "entity_key": "geography:apac~6e40f191",
     "kind": "geography",
     "evidence_ids": [
      "&q_print_926dc44e6b0a"
@@ -2520,7 +2520,7 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "geography:other_americas",
+    "entity_key": "geography:other_americas~8eccef3b",
     "kind": "geography",
     "evidence_ids": [
      "&q_print_14ce2709f103"
@@ -2529,19 +2529,19 @@
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "business:hedging_gains_losses",
+    "entity_key": "business:hedging_gains_losses~8a657f78",
     "kind": "other",
     "evidence_ids": [
-     "&q_print_8388ff077ac0"
+     "&q_print_2239f47898d3"
     ],
     "description": "Hedging gains (losses)"
    },
    {
     "company_id": "co_fixture",
-    "entity_key": "segment:hedging_gains_losses",
+    "entity_key": "segment:hedging_gains_losses~9898c065",
     "kind": "segment",
     "evidence_ids": [
-     "&q_print_dfc396528c4e"
+     "&q_print_6355caaa2b46"
     ],
     "description": "Hedging gains (losses)"
    }
@@ -2549,8 +2549,8 @@
   "metrics": [
    {
     "company_id": "co_fixture",
-    "metric_key": "products.google_search_and_other",
-    "entity_key": "product:google_search_and_other",
+    "metric_key": "products.google_search_and_other~04cc0d86",
+    "entity_key": "product:google_search_and_other~8e71ef85",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2560,8 +2560,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "products.youtube_ads",
-    "entity_key": "product:youtube_ads",
+    "metric_key": "products.youtube_ads~d60f1694",
+    "entity_key": "product:youtube_ads~0ef8c496",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2571,8 +2571,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "products.google_network",
-    "entity_key": "product:google_network",
+    "metric_key": "products.google_network~339b73af",
+    "entity_key": "product:google_network~161d8c92",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2582,8 +2582,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "products.google_subscriptions_platforms_and_devices",
-    "entity_key": "product:google_subscriptions_platforms_and_devices",
+    "metric_key": "products.google_subscriptions_platforms_and_devices~355e5f8f",
+    "entity_key": "product:google_subscriptions_platforms_and_devices~e728e41d",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2593,8 +2593,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "geography.united_states",
-    "entity_key": "geography:united_states",
+    "metric_key": "geography.united_states~1bcf3d0d",
+    "entity_key": "geography:united_states~4aa968cc",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2604,8 +2604,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "geography.emea",
-    "entity_key": "geography:emea",
+    "metric_key": "geography.emea~1a2b6c36",
+    "entity_key": "geography:emea~8fe3b737",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2615,8 +2615,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "geography.apac",
-    "entity_key": "geography:apac",
+    "metric_key": "geography.apac~209a17e4",
+    "entity_key": "geography:apac~6e40f191",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2626,8 +2626,8 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "geography.other_americas",
-    "entity_key": "geography:other_americas",
+    "metric_key": "geography.other_americas~8d32d98e",
+    "entity_key": "geography:other_americas~8eccef3b",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
@@ -2637,23 +2637,23 @@
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "geography.hedging_gains_losses",
-    "entity_key": "business:hedging_gains_losses",
+    "metric_key": "geography.hedging_gains_losses~35533086",
+    "entity_key": "business:hedging_gains_losses~8a657f78",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
-     "&q_print_8388ff077ac0"
+     "&q_print_2239f47898d3"
     ],
     "description": "Hedging gains (losses) revenue"
    },
    {
     "company_id": "co_fixture",
-    "metric_key": "segments.hedging_gains_losses",
-    "entity_key": "segment:hedging_gains_losses",
+    "metric_key": "segments.hedging_gains_losses~380e5678",
+    "entity_key": "segment:hedging_gains_losses~9898c065",
     "measure": "revenue",
     "measure_type": "amount",
     "evidence_ids": [
-     "&q_print_dfc396528c4e"
+     "&q_print_6355caaa2b46"
     ],
     "description": "Hedging gains (losses) revenue"
    }
@@ -2666,14 +2666,20 @@
     "kpi_key": "google_search_and_other",
     "version": 1,
     "description": "Google Search & other: revenue as printed",
-    "metric_key": "products.google_search_and_other",
+    "metric_key": "products.google_search_and_other~04cc0d86",
     "evidence_ids": [
      "&q_print_c06b5cec2e67"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Google Search & other",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "ProductOrServiceAxis": "GoogleSearchOtherMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2683,14 +2689,20 @@
     "kpi_key": "youtube_ads",
     "version": 1,
     "description": "YouTube ads: revenue as printed",
-    "metric_key": "products.youtube_ads",
+    "metric_key": "products.youtube_ads~d60f1694",
     "evidence_ids": [
      "&q_print_5a66b1a50744"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "YouTube ads",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "ProductOrServiceAxis": "YouTubeAdvertisingRevenueMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2700,14 +2712,20 @@
     "kpi_key": "google_network",
     "version": 1,
     "description": "Google Network: revenue as printed",
-    "metric_key": "products.google_network",
+    "metric_key": "products.google_network~339b73af",
     "evidence_ids": [
      "&q_print_e85ac8111775"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Google Network",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "ProductOrServiceAxis": "GoogleNetworkMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2717,14 +2735,20 @@
     "kpi_key": "google_subscriptions_platforms_and_devices",
     "version": 1,
     "description": "Google subscriptions, platforms, and devices: revenue as printed",
-    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "metric_key": "products.google_subscriptions_platforms_and_devices~355e5f8f",
     "evidence_ids": [
      "&q_print_ad7b0074e8a7"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Google subscriptions, platforms, and devices",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "ProductOrServiceAxis": "SubscriptionsPlatformsAndDevicesRevenueMember",
+      "StatementBusinessSegmentsAxis": "GoogleServicesMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2734,14 +2758,19 @@
     "kpi_key": "united_states",
     "version": 1,
     "description": "United States: revenue as printed",
-    "metric_key": "geography.united_states",
+    "metric_key": "geography.united_states~1bcf3d0d",
     "evidence_ids": [
      "&q_print_102ec40fe1c3"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "United States",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementGeographicalAxis": "US"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2751,14 +2780,19 @@
     "kpi_key": "emea",
     "version": 1,
     "description": "EMEA: revenue as printed",
-    "metric_key": "geography.emea",
+    "metric_key": "geography.emea~1a2b6c36",
     "evidence_ids": [
      "&q_print_646d1162329a"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "EMEA",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementGeographicalAxis": "EMEAMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2768,14 +2802,19 @@
     "kpi_key": "apac",
     "version": 1,
     "description": "APAC: revenue as printed",
-    "metric_key": "geography.apac",
+    "metric_key": "geography.apac~209a17e4",
     "evidence_ids": [
      "&q_print_926dc44e6b0a"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "APAC",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementGeographicalAxis": "AsiaPacificMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2785,14 +2824,19 @@
     "kpi_key": "other_americas",
     "version": 1,
     "description": "Other Americas: revenue as printed",
-    "metric_key": "geography.other_americas",
+    "metric_key": "geography.other_americas~8d32d98e",
     "evidence_ids": [
      "&q_print_14ce2709f103"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Other Americas",
-     "source": "xbrl"
+     "source": "xbrl",
+     "members": {
+      "StatementGeographicalAxis": "AmericasExcludingUnitedStatesMember"
+     },
+     "unit": "currency",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
     }
    },
    {
@@ -2802,14 +2846,18 @@
     "kpi_key": "hedging_gains_losses",
     "version": 1,
     "description": "Hedging gains (losses): revenue as printed",
-    "metric_key": "geography.hedging_gains_losses",
+    "metric_key": "geography.hedging_gains_losses~35533086",
     "evidence_ids": [
-     "&q_print_8388ff077ac0"
+     "&q_print_2239f47898d3"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Hedging gains (losses)",
-     "source": "table"
+     "source": "table",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
+     "section": "",
+     "unit": "currency",
+     "total": "total revenue"
     }
    },
    {
@@ -2819,14 +2867,18 @@
     "kpi_key": "hedging_gains_losses",
     "version": 1,
     "description": "Hedging gains (losses): revenue as printed",
-    "metric_key": "segments.hedging_gains_losses",
+    "metric_key": "segments.hedging_gains_losses~380e5678",
     "evidence_ids": [
-     "&q_print_dfc396528c4e"
+     "&q_print_6355caaa2b46"
     ],
     "terms": {
      "measure": "revenue",
      "entity": "Hedging gains (losses)",
-     "source": "table"
+     "source": "table",
+     "group": "segments",
+     "section": "revenues",
+     "unit": "currency",
+     "total": "total revenue"
     }
    }
   ],
@@ -2861,7 +2913,7 @@
     "group_key": "segments",
     "label": "segments (original)",
     "evidence_ids": [
-     "&q_print_dfc396528c4e"
+     "&q_print_6355caaa2b46"
     ],
     "terms": {
      "structure": "original"
@@ -2870,11 +2922,11 @@
   ],
   "series_links": [
    {
-    "link_id": "ea0e3a5b-3b19-5ad8-8425-ee79b6be1f5c",
+    "link_id": "929ca2fc-e4e9-567a-9654-4bc47a0a405d",
     "company_id": "co_fixture",
     "group_key": "products",
     "kpi_key": "google_search_and_other",
-    "metric_key": "products.google_search_and_other",
+    "metric_key": "products.google_search_and_other~04cc0d86",
     "status": "established",
     "evidence_ids": [
      "&q_print_c06b5cec2e67"
@@ -2884,11 +2936,11 @@
     "basis_ref": "basis:co_fixture:products:original"
    },
    {
-    "link_id": "73f10a37-6008-5600-9b08-36e1d2e8d0f9",
+    "link_id": "f8c581df-9eb3-5b70-b3fc-070450c0d72e",
     "company_id": "co_fixture",
     "group_key": "products",
     "kpi_key": "youtube_ads",
-    "metric_key": "products.youtube_ads",
+    "metric_key": "products.youtube_ads~d60f1694",
     "status": "established",
     "evidence_ids": [
      "&q_print_5a66b1a50744"
@@ -2898,11 +2950,11 @@
     "basis_ref": "basis:co_fixture:products:original"
    },
    {
-    "link_id": "7bea83f0-7382-55ec-a53d-17f48c8cc791",
+    "link_id": "699c174c-c3dc-5295-9c98-0fcbc3754d9f",
     "company_id": "co_fixture",
     "group_key": "products",
     "kpi_key": "google_network",
-    "metric_key": "products.google_network",
+    "metric_key": "products.google_network~339b73af",
     "status": "established",
     "evidence_ids": [
      "&q_print_e85ac8111775"
@@ -2912,11 +2964,11 @@
     "basis_ref": "basis:co_fixture:products:original"
    },
    {
-    "link_id": "8bc5d480-1a7d-5600-ac2e-cfd6316f3706",
+    "link_id": "0276c6ac-e4e9-546b-9bcd-d54674927a18",
     "company_id": "co_fixture",
     "group_key": "products",
     "kpi_key": "google_subscriptions_platforms_and_devices",
-    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "metric_key": "products.google_subscriptions_platforms_and_devices~355e5f8f",
     "status": "established",
     "evidence_ids": [
      "&q_print_ad7b0074e8a7"
@@ -2926,11 +2978,11 @@
     "basis_ref": "basis:co_fixture:products:original"
    },
    {
-    "link_id": "07dd661c-23f7-59d0-ab54-76e362929de1",
+    "link_id": "28829d67-c4c3-5c12-a331-b60cd256706e",
     "company_id": "co_fixture",
     "group_key": "geography",
     "kpi_key": "united_states",
-    "metric_key": "geography.united_states",
+    "metric_key": "geography.united_states~1bcf3d0d",
     "status": "established",
     "evidence_ids": [
      "&q_print_102ec40fe1c3"
@@ -2940,11 +2992,11 @@
     "basis_ref": "basis:co_fixture:geography:original"
    },
    {
-    "link_id": "95b424c6-680d-5321-9731-24005247bad9",
+    "link_id": "66d441e5-3ee8-511c-bbab-849bc29aed34",
     "company_id": "co_fixture",
     "group_key": "geography",
     "kpi_key": "emea",
-    "metric_key": "geography.emea",
+    "metric_key": "geography.emea~1a2b6c36",
     "status": "established",
     "evidence_ids": [
      "&q_print_646d1162329a"
@@ -2954,11 +3006,11 @@
     "basis_ref": "basis:co_fixture:geography:original"
    },
    {
-    "link_id": "12c30488-40ce-543e-9c90-b86f8ce972ac",
+    "link_id": "04c6979b-6a06-5a72-b215-29ebd1754cb8",
     "company_id": "co_fixture",
     "group_key": "geography",
     "kpi_key": "apac",
-    "metric_key": "geography.apac",
+    "metric_key": "geography.apac~209a17e4",
     "status": "established",
     "evidence_ids": [
      "&q_print_926dc44e6b0a"
@@ -2968,11 +3020,11 @@
     "basis_ref": "basis:co_fixture:geography:original"
    },
    {
-    "link_id": "9baebcfa-95c5-5719-be6f-fa632647ffdd",
+    "link_id": "4d2c2754-70aa-5923-864e-dd623c8c37b4",
     "company_id": "co_fixture",
     "group_key": "geography",
     "kpi_key": "other_americas",
-    "metric_key": "geography.other_americas",
+    "metric_key": "geography.other_americas~8d32d98e",
     "status": "established",
     "evidence_ids": [
      "&q_print_14ce2709f103"
@@ -2982,28 +3034,28 @@
     "basis_ref": "basis:co_fixture:geography:original"
    },
    {
-    "link_id": "d19fe36a-f4ef-5734-8db8-278fea8cfbe0",
+    "link_id": "a36ce5d4-fa70-5c3e-a0ef-c4163b1147ac",
     "company_id": "co_fixture",
     "group_key": "geography",
     "kpi_key": "hedging_gains_losses",
-    "metric_key": "geography.hedging_gains_losses",
+    "metric_key": "geography.hedging_gains_losses~35533086",
     "status": "established",
     "evidence_ids": [
-     "&q_print_8388ff077ac0"
+     "&q_print_2239f47898d3"
     ],
     "decided_by": "resolver:p3-1",
     "definition_ref": "def:co_fixture:geography:hedging_gains_losses:1",
     "basis_ref": "basis:co_fixture:geography:original"
    },
    {
-    "link_id": "81d8db3f-a2c7-54a9-9cb0-8228adfaa822",
+    "link_id": "a176a778-cb19-5ff1-8d55-3074b6b5acd2",
     "company_id": "co_fixture",
     "group_key": "segments",
     "kpi_key": "hedging_gains_losses",
-    "metric_key": "segments.hedging_gains_losses",
+    "metric_key": "segments.hedging_gains_losses~380e5678",
     "status": "established",
     "evidence_ids": [
-     "&q_print_dfc396528c4e"
+     "&q_print_6355caaa2b46"
     ],
     "decided_by": "resolver:p3-1",
     "definition_ref": "def:co_fixture:segments:hedging_gains_losses:1",
@@ -3222,14 +3274,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "section": "",
-     "row": "united states"
+     "row": "united states",
+     "total": "total revenue"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
      "label": "United States",
-     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "measure": "revenue",
      "periods": [
       "2025-Q2",
@@ -3269,14 +3322,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "section": "",
-     "row": "emea"
+     "row": "emea",
+     "total": "total revenue"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
      "label": "EMEA",
-     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "measure": "revenue",
      "periods": [
       "2025-Q2",
@@ -3316,14 +3370,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "section": "",
-     "row": "apac"
+     "row": "apac",
+     "total": "total revenue"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
      "label": "APAC",
-     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "measure": "revenue",
      "periods": [
       "2025-Q2",
@@ -3363,14 +3418,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "section": "",
-     "row": "other americas"
+     "row": "other americas",
+     "total": "total revenue"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
      "label": "Other Americas",
-     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "measure": "revenue",
      "periods": [
       "2025-Q2",
@@ -3387,14 +3443,15 @@
     "kind": "new_table_metric",
     "signature": {
      "source": "table",
-     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "section": "",
-     "row": "hedging gains losses"
+     "row": "hedging gains losses",
+     "total": "total revenue"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
      "label": "Hedging gains (losses)",
-     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo",
+     "group_key": "table:saggregated_by_geography_based_on_the_addresses_of_our_custo~total_revenue",
      "measure": "revenue",
      "periods": [
       "2025-Q2",
@@ -3413,7 +3470,8 @@
      "source": "table",
      "group": "segments",
      "section": "revenues",
-     "row": "hedging gains losses"
+     "row": "hedging gains losses",
+     "total": "total revenue"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
@@ -3437,7 +3495,8 @@
      "source": "table",
      "group": "segment_income",
      "section": "operating income loss",
-     "row": "alphabet level activities"
+     "row": "alphabet level activities",
+     "total": "total income from operation"
     },
     "document_ref": "doc_d05eb20fa66a6d40760bf30de7b910f9db08aa69eef0a66ca841cd1246bb6225",
     "summary": {
@@ -3459,7 +3518,7 @@
    {
     "candidate": "c3",
     "state": "established",
-    "metric_key": "products.google_search_and_other",
+    "metric_key": "products.google_search_and_other~04cc0d86",
     "series": {
      "group_key": "products",
      "kpi_key": "google_search_and_other"
@@ -3471,7 +3530,7 @@
    {
     "candidate": "c4",
     "state": "established",
-    "metric_key": "products.youtube_ads",
+    "metric_key": "products.youtube_ads~d60f1694",
     "series": {
      "group_key": "products",
      "kpi_key": "youtube_ads"
@@ -3483,7 +3542,7 @@
    {
     "candidate": "c5",
     "state": "established",
-    "metric_key": "products.google_network",
+    "metric_key": "products.google_network~339b73af",
     "series": {
      "group_key": "products",
      "kpi_key": "google_network"
@@ -3500,7 +3559,7 @@
    {
     "candidate": "c7",
     "state": "established",
-    "metric_key": "products.google_subscriptions_platforms_and_devices",
+    "metric_key": "products.google_subscriptions_platforms_and_devices~355e5f8f",
     "series": {
      "group_key": "products",
      "kpi_key": "google_subscriptions_platforms_and_devices"
@@ -3512,7 +3571,7 @@
    {
     "candidate": "c8",
     "state": "established",
-    "metric_key": "geography.united_states",
+    "metric_key": "geography.united_states~1bcf3d0d",
     "series": {
      "group_key": "geography",
      "kpi_key": "united_states"
@@ -3524,7 +3583,7 @@
    {
     "candidate": "c9",
     "state": "established",
-    "metric_key": "geography.united_states",
+    "metric_key": "geography.united_states~1bcf3d0d",
     "series": {
      "group_key": "geography",
      "kpi_key": "united_states"
@@ -3536,7 +3595,7 @@
    {
     "candidate": "c10",
     "state": "established",
-    "metric_key": "geography.emea",
+    "metric_key": "geography.emea~1a2b6c36",
     "series": {
      "group_key": "geography",
      "kpi_key": "emea"
@@ -3548,7 +3607,7 @@
    {
     "candidate": "c11",
     "state": "established",
-    "metric_key": "geography.emea",
+    "metric_key": "geography.emea~1a2b6c36",
     "series": {
      "group_key": "geography",
      "kpi_key": "emea"
@@ -3560,7 +3619,7 @@
    {
     "candidate": "c12",
     "state": "established",
-    "metric_key": "geography.apac",
+    "metric_key": "geography.apac~209a17e4",
     "series": {
      "group_key": "geography",
      "kpi_key": "apac"
@@ -3572,7 +3631,7 @@
    {
     "candidate": "c13",
     "state": "established",
-    "metric_key": "geography.apac",
+    "metric_key": "geography.apac~209a17e4",
     "series": {
      "group_key": "geography",
      "kpi_key": "apac"
@@ -3584,7 +3643,7 @@
    {
     "candidate": "c14",
     "state": "established",
-    "metric_key": "geography.other_americas",
+    "metric_key": "geography.other_americas~8d32d98e",
     "series": {
      "group_key": "geography",
      "kpi_key": "other_americas"
@@ -3596,7 +3655,7 @@
    {
     "candidate": "c15",
     "state": "established",
-    "metric_key": "geography.other_americas",
+    "metric_key": "geography.other_americas~8d32d98e",
     "series": {
      "group_key": "geography",
      "kpi_key": "other_americas"
@@ -3608,25 +3667,25 @@
    {
     "candidate": "c16",
     "state": "established",
-    "metric_key": "geography.hedging_gains_losses",
+    "metric_key": "geography.hedging_gains_losses~35533086",
     "series": {
      "group_key": "geography",
      "kpi_key": "hedging_gains_losses"
     },
     "evidence_ids": [
-     "&q_print_8388ff077ac0"
+     "&q_print_2239f47898d3"
     ]
    },
    {
     "candidate": "c17",
     "state": "established",
-    "metric_key": "segments.hedging_gains_losses",
+    "metric_key": "segments.hedging_gains_losses~380e5678",
     "series": {
      "group_key": "segments",
      "kpi_key": "hedging_gains_losses"
     },
     "evidence_ids": [
-     "&q_print_dfc396528c4e"
+     "&q_print_6355caaa2b46"
     ]
    },
    {

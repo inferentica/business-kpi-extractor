@@ -59,8 +59,8 @@ def test_new_row_of_a_known_group_and_unsupported_operating_statistics():
     assert ee.status == "open" and [(r.fiscal_year, r.value, r.role) for r in ee.readings] == \
         [("2026", 181981000, "current"), ("2025", 220504000, "comparative")]
     assert ee.readings[0].evidence[0].completeness == "reproducible"
-    assert {d.label for (g, _), d in new.items() if g == "table:payers"} == {"Tinder", "Everyone Everywhere", "Total"}
-    assert all(d.status == "unsupported" for (g, _), d in new.items() if g == "table:payers")
+    assert {d.label for (g, _), d in new.items() if g == "table:payers~total"} == {"Tinder", "Everyone Everywhere", "Total"}
+    assert all(d.status == "unsupported" for (g, _), d in new.items() if g == "table:payers~total")
     assert [r.value for r in carried[("segments", "seg_tinder")]] == [469413000, 476701000]
     assert not any("Cost" in d.label or "Selling" in d.label for d in found)          # a statement's costs: no candidates
 

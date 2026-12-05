@@ -93,6 +93,12 @@ class Filing:
         key = next((name for name in catalog if name.endswith("_" + member) and name.split("_", 1)[1] == member), None)
         return official_labels(catalog)(key.replace("_", ":", 1)) if key else None
 
+    @cached_property
+    def inline_cells(self) -> dict:
+        """Where each inline XBRL fact's elements sit in the document's tables (equivalence.inline_cells)."""
+        from .equivalence import inline_cells
+        return inline_cells(self.raw, self.registration.document_ref)
+
     def fact_evidence(self, fact: Fact):
         """XBRL evidence for a fact: located in the inline document by its frame row and confirmed there, reopened in the
         registered bytes."""
@@ -145,6 +151,7 @@ def process_filing(filing: Filing, known: Known, *, tables: bool = True, sentenc
         outcome.xbrl = XbrlDiscovery(filing.company_id, known, filing.label, filing.fiscal, filing.fact_evidence).discover(
             filing.facts, filing.period_end, duration, filing.registration.document_ref)
         outcome.discoveries += outcome.xbrl.discoveries
+        locate_printings(outcome.xbrl.discoveries, filing)
     if tables:
         values = refresh_known(known, filing.facts, filing.period_end, duration)[0] if filing.facts else {}
         found, _carried = TableDiscovery(filing.company_id, known, filing.fiscal, filing.registration, filing.raw,
@@ -169,34 +176,34 @@ def process_filing(filing: Filing, known: Known, *, tables: bool = True, sentenc
     return outcome
 
 
+def locate_printings(discoveries: list[Discovery], filing: Filing) -> None:
+    """Each XBRL reading's printed cells: the table cells its fact's inline elements sit in (equivalence.locate) — the
+    positive evidence that a table reading is the same printed figure."""
+    from .equivalence import locate
+    cells = filing.inline_cells
+    for discovery in discoveries:
+        for reading in discovery.readings:
+            reading.located = locate(reading, cells)
+
+
 def attach_printings(discoveries: list[Discovery], filing: Filing) -> None:
-    """Each XBRL discovery's printing: the table row with its label whose period cell prints the fact's figure at the
-    table's scale (the cell the inline tag sits in), as reopenable table evidence beside the XBRL record."""
+    """Each XBRL discovery's printing, as reopenable table evidence beside the XBRL record: the table cell its fact's
+    inline element sits in (`Reading.located`), whatever the row is labelled. A table row whose label, period and figure
+    only agree with the fact is not its printing and is never attached."""
     from ..readers.table_evidence import table_evidence
-    from .model import normalized
-    from .tables import _amount, column_periods
-    from decimal import Decimal
-    rows = []
-    for table in filing.parsed.tables.values():
-        columns = column_periods(table)
-        if not columns:
-            continue
-        structure = table.structure()
-        for row in range(structure.header_rows, len(table.rows)):
-            rows.append((table, row, normalized(structure.cell(row, 1).row_label), columns))
     for discovery in discoveries:
         if discovery.kind != "new_member":
             continue
         for reading in discovery.readings:
-            for table, row, label, columns in rows:
-                if label != normalized(discovery.label):
+            for cell in reading.located:
+                if cell.document_ref != filing.registration.document_ref or cell.table not in filing.parsed.tables:
                     continue
-                column = next((c for c in columns if c.end.isoformat() == reading.period_end and c.months == 3), None)
-                cell = table.cell(row, column.index) if column else None
-                if cell and _amount(cell, table.declared_scale() or 1.0) == Decimal(str(reading.value)):
-                    record = table_evidence(filing.parsed, table.id, row, column.index, filing.registration, filing.raw)
+                try:
+                    record = table_evidence(filing.parsed, cell.table, cell.row, cell.col, filing.registration, filing.raw)
+                except ValueError:
+                    continue
+                if record.completeness == "reproducible" and record not in reading.evidence:
                     reading.evidence = tuple(reading.evidence) + (record,)
-                    break
 
 
 def readings_by_period(discovery: Discovery) -> dict[tuple[str, str], Reading]:

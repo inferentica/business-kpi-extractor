@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from kpi_extractor.discovery.establish import Establisher, printing_quote, reevaluate, view_after
-from kpi_extractor.discovery.model import Known
+from kpi_extractor.discovery.model import Known, context_digest
 from kpi_extractor.discovery.tables import TableDiscovery
 from kpi_extractor.documents.document import parse_document
 from kpi_extractor.registry.view import RegistryView
@@ -40,7 +40,10 @@ def test_new_row_is_established_with_registry_sections_and_unsupported_ones_stay
     found, source = discover()
     result = establish(RegistryView("co"), found, source)
     request = result.request
-    assert [m["metric_key"] for m in request["metrics"]] == ["segments.everyone_everywhere"]
+    # The metric key is the series and a digest of the line's context (§5.2), never the label slug alone.
+    assert [m["metric_key"] for m in request["metrics"]] == ["segments.everyone_everywhere~" + context_digest(
+        next(d for d in found if d.label == "Everyone Everywhere" and d.status == "open"))]
+    assert [(l["group_key"], l["kpi_key"]) for l in request["series_links"]] == [("segments", "everyone_everywhere")]
     assert [(o["fiscal_year"], o["value"]) for o in request["observations"]] == [("2025", "220504000"), ("2026", "181981000")]
     assert [e["reason_code"] for e in request["events"]] == ["backfill", "first_disclosure"]
     states = {s["state"] for s in request["candidate_states"]}
