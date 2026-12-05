@@ -41,6 +41,8 @@ def request_sections(resolution: Resolution, company_id: str, old_series: list[t
     for name in ("conflicting", "missing", "questions"):
         if getattr(resolution, name):
             decision[name] = list(getattr(resolution, name))
+    if resolution.also:      # other relationships stated at the same time: context, never a second label
+        decision["also_stated"] = [{"type": a["type"], "quote": a["quote"]} for a in resolution.also]
     request: dict = {}
     if resolution.outcome == DECIDED and resolution.type != "UNCERTAIN":
         type_ = resolution.type

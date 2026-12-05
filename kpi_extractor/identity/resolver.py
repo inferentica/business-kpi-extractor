@@ -28,7 +28,7 @@ from .candidates import (COMPARATIVE, ISSUER_REFERENCE, NUMBERS_AGREE, NUMBERS_D
                          label_signals, number_signals)
 from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REVISED, SCOPE, SPLIT, UNCHANGED,
-                         Line, Statement, find_definitions, find_group_statements, find_statements)
+                         Line, Statement, core, find_definitions, find_group_statements, find_statements)
 
 DECIDER = f"resolver:{RESOLVER_VERSION}"
 ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
@@ -36,7 +36,8 @@ ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
 ENTITY_CHANGES = frozenset({"REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "BASIS_CHANGE"})
 # A sentence that states the before and the after itself ("previously included in X, now part of Y").
 _DELTA = re.compile(r"\bpreviously\b|\bformerly\b|\bprior to\b|\badditionally includes?\b|\bno longer includes?\b|"
-                    r"\bnow (?:includes?|part of)\b|\bbecame part of\b|\b(?:inclusion|addition) of\b|\bfrom\b.{0,120}\b(?:to|into)\b|\bcombin\w+\b.{0,80}\bwith\b", re.I)
+                    r"\bnow (?:includes?|part of)\b|\bbecame part of\b|\b(?:inclusion|addition) of\b|\bfrom\b.{0,120}\b(?:to|into)\b|\bcombin\w+\b.{0,80}\bwith\b|"
+                    r"\b(?:combin\w+|merg\w+)\b.{0,200}\binto\b|\bbroken (?:out|down) into\b", re.I)
 _PRECEDENCE = ("SPLIT", "MERGED", "BASIS_CHANGE", "REDEFINED", "RECLASSIFIED")
 
 
@@ -67,6 +68,7 @@ class Question:
     old_series: tuple[str, str] | None = None
     new_series: tuple[str, str] | None = None
     period: dict | None = None
+    measure: str | None = None         # the series' measure (revenue, operating_income, ...) when known
 
 
 @dataclass
@@ -84,6 +86,9 @@ class Resolution:
     candidate: Candidate | None = None
     metric_id: str | None = None
     via: dict = field(default_factory=dict)     # established: the mapping or relationship that carries it
+    # Other relationships the issuer states at the same time (a rename beside a scope change, a reclassification beside
+    # a redefinition): context recorded with the decision, never a second forced label.
+    also: list[dict] = field(default_factory=list)
 
     @property
     def complete(self) -> bool:
@@ -93,11 +98,17 @@ class Resolution:
             return True
         if not purposes & {"relationship", "continuity"}:
             return False
+        if self.type == "NEW":            # no predecessor: the new line's definition is all there is to quote
+            return "new_definition" in purposes
+        if self.type == "DISCONTINUED":   # no successor: the old line's definition
+            return "old_definition" in purposes
         return self.type in CONTINUOUS or {"old_definition", "new_definition"} <= purposes
 
 
 def _change_type(statement: Statement) -> str | None:
     kinds = statement.changes
+    if kinds == {BASIS} and UNCHANGED in statement.kinds:
+        return None        # an accounting or methodology change the issuer says did not affect the line
     if SPLIT in kinds and SCOPE not in kinds:
         return "SPLIT"
     if MERGE in kinds and SCOPE not in kinds:
@@ -112,14 +123,15 @@ def _change_type(statement: Statement) -> str | None:
 
 
 def _statements(question: Question) -> list[Statement]:
-    """Statements of the documents that print the new figures, then elsewhere those that name both lines."""
+    """Statements of the documents that print the new figures, then elsewhere those that name both lines (or a
+    "formerly" footnote in a document whose table prints the new line)."""
     found, seen = [], set()
     for key in question.new_sources + tuple(k for k in question.sources if k not in question.new_sources):
         source = question.sources.get(key)
         if source is None:
             continue
         for statement in find_statements(source, question.old, question.new):
-            if key not in question.new_sources and not statement.names_both:
+            if key not in question.new_sources and not statement.names_both and not _footnote_rename(statement, question):
                 continue
             identity = (normalize(statement.passage.text), statement.kinds)
             if identity not in seen:
@@ -131,14 +143,14 @@ def _statements(question: Question) -> list[Statement]:
 def _footnote_rename(statement: Statement, question: Question) -> bool:
     """"(1) Formerly "X."": a rename naming the old line only, in a document that prints the new line's figures and no
     longer prints the old name as a row of its own."""
-    if RENAME not in statement.kinds or statement.new or not statement.old:
+    if RENAME not in statement.kinds or statement.new or not statement.old or question.old.cores == question.new.cores:
         return False
-    if not re.search(r"\bformerly\b", statement.passage.text, re.I) or statement.passage.source not in question.new_sources:
+    if not re.search(r"\bformerly\b", statement.passage.text, re.I):
         return False
     source = question.sources[statement.passage.source]
     rows = {normalize(label) for _, _, label, _ in source.rows()}
     return any(question.new.found_in(label) for label in rows) and not any(
-        normalize(label) in question.old.names and normalize(label) not in question.new.names for label in rows)
+        core(label) in question.old.cores and core(label) not in question.new.cores for label in rows)
 
 
 def _registry(question: Question) -> Resolution | None:
@@ -231,7 +243,7 @@ def _group_statement(question: Question) -> tuple[str, Statement] | None:
 
 def _begun_or_ended(question: Question, statements: list[Statement]) -> tuple[str, Statement] | None:
     """NEW when there is no predecessor and the issuer says it began reporting the line; DISCONTINUED when there is no
-    successor and the issuer says it no longer reports it."""
+    successor and the issuer says it no longer reports it (or moved it to discontinued operations)."""
     if not question.old.names:
         found = next((s for s in statements if BEGUN in s.kinds and s.new), None)
         return ("NEW", found) if found else None
@@ -239,6 +251,29 @@ def _begun_or_ended(question: Question, statements: list[Statement]) -> tuple[st
         found = next((s for s in statements if ENDED in s.kinds and s.old), None)
         return ("DISCONTINUED", found) if found else None
     return None
+
+
+def _structural(statement: Statement, question: Question) -> str | None:
+    """SPLIT or MERGED when the sentence itself has the shape: one line into several named successors (or a successor that
+    did not exist before set apart), several named predecessors into one. The shape decides over the wording of the
+    move ("realigned", "reclassified") that usually accompanies it."""
+    if SPLIT in statement.kinds and (len({core(n) for n in statement.new}) >= 2 or any(
+            core(n) not in question.old.cores for n in statement.new) and question.old.names and statement.new):
+        return "SPLIT"
+    if MERGE in statement.kinds and len({core(n) for n in statement.old}) >= 2 and statement.new:
+        return "MERGED"
+    return None
+
+
+def _also(kind: str, statements: list[Statement], renames: list[Statement]) -> list[dict]:
+    """Every other relationship the issuer states beside the decided one, with the sentence that states it."""
+    out, seen = [], {kind}
+    for statement in statements:
+        for other in filter(None, (_change_type(statement), "RENAMED" if statement in renames else None)):
+            if other not in seen:
+                seen.add(other)
+                out.append({"type": other, "source": statement.passage.source, "quote": statement.passage.text[:300]})
+    return out
 
 
 def resolve(question: Question) -> Resolution:
@@ -250,8 +285,8 @@ def resolve(question: Question) -> Resolution:
     differ = NUMBERS_DIFFER in candidate.signals
     changes = [(t, s) for s in statements if (t := _change_type(s)) is not None]
     renames = [s for s in statements if RENAME in s.kinds and (s.names_both or _footnote_rename(s, question))
-               and question.old.names != question.new.names]
-    same_names = set(question.old.names) == set(question.new.names)
+               and question.old.cores != question.new.cores]
+    same_names = question.old.cores == question.new.cores
     # "X is unchanged" links X to its own past: it continues the old line only when it names it (or the names are one).
     unchanged = [s for s in statements if UNCHANGED in s.kinds and not s.changes and (s.old or same_names)]
     corrections = [s for s in statements if CORRECTION in s.kinds and REVISED in s.kinds and not s.changes]
@@ -262,16 +297,29 @@ def resolve(question: Question) -> Resolution:
     if edge is not None:
         kind, statement = edge
         out.proposed, out.type, out.quotes = kind, kind, [("relationship", statement.passage)]
+        side, keys = (question.new, question.new_sources) if kind == "NEW" else (question.old, question.old_sources)
+        definition = _definitions(question, keys or tuple(question.sources), side)
+        if definition is not None:
+            out.quotes.append(("new_definition" if kind == "NEW" else "old_definition", definition))
+        else:
+            out.missing.append(f"{'new' if kind == 'NEW' else 'old'}_definition: no sentence defines the line")
         out.rationale = f"the issuer states the line {'begins' if kind == 'NEW' else 'ends'}"
         out.outcome = DECIDED if out.complete else PROPOSED
         out.type = out.type if out.outcome == DECIDED else "UNCERTAIN"
         out.decided_by = DECIDER if out.outcome == DECIDED else None
         return out
+    structural = [(t, s) for s in statements if (t := _structural(s, question)) is not None]
+    if structural:
+        shaped = {id(s) for _, s in structural}
+        changes = structural + [(t, s) for t, s in changes if id(s) not in shaped]
     if changes:
-        # The type most statements state, those naming both lines first; a tie goes to the more specific change.
-        kind = max({t for t, _ in changes}, key=lambda t: (sum(s.names_both for k, s in changes if k == t),
-                                                         sum(k == t for k, _ in changes), -_PRECEDENCE.index(t)))
+        # A structural split or merge first; else the type most statements state, those naming both lines first; a tie
+        # goes to the more specific change.
+        kind = structural[0][0] if structural else max(
+            {t for t, _ in changes}, key=lambda t: (sum(s.names_both for k, s in changes if k == t),
+                                                   sum(k == t for k, _ in changes), -_PRECEDENCE.index(t)))
         deciding = sorted((s for t, s in changes if t == kind), key=lambda s: not s.names_both)[:2]
+        out.also = _also(kind, statements, renames)
         out.proposed = kind
         if unchanged:
             out.outcome = CONFLICTING
