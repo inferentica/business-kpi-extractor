@@ -40,3 +40,20 @@ def test_warm_mode_gives_the_owner_state_so_the_owner_refresh_runs():
 def test_cold_mode_starts_from_nothing():
     control = EvalControl(_WarmPlane(), mode="cold")
     assert control.call("symbol_state", symbol="MTCH")["spec"] is None
+
+
+def test_state_provider_is_independent_of_mode_and_local_refuses_remote():
+    from datetime import date
+    import pytest
+    from kpi_extractor.evals.state_provider import LocalStateProvider
+
+    class _Provider:
+        def state(self, symbol):
+            return {"spec": {"model": "owner"}, "values": [{"kpi_key": "local"}], "cik": "9"}
+
+    control = EvalControl(_WarmPlane(), mode="warm", state_provider=_Provider())
+    assert control.call("symbol_state", symbol="MTCH")["values"] == [{"kpi_key": "local"}]
+    with pytest.raises(ValueError):
+        LocalStateProvider(date(2026, 6, 30), host="db.example.com")
+    with pytest.raises(ValueError):
+        LocalStateProvider(date(2026, 6, 30), database="quotiva_prod")

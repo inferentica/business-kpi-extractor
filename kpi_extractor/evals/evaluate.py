@@ -40,8 +40,12 @@ class EvalControl:
     """The control plane for AI calls and run bookkeeping; storage and company state stay local."""
 
     def __init__(self, plane: ControlPlane, stored_lists: bool = False, fixed_lists: dict[str, dict] | None = None,
-                 mode: str | None = None):
+                 mode: str | None = None, state_provider=None):
         self.plane = plane
+        # Where the company state comes from (evals/state_provider.py), independent of the mode: the control plane, or
+        # a local D-2/rehearsal database as of a historical cutoff.
+        from .state_provider import PlaneStateProvider
+        self.state_provider = state_provider or PlaneStateProvider(plane)
         # Evaluation modes (owner, 2026-12-05), never combined: `reader` (stored lists, empty state: source-reading
         # accuracy), `cold` (no list, no owner mapping, no prior identity: onboarding from nothing), `warm` (the stored
         # list, the stored owner-decided state and curations: owner-built companies take their actual owner refresh).
@@ -63,7 +67,7 @@ class EvalControl:
     def call(self, operation: str, **payload) -> dict:
         if operation == "symbol_state":
             # The registry's CIK, so the company opens from its archived filing list as in production.
-            state = self.plane.call(operation, **payload)
+            state = self.state_provider.state(payload["symbol"]) if "symbol" in payload else self.plane.call(operation, **payload)
             cik = state.get("cik")
             if payload.get("symbol") in self.fixed_lists:
                 return {"spec": fixed_list_row(self.fixed_lists[payload["symbol"]]), "filings": [], "values": [], "cik": cik}
@@ -103,7 +107,8 @@ class EvalControl:
 def evaluate_symbol(plane: ControlPlane, symbol: str, quarters: int) -> tuple[SymbolResult, list[dict], dict | None]:
     """One company in its own process; what it would have stored comes back with its result."""
     stored = os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored"
-    control = EvalControl(plane, stored_lists=stored, mode=os.environ.get("KPI_EVAL_MODE") or None)
+    from .state_provider import provider_from_env
+    control = EvalControl(plane, stored_lists=stored, mode=os.environ.get("KPI_EVAL_MODE") or None, state_provider=provider_from_env(plane))
     try:
         # With stored lists nothing is forced: the state is empty, so every filing is read, and the list is kept.
         result = SymbolPipeline(control, symbol, quarters, not stored, log=lambda line: print(line, flush=True)).run()
