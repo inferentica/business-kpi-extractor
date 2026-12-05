@@ -1,11 +1,13 @@
 """Multi-period disclosures in the registry flow (Quotiva V2 Phase 3 finalization §9): an investor deck's grids and a
 recast annual report furnished on Form 8-K print several periods of many lines at once and have no period of their own.
 
-- `grid_discoveries`: every line of the deck's slide grids (discovery/history.py) as a table-metric candidate, one group per
-  grid, the grid's title its structure (As Reported: original; As Restated: recast), so the two structures never share a
-  basis; a total line is no line;
-- `backfill_known`: the periods a later disclosure prints for a series the registry already established, read from its
-  table row under the series' own label: the same figure is attached to the observation already served (no event), a
+Both read the disclosure through the generic multi-period reader (discovery/supplemental_grid.py), which knows no issuer or
+line; which line continues which series is the registry's (its established series and their labels), never this code's.
+- `grid_discoveries`: every row of the disclosure's text grids (the tables a deck prints in running text) as a table-metric
+  candidate, one group per grid title, the title its structure (As Reported: original; As Restated: recast), so the two
+  structures never share a basis; a total line is no line. Printed tables are discovered by discovery's table readers;
+- `backfill_known`: the periods a later disclosure prints for a series the registry already established, read from the
+  one multi-period row printed under the series' own label: the same figure is attached to the observation already served (no event), a
   newly disclosed period is published, another figure is held. Continuity is one exact decision — SAME, decided by rule
   from the issuer's own recast statement in the filing and the row's printing, both quoted from the filing's documents;
   the backend checks every record against it. A recast continues only a recast basis. Nothing is computed or guessed."""
@@ -38,20 +40,23 @@ class MultiPeriod:
     """A mixin of RegistryFlow (needs `control`, `company_id`, `currency`, `job`, `fiscal_year_end`)."""
 
     def grid_discoveries(self, document) -> list:
-        """Every line of the slide grids a deck prints (discovery/history.py), as table-metric candidates: one group per
-        grid, the grid's title its structure (as reported: original; as restated: recast); a total line is no line."""
-        from ..discovery.history import grid_readings, slide_grids
+        """Every row of the text grids the disclosure prints (discovery/supplemental_grid.py), as table-metric candidates:
+        one group per grid title, the title its structure (as reported: original; as restated: recast); a total line is
+        no line; a row whose cells the reader cannot read (no printed scale, no period) is none."""
         from ..discovery.model import Discovery, slug
+        from ..discovery.supplemental_grid import readings as grid_readings, text_grids
         if not self.fiscal_year_end:
             return []
         out = []
-        for grid in slide_grids(document.parsed):
-            group = f"table:products_{slug(grid.title or 'grid')}"
+        for grid in text_grids(document.parsed):
+            group = f"table:grid_{slug(grid.title or 'untitled')}"
             for row in grid.rows:
                 if normalized(row.label) in ("total", ""):
                     continue
                 readings = grid_readings(document.parsed, grid, row, self.fiscal_year_end, document.registration,
                                          document.raw, (document.registration.payload(),))
+                if not readings:
+                    continue
                 out.append(Discovery("new_table_metric", self.company_id,
                                      {"source": "grid", "group": group, "section": normalized(grid.title), "row": normalized(row.label)},
                                      row.label, group, "revenue", "", document.registration.document_ref, readings,
@@ -64,8 +69,8 @@ class MultiPeriod:
         published as a newly disclosed period otherwise, and held when it prints another figure — on one continuity
         decision: SAME, decided by rule from the issuer's own recast statement in the filing and the row's printing, both
         quoted from the filing's documents (the backend checks each record against it). No statement: nothing continues."""
-        from ..discovery.history import table_row_readings
         from ..ops.publication import Observation, PublicationRequest
+        from ..discovery.supplemental_grid import readings as grid_readings, rows_labelled, supplemental_grids
         from ..registry.requests import relationship, with_quotes
         statements = []
         for other in [document, *companions]:
@@ -80,6 +85,7 @@ class MultiPeriod:
                   for q in quotes_of([st], other.parsed, self.company_id, other.registration.document_ref, other.raw) if q.reopened]
         documents = {d.registration.document_ref: d.registration.payload() for d in [document, *companions]}
         relationships, rel_quotes, pending = [], [], []
+        grids = supplemental_grids(document.parsed)
         for link in view.links:
             if link.get("status") != "established":
                 continue
@@ -88,8 +94,12 @@ class MultiPeriod:
             label = (view.entity(metric.get("entity_id")) or {}).get("description") or next(iter(view.aliases(link["metric_id"])), None)
             if not label:
                 continue
-            readings = table_row_readings(document.parsed, label, document.fiscal, document.registration, document.raw,
-                                          (document.registration.payload(),))
+            # The one multi-period row printed under the series' label (none, or more than one: nothing to backfill).
+            printed = rows_labelled(grids, label)
+            if len(printed) != 1:
+                continue
+            readings = grid_readings(document.parsed, *printed[0], self.fiscal_year_end, document.registration,
+                                     document.raw, (document.registration.payload(),), role="recast", fiscal=document.fiscal)
             if not readings:
                 continue
             # A recast continues only the recast structure: a line of the original structure printing the same label is
