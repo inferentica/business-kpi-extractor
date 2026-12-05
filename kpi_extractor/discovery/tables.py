@@ -12,6 +12,11 @@ longer prints are a reporting change. A block no known group claims is a new tab
 sales (a currency breakdown) — or it is an operating-statistics block (figures that are not currency amounts), whose rows
 are kept visible as unsupported until a definition for counts and averages is established. Nothing else in a statement
 becomes a candidate.
+
+A row's candidate signature is its group, section, row label, the block's total row (its economic scope) and the scope and
+basis words over it (equivalence.SCOPE_WORDS: discontinued, external, intersegment, as restated, ...); a new table's group
+key carries the same total and scope. Two printings of a row are one candidate only when all of these agree (the notes
+and the MD&A printing one block); a block under scope words is a known group's only when the group's section states them.
 """
 from __future__ import annotations
 
@@ -23,6 +28,7 @@ from decimal import Decimal
 from ..documents.document import Document, Table, parse_number
 from ..documents.table_structure import is_figure
 from ..readers.table_evidence import table_evidence
+from .equivalence import scope_words, total_scope
 from .model import Discovery, Known, Reading, normalized, slug
 
 _MONTHS = {name: index + 1 for index, name in enumerate(
@@ -106,6 +112,17 @@ class Block:
         return max(self.columns, key=lambda c: (c.end, -c.months))
 
 
+def block_scope(block: Block, row: int | None = None) -> list[str]:
+    """The scope and basis words over a row of a block (equivalence.SCOPE_WORDS): the table's heading, the sections over
+    the row, the block's total row and the header levels of its current column. The running text before a table is not
+    read: it names the measures of several tables at once ("revenue … and intersegment revenue")."""
+    table, structure = block.table, block.table.structure()
+    row = block.rows[0] if row is None else row
+    header = structure.cell(row, block.current.index).column_header
+    return scope_words(table.heading or "", block.section, " ".join(structure.sections[row]), block.label(block.total),
+                       " ".join(header))
+
+
 _OPERATING = re.compile(r"\b(payers?|subscribers?|users?|customers?|members?|accounts?|units?|stores?|employees?|"
                         r"rpp|arpu|arppu|per (?:payer|user|subscriber|unit|member))\b", re.I)
 
@@ -158,9 +175,11 @@ class TableDiscovery:
         self.known_values = known_values or {}
         self.source, self.raw, self.documents = source, raw, tuple(documents)
 
-    def _group_of(self, block: Block) -> str | None:
+    def _group_of(self, block: Block, scope: list[str] = ()) -> str | None:
         """The known group whose section this is and whose known labels it prints (most of them; a tie goes to the group
-        whose section names the block's total row). An operating-statistics section is never a currency group's."""
+        whose section names the block's total row). An operating-statistics section is never a currency group's, and a
+        block printed under scope or basis words (discontinued, external, as restated, ...) is a known group's only when
+        the group's own section and caption state them too."""
         if _OPERATING.search(block.section):
             return None
         labels = {normalized(block.label(row)) for row in block.rows}
@@ -169,6 +188,8 @@ class TableDiscovery:
         for group, lines in sorted(self.known.groups().items()):
             sections = {normalized(line.section) for line in lines if line.section}
             if sections and here and here not in sections:
+                continue
+            if set(scope) - set(scope_words(*(f"{line.section} {line.caption}" for line in lines))):
                 continue
             labelled = self.known.labelled(group)
             hits = len(labels & set(labelled))
@@ -197,7 +218,8 @@ class TableDiscovery:
         ended: dict[str, tuple[set, set, Block]] = {}
         for table in document.tables.values():
             for block in blocks(table):
-                group = self._group_of(block)
+                scope, total = block_scope(block), total_scope(block.label(block.total))
+                group = self._group_of(block, scope)
                 known = self.known.labelled(group) if group else {}
                 operating = bool(_OPERATING.search(block.section))
                 if group is None and not operating and not _REVENUE_TOTAL.search(block.label(block.total)):
@@ -210,9 +232,16 @@ class TableDiscovery:
                     if line is not None:
                         carried.setdefault((line.group_key, line.kpi_key), []).extend(readings)
                         continue
-                    key = group or "table:" + slug(block.section or table.context[-80:])
-                    signature = {"source": "table", "group": key, "section": normalized(block.section), "row": normalized(label)}
-                    mark = (key, signature["section"], signature["row"])
+                    # The block's scope is part of what the row is (§5.2): its total row and the scope and basis words
+                    # over it. A row printed under another total or other scope words is another candidate, and a new
+                    # table's rows form a group only with the rows of blocks of the same section, total and scope.
+                    key = group or ("table:" + slug(block.section or table.context[-80:]) + "~" + slug(total)
+                                    + ("~" + "_".join(scope) if scope else ""))
+                    signature = {"source": "table", "group": key, "section": normalized(block.section), "row": normalized(label),
+                                 "total": total}
+                    if scope:
+                        signature["scope"] = scope
+                    mark = (key, signature["section"], signature["row"], total, tuple(scope))
                     discovery = found.get(mark)
                     if discovery is None:
                         discovery = found[mark] = Discovery(

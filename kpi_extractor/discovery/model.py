@@ -54,6 +54,72 @@ def candidate_id_of(company_id: str, kind: str, signature: dict) -> str:
     return "cand_" + hashlib.sha256(text.encode("utf-8")).hexdigest()[:32]
 
 
+# --- what a discovery is: the context its keys and definition are made of (§5.2) ------------------------------------
+
+# Signature parts that place a line (the entity it is a line of) and those that state what is measured.
+_ENTITY_PARTS = ("members", "group", "section", "scope", "metric")
+_MEASURE_PARTS = ("concept", "total", "measure")
+
+
+def _digest(value: dict) -> str:
+    return hashlib.sha256(jsonb_text(value).encode("utf-8")).hexdigest()[:8]
+
+
+def entity_context(discovery: "Discovery") -> dict:
+    """What identifies the entity a discovery is a line of: its kind and printed name with its dimensional context (an
+    XBRL member set) or its source section (a table's group, section path and scope words; a sentence's metric). The
+    same name in another context is another entity until a decision says otherwise."""
+    signature = discovery.signature
+    return {"kind": discovery.entity_kind or "business", "label": normalized(discovery.label),
+            **{part: signature[part] for part in _ENTITY_PARTS if part in signature}}
+
+
+def metric_context(discovery: "Discovery") -> dict:
+    """The entity's context with what is measured and on which basis: the measure and its unit, the XBRL concept, the
+    block's total row (its economic scope) and the structure it is printed on."""
+    signature = discovery.signature
+    out = {**entity_context(discovery), "measure": discovery.measure or "", "unit": unit_of(discovery.measure),
+           **{part: signature[part] for part in _MEASURE_PARTS if part in signature}}
+    if discovery.detail.get("structure"):
+        out["structure"] = discovery.detail["structure"]
+    return out
+
+
+def unit_of(measure: str | None) -> str:
+    return "count" if measure == "operating_statistic" else "currency"
+
+
+def entity_key_of(discovery: "Discovery") -> str:
+    """`<kind>:<name slug>~<8 hex of entity_context>`: readable, and distinct wherever the context differs."""
+    return f"{discovery.entity_kind or 'business'}:{slug(discovery.label)}~{_digest(entity_context(discovery))}"
+
+
+def metric_key_of(discovery: "Discovery", series: tuple[str, str]) -> str:
+    """`<group>.<kpi>~<8 hex of metric_context>`: the series it is established on, and its context."""
+    return f"{series[0]}.{series[1]}~{_digest(metric_context(discovery))}"
+
+
+def context_digest(discovery: "Discovery") -> str:
+    return _digest(metric_context(discovery))
+
+
+def scope_suffix(discovery: "Discovery") -> str:
+    """The scope and basis words that set a discovery apart, as a key suffix ("discontinued", "external"); "" for none."""
+    from .equivalence import scope_words
+    words = discovery.signature.get("scope") or scope_words(str(discovery.signature.get("section") or ""),
+                                                            str(discovery.detail.get("section") or ""))
+    return "_".join(words)
+
+
+def definition_terms(discovery: "Discovery") -> dict:
+    """The terms of the definition a discovery is established under: what a later disclosure must still state for the
+    candidate to continue its metric (`establish.definition_change`)."""
+    context = metric_context(discovery)
+    terms = {"measure": discovery.measure, "entity": discovery.label, "source": discovery.signature.get("source")}
+    terms.update({k: v for k, v in context.items() if k not in ("kind", "label", "measure")})
+    return terms
+
+
 # --- the known structure ----------------------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -152,6 +218,7 @@ class Reading:
     documents: tuple = ()              # registrations of the documents the evidence cites
     role: str = "current"              # current | comparative | recast | supplement
     disclosed_at: str | None = None
+    located: tuple = ()                # XBRL readings: the table cells their inline elements sit in (equivalence.Cell)
 
 
 @dataclass
