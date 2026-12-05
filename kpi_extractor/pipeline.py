@@ -57,6 +57,7 @@ from .steps.publish_derived import owner_derived
 from .steps.owner_inputs import OwnerInputs
 from .steps.chart_evidence import ChartEvidence
 from .steps.l5_evidence import AutomatedEvidence
+from .steps.registry_stage import RegistryStage
 from .store import CompanyStore, FilingReading
 
 _PASSED_OVER = "not an earnings document: no exhibit, or furnished outside the weeks after a quarter end"
@@ -107,7 +108,7 @@ class SymbolResult:
 class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReading, ReleaseTableReading,
                      TaggedKpiReading, ListingHistory, KpiListUpkeep, ReleaseFlow, ReplayReading, LocateDocument, AiReading,
                      SeriesIdentity, SeriesChecks, StatedFigures, TraceLinks, RecordBuilding, L5Publish,
-                     OwnerInputs, AutomatedEvidence, ChartEvidence):
+                     OwnerInputs, AutomatedEvidence, ChartEvidence, RegistryStage):
     """The run order, and every write of a step's rows: steps read through self.values and self.filings (read-only) and
     hand back what they want written."""
 
@@ -385,6 +386,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
             future.exception()  # archiving finishes before the download threads are shut down
         self.log(f"{self.symbol}: filing archive {self.archive.reads} read ({self.archive.submissions} full submissions "
                  f"and {self.archive.lists} filing list instead of SEC), {self.archive.writes} added")
+        self.registry_reports = self._registry_stage(reports)  # off unless the V2 development path is on; never in production
         return self.result
 
     def _run_owner(self, state: dict, company, earlier: list, known_urls: dict, reports: list[FilingRef]) -> SymbolResult:
@@ -450,6 +452,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self.result.gap_findings = len(findings)
         self.result.needs_review = sum(1 for row in plan.rows if row["validation_status"] == "needs_review")
         self.result.served_changes = self.store.served_changes()
+        self.registry_reports = self._registry_stage(reports)  # off unless the V2 development path is on; never in production
         return self.result
 
     def _cross_period(self, releases, spec) -> None:
