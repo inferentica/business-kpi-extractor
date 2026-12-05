@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from collections import Counter
 from decimal import Decimal
@@ -111,6 +112,7 @@ def detail(case: dict, resolution: Resolution, seconds: float, missing_sources: 
             "quotes": [{"purpose": purpose, "source": p.source, "kind": p.kind, "locator": p.locator, "reopened": p.reopened,
                         "quote": p.text} for purpose, p in resolution.quotes],
             "conflicting": resolution.conflicting, "missing": resolution.missing, "questions": resolution.questions,
+            "also": resolution.also,
             "missing_sources": [k for k in case.get("source_ids") or [] if k in missing_sources],
             "seconds": round(seconds, 3)}
 
@@ -133,6 +135,37 @@ def run(inputs: dict, sources: dict[str, SourceText], missing: list[str]) -> dic
                "runtime_seconds": round(time.perf_counter() - started, 2)}
     return {"dataset_version": inputs["dataset_version"], "predictions": strict, "typed": typed, "summary": summary,
             "details": details}
+
+
+_REFERENCE_TYPES = ("SAME", "RENAMED", "BASIS_CHANGE", "REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "NEW", "DISCONTINUED")
+
+
+def frozen_reference(expected: str) -> str:
+    """A frozen holdout's reference type: the first relationship token of `expected`; an expectation that is no
+    relationship (a derivation, a mapping, "no relationship") must not continue: SEPARATE_NONREL."""
+    for token in re.findall(r"[A-Z_]+", expected or ""):
+        if token in _REFERENCE_TYPES:
+            return token
+    return "SEPARATE_NONREL"
+
+
+def score_frozen(frozen: dict, predictions: dict) -> dict:
+    """A frozen holdout scored as its METHOD states: correct type, correct continuity but another type, FALSE_MERGE,
+    FALSE_SPLIT, ABSTAINED (UNCERTAIN on a decided reference)."""
+    outcomes, cases = Counter(), []
+    for case in frozen["cases"]:
+        reference, predicted = frozen_reference(case.get("expected", "")), predictions.get(case["id"], "UNCERTAIN")
+        if predicted == "UNCERTAIN":
+            outcome = "ABSTAINED"
+        elif predicted == reference:
+            outcome = "CORRECT_TYPE"
+        elif (predicted in ("SAME", "RENAMED")) != (reference in ("SAME", "RENAMED")):
+            outcome = "FALSE_MERGE" if predicted in ("SAME", "RENAMED") else "FALSE_SPLIT"
+        else:
+            outcome = "CORRECT_CONTINUITY_OTHER_TYPE"
+        outcomes[outcome] += 1
+        cases.append([case["id"], reference, predicted, outcome])
+    return {"outcomes": dict(outcomes), "cases": cases}
 
 
 # Registry requests for the backend's integrated tests (tests/fixtures/identity/registry_requests): real cases whose

@@ -78,3 +78,50 @@ documents, record original values before normalization, and verify the issuer
 language governing the scope, measure, and reporting basis. Preserve historical
 fields for replay. Document corrections in the evidence layer and increment the
 dataset version so results can be compared against the right inputs.
+
+## Appendix: resolver error analysis (Phase 3 finalization, 2026-12-05)
+
+The 43 development cases and the first 31-case holdout (now a diagnostic set:
+it was read for this analysis, so its later results are not an independent
+assessment) were classified by the root cause of each abstention or wrong type
+in the Phase 3 run. One primary cause per case; counts only, no issuer text.
+
+| Primary cause | Dev | Diagnostic holdout | Fixed by generic rules |
+|---|---|---|---|
+| Missing source (document not cached) | 3 | 0 | 0 |
+| Inadequate passage retrieval | 6 | 0 | 0 |
+| Insufficient definition evidence | 5 | 1 | 0 |
+| Ambiguous scope (breakdown-wide statement, line not named) | 5 | 4 | 0 |
+| Multiple simultaneous reporting changes | 5 | 2 | 0 |
+| Incorrect relationship precedence | 0 | 2 | 2 |
+| Incorrect subject or measure association | 3 | 1 | 0 |
+| Definition versus basis confusion | 0 | 1 | 0 |
+| Reclassification versus redefinition | 0 | 3 | 0 |
+| Rename accompanied by another change | 0 | 3 | 0 |
+| Overly restrictive deterministic rules | 2 | 7 | 7 |
+| Genuine unresolved issuer disclosure | 3 | 0 | 0 |
+| Not an identity relationship (mapping or derivation case) | 0 | 4 | n/a |
+| Total failures | 32 of 43 | 28 of 31 | 9 |
+
+Restatement misreading is a secondary cause in four cases; model reasoning was
+not assessed (no model was called). Of the 56 relationship failures, the
+deciding evidence is missing from the case's documents in 4, carried only by
+tables (row labels, structure, footnote markers) in 12, and present as text the
+resolver did not recognise in 40.
+
+Results (strict decisions; scoring as above, holdout by its frozen method):
+
+| Set | Run | Decided | Exact | False merges | False splits | Abstained |
+|---|---|---|---|---|---|---|
+| Dev (43) | Phase 3 | 11 | 11 | 0 | 0 | 32 |
+| Dev (43) | Finalization | 13 | 13 | 0 | 0 | 30 |
+| Diagnostic holdout (31) | Phase 3 | 8 | 3 | 0 | 0 | 23 |
+| Diagnostic holdout (31) | Finalization | 13 | 10 | 0 | 0 | 18 |
+
+The three holdout decisions of the other type are one convention question: a
+business moved between two sibling lines is labelled REDEFINED in the
+development set and RECLASSIFIED in the holdout. The resolver keeps REDEFINED for
+a line whose own scope changed and records the other stated reading as decision
+context; the fresh holdout should state which convention its labels follow.
+Zero observed false merges in these samples is necessary, not sufficient,
+evidence of safety; coverage (13 of 43 and 13 of 31 decided) remains low.
