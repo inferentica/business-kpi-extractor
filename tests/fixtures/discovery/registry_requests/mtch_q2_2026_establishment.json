@@ -1,0 +1,2428 @@
+{
+ "description": "MTCH cold transition (Phase 3 \u00a714.1): from the predecessor-only state of the Q1 2026 10-Q, the Q2 2026 Form 10-Q (0000891103-26-000130) is searched without any successor template. Everyone Everywhere is established in segments, segment_income, segment_ebitda (XBRL member joined with its table row) and revenue_brand (Direct Revenue table row; its XBRL member kept the predecessor's name and is held), with Q2 2026 and the recast Q2 2025 column; MERGED from E&E and MG Asia decided by the issuer's combination statement and both definitions (Q1 and Q2 10-Qs registered); Payers and RPP discovered and unsupported. Predecessor series named in the relationships (seg_ee, seg_mga, ...) are the pre-state's keys. kpi_extractor/discovery/case_mtch.py",
+ "company_id": "co_fixture",
+ "run_id": "p3-discovery-mtch",
+ "expect": {
+  "observations": 8,
+  "events": {
+   "backfill": 4,
+   "first_disclosure": 4
+  },
+  "candidates": 24,
+  "candidate_states": {
+   "established": 7,
+   "held": 9,
+   "unsupported": 8
+  },
+  "metrics": [
+   "revenue_brand.br_everyone_everywhere",
+   "segment_ebitda.eb_everyone_everywhere",
+   "segment_income.oi_everyone_everywhere",
+   "segments.seg_everyone_everywhere"
+  ],
+  "relationships": [
+   "MERGED",
+   "MERGED",
+   "MERGED",
+   "MERGED"
+  ],
+  "documents": [
+   "mtch-20260331.htm",
+   "mtch-20260630.htm"
+  ],
+  "q2_score": {
+   "expected": 25,
+   "supported": 17,
+   "found": 17,
+   "resolved": 17,
+   "verified": 17,
+   "published_ready": 8,
+   "held": 0,
+   "unsupported": 8,
+   "missing": 0,
+   "incorrect": 0
+  },
+  "q3_refresh_score": {
+   "expected": 21,
+   "supported": 13,
+   "found": 13,
+   "resolved": 13,
+   "verified": 13,
+   "published_ready": 0,
+   "held": 0,
+   "unsupported": 8,
+   "missing": 0,
+   "incorrect": 0
+  },
+  "q3_new_identities": 0
+ },
+ "request": {
+  "contract_version": 2,
+  "operation_id": "ext_8f04c58fb88a0bae054aecca534e5463ee609b55",
+  "actor": {
+   "kind": "extractor",
+   "ref": "extractor"
+  },
+  "source_documents": [
+   {
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "company_id": "co_fixture",
+    "cik": "891103",
+    "accession": "0000891103-26-000130",
+    "document": "mtch-20260630.htm",
+    "document_type": "10-Q",
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/891103/000089110326000130/mtch-20260630.htm",
+    "content_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+    "byte_length": 2869092,
+    "capture": "download",
+    "disclosed_at": "2026-08-05T11:07:49Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   },
+   {
+    "document_ref": "doc_5b992fdaf826d698ea2b0d0a54be03996012ba63cbc340bac48cfe69a592ba63",
+    "company_id": "co_fixture",
+    "cik": "891103",
+    "accession": "0000891103-26-000073",
+    "document": "mtch-20260331.htm",
+    "document_type": "10-Q",
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/891103/000089110326000073/mtch-20260331.htm",
+    "content_sha256": "2c8082401b5c7cfdd69274b211aca1198c09d618d05539d4fb9f656cbc34e59c",
+    "byte_length": 2092890,
+    "capture": "download",
+    "disclosed_at": "2026-05-05T22:24:57Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   }
+  ],
+  "observations": [
+   {
+    "ref": "o1",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "seg_everyone_everywhere",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "220504000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segments:seg_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segments:recast_2026q2",
+    "attributes": {
+     "group_label": "segments",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "220,504",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "220,504",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "mtch:EveryoneEverywhereSegmentMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-212",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-3",
+       "entity": "891103",
+       "fact_id": "f-842",
+       "ix": {
+        "scale": "3",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "220,504",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "220,504",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T29",
+       "table_index": 24,
+       "heading": "",
+       "section": [
+        "Revenue:"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2025",
+        "(In thousands)"
+       ],
+       "column_index": 2,
+       "cell_text": "220,504",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o2",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "seg_everyone_everywhere",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "181981000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segments:seg_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segments:recast_2026q2",
+    "attributes": {
+     "group_label": "segments",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "181,981",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "181,981",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+       "dimensions": {
+        "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "mtch:EveryoneEverywhereSegmentMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-211",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-3",
+       "entity": "891103",
+       "fact_id": "f-841",
+       "ix": {
+        "scale": "3",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "181,981",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "181,981",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T29",
+       "table_index": 24,
+       "heading": "",
+       "section": [
+        "Revenue:"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2026",
+        "(In thousands)"
+       ],
+       "column_index": 1,
+       "cell_text": "181,981",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o3",
+    "company_id": "co_fixture",
+    "group_key": "segment_income",
+    "kpi_key": "oi_everyone_everywhere",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "-4659000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segment_income:oi_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segment_income:recast_2026q2",
+    "attributes": {
+     "group_label": "segment_income",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "4,659",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "4,659",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:OperatingIncomeLoss",
+       "dimensions": {
+        "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "mtch:EveryoneEverywhereSegmentMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-212",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-3",
+       "entity": "891103",
+       "fact_id": "f-863",
+       "ix": {
+        "scale": "3",
+        "sign": "-",
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "(4,659)",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "(4,659)",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 25,
+       "heading": "",
+       "section": [
+        "Operating income (loss):"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2025",
+        "(In thousands)"
+       ],
+       "column_index": 2,
+       "cell_text": "(4,659)",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o4",
+    "company_id": "co_fixture",
+    "group_key": "segment_income",
+    "kpi_key": "oi_everyone_everywhere",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "21001000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segment_income:oi_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segment_income:recast_2026q2",
+    "attributes": {
+     "group_label": "segment_income",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "21,001",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "21,001",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "us-gaap:OperatingIncomeLoss",
+       "dimensions": {
+        "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "mtch:EveryoneEverywhereSegmentMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-211",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-3",
+       "entity": "891103",
+       "fact_id": "f-862",
+       "ix": {
+        "scale": "3",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "21,001",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "21,001",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T30",
+       "table_index": 25,
+       "heading": "",
+       "section": [
+        "Operating income (loss):"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2026",
+        "(In thousands)"
+       ],
+       "column_index": 1,
+       "cell_text": "21,001",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o5",
+    "company_id": "co_fixture",
+    "group_key": "segment_ebitda",
+    "kpi_key": "eb_everyone_everywhere",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "32023000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segment_ebitda:eb_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segment_ebitda:recast_2026q2",
+    "attributes": {
+     "group_label": "segment_ebitda",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "32,023",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "32,023",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+       "dimensions": {
+        "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "mtch:EveryoneEverywhereSegmentMember"
+       },
+       "period": {
+        "start": "2025-04-01",
+        "end": "2025-06-30"
+       },
+       "context_ref": "c-212",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-3",
+       "entity": "891103",
+       "fact_id": "f-895",
+       "ix": {
+        "scale": "3",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "32,023",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "32,023",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T31",
+       "table_index": 26,
+       "heading": "",
+       "section": [
+        "Adjusted EBITDA:"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2025",
+        "(In thousands)"
+       ],
+       "column_index": 2,
+       "cell_text": "32,023",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o6",
+    "company_id": "co_fixture",
+    "group_key": "segment_ebitda",
+    "kpi_key": "eb_everyone_everywhere",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "54094000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:segment_ebitda:eb_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segment_ebitda:recast_2026q2",
+    "attributes": {
+     "group_label": "segment_ebitda",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "xbrl",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "54,094",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "xbrl",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:28a958287729fe18b41c15b36768e671c6a218274d80cb530742d2867252dc57",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "54,094",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "concept": "mtch:EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+       "dimensions": {
+        "srt:ConsolidationItemsAxis": "us-gaap:OperatingSegmentsMember",
+        "us-gaap:StatementBusinessSegmentsAxis": "mtch:EveryoneEverywhereSegmentMember"
+       },
+       "period": {
+        "start": "2026-04-01",
+        "end": "2026-06-30"
+       },
+       "context_ref": "c-211",
+       "unit_ref": "usd",
+       "unit": "iso4217:USD",
+       "decimals": "-3",
+       "entity": "891103",
+       "fact_id": "f-894",
+       "ix": {
+        "scale": "3",
+        "sign": null,
+        "format": "ixt:num-dot-decimal"
+       }
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "54,094",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "54,094",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T31",
+       "table_index": 26,
+       "heading": "",
+       "section": [
+        "Adjusted EBITDA:"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 6,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2026",
+        "(In thousands)"
+       ],
+       "column_index": 1,
+       "cell_text": "54,094",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o7",
+    "company_id": "co_fixture",
+    "group_key": "revenue_brand",
+    "kpi_key": "br_everyone_everywhere",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2025-06-30",
+    "value": "216795000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:revenue_brand:br_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:revenue_brand:recast_2026q2",
+    "attributes": {
+     "group_label": "revenue_brand",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "216,795",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "216,795",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T17",
+       "table_index": 12,
+       "heading": "",
+       "section": [
+        "Direct Revenue:"
+       ],
+       "row_label": "Everyone Everywhere(a)",
+       "row_index": 10,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2025",
+        "(In thousands)"
+       ],
+       "column_index": 2,
+       "cell_text": "216,795",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o8",
+    "company_id": "co_fixture",
+    "group_key": "revenue_brand",
+    "kpi_key": "br_everyone_everywhere",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2026-06-30",
+    "value": "178936000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:revenue_brand:br_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:revenue_brand:recast_2026q2",
+    "attributes": {
+     "group_label": "revenue_brand",
+     "kpi_label": "Everyone Everywhere"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "178,936",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "178,936",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T17",
+       "table_index": 12,
+       "heading": "",
+       "section": [
+        "Direct Revenue:"
+       ],
+       "row_label": "Everyone Everywhere(a)",
+       "row_index": 10,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2026",
+        "(In thousands)"
+       ],
+       "column_index": 1,
+       "cell_text": "178,936",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+      "accession": "0000891103-26-000130",
+      "document": "mtch-20260630.htm",
+      "document_sha256": "49233db1b0f44a720ace18458d584c197c5af26b3eae9628276f1c08b543e51f",
+      "printed_text": "178,936",
+      "unit_text": "$",
+      "scale_text": "In thousands",
+      "source_published_at": "2026-08-05T11:07:49Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "178,936",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T36",
+       "table_index": 31,
+       "heading": "",
+       "section": [
+        "Direct Revenue:"
+       ],
+       "row_label": "Everyone Everywhere",
+       "row_index": 7,
+       "column_header": [
+        "Three Months Ended June 30,",
+        "2026",
+        "(In thousands, except RPP)"
+       ],
+       "column_index": 1,
+       "cell_text": "178,936",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   }
+  ],
+  "events": [
+   {
+    "type": "PUBLISH",
+    "observation": "o1",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o2",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o3",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o4",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o5",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o6",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o7",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o8",
+    "predecessor_event_id": null,
+    "reason_code": "first_disclosure"
+   }
+  ],
+  "decision_evidence": [
+   {
+    "ref": "q_basis_e6c319ff3a",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "basis",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "This change has been reflected in all historical periods presented.",
+    "locator": {
+     "block_index": 79,
+     "block_sha256": "b87c105509e63ecd8330c283a2865d38fed86cdf4da242bf868e7fbbf74b95a9",
+     "block_id": "P79"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_continuity_1c7a0951fa",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "continuity",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "The Tinder and Hinge operating segments remain unchanged.",
+    "locator": {
+     "block_index": 79,
+     "block_sha256": "b87c105509e63ecd8330c283a2865d38fed86cdf4da242bf868e7fbbf74b95a9",
+     "block_id": "P79"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_relationship_5bcbd49421",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "relationship",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "Specifically, the Evergreen and Emerging and MG Asia operating segments were combined into a new segment called \u201cEveryone Everywhere.\u201d",
+    "locator": {
+     "block_index": 91,
+     "block_sha256": "d9a899a4a823a0a8fa073a0aeb9dec492df039e6454afc723e1984031c6d727d",
+     "block_id": "P91"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_definition_df4265a43f",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "old_definition",
+    "document_ref": "doc_5b992fdaf826d698ea2b0d0a54be03996012ba63cbc340bac48cfe69a592ba63",
+    "quote": "Evergreen & Emerging (\u201cE&E\u201d) consists of the world-wide activity of our Evergreen brands, including Match\u00ae, Meetic\u00ae, OkCupid\u00ae, Plenty Of Fish\u00ae, and a number of demographically",
+    "locator": {
+     "block_index": 89,
+     "block_sha256": "5af05842c791bd4181d8999dc4ce05e9c9055ea38f575e88553eb310d9a9ad4d",
+     "block_id": "P89"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_definition_57d69f5f3e",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "old_definition",
+    "document_ref": "doc_5b992fdaf826d698ea2b0d0a54be03996012ba63cbc340bac48cfe69a592ba63",
+    "quote": "Match Group Asia (\u201cMG Asia\u201d) consists of the world-wide activity of the brands Pairs\u2122 and Azar\u00ae.",
+    "locator": {
+     "block_index": 90,
+     "block_sha256": "2873b09d2dc280d88576ce0318553739faed0d634acb93b75dc28c10a716bddb",
+     "block_id": "P90"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_definition_5de28f8225",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "new_definition",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "Everyone Everywhere (\u201cE&E\u201d) consists of the world-wide activity of the brands Match\u00ae, Meetic\u00ae, OkCupid\u00ae, Plenty Of Fish\u00ae, Pairs\u2122, Azar\u00ae, BLK\u00ae, Chispa\u2122, The League\u00ae, Upward\u00ae, Salams\u00ae, HER\u2122, and other smaller brands.",
+    "locator": {
+     "block_index": 92,
+     "block_sha256": "22185c9eddc5d32c60079793c36514dd13440cd927a06d41534a875751d83c4b",
+     "block_id": "P92"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_abf631da3a89",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "Everyone Everywhere",
+    "locator": {
+     "table_index": 24,
+     "row_label": "Everyone Everywhere",
+     "row_index": 6,
+     "column_header": [
+      "Three Months Ended June 30,",
+      "2026",
+      "(In thousands)"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_bcf27e4c7096",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "Everyone Everywhere",
+    "locator": {
+     "table_index": 25,
+     "row_label": "Everyone Everywhere",
+     "row_index": 6,
+     "column_header": [
+      "Three Months Ended June 30,",
+      "2026",
+      "(In thousands)"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_6eefe3fc0e5e",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "Everyone Everywhere",
+    "locator": {
+     "table_index": 26,
+     "row_label": "Everyone Everywhere",
+     "row_index": 6,
+     "column_header": [
+      "Three Months Ended June 30,",
+      "2026",
+      "(In thousands)"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_3d97089efd6e",
+    "company_id": "co_fixture",
+    "kind": "table",
+    "purpose": "definition",
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "quote": "Everyone Everywhere(a)",
+    "locator": {
+     "table_index": 12,
+     "row_label": "Everyone Everywhere(a)",
+     "row_index": 10,
+     "column_header": [
+      "Three Months Ended June 30,",
+      "2026",
+      "(In thousands)"
+     ]
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   }
+  ],
+  "entities": [
+   {
+    "company_id": "co_fixture",
+    "entity_key": "segment:everyone_everywhere",
+    "kind": "segment",
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ],
+    "description": "Everyone Everywhere"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:everyone_everywhere",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_3d97089efd6e"
+    ],
+    "description": "Everyone Everywhere"
+   }
+  ],
+  "metrics": [
+   {
+    "company_id": "co_fixture",
+    "metric_key": "segments.seg_everyone_everywhere",
+    "entity_key": "segment:everyone_everywhere",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ],
+    "description": "Everyone Everywhere revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "segment_income.oi_everyone_everywhere",
+    "entity_key": "segment:everyone_everywhere",
+    "measure": "operating_income",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_bcf27e4c7096"
+    ],
+    "description": "Everyone Everywhere operating_income"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "entity_key": "segment:everyone_everywhere",
+    "measure": "segment_profit",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_6eefe3fc0e5e"
+    ],
+    "description": "Everyone Everywhere segment_profit"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "entity_key": "product:everyone_everywhere",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_3d97089efd6e"
+    ],
+    "description": "Everyone Everywhere revenue"
+   }
+  ],
+  "definitions": [
+   {
+    "definition_ref": "def:co_fixture:segments:seg_everyone_everywhere:1",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "seg_everyone_everywhere",
+    "version": 1,
+    "description": "Everyone Everywhere: revenue as printed",
+    "metric_key": "segments.seg_everyone_everywhere",
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Everyone Everywhere",
+     "source": "xbrl"
+    },
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:segment_income:oi_everyone_everywhere:1",
+    "company_id": "co_fixture",
+    "group_key": "segment_income",
+    "kpi_key": "oi_everyone_everywhere",
+    "version": 1,
+    "description": "Everyone Everywhere: operating income as printed",
+    "metric_key": "segment_income.oi_everyone_everywhere",
+    "evidence_ids": [
+     "&q_print_bcf27e4c7096"
+    ],
+    "terms": {
+     "measure": "operating_income",
+     "entity": "Everyone Everywhere",
+     "source": "xbrl"
+    },
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:segment_ebitda:eb_everyone_everywhere:1",
+    "company_id": "co_fixture",
+    "group_key": "segment_ebitda",
+    "kpi_key": "eb_everyone_everywhere",
+    "version": 1,
+    "description": "Everyone Everywhere: segment profit as printed",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "evidence_ids": [
+     "&q_print_6eefe3fc0e5e"
+    ],
+    "terms": {
+     "measure": "segment_profit",
+     "entity": "Everyone Everywhere",
+     "source": "xbrl"
+    },
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:revenue_brand:br_everyone_everywhere:1",
+    "company_id": "co_fixture",
+    "group_key": "revenue_brand",
+    "kpi_key": "br_everyone_everywhere",
+    "version": 1,
+    "description": "Everyone Everywhere: revenue as printed",
+    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "evidence_ids": [
+     "&q_print_3d97089efd6e"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Everyone Everywhere",
+     "source": "table"
+    },
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    }
+   }
+  ],
+  "bases": [
+   {
+    "basis_ref": "basis:co_fixture:segments:recast_2026q2",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "label": "segments (recast_2026q2)",
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ],
+    "terms": {
+     "structure": "recast_2026q2"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:segment_income:recast_2026q2",
+    "company_id": "co_fixture",
+    "group_key": "segment_income",
+    "label": "segment_income (recast_2026q2)",
+    "evidence_ids": [
+     "&q_print_bcf27e4c7096"
+    ],
+    "terms": {
+     "structure": "recast_2026q2"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:segment_ebitda:recast_2026q2",
+    "company_id": "co_fixture",
+    "group_key": "segment_ebitda",
+    "label": "segment_ebitda (recast_2026q2)",
+    "evidence_ids": [
+     "&q_print_6eefe3fc0e5e"
+    ],
+    "terms": {
+     "structure": "recast_2026q2"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:revenue_brand:recast_2026q2",
+    "company_id": "co_fixture",
+    "group_key": "revenue_brand",
+    "label": "revenue_brand (recast_2026q2)",
+    "evidence_ids": [
+     "&q_print_3d97089efd6e"
+    ],
+    "terms": {
+     "structure": "recast_2026q2"
+    }
+   }
+  ],
+  "series_links": [
+   {
+    "link_id": "60ebf48c-d897-51d2-ae4f-5c2c9dbeaaed",
+    "company_id": "co_fixture",
+    "group_key": "segments",
+    "kpi_key": "seg_everyone_everywhere",
+    "metric_key": "segments.seg_everyone_everywhere",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:segments:seg_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segments:recast_2026q2"
+   },
+   {
+    "link_id": "49213de3-cc84-57b6-9448-6a80ad616b50",
+    "company_id": "co_fixture",
+    "group_key": "segment_income",
+    "kpi_key": "oi_everyone_everywhere",
+    "metric_key": "segment_income.oi_everyone_everywhere",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_bcf27e4c7096"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:segment_income:oi_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segment_income:recast_2026q2"
+   },
+   {
+    "link_id": "8f8f182f-a216-5723-b609-4484a829b93e",
+    "company_id": "co_fixture",
+    "group_key": "segment_ebitda",
+    "kpi_key": "eb_everyone_everywhere",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_6eefe3fc0e5e"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:segment_ebitda:eb_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:segment_ebitda:recast_2026q2"
+   },
+   {
+    "link_id": "14c9c17e-1a2e-5c68-b4c9-8b30ae3ed38e",
+    "company_id": "co_fixture",
+    "group_key": "revenue_brand",
+    "kpi_key": "br_everyone_everywhere",
+    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_3d97089efd6e"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:revenue_brand:br_everyone_everywhere:1",
+    "basis_ref": "basis:co_fixture:revenue_brand:recast_2026q2"
+   }
+  ],
+  "relationships": [
+   {
+    "relationship_id": "d5a9670e-ead7-5905-9807-cd48e99f0fba",
+    "type": "MERGED",
+    "company_id": "co_fixture",
+    "from_series": [
+     {
+      "group_key": "segments",
+      "kpi_key": "seg_ee"
+     },
+     {
+      "group_key": "segments",
+      "kpi_key": "seg_mga"
+     }
+    ],
+    "to_series": [
+     {
+      "group_key": "segments",
+      "kpi_key": "seg_everyone_everywhere"
+     }
+    ],
+    "evidence_ids": [
+     "&q_basis_e6c319ff3a",
+     "&q_relationship_5bcbd49421",
+     "&q_definition_df4265a43f",
+     "&q_definition_57d69f5f3e",
+     "&q_definition_5de28f8225"
+    ],
+    "decided_by": "rule:issuer-combination-statement",
+    "rule_version": "p3-1",
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    },
+    "decision": {
+     "method": "deterministic",
+     "rationale": "the issuer states the predecessors were combined into the successor and that the change is reflected in all historical periods presented"
+    }
+   },
+   {
+    "relationship_id": "0326b061-a69a-5e6c-948c-a08efa42e22a",
+    "type": "MERGED",
+    "company_id": "co_fixture",
+    "from_series": [
+     {
+      "group_key": "segment_income",
+      "kpi_key": "oi_ee"
+     },
+     {
+      "group_key": "segment_income",
+      "kpi_key": "oi_mga"
+     }
+    ],
+    "to_series": [
+     {
+      "group_key": "segment_income",
+      "kpi_key": "oi_everyone_everywhere"
+     }
+    ],
+    "evidence_ids": [
+     "&q_basis_e6c319ff3a",
+     "&q_relationship_5bcbd49421",
+     "&q_definition_df4265a43f",
+     "&q_definition_57d69f5f3e",
+     "&q_definition_5de28f8225"
+    ],
+    "decided_by": "rule:issuer-combination-statement",
+    "rule_version": "p3-1",
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    },
+    "decision": {
+     "method": "deterministic",
+     "rationale": "the issuer states the predecessors were combined into the successor and that the change is reflected in all historical periods presented"
+    }
+   },
+   {
+    "relationship_id": "48470199-db25-5c08-8d2c-e775cf1fd51f",
+    "type": "MERGED",
+    "company_id": "co_fixture",
+    "from_series": [
+     {
+      "group_key": "segment_ebitda",
+      "kpi_key": "eb_ee"
+     },
+     {
+      "group_key": "segment_ebitda",
+      "kpi_key": "eb_mga"
+     }
+    ],
+    "to_series": [
+     {
+      "group_key": "segment_ebitda",
+      "kpi_key": "eb_everyone_everywhere"
+     }
+    ],
+    "evidence_ids": [
+     "&q_basis_e6c319ff3a",
+     "&q_relationship_5bcbd49421",
+     "&q_definition_df4265a43f",
+     "&q_definition_57d69f5f3e",
+     "&q_definition_5de28f8225"
+    ],
+    "decided_by": "rule:issuer-combination-statement",
+    "rule_version": "p3-1",
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    },
+    "decision": {
+     "method": "deterministic",
+     "rationale": "the issuer states the predecessors were combined into the successor and that the change is reflected in all historical periods presented"
+    }
+   },
+   {
+    "relationship_id": "f9b6fc29-fe8a-51d5-89ea-95ea6307896c",
+    "type": "MERGED",
+    "company_id": "co_fixture",
+    "from_series": [
+     {
+      "group_key": "revenue_brand",
+      "kpi_key": "br_ee"
+     },
+     {
+      "group_key": "revenue_brand",
+      "kpi_key": "br_mga"
+     }
+    ],
+    "to_series": [
+     {
+      "group_key": "revenue_brand",
+      "kpi_key": "br_everyone_everywhere"
+     }
+    ],
+    "evidence_ids": [
+     "&q_basis_e6c319ff3a",
+     "&q_relationship_5bcbd49421",
+     "&q_definition_df4265a43f",
+     "&q_definition_57d69f5f3e",
+     "&q_definition_5de28f8225"
+    ],
+    "decided_by": "rule:issuer-combination-statement",
+    "rule_version": "p3-1",
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    },
+    "decision": {
+     "method": "deterministic",
+     "rationale": "the issuer states the predecessors were combined into the successor and that the change is reflected in all historical periods presented"
+    }
+   }
+  ],
+  "candidates": [
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "members": {
+      "StatementBusinessSegmentsAxis": "EveryoneEverywhereSegmentMember"
+     }
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "segments",
+     "measure": "revenue",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Everyone Everywhere"
+    },
+    "ref": "c1"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "segments",
+     "section": "revenue",
+     "row": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "segments",
+     "measure": "revenue",
+     "periods": [
+      "2026-Q2",
+      "2025-Q2"
+     ],
+     "table": "T29",
+     "section": "Revenue:",
+     "total_row": "Total"
+    },
+    "ref": "c2"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "OperatingIncomeLoss",
+     "members": {
+      "StatementBusinessSegmentsAxis": "EveryoneEverywhereSegmentMember"
+     }
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "segment_income",
+     "measure": "operating_income",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Everyone Everywhere"
+    },
+    "ref": "c3"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "segment_income",
+     "section": "operating income loss",
+     "row": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "segment_income",
+     "measure": "operating_income",
+     "periods": [
+      "2026-Q2",
+      "2025-Q2"
+     ],
+     "table": "T30",
+     "section": "Operating income (loss):",
+     "total_row": "Total segment operating income"
+    },
+    "ref": "c4"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_member",
+    "signature": {
+     "source": "xbrl",
+     "concept": "EarningsBeforeInterestTaxesDepreciationAndAmortizationAdjusted",
+     "members": {
+      "StatementBusinessSegmentsAxis": "EveryoneEverywhereSegmentMember"
+     }
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "segment_ebitda",
+     "measure": "segment_profit",
+     "periods": [
+      "2025-Q2",
+      "2026-Q2"
+     ],
+     "member_label": "Everyone Everywhere"
+    },
+    "ref": "c5"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "segment_ebitda",
+     "section": "adjusted ebitda",
+     "row": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "segment_ebitda",
+     "measure": "segment_profit",
+     "periods": [
+      "2026-Q2",
+      "2025-Q2"
+     ],
+     "table": "T31",
+     "section": "Adjusted EBITDA:",
+     "total_row": "Total segment Adjusted EBITDA"
+    },
+    "ref": "c6"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "xbrl",
+     "group": "revenue_brand",
+     "change": "structure",
+     "ended": [
+      "br_mga"
+     ],
+     "added": []
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "revenue_brand: br_mga no longer reported",
+     "group_key": "revenue_brand",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "br_mga"
+     ],
+     "added": []
+    },
+    "ref": "c7"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "xbrl",
+     "group": "revenue_brand",
+     "change": "member_relabeled",
+     "member": "EvergreenEmergingMember",
+     "from": "evergreen and emerging",
+     "to": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "revenue_brand.br_ee: EvergreenEmergingMember relabeled 'Everyone. Everywhere.'",
+     "group_key": "revenue_brand",
+     "measure": "",
+     "periods": [],
+     "kpi_key": "br_ee",
+     "from": "Evergreen & Emerging",
+     "to": "Everyone. Everywhere."
+    },
+    "ref": "c8"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "xbrl",
+     "group": "segment_ebitda",
+     "change": "structure",
+     "ended": [
+      "eb_ee",
+      "eb_mga"
+     ],
+     "added": [
+      "StatementBusinessSegmentsAxis=EveryoneEverywhereSegmentMember"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "segment_ebitda: eb_ee, eb_mga no longer reported",
+     "group_key": "segment_ebitda",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "eb_ee",
+      "eb_mga"
+     ],
+     "added": [
+      "StatementBusinessSegmentsAxis=EveryoneEverywhereSegmentMember"
+     ]
+    },
+    "ref": "c9"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "xbrl",
+     "group": "segment_income",
+     "change": "structure",
+     "ended": [
+      "oi_ee",
+      "oi_mga"
+     ],
+     "added": [
+      "StatementBusinessSegmentsAxis=EveryoneEverywhereSegmentMember"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "segment_income: oi_ee, oi_mga no longer reported",
+     "group_key": "segment_income",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "oi_ee",
+      "oi_mga"
+     ],
+     "added": [
+      "StatementBusinessSegmentsAxis=EveryoneEverywhereSegmentMember"
+     ]
+    },
+    "ref": "c10"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "xbrl",
+     "group": "segments",
+     "change": "structure",
+     "ended": [
+      "seg_ee",
+      "seg_mga"
+     ],
+     "added": [
+      "StatementBusinessSegmentsAxis=EveryoneEverywhereSegmentMember"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "segments: seg_ee, seg_mga no longer reported",
+     "group_key": "segments",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "seg_ee",
+      "seg_mga"
+     ],
+     "added": [
+      "StatementBusinessSegmentsAxis=EveryoneEverywhereSegmentMember"
+     ]
+    },
+    "ref": "c11"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "revenue_brand",
+     "section": "direct revenue",
+     "row": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "revenue_brand",
+     "measure": "revenue",
+     "periods": [
+      "2026-Q2",
+      "2025-Q2"
+     ],
+     "table": "T17",
+     "section": "Direct Revenue:",
+     "total_row": "Total Direct Revenue"
+    },
+    "ref": "c12"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:payers",
+     "section": "payers",
+     "row": "tinder"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Tinder",
+     "group_key": "table:payers",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "Payers:",
+     "total_row": "Total"
+    },
+    "ref": "c13"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:payers",
+     "section": "payers",
+     "row": "hinge"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Hinge",
+     "group_key": "table:payers",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "Payers:",
+     "total_row": "Total"
+    },
+    "ref": "c14"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:payers",
+     "section": "payers",
+     "row": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "table:payers",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "Payers:",
+     "total_row": "Total"
+    },
+    "ref": "c15"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:payers",
+     "section": "payers",
+     "row": "total"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Total",
+     "group_key": "table:payers",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "Payers:",
+     "total_row": "Total"
+    },
+    "ref": "c16"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:rpp",
+     "section": "rpp",
+     "row": "tinder"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Tinder",
+     "group_key": "table:rpp",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "RPP:",
+     "total_row": "Total"
+    },
+    "ref": "c17"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:rpp",
+     "section": "rpp",
+     "row": "hinge"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Hinge",
+     "group_key": "table:rpp",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "RPP:",
+     "total_row": "Total"
+    },
+    "ref": "c18"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:rpp",
+     "section": "rpp",
+     "row": "everyone everywhere"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Everyone Everywhere",
+     "group_key": "table:rpp",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "RPP:",
+     "total_row": "Total"
+    },
+    "ref": "c19"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "table:rpp",
+     "section": "rpp",
+     "row": "total"
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "Total",
+     "group_key": "table:rpp",
+     "measure": "operating_statistic",
+     "periods": [
+      "2026-Q2"
+     ],
+     "table": "T36",
+     "section": "RPP:",
+     "total_row": "Total"
+    },
+    "ref": "c20"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "table",
+     "group": "revenue_brand",
+     "change": "structure",
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "revenue_brand: evergreen and emerging, mg asia no longer printed",
+     "group_key": "revenue_brand",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ],
+     "section": "Direct Revenue:"
+    },
+    "ref": "c21"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "table",
+     "group": "segment_ebitda",
+     "change": "structure",
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "segment_ebitda: evergreen and emerging, mg asia no longer printed",
+     "group_key": "segment_ebitda",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ],
+     "section": "Adjusted EBITDA:"
+    },
+    "ref": "c22"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "table",
+     "group": "segment_income",
+     "change": "structure",
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "segment_income: evergreen and emerging, mg asia no longer printed",
+     "group_key": "segment_income",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ],
+     "section": "Operating income (loss):"
+    },
+    "ref": "c23"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "reporting_change",
+    "signature": {
+     "source": "table",
+     "group": "segments",
+     "change": "structure",
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ]
+    },
+    "document_ref": "doc_49accc510043bff390950d6256b70ceef1a4e2955e24065e807f835e621004c3",
+    "summary": {
+     "label": "segments: evergreen and emerging, mg asia no longer printed",
+     "group_key": "segments",
+     "measure": "",
+     "periods": [],
+     "ended": [
+      "evergreen and emerging",
+      "mg asia"
+     ],
+     "added": [
+      "everyone everywhere"
+     ],
+     "section": "Revenue:"
+    },
+    "ref": "c24"
+   }
+  ],
+  "candidate_states": [
+   {
+    "candidate": "c1",
+    "state": "established",
+    "metric_key": "segments.seg_everyone_everywhere",
+    "series": {
+     "group_key": "segments",
+     "kpi_key": "seg_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ]
+   },
+   {
+    "candidate": "c2",
+    "state": "established",
+    "metric_key": "segments.seg_everyone_everywhere",
+    "series": {
+     "group_key": "segments",
+     "kpi_key": "seg_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_abf631da3a89"
+    ]
+   },
+   {
+    "candidate": "c3",
+    "state": "established",
+    "metric_key": "segment_income.oi_everyone_everywhere",
+    "series": {
+     "group_key": "segment_income",
+     "kpi_key": "oi_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_bcf27e4c7096"
+    ]
+   },
+   {
+    "candidate": "c4",
+    "state": "established",
+    "metric_key": "segment_income.oi_everyone_everywhere",
+    "series": {
+     "group_key": "segment_income",
+     "kpi_key": "oi_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_bcf27e4c7096"
+    ]
+   },
+   {
+    "candidate": "c5",
+    "state": "established",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "series": {
+     "group_key": "segment_ebitda",
+     "kpi_key": "eb_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_6eefe3fc0e5e"
+    ]
+   },
+   {
+    "candidate": "c6",
+    "state": "established",
+    "metric_key": "segment_ebitda.eb_everyone_everywhere",
+    "series": {
+     "group_key": "segment_ebitda",
+     "kpi_key": "eb_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_6eefe3fc0e5e"
+    ]
+   },
+   {
+    "candidate": "c7",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c8",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c9",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c10",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c11",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c12",
+    "state": "established",
+    "metric_key": "revenue_brand.br_everyone_everywhere",
+    "series": {
+     "group_key": "revenue_brand",
+     "kpi_key": "br_everyone_everywhere"
+    },
+    "evidence_ids": [
+     "&q_print_3d97089efd6e"
+    ]
+   },
+   {
+    "candidate": "c13",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c14",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c15",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c16",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c17",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c18",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c19",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c20",
+    "state": "unsupported",
+    "reason": "an operating statistic (a count or an average, not a currency amount): it needs its own definition before it can be established"
+   },
+   {
+    "candidate": "c21",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c22",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c23",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   },
+   {
+    "candidate": "c24",
+    "state": "held",
+    "reason": "a reporting change is evidence for the decisions it supports; it is not a metric"
+   }
+  ]
+ }
+}

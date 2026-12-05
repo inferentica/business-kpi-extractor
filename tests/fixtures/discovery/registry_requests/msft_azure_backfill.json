@@ -1,0 +1,1823 @@
+{
+ "description": "Microsoft multi-period supplemental backfill (Phase 3 \u00a710.3): Azure (FY27 definition, recast basis) from the 2026-09-02 deck (8-K 0001193125-26-380280, EX-99.1: FY2025 72,610 and FY2026 101,938 million, and their quarters) and the 2026-10-28 recast (8-K 0001193125-26-436149, EX-99.1: FY2024 54,070 million, earliest verified disclosure). FY2025 and FY2026 carry both disclosures' evidence, the deck first; FY2024 only the October record. The original structure's Server products and cloud services stays on its own basis. kpi_extractor/discovery/case_msft.py",
+ "company_id": "co_fixture",
+ "run_id": "p3-backfill-msft",
+ "expect": {
+  "observations": 21,
+  "events": {
+   "backfill": 21
+  },
+  "candidates": 2,
+  "candidate_states": {
+   "established": 2
+  },
+  "metrics": [
+   "products.azure",
+   "products.server_products_and_cloud_services"
+  ],
+  "relationships": [],
+  "documents": [
+   "d291965d8k.htm",
+   "d291965dex991.htm",
+   "msft-20261028.htm",
+   "msft-ex99_1.htm"
+  ],
+  "availability": {
+   "2024-FY": "2026-10-28T20:11:03Z",
+   "2025-Q1": "2026-09-02T20:30:24Z",
+   "2025-Q2": "2026-09-02T20:30:24Z",
+   "2025-Q3": "2026-09-02T20:30:24Z",
+   "2025-Q4": "2026-09-02T20:30:24Z",
+   "2025-FY": "2026-09-02T20:30:24Z",
+   "2026-Q1": "2026-09-02T20:30:24Z",
+   "2026-Q2": "2026-09-02T20:30:24Z",
+   "2026-Q3": "2026-09-02T20:30:24Z",
+   "2026-Q4": "2026-09-02T20:30:24Z",
+   "2026-FY": "2026-09-02T20:30:24Z"
+  }
+ },
+ "request": {
+  "contract_version": 2,
+  "operation_id": "ext_87ffa0c126134526a10855f890dab64d290324b2",
+  "actor": {
+   "kind": "extractor",
+   "ref": "extractor"
+  },
+  "source_documents": [
+   {
+    "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+    "company_id": "co_fixture",
+    "cik": "789019",
+    "accession": "0001193125-26-380280",
+    "document": "d291965dex991.htm",
+    "document_type": "EX-99.1",
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526380280/d291965dex991.htm",
+    "content_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+    "byte_length": 34294,
+    "capture": "download",
+    "disclosed_at": "2026-09-02T20:30:24Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   },
+   {
+    "document_ref": "doc_51f0522764b7cb92e5c32f2f71656bc5eb48cde50d3c0ec8612b0307ea5d2b65",
+    "company_id": "co_fixture",
+    "cik": "789019",
+    "accession": "0001193125-26-380280",
+    "document": "d291965d8k.htm",
+    "document_type": "8-K",
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526380280/d291965d8k.htm",
+    "content_sha256": "cadb94c7a070674f70b9e60ee2c1542fbebf3c4b05b468a5acf5aeb1500eb344",
+    "byte_length": 28671,
+    "capture": "download",
+    "disclosed_at": "2026-09-02T20:30:24Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   },
+   {
+    "document_ref": "doc_5467a8d29123048c114a316f0fc4a496259ef21e3261142ee3c17de2a5b6b112",
+    "company_id": "co_fixture",
+    "cik": "789019",
+    "accession": "0001193125-26-436149",
+    "document": "msft-ex99_1.htm",
+    "document_type": "EX-99.1",
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436149/msft-ex99_1.htm",
+    "content_sha256": "7f35faed25d8c9c61c8ab62214106bc87c6f8456a53ce5e628d774517765c72c",
+    "byte_length": 6331672,
+    "capture": "download",
+    "disclosed_at": "2026-10-28T20:11:03Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   },
+   {
+    "document_ref": "doc_c22b94aa2b68477fc2e3be51efb438fd5d3f318b939be4b3ea1940b6ad8a1651",
+    "company_id": "co_fixture",
+    "cik": "789019",
+    "accession": "0001193125-26-436149",
+    "document": "msft-20261028.htm",
+    "document_type": "8-K",
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436149/msft-20261028.htm",
+    "content_sha256": "1aa1c8c75fe7e16fb5c13fac6de7bdf314400f5711ac2b7ee6286800ebb17c10",
+    "byte_length": 271710,
+    "capture": "download",
+    "disclosed_at": "2026-10-28T20:11:03Z",
+    "disclosed_precision": "second",
+    "disclosed_basis": "edgar_acceptance",
+    "ingested_precision": "unknown"
+   }
+  ],
+  "observations": [
+   {
+    "ref": "o1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2024",
+    "fiscal_period": "FY",
+    "period_end": "2024-06-30",
+    "value": "54070000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "table",
+      "document_ref": "doc_5467a8d29123048c114a316f0fc4a496259ef21e3261142ee3c17de2a5b6b112",
+      "accession": "0001193125-26-436149",
+      "document": "msft-ex99_1.htm",
+      "document_sha256": "7f35faed25d8c9c61c8ab62214106bc87c6f8456a53ce5e628d774517765c72c",
+      "printed_text": "$54,070",
+      "unit_text": "$",
+      "scale_text": "In millions",
+      "source_published_at": "2026-10-28T20:11:03Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$54,070",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T55",
+       "table_index": 54,
+       "heading": "",
+       "section": [],
+       "row_label": "Azure",
+       "row_index": 2,
+       "column_header": [
+        "2024"
+       ],
+       "column_index": 3,
+       "cell_text": "$54,070",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o2",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q1",
+    "period_end": "2024-09-30",
+    "value": "16021000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$16,021",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$16,021",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$16,021",
+       "value_offset": 47,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o3",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2024-12-31",
+    "value": "17337000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$17,337",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$17,337",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$17,337",
+       "value_offset": 55,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o4",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q3",
+    "period_end": "2025-03-31",
+    "value": "18540000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$18,540",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$18,540",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$18,540",
+       "value_offset": 63,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o5",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q4",
+    "period_end": "2025-06-30",
+    "value": "20712000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$20,712",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$20,712",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$20,712",
+       "value_offset": 71,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o6",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2025",
+    "fiscal_period": "FY",
+    "period_end": "2025-06-30",
+    "value": "72610000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$72,610",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$72,610",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$72,610",
+       "value_offset": 79,
+       "unit_words": [
+        "$"
+       ]
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_5467a8d29123048c114a316f0fc4a496259ef21e3261142ee3c17de2a5b6b112",
+      "accession": "0001193125-26-436149",
+      "document": "msft-ex99_1.htm",
+      "document_sha256": "7f35faed25d8c9c61c8ab62214106bc87c6f8456a53ce5e628d774517765c72c",
+      "printed_text": "$72,610",
+      "unit_text": "$",
+      "scale_text": "In millions",
+      "source_published_at": "2026-10-28T20:11:03Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$72,610",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T55",
+       "table_index": 54,
+       "heading": "",
+       "section": [],
+       "row_label": "Azure",
+       "row_index": 2,
+       "column_header": [
+        "2025"
+       ],
+       "column_index": 2,
+       "cell_text": "$72,610",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o7",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q1",
+    "period_end": "2025-09-30",
+    "value": "22384000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$22,384",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$22,384",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$22,384",
+       "value_offset": 6,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o8",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2025-12-31",
+    "value": "24129000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$24,129",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$24,129",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$24,129",
+       "value_offset": 14,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o9",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q3",
+    "period_end": "2026-03-31",
+    "value": "26008000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$26,008",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$26,008",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$26,008",
+       "value_offset": 22,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o10",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q4",
+    "period_end": "2026-06-30",
+    "value": "29417000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$29,417",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$29,417",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$29,417",
+       "value_offset": 30,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o11",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "fiscal_year": "2026",
+    "fiscal_period": "FY",
+    "period_end": "2026-06-30",
+    "value": "101938000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Azure"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$101,938",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$101,938",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P38",
+       "block_index": 38,
+       "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb",
+       "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+       "value_text": "$101,938",
+       "value_offset": 38,
+       "unit_words": [
+        "$"
+       ]
+      }
+     },
+     {
+      "kind": "table",
+      "document_ref": "doc_5467a8d29123048c114a316f0fc4a496259ef21e3261142ee3c17de2a5b6b112",
+      "accession": "0001193125-26-436149",
+      "document": "msft-ex99_1.htm",
+      "document_sha256": "7f35faed25d8c9c61c8ab62214106bc87c6f8456a53ce5e628d774517765c72c",
+      "printed_text": "$101,938",
+      "unit_text": "$",
+      "scale_text": "In millions",
+      "source_published_at": "2026-10-28T20:11:03Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "html-table",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:feabbc4d8e3450c2b8ce1db61d8aba551ae049ae88402e424806f1aef5bbf8ef",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$101,938",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "table": "T55",
+       "table_index": 54,
+       "heading": "",
+       "section": [],
+       "row_label": "Azure",
+       "row_index": 2,
+       "column_header": [
+        "2026"
+       ],
+       "column_index": 1,
+       "cell_text": "$101,938",
+       "spans": {
+        "row": 1,
+        "col": 1
+       },
+       "unit_scope": "table"
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o12",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q1",
+    "period_end": "2024-09-30",
+    "value": "22155000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$22,155",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$22,155",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$22,155",
+       "value_offset": 76,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o13",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q2",
+    "period_end": "2024-12-31",
+    "value": "23641000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$23,641",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$23,641",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$23,641",
+       "value_offset": 84,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o14",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q3",
+    "period_end": "2025-03-31",
+    "value": "24761000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$24,761",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$24,761",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$24,761",
+       "value_offset": 92,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o15",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2025",
+    "fiscal_period": "Q4",
+    "period_end": "2025-06-30",
+    "value": "27878000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$27,878",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$27,878",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$27,878",
+       "value_offset": 100,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o16",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2025",
+    "fiscal_period": "FY",
+    "period_end": "2025-06-30",
+    "value": "98435000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$98,435",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$98,435",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$98,435",
+       "value_offset": 108,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o17",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q1",
+    "period_end": "2025-09-30",
+    "value": "28872000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$28,872",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$28,872",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$28,872",
+       "value_offset": 35,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o18",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q2",
+    "period_end": "2025-12-31",
+    "value": "30865000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$30,865",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$30,865",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$30,865",
+       "value_offset": 43,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o19",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q3",
+    "period_end": "2026-03-31",
+    "value": "32592000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$32,592",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$32,592",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$32,592",
+       "value_offset": 51,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o20",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2026",
+    "fiscal_period": "Q4",
+    "period_end": "2026-06-30",
+    "value": "37096000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$37,096",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$37,096",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$37,096",
+       "value_offset": 59,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "ref": "o21",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "fiscal_year": "2026",
+    "fiscal_period": "FY",
+    "period_end": "2026-06-30",
+    "value": "129425000000",
+    "unit": "currency",
+    "currency": "USD",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original",
+    "attributes": {
+     "group_label": "products",
+     "kpi_label": "Server products and cloud services"
+    },
+    "validity": "valid",
+    "evidence": [
+     {
+      "kind": "text",
+      "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+      "accession": "0001193125-26-380280",
+      "document": "d291965dex991.htm",
+      "document_sha256": "519137d0a1920bd24230861f5ca97d2f3b0f05bf998b636ebc7b1c505e7fbe15",
+      "printed_text": "$129,425",
+      "unit_text": "$",
+      "scale_text": "$ in millions",
+      "source_published_at": "2026-09-02T20:30:24Z",
+      "source_published_precision": "second",
+      "source_published_confidence": "source",
+      "ingested_precision": "unknown",
+      "reader": "text-anchor",
+      "reader_version": "1.0.0+g00000000d15c",
+      "reader_config": "sha256:84d5500879db5681d794ac2653373f5bd37cff56d885fe9034a394d591b59bfc",
+      "disclosure_role": "direct",
+      "completeness": "reproducible",
+      "verification": {
+       "method": "reopened",
+       "reopened_text": "$129,425",
+       "reader_version": "1.0.0+g00000000d15c"
+      },
+      "locator": {
+       "block_id": "P35",
+       "block_index": 35,
+       "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0",
+       "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+       "value_text": "$129,425",
+       "value_offset": 67,
+       "unit_words": [
+        "$"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "events": [
+   {
+    "type": "PUBLISH",
+    "observation": "o1",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o2",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o3",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o4",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o5",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o6",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o7",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o8",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o9",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o10",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o11",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o12",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o13",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o14",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o15",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o16",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o17",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o18",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o19",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o20",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   },
+   {
+    "type": "PUBLISH",
+    "observation": "o21",
+    "predecessor_event_id": null,
+    "reason_code": "backfill"
+   }
+  ],
+  "decision_evidence": [
+   {
+    "ref": "q_basis_815db01f98",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "basis",
+    "document_ref": "doc_51f0522764b7cb92e5c32f2f71656bc5eb48cde50d3c0ec8612b0307ea5d2b65",
+    "quote": "announcing a change in reportable segments and investor metrics.",
+    "locator": {
+     "block_index": 5,
+     "block_sha256": "06fc321c02b41d79299748c682cdee8662b4307219ab499f13e18696ed7695c9",
+     "block_id": "P5"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_continuity_3c7250c837",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "continuity",
+    "document_ref": "doc_c22b94aa2b68477fc2e3be51efb438fd5d3f318b939be4b3ea1940b6ad8a1651",
+    "quote": "is filing this Current Report on Form 8-K to recast certain previously reported amounts to conform with segment reporting changes made to align our segments with how we manage our business, with respect to the financial information contained in our Annual Report on Form 10-K for the year ended June 30, 2026 (\u201c2026 Form 10-K\u201d).",
+    "locator": {
+     "block_index": 4,
+     "block_sha256": "643804ad0fab19ccf8621a1f1abb6b3c3d76ac684a49d81ac9ae4924829a6e68",
+     "block_id": "P4"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-sentences"
+    },
+    "reader": "discovery-sentences",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_6e2450e7f7c5",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "definition",
+    "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+    "quote": "Azure $22,384 $24,129 $26,008 $29,417 $101,938 $16,021 $17,337 $18,540 $20,712 $72,610",
+    "locator": {
+     "block_index": 38,
+     "block_sha256": "f8e80b23f866c4c22fe7dbdddc0544e0ffd4f792a50b130142661698758103cb"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   },
+   {
+    "ref": "q_print_04b8dab5c154",
+    "company_id": "co_fixture",
+    "kind": "text",
+    "purpose": "definition",
+    "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+    "quote": "Server products and cloud services $28,872 $30,865 $32,592 $37,096 $129,425 $22,155 $23,641 $24,761 $27,878 $98,435",
+    "locator": {
+     "block_index": 35,
+     "block_sha256": "7830d0813c261ba00c5d522a82cf14b2599752ef4cc560f33c81834193ebe3d0"
+    },
+    "completeness": "reproducible",
+    "verification": {
+     "reopened": true,
+     "reader": "discovery-printing"
+    },
+    "reader": "discovery-printing",
+    "reader_version": "p3-1"
+   }
+  ],
+  "entities": [
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:azure",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_6e2450e7f7c5"
+    ],
+    "description": "Azure"
+   },
+   {
+    "company_id": "co_fixture",
+    "entity_key": "product:server_products_and_cloud_services",
+    "kind": "product",
+    "evidence_ids": [
+     "&q_print_04b8dab5c154"
+    ],
+    "description": "Server products and cloud services"
+   }
+  ],
+  "metrics": [
+   {
+    "company_id": "co_fixture",
+    "metric_key": "products.azure",
+    "entity_key": "product:azure",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_6e2450e7f7c5"
+    ],
+    "description": "Azure revenue"
+   },
+   {
+    "company_id": "co_fixture",
+    "metric_key": "products.server_products_and_cloud_services",
+    "entity_key": "product:server_products_and_cloud_services",
+    "measure": "revenue",
+    "measure_type": "currency",
+    "evidence_ids": [
+     "&q_print_04b8dab5c154"
+    ],
+    "description": "Server products and cloud services revenue"
+   }
+  ],
+  "definitions": [
+   {
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "version": 1,
+    "description": "Azure: revenue as printed",
+    "metric_key": "products.azure",
+    "evidence_ids": [
+     "&q_print_6e2450e7f7c5"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Azure",
+     "source": "table"
+    }
+   },
+   {
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "version": 1,
+    "description": "Server products and cloud services: revenue as printed",
+    "metric_key": "products.server_products_and_cloud_services",
+    "evidence_ids": [
+     "&q_print_04b8dab5c154"
+    ],
+    "terms": {
+     "measure": "revenue",
+     "entity": "Server products and cloud services",
+     "source": "table"
+    }
+   }
+  ],
+  "bases": [
+   {
+    "basis_ref": "basis:co_fixture:products:recast_fy27",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "label": "products (recast_fy27)",
+    "evidence_ids": [
+     "&q_print_6e2450e7f7c5"
+    ],
+    "terms": {
+     "structure": "recast_fy27",
+     "products": "FY27 product and service definitions"
+    }
+   },
+   {
+    "basis_ref": "basis:co_fixture:products:original",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "label": "products (original)",
+    "evidence_ids": [
+     "&q_print_04b8dab5c154"
+    ],
+    "terms": {
+     "structure": "original",
+     "products": "product and service definitions before FY27"
+    }
+   }
+  ],
+  "series_links": [
+   {
+    "link_id": "8bea626b-4116-55a3-a423-60afd1fcf51f",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "azure",
+    "metric_key": "products.azure",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_6e2450e7f7c5"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:products:azure:1",
+    "basis_ref": "basis:co_fixture:products:recast_fy27"
+   },
+   {
+    "link_id": "c0782d74-8ce9-5a73-ae6d-df1d660c9eac",
+    "company_id": "co_fixture",
+    "group_key": "products",
+    "kpi_key": "server_products_and_cloud_services",
+    "metric_key": "products.server_products_and_cloud_services",
+    "status": "established",
+    "evidence_ids": [
+     "&q_print_04b8dab5c154"
+    ],
+    "decided_by": "resolver:p3-1",
+    "definition_ref": "def:co_fixture:products:server_products_and_cloud_services:1",
+    "basis_ref": "basis:co_fixture:products:original"
+   }
+  ],
+  "candidates": [
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "products",
+     "section": "as restated",
+     "row": "azure"
+    },
+    "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+    "summary": {
+     "label": "Azure",
+     "group_key": "products",
+     "measure": "revenue",
+     "periods": [
+      "2026-Q1",
+      "2026-Q2",
+      "2026-Q3",
+      "2026-Q4",
+      "2026-FY",
+      "2025-Q1",
+      "2025-Q2",
+      "2025-Q3",
+      "2025-Q4",
+      "2025-FY",
+      "2024-FY"
+     ],
+     "structure": "recast",
+     "section": "As Restated"
+    },
+    "ref": "c1"
+   },
+   {
+    "company_id": "co_fixture",
+    "kind": "new_table_metric",
+    "signature": {
+     "source": "table",
+     "group": "products",
+     "section": "as reported",
+     "row": "server products and cloud services"
+    },
+    "document_ref": "doc_b2671b719d50cfef4e486dfc60aa9a1479dacafbccaabdf3cebc7cec76144f03",
+    "summary": {
+     "label": "Server products and cloud services",
+     "group_key": "products",
+     "measure": "revenue",
+     "periods": [
+      "2026-Q1",
+      "2026-Q2",
+      "2026-Q3",
+      "2026-Q4",
+      "2026-FY",
+      "2025-Q1",
+      "2025-Q2",
+      "2025-Q3",
+      "2025-Q4",
+      "2025-FY"
+     ],
+     "structure": "original",
+     "section": "As Reported"
+    },
+    "ref": "c2"
+   }
+  ],
+  "candidate_states": [
+   {
+    "candidate": "c1",
+    "state": "established",
+    "metric_key": "products.azure",
+    "series": {
+     "group_key": "products",
+     "kpi_key": "azure"
+    },
+    "evidence_ids": [
+     "&q_print_6e2450e7f7c5"
+    ]
+   },
+   {
+    "candidate": "c2",
+    "state": "established",
+    "metric_key": "products.server_products_and_cloud_services",
+    "series": {
+     "group_key": "products",
+     "kpi_key": "server_products_and_cloud_services"
+    },
+    "evidence_ids": [
+     "&q_print_04b8dab5c154"
+    ]
+   }
+  ]
+ }
+}
