@@ -64,10 +64,15 @@ class Limits:
     max_retries: int = 1              # transport failures only; a malformed answer is a refused proposal, not retried
     max_output_tokens: int = 4000     # reasoning and answer together (the provider's max_tokens)
     max_prompt_tokens: int = 6000     # a prompt over this is not sent (the case stays with its deterministic result)
+    max_consecutive_failures: int = 3  # transport failures in a row stop the run
 
 
 class BudgetExceeded(RuntimeError):
     """A limit would be crossed by the next call: the run stops calling (stop condition)."""
+
+
+class StopRun(BudgetExceeded):
+    """Another stop condition: repeated transport failures, or a refused request (bad key, bad request)."""
 
 
 def estimate_tokens(text: str) -> int:
@@ -199,7 +204,7 @@ class Client:
                  effort: str | None, dry_run: bool):
         self.transport, self.limits, self.pricing, self.log_path = transport, limits, pricing, log
         self.model, self.effort, self.dry_run = model, effort, dry_run
-        self.calls, self.retries, self.spent, self.refused_budget = 0, 0, 0.0, 0
+        self.calls, self.retries, self.spent, self.refused_budget, self.failures_in_a_row = 0, 0, 0.0, 0, 0
         self.tokens = Counter()
 
     def _log(self, entry: dict) -> None:
@@ -244,9 +249,16 @@ class Client:
             try:
                 reply = self.transport(body)
             except TransportError as error:
+                self.failures_in_a_row += 1
                 self._log({**record, "attempt": attempt, "status": "transport_error", "error": str(error),
                            "seconds": round(time.perf_counter() - began, 2)})
+                if self.failures_in_a_row >= self.limits.max_consecutive_failures:
+                    raise StopRun(f"{self.failures_in_a_row} transport failures in a row") from None
                 continue                 # a failed call is billed nothing; it still counts as a call
+            except RuntimeError as error:  # refused by the provider (4xx): never retried
+                self._log({**record, "attempt": attempt, "status": "refused", "error": str(error)})
+                raise StopRun(f"request refused: {error}") from None
+            self.failures_in_a_row = 0
             usage = reply.get("usage") or {}
             prompt, completion = int(usage.get("prompt_tokens") or 0), int(usage.get("completion_tokens") or 0)
             hit = int(usage.get("prompt_cache_hit_tokens") or 0)

@@ -169,3 +169,13 @@ def test_the_frozen_holdout_scoring_follows_its_method():
     scored = score_frozen(frozen, {"a": "SAME", "b": "REDEFINED", "c": "RENAMED", "d": "UNCERTAIN", "e": "SPLIT"})
     assert scored["outcomes"] == {"CORRECT_TYPE": 1, "CORRECT_CONTINUITY_OTHER_TYPE": 1, "FALSE_MERGE": 1, "ABSTAINED": 1,
                                   "FALSE_SPLIT": 1}
+
+
+def test_repeated_transport_failures_and_a_refused_request_stop_the_run(tmp_path):
+    c = client(ime.FakeTransport([ime.TransportError("timeout")] * 3), tmp_path, max_retries=1, max_consecutive_failures=3)
+    ime.run_case("a", same_question(), "B", c, "run1")                 # two failures: the case gives up
+    with pytest.raises(ime.StopRun, match="3 transport failures"):
+        ime.run_case("b", same_question(), "B", c, "run1")
+    c = client(ime.FakeTransport([RuntimeError("HTTP 401")]), tmp_path)
+    with pytest.raises(ime.StopRun, match="refused"):
+        ime.run_case("c", same_question(), "B", c, "run1")
