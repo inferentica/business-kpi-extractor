@@ -16,9 +16,14 @@ from tests.identity.conftest import synthetic
 OLD = synthetic("old", "The Widgets segment includes our widget hardware.", "Our offices are located in Ohio.")
 NEW = synthetic("new", "The Company renamed the segment formerly known as Widgets to Devices.",
                 "The Devices segment includes our widget hardware.",
-                "We moved the Gadgets business into the Devices segment.",
                 "Risk factors: we may be renamed, realigned or reorganized by regulators.")
 QUESTION = Question("co_fixture", Line.of("Widgets"), Line.of("Devices"), [], {"old": OLD, "new": NEW}, ("new",), ("old",))
+# The same rename, in a document that also moves a business into the renamed line (a change beside the rename).
+MOVED = synthetic("new", "The Company renamed the segment formerly known as Widgets to Devices.",
+                  "The Devices segment includes our widget hardware.",
+                  "We moved the Gadgets business into the Devices segment.")
+MOVED_QUESTION = Question("co_fixture", Line.of("Widgets"), Line.of("Devices"), [], {"old": OLD, "new": MOVED}, ("new",),
+                          ("old",))
 RENAME = "The Company renamed the segment formerly known as Widgets to Devices."
 
 
@@ -31,8 +36,8 @@ def proposal(**change) -> dict:
     return {**base, **change}
 
 
-def check(**change):
-    return validate(parse_proposal(json.dumps(proposal(**change))), QUESTION)
+def check(question=QUESTION, **change):
+    return validate(parse_proposal(json.dumps(proposal(**change))), question)
 
 
 def test_a_relevant_verbatim_quotation_decides_as_the_model_proposal():
@@ -83,7 +88,7 @@ def test_a_keyword_only_quotation_is_refused():
 
 def test_a_contradictory_quotation_is_refused():
     moved = "We moved the Gadgets business into the Devices segment."
-    out, refused = check(quotations=[{"document": "new", "text": moved, "purpose": "relationship"}])
+    out, refused = check(MOVED_QUESTION, quotations=[{"document": "new", "text": moved, "purpose": "relationship"}])
     assert out.outcome == UNRESOLVED and "contradicts RENAMED" in refused[0]
 
 
@@ -101,9 +106,9 @@ def test_continuity_beside_the_models_own_conflicting_evidence_is_refused():
 
 def test_a_change_type_without_relevant_definitions_stays_proposed():
     moved = "We moved the Gadgets business into the Devices segment."
-    out, _ = check(type="REDEFINED", quotations=[{"document": "new", "text": moved, "purpose": "relationship"}])
+    out, _ = check(MOVED_QUESTION, type="REDEFINED", quotations=[{"document": "new", "text": moved, "purpose": "relationship"}])
     assert (out.outcome, out.type, out.proposed) == (PROPOSED, "UNCERTAIN", "REDEFINED")
-    out, _ = check(type="REDEFINED", quotations=[
+    out, _ = check(MOVED_QUESTION, type="REDEFINED", quotations=[
         {"document": "new", "text": moved, "purpose": "relationship"},
         {"document": "old", "text": "The Widgets segment includes our widget hardware.", "purpose": "old_definition"},
         {"document": "new", "text": "The Devices segment includes our widget hardware.", "purpose": "new_definition"}])
@@ -128,3 +133,19 @@ def test_the_models_context_is_bounded_to_sentences_naming_the_lines():
     context = proposal_context(QUESTION, limit=400)
     assert context and sum(len(c["text"]) for c in context) <= 400
     assert all("Ohio" not in c["text"] for c in context)
+
+
+def test_the_context_reads_beyond_the_cue_patterns_with_neighbours_definitions_mentions_and_row_labels():
+    doc = synthetic("new", "Our segments changed this year. The Company renamed the segment formerly known as Widgets to "
+                           "Devices. This reflects how we manage the business.",
+                    "Devices segment results are presented below on the current basis.",
+                    "The Devices segment includes our widget hardware.", "Our offices are located in Ohio.",
+                    rows=(("Devices", "1,234"), ("Total", "9,999")))
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Devices"), [], {"old": OLD, "new": doc}, ("new",), ("old",))
+    context = proposal_context(q)
+    roles = {c["role"] for c in context}
+    assert {"statement", "context", "new_definition", "old_definition", "mention", "row_label"} <= roles
+    assert not any("1,234" in c["text"] or "Ohio" in c["text"] for c in context)        # no figures, nothing unrelated
+    assert next(c for c in context if c["role"] == "row_label")["locator"]["row_label"] == "Devices"
+    small = proposal_context(q, limit=150)
+    assert sum(len(c["text"]) for c in small) <= 150 and small[0]["role"] == "statement"
