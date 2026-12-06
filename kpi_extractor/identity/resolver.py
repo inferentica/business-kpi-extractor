@@ -73,6 +73,8 @@ class Question:
     # What the question is about (owner ruling 2026-12-05): "metric" (a series' measure), "entity" (a business or activity
     # whose reporting membership may change), or None (a line, as the benchmarks ask: the line moved is RECLASSIFIED).
     subject_kind: str | None = None
+    # The decision's historical cutoff (YYYY-MM-DD): nothing disclosed after it may support a decision (validation v2).
+    cutoff: str | None = None
 
 
 @dataclass

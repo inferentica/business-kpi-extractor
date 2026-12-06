@@ -22,8 +22,17 @@ NEW = synthetic("new", "Beginning this quarter, the Gadgets accessories business
                 "Segment information is now presented net of inter-segment sales.")
 LATE = SourceText("late", b"<html><body><p>Widgets now also carries the Gadgets accessories business.</p></body></html>",
                   "https://example.test/late.htm", disclosed_at="2026-05-20")
+
+
+def dated(source: SourceText, day: str, role: str) -> SourceText:
+    """The SYNTHETIC document with its issuer, disclosure date and role (the context the safeguards need)."""
+    return SourceText(source.key, source.raw, source.url, disclosed_at=day, meta={"company_id": "co_fixture", "role": role})
+
+
+OLD, NEW, LATE = dated(OLD, "2025-05-01", "old"), dated(NEW, "2026-05-01", "new"), dated(LATE, "2026-05-20", "new")
 QUESTION = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": NEW, "late": LATE},
-                    ("new",), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"})
+                    ("new", "late"), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                    cutoff="2026-06-30")
 FOLDED = "Beginning this quarter, the Gadgets accessories business was folded into Widgets."
 OLD_DEF = "The Widgets segment includes our widget hardware and repair services."
 NEW_DEF = "The Widgets segment includes our widget hardware, repair services and Gadgets accessories."
@@ -98,9 +107,9 @@ def test_authenticity_refuses_fabricated_late_and_foreign_documents():
     out, report = validate_v2(proposal(quotes=late), QUESTION, Scripted({"scope_change": yes("Widgets now also carries the Gadgets")}),
                               cutoff="2025-08-29")
     assert out.outcome == PROPOSED and "after the cutoff" in report.authenticity[0]
-    foreign = SourceText("other", OLD.raw, OLD.url, meta={"company_id": "co_other"})
+    foreign = SourceText("other", OLD.raw, OLD.url, disclosed_at="2025-05-01", meta={"company_id": "co_other"})
     q = Question(QUESTION.company_id, QUESTION.old, QUESTION.new, [], {**QUESTION.sources, "other": foreign}, ("new",), ("old",),
-                 measure="revenue")
+                 measure="revenue", cutoff="2026-06-30")
     out, report = validate_v2(proposal(quotes=[("other", OLD_DEF, "old_definition")]), q)
     assert "another company's document" in report.authenticity[0]
 
@@ -134,14 +143,14 @@ def test_missing_definition_and_basis_evidence_is_reported_apart_from_cue_wordin
     assert report.requirements["old_definition"] == report.requirements["new_definition"] == "missing (no passage offered)"
 
 
-def test_the_verifier_never_establishes_continuity_so_it_can_make_no_false_merge():
+def test_the_verifier_is_not_authorized_to_establish_continuity_by_itself():
     # A SAME beside a change the cue patterns do not recognise ("folded into"): even a verifier "yes" is not asked.
     verifier = Scripted({"unchanged": yes()})
     out, report = validate_v2(proposal("SAME", [("new", FOLDED, "continuity")]), QUESTION, verifier)
     assert out.outcome != DECIDED and verifier.seen == [] and report.requirements["unchanged"].startswith("missing")
     renamed = Scripted({"rename": yes(), "unchanged": yes()})
     out, report = validate_v2(proposal("RENAMED", [("new", FOLDED, "relationship")]), QUESTION, renamed)
-    assert out.outcome != DECIDED and [r.requirement for r in renamed.seen] == ["rename"]
+    assert out.outcome != DECIDED and "unchanged" not in [r.requirement for r in renamed.seen]
 
 
 def test_assist_is_off_by_default_and_deterministic_first():
@@ -169,3 +178,81 @@ def test_assist_is_off_by_default_and_deterministic_first():
     # Not validated: the deterministic outcome stands and the proposal is kept for review only.
     refused = decide(QUESTION, Proposer(), None)
     assert refused.path == "deterministic_after_model" and refused.resolution.outcome == UNRESOLVED and refused.proposal
+
+
+# Requirement A (owner 2026-12-06): the context the safeguards need is applied, and unknown context is explicit.
+def test_unknown_context_is_reported_and_blocks_a_model_decision_when_strict():
+    out, report = validate_v2(proposal(), QUESTION, Scripted({"scope_change": yes()}))
+    assert set(report.context.values()) == {"checked"} and out.outcome == DECIDED
+    bare = Question("co_fixture", QUESTION.old, QUESTION.new, [],
+                    {k: SourceText(v.key, v.raw, v.url) for k, v in QUESTION.sources.items()}, ("new", "late"), ("old",))
+    out, report = validate_v2(proposal(), bare, Scripted({"scope_change": yes()}))
+    assert out.outcome != DECIDED
+    assert {k for k, v in report.context.items() if v == "unknown"} == {"issuer", "disclosure", "cutoff", "measure", "period"}
+    assert any("context unknown" in p for p in report.consistency)
+    # Not strict (diagnostic runs only): the same unknowns are still reported, never counted as passed.
+    out, report = validate_v2(proposal(), bare, Scripted({"scope_change": yes()}), strict=False)
+    assert report.context["measure"] == "unknown" and report.context["cutoff"] == "unknown"
+
+
+def test_a_definition_must_come_from_its_sides_documents_when_roles_are_known():
+    swapped = [("new", FOLDED, "relationship"), ("new", NEW_DEF, "old_definition"), ("new", NEW_DEF, "new_definition")]
+    out, report = validate_v2(proposal(quotes=swapped), QUESTION, Scripted({"scope_change": yes()}))
+    assert out.outcome != DECIDED and report.requirements["old_definition"].startswith("missing")
+
+
+# Requirement B: irrelevant evidence is excluded; a material contradiction about the line blocks the decision.
+CONFLICT_DOC = dated(synthetic("new", FOLDED, NEW_DEF, "The Widgets segment was not affected by the reorganization.",
+                               "The Tools segment was not affected by the reorganization."), "2026-05-01", "new")
+CONFLICT_Q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": CONFLICT_DOC},
+                      ("new",), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                      cutoff="2026-06-30")
+
+
+def test_supporting_and_contradicting_passages_together_block_the_decision():
+    quotes = [("new", FOLDED, "relationship"), ("old", OLD_DEF, "old_definition"), ("new", NEW_DEF, "new_definition"),
+              ("new", "The Widgets segment was not affected by the reorganization.", "conflict")]
+    out, report = validate_v2(proposal(quotes=quotes), CONFLICT_Q, Scripted({"scope_change": yes()}))
+    assert out.outcome == "conflicting" and out.decided_by is None
+    assert report.requirements["scope_change"] == "verified"         # supported, and still blocked
+    assert any("not affected" in c or "points the other way" in c for c in report.contradictions)
+
+
+def test_a_contradiction_offered_as_support_blocks_rather_than_being_dropped():
+    quotes = [("new", FOLDED, "relationship"), ("new", "The Widgets segment was not affected by the reorganization.", "relationship"),
+              ("old", OLD_DEF, "old_definition"), ("new", NEW_DEF, "new_definition")]
+    out, report = validate_v2(proposal(quotes=quotes), CONFLICT_Q, Scripted({"scope_change": yes()}))
+    assert out.outcome == "conflicting" and report.contradictions
+
+
+def test_an_uncited_issuer_statement_against_continuity_blocks_it():
+    moved = dated(synthetic("new", "The Widgets segment includes our widget hardware and repair services.",
+                            "We moved the Gadgets business into the Widgets segment."), "2026-05-01", "new")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": moved}, ("new",), ("old",),
+                 measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+    same = proposal("SAME", [("old", OLD_DEF, "old_definition"), ("new", OLD_DEF, "continuity")])
+    out, report = validate_v2(same, q)
+    assert out.outcome == "conflicting" and report.contradictions
+
+
+def test_irrelevant_passages_are_excluded_without_blocking():
+    quotes = [("new", FOLDED, "relationship"), ("old", OLD_DEF, "old_definition"), ("new", NEW_DEF, "new_definition"),
+              ("new", "The Tools segment was not affected by the reorganization.", "conflict"),
+              ("new", "Widgets operating income was folded into the corporate review this quarter.", "relationship")]
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [],
+                 {"old": OLD, "new": dated(synthetic("new", *[t for d, t, _ in quotes if d == "new"]), "2026-05-01", "new")},
+                 ("new",), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                 cutoff="2026-06-30")
+    out, report = validate_v2(proposal(quotes=quotes), q, Scripted({"scope_change": yes()}))
+    assert out.outcome == DECIDED and report.contradictions == []
+    assert any("does not name the line" in r for r in report.sufficiency) and any("operating income" in r for r in report.sufficiency)
+
+
+def test_unaffected_wording_about_another_line_is_no_contradiction():
+    text = "Beginning this quarter, the Gadgets business was folded into Widgets, and the Tools segment was not affected."
+    doc = dated(synthetic("new", text, NEW_DEF), "2026-05-01", "new")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": doc}, ("new",), ("old",),
+                 measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+    quotes = [("new", text, "relationship"), ("old", OLD_DEF, "old_definition"), ("new", NEW_DEF, "new_definition")]
+    out, report = validate_v2(proposal(quotes=quotes), q, Scripted({"scope_change": yes(text)}))
+    assert report.contradictions == [] and out.outcome == DECIDED

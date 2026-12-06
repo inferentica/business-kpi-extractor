@@ -12,11 +12,18 @@ B. Sufficiency: whether the authenticated passages establish what the proposed t
    independent verifier (`SemanticVerifier`) that is asked one requirement at a time about the authenticated passages
    only. It never sees the proposer's type, conclusion, explanation or confidence. Its answer counts only when the span
    it cites is verbatim in a passage that is bound to the subject (it names the old or the new line, or for a basis
-   requirement it is a breakdown-wide statement). Hard negatives stay deterministic and win: another measure, another
-   period, balance-sheet or tax topics, a change beside continuity, conflicting issuer statements left out.
-C. Registry consistency (deterministic): the type's shape, the authority (`model:<proposal_id>`, never an owner), the
-   definition and basis context of a change, the period, the related measures that must be decided alike, and the
-   historical state (known from the latest document cited; nothing disclosed after the cutoff).
+   requirement it is a breakdown-wide statement). Irrelevant passages (another measure or period, balance-sheet or tax
+   topics, not about the line) are excluded; contradicting passages about the line (a change beside continuity, "not
+   affected" beside a change, a cited conflict, an uncited issuer statement against it) block the decision. The verifier
+   is not authorized to establish economic continuity by itself: SAME and a rename's unchanged scope need the
+   deterministic recognizer. (It can still contribute to other types, MERGED included, so it is not a guarantee
+   against every false merge: the hard negatives and the targets of the evaluation are.)
+C. Pre-publication consistency (deterministic): the type's shape, the authority (`model:<proposal_id>`, never an owner),
+   the definition and basis context of a change, the related measures that must be decided alike, the historical state
+   (known from the latest document cited; nothing disclosed after the cutoff), and the context the safeguards need
+   (issuer, disclosure dates, cutoff, measure, period, source roles: unknown is reported, never passed). This is the
+   validator's own check, not the registry's acceptance: the registry's verdict comes only from the publication
+   boundary (`evals/identity_boundary.py` builds the real request; the backend's local test publishes it).
 
 Not accepted as proof: that a quotation exists and names the line; the model's conclusion or confidence; matching
 figures. The output is the same `Resolution` the deterministic resolver produces, so `identity.decisions.request_sections`
@@ -28,13 +35,14 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from .passages import Passage, SourceText
-from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, Proposal, ProposedQuote, _locate, _names_both, _same_definition,
-                        _wrong_measure, _wrong_period)
+from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, ProposedQuote, _locate, _names_both,
+                        _same_definition, _wrong_measure, _wrong_period)
 from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
 from .statements import (_GROUP, _OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
                          SPLIT, UNCHANGED, defines, kinds_of)
 
-VALIDATOR_VERSION = "identity-validation-v2"
+VALIDATOR_VERSION = "identity-validation-v2.1"
+_MEASURE_FAMILIES = frozenset(MEASURES)
 
 
 @dataclass(frozen=True)
@@ -70,7 +78,7 @@ CHANGE_OF = {
     "RENAMED": _R("rename", ("relationship",), frozenset({RENAME}),
                   "Does the passage state that {old} is now reported under the name {new}?"),
     # Continuity joins two series: only the deterministic recognizer establishes it (a stated "unchanged", or the old
-    # definition repeated word for word), never the verifier, so no verifier answer can make a false merge.
+    # definition repeated word for word), never the verifier: the verifier is not authorized to establish economic continuity by itself.
     "SAME": _R("unchanged", ("relationship", "continuity"), frozenset({UNCHANGED, CORRECTION}),
                "Does the passage state that {new} has the same composition and definition as {old} had?", verifiable=False),
 }
@@ -145,6 +153,9 @@ class Report:
     sufficiency: list[str] = field(default_factory=list)        # layer B refusals (hard negatives included)
     consistency: list[str] = field(default_factory=list)        # layer C problems
     verifier_calls: int = 0
+    verifier_answers: list[dict] = field(default_factory=list)  # requirement, holds, passage, span, accepted, why
+    context: dict[str, str] = field(default_factory=dict)       # check -> checked | unknown (never counted as passed)
+    contradictions: list[str] = field(default_factory=list)     # material conflicting passages (they block)
     known_from: str | None = None
     related_measures: list[str] = field(default_factory=list)
 
@@ -156,6 +167,25 @@ def _issuer(question: Question, source: SourceText) -> bool:
     """The document is the question's company's (when the source says whose it is)."""
     owner = (source.meta or {}).get("company_id")
     return owner in (None, "", question.company_id)
+
+
+CONTEXT_CHECKS = ("issuer", "disclosure", "cutoff", "measure", "period", "source_roles")
+
+
+def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
+    """Which context-dependent safeguards this question can actually apply. An unknown check is reported as unknown and
+    never counted as passed; `validate_v2(strict=True)` refuses to accept a model decision while any is unknown."""
+    sources = list(question.sources.values())
+    roles = set(question.old_sources) != set(question.new_sources) or any((s.meta or {}).get("role") for s in sources)
+    known = {
+        "issuer": bool(sources) and all((s.meta or {}).get("company_id") for s in sources),
+        "disclosure": bool(sources) and all(s.disclosed_at for s in sources),
+        "cutoff": bool(cutoff or question.cutoff),
+        "measure": bool(question.measure) and question.measure in _MEASURE_FAMILIES,
+        "period": bool((question.period or {}).get("fiscal_year")),
+        "source_roles": roles,
+    }
+    return {name: "checked" if known[name] else "unknown" for name in CONTEXT_CHECKS}
 
 
 def authenticate(proposal: Proposal, question: Question, cutoff: str | None = None) -> tuple[list[Authentic], list[str]]:
@@ -186,28 +216,65 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
 def _bound(a: Authentic, requirement: Requirement, question: Question) -> bool:
     """The passage is about the subject: it names the line the requirement concerns (either line for a change), or, for
     a basis requirement, it is a statement about the whole breakdown."""
-    if requirement is OLD_DEFINITION:
-        return a.names_old
+    if requirement is OLD_DEFINITION:      # the old line as an old (or both-sided) document prints it
+        return a.names_old and a.source.key in question.old_sources
     if requirement is NEW_DEFINITION:
-        return a.names_new
+        return a.names_new and a.source.key in question.new_sources
     if a.names_old or a.names_new:
         return True
     return requirement.breakdown_wide and bool(_GROUP.search(a.quote.text))
 
 
-def _hard_negative(a: Authentic, question: Question, type_: str) -> str | None:
-    """Deterministic reasons a passage can never support the proposal, whatever any reader says of it."""
+def _irrelevant(a: Authentic, question: Question) -> str | None:
+    """Why a passage is no evidence about this line's reported figures (excluded, never support, never a conflict)."""
     text, purpose = a.quote.text, a.quote.purpose
-    if (other := _wrong_measure(text, question.measure)) is not None and purpose != "conflict":
+    if (other := _wrong_measure(text, question.measure)) is not None:
         return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {question.measure.replace('_', ' ')}"
-    if purpose in ("relationship", "continuity") and (years := _wrong_period(text, question.period)):
+    if purpose in ("relationship", "continuity", "conflict") and (years := _wrong_period(text, question.period)):
         return f"{purpose}: dates itself to {', '.join(map(str, years))}, not the period's fiscal year"
     if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
         return f"{purpose}: is about balance-sheet, tax or compensation items, not the line's reported figures"
-    if type_ in _CONTINUITY and purpose in ("relationship", "continuity") and a.kinds & _CHANGE_KINDS:
-        return f"{purpose}: states a change ({', '.join(sorted(a.kinds & _CHANGE_KINDS))}), which contradicts {type_}"
-    if type_ not in _CONTINUITY and purpose == "relationship" and UNCHANGED in a.kinds and not a.kinds & _CHANGE_KINDS:
-        return "relationship: the passage says the line was not affected"
+    return None
+
+
+# Wording that goes against a type, wider than the resolver's cues. It is used only to block a decision, never to
+# support one (a contradiction the cue patterns do not know must still block).
+_UNAFFECTED = re.compile(r"\b(?:not|no|nor|wasn't|weren't|was not|were not|did not|didn't)\b[^.;]{0,30}?\b(?:affected|impacted|"
+                         r"changed?|changes|modified|altered)\b|\bunchanged\b|\bunaffected\b|\bremain(?:s|ed)? (?:the same|"
+                         r"unchanged)\b|\bconsistent with (?:the )?prior\b", re.I)
+_CHANGED = re.compile(r"\b(?:fold(?:ed|ing)?|mov(?:ed|ing)|transferr(?:ed|ing)|combin(?:ed|ing)|merg(?:ed|ing)|split|"
+                      r"divided|separat(?:ed|ing)|reorganiz\w*|realign\w*|reclassif\w*|recast|now (?:also )?(?:includes?|"
+                      r"carries|contains|comprises|excludes?)|no longer (?:includes?|reported)|added to|removed from)\b", re.I)
+
+
+def _against(text: str, names: tuple[str, ...]) -> tuple[bool, bool]:
+    """(states the line unaffected, states a change) by the wider wording. "Unaffected" counts only when the line's own
+    name comes just before the negation (so "X was reorganized; Y was not affected" says nothing against X's change), and
+    a passage stating the line unaffected is not read as a change."""
+    folded = text.lower()
+
+    def clause(m) -> str:        # the clause the negation is in: from the last clause break before it
+        start = max(folded.rfind(b, 0, m.start()) for b in (",", ";", ":", " and ", " but ", " while ", " whereas "))
+        return folded[max(start, 0):m.end()]
+
+    unaffected = any(any(n.lower() in clause(m) for n in names if n) for m in _UNAFFECTED.finditer(text))
+    return unaffected, bool(_CHANGED.search(text)) and not unaffected
+
+
+def _contradiction(a: Authentic, type_: str, question: Question) -> str | None:
+    """Why a relevant passage about the line itself goes against the proposal (a material conflict: it blocks the
+    decision). Only passages naming the old or the new line count; a change of another line is irrelevant, not a conflict."""
+    if not (a.names_old or a.names_new):
+        return None
+    text = a.quote.text[:160]
+    unaffected, changed = _against(a.quote.text, tuple(question.old.names) + tuple(question.new.names))
+    if type_ in _CONTINUITY and (a.kinds & _CHANGE_KINDS or changed) and not unaffected:
+        return f"{a.quote.purpose}: states a change ({', '.join(sorted(a.kinds & _CHANGE_KINDS)) or 'wording'}) of the line, against " \
+               f"{type_}: {text}"
+    if type_ not in _CONTINUITY and (unaffected or UNCHANGED in a.kinds and not a.kinds & _CHANGE_KINDS):
+        return f"{a.quote.purpose}: states the line unaffected, against {type_}: {text}"
+    if a.quote.purpose == "conflict":
+        return f"conflict: the proposal cites a passage about the line that points the other way: {text}"
     return None
 
 
@@ -252,8 +319,14 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
     """Layer B: each requirement of the proposed type, met deterministically or by the verifier on bound passages."""
     usable: list[Authentic] = []
     for a in authentic:
-        if (why := _hard_negative(a, question, proposal.type)) is not None:
+        if (why := _irrelevant(a, question)) is not None:          # no evidence either way: excluded
             report.sufficiency.append(f"B: {why}")
+            continue
+        if (why := _contradiction(a, proposal.type, question)) is not None:  # evidence against: recorded, and it blocks
+            report.contradictions.append(why)
+            continue
+        if a.quote.purpose == "conflict":                          # cited as conflicting, but not about the line
+            report.sufficiency.append("B: conflict: the cited passage does not name the line")
             continue
         usable.append(a)
     quotes: list[tuple[str, Passage]] = []
@@ -273,6 +346,9 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                 report.verifier_calls += 1
                 answer = verifier.verify(request)
                 why = _verified(answer, candidates, requirement, question)
+                report.verifier_answers.append({"requirement": requirement.name, "holds": answer.holds,
+                                                "passage": answer.passage_id, "span": answer.span[:400],
+                                                "accepted": why is None, "why": why})
                 if why is None:
                     how = ("verified", candidates[answer.passage_id])
                 else:
@@ -339,10 +415,13 @@ def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tupl
 
 
 def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifier | None = None,
-                cutoff: str | None = None) -> tuple[Resolution, Report]:
+                cutoff: str | None = None, strict: bool = True) -> tuple[Resolution, Report]:
     """What the proposal establishes, through the three layers. Without a verifier only deterministic recognition can
-    meet a requirement (the first validator's coverage, with the layers reported apart)."""
+    meet a requirement. `cutoff` defaults to the question's. With `strict`, a model decision is accepted only when every
+    context check (`CONTEXT_CHECKS`) can be applied; an unknown check is reported, never counted as passed."""
     report = Report()
+    cutoff = cutoff or question.cutoff
+    report.context = context_of(question, cutoff)
     base = dict(method="model_assisted", missing=list(proposal.missing_evidence), questions=list(proposal.open_questions),
                 conflicting=list(proposal.conflicting_evidence))
     if proposal.type == "UNCERTAIN":
@@ -350,15 +429,23 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
     authentic, report.authenticity = authenticate(proposal, question, cutoff)
     report.authentic = [a.index for a in authentic]
     quotes, met = sufficiency(proposal, question, authentic, verifier, report)
+    # A material unresolved contradiction blocks the decision (it is not merely left out of the accepted quotations):
+    # a cited passage about the line that goes against the type, the proposal's own conflicting evidence for continuity,
+    # or an issuer statement against it in the question's documents that the proposal did not cite.
+    if report.contradictions:
+        return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: conflicting passages about the line",
+                          quotes=quotes, **{**base, "conflicting": base["conflicting"] + report.contradictions}), report
     if proposal.type in _CONTINUITY and proposal.conflicting_evidence:
-        report.sufficiency.append("B: continuity proposed beside its own conflicting evidence")
+        report.contradictions.append("continuity proposed beside its own conflicting evidence")
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: its own conflicting evidence",
                           quotes=quotes, **base), report
     if quotes and (against := _omitted_conflicts(proposal, question, quotes)):
-        report.sufficiency.append("B: the documents hold issuer statements against the proposal")
+        report.contradictions += against
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: conflicting issuer statements",
                           quotes=quotes, **{**base, "conflicting": base["conflicting"] + against}), report
     report.consistency = consistency(proposal, question, quotes, report, cutoff)
+    if strict and (unknown := [name for name, state in report.context.items() if state == "unknown"]):
+        report.consistency.append(f"C: context unknown ({', '.join(unknown)}): its safeguards cannot be applied")
     missing = [name for name, how in report.requirements.items() if how.startswith("missing")]
     if not met or report.consistency:
         why = "; ".join([f"{name} not established" for name in missing] + report.consistency) or "not established"
@@ -376,5 +463,6 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
 
 
 __all__ = ["REQUIREMENTS", "Requirement", "SemanticVerifier", "VerifierAnswer", "VerifierPassage", "VerifierRequest",
-           "Report", "authenticate", "sufficiency", "consistency", "validate_v2", "VALIDATOR_VERSION"]
+           "Report", "authenticate", "sufficiency", "consistency", "context_of", "CONTEXT_CHECKS", "validate_v2",
+           "VALIDATOR_VERSION"]
 

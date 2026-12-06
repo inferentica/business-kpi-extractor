@@ -61,12 +61,23 @@ def load_sources(inputs: dict, root: Path, fetch: bool = False, max_fetch: int =
     return loaded, missing, fetched
 
 
+def period_of(effective_from: str | None) -> dict | None:
+    """`FY2021-Q1` as {fiscal_year, fiscal_period}; None when absent or unreadable (unknown stays unknown)."""
+    match = re.fullmatch(r"FY(\d{4})-(Q[1-4]|FY|H[12])", effective_from or "")
+    return {"fiscal_year": match.group(1), "fiscal_period": match.group(2)} if match else None
+
+
 def question_of(case: dict, sources: dict[str, SourceText]) -> Question:
-    if not case.get("overlaps"):     # no printings given: every document is read as printing both sides
+    if not case.get("overlaps"):     # no printings given: documents by their stated role, else read as printing both sides
         keys = tuple(k for k in case.get("source_ids") or [] if k in sources)
-        return Question(company_id=case.get("symbol", ""), old=Line.of(case.get("old_label") or ""),
+        roles = case.get("source_roles") or {}
+        old_keys = tuple(k for k in keys if roles.get(k) in ("old", "both")) if roles else keys
+        new_keys = tuple(k for k in keys if roles.get(k) in ("new", "both")) if roles else keys
+        return Question(company_id=case.get("company_id") or case.get("symbol", ""), old=Line.of(case.get("old_label") or ""),
                         new=Line.of(case.get("new_label") or ""), sources={k: sources[k] for k in keys},
-                        new_sources=keys, old_sources=keys)
+                        new_sources=new_keys or keys, old_sources=old_keys or keys,
+                        period=period_of(case.get("effective_from")), measure=case.get("measure") or None,
+                        subject_kind=case.get("subject_kind") or None, cutoff=case.get("cutoff") or None)
     overlaps = [Overlap(pair["period"], Printed(pair["old"]["printed_value"], Decimal(pair["old"]["scale"])),
                         Printed(pair["new"]["printed_value"], Decimal(pair["new"]["scale"])),
                         pair["old"]["location"]["source"], pair["new"]["location"]["source"],
@@ -88,22 +99,36 @@ def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, Sourc
     sources, missing, converted = {}, [], []
     cases = expand_subjects(cases)
     for case in cases:
-        keys = []
-        for accession, name in case.get("documents") or []:
+        keys, roles = [], {}
+        company = f"cik:{case['cik']}" if case.get("cik") else None
+        for document in case.get("documents") or []:
+            # [accession, file] (holdouts 1-3), or {accession, document, form, filed, role} (holdout 4: the document's
+            # role, old/new/both, and its disclosure date are context, never an answer).
+            meta = document if isinstance(document, dict) else {"accession": document[0], "document": document[1]}
+            accession, name = meta["accession"], meta["document"]
             key = f"{accession}/{name}"
             keys.append(key)
+            if meta.get("role"):
+                roles[key] = meta["role"]
             if key in sources or key in missing:
                 continue
-            found = sorted(root.glob(f"*/{accession}/{name}")) + sorted(root.glob(f"identity/*/{accession}/{name}"))
+            found = sorted(root.glob(f"*/{accession}/{name}")) + sorted(root.glob(f"identity*/*/{accession}/{name}"))
             if found:
-                sources[key] = SourceText(key, found[0].read_bytes(), str(found[0]))
+                sources[key] = SourceText(key, found[0].read_bytes(), str(found[0]), disclosed_at=meta.get("filed"),
+                                          meta={k: v for k, v in (("company_id", company), ("cik", case.get("cik")),
+                                                                  ("accession", accession), ("form", meta.get("form")),
+                                                                  ("role", meta.get("role"))) if v})
             else:
                 missing.append(key)
         converted.append({"id": case["id"], "symbol": case.get("ticker", ""), "source_ids": keys,
                           **({"case_id": case["case_id"], "subject": case["subject"]} if "case_id" in case else {}),
                           "old_label": " / ".join(p.strip() for p in (case.get("old_label") or "").split(";")),
                           "new_label": " / ".join(p.strip() for p in (case.get("new_label") or "").split(";")),
-                          "overlaps": [], "kind": case.get("kind")})
+                          "overlaps": [], "kind": case.get("kind"),
+                          **{k: v for k, v in (("company_id", company), ("source_roles", roles),
+                                               ("effective_from", case.get("effective_from")), ("cutoff", case.get("cutoff")),
+                                               ("measure", case.get("measure")), ("subject_kind", case.get("subject_kind")))
+                             if v}})
     return {"dataset_version": "holdout", "sources": {}, "cases": converted}, sources, missing
 
 
@@ -119,7 +144,8 @@ def expand_subjects(cases: list[dict]) -> list[dict]:
         for index, subject in enumerate(case["subjects"], start=1):
             out.append({**{k: v for k, v in case.items() if k != "subjects"}, "id": f"{case['id']}#{index}",
                         "case_id": case["id"], "subject": subject.get("subject", ""),
-                        "old_label": subject.get("old_label") or "", "new_label": subject.get("new_label") or ""})
+                        "old_label": subject.get("old_label") or "", "new_label": subject.get("new_label") or "",
+                        **{k: subject[k] for k in ("measure", "subject_kind") if subject.get(k)}})
     return out
 
 

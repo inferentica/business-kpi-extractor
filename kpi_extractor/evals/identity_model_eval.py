@@ -44,10 +44,10 @@ from typing import Callable, Protocol
 
 from ..ai.calls import _strip_fences
 from ..identity.proposals import ProposalError, parse_proposal, proposal_context, validate
-from ..identity.validation import VALIDATOR_VERSION, validate_v2
 from ..identity.resolver import DECIDED, ESTABLISHED, Question, Resolution, resolve
 from .identity_resolve import holdout_inputs, load_sources, question_of
-from .identity_verifier import VERIFIER_SYSTEM, ModelVerifier, replay, verifier_prompt  # noqa: F401  (validation v2)
+from .identity_verifier import (VERIFIER_SYSTEM, Ledger, ModelVerifier, apply_validator, finish, replay,  # noqa: F401
+                                summarize, verifier_prompt)
 from .local_paths import sources_dir
 
 MODES = ("A", "B", "C")
@@ -78,6 +78,7 @@ class Limits:
     max_prompt_tokens: int = 6000     # the input limit: a prompt over it is not sent (the case keeps its deterministic result)
     max_consecutive_failures: int = 3  # transport failures in a row stop the run
     verifier_output_tokens: int = 4000  # the verifier's output limit (its own, smaller reservation)
+    estimate_margin: float = 1.3       # a prompt is sent only if its estimate times this fits the input limit
 
 
 class BudgetExceeded(RuntimeError):
@@ -220,11 +221,11 @@ class Client:
     """Every request: the input limit checked, its maximum cost reserved against the remaining budget, then settled."""
 
     def __init__(self, transport: Transport | None, limits: Limits, pricing: Pricing, log: Path | None, model: str,
-                 effort: str | None, dry_run: bool):
-        self.transport, self.limits, self.pricing, self.log_path = transport, limits, pricing, log
+                 effort: str | None, dry_run: bool, ledger: "Ledger | None" = None):
+        self.transport, self.limits, self.pricing, self.log_path, self.ledger = transport, limits, pricing, log, ledger
         self.model, self.effort, self.dry_run = model, effort, dry_run
         self.calls, self.retries, self.spent, self.refused_budget, self.failures_in_a_row = 0, 0, 0.0, 0, 0
-        self.charged_failures = 0
+        self.charged_failures, self.run_id = 0, "run"
         self.tokens = Counter()
 
     def _log(self, entry: dict) -> None:
@@ -244,16 +245,23 @@ class Client:
 
     def check(self, prompt_tokens: int = 0) -> None:
         """Raises BudgetExceeded when the next request could cross a limit (before the request, never after)."""
-        if self.calls + 1 > self.limits.max_calls:
-            raise BudgetExceeded(f"max_calls {self.limits.max_calls} reached (retries included)")
-        if self.spent + self.reservation > self.limits.max_cny + 1e-12:
-            raise BudgetExceeded(f"max_cny {self.limits.max_cny}: spent {self.spent:.4f}, the next request reserves "
+        # With a ledger the limits are the experiment's, across every invocation (earlier runs' settled calls and CNY).
+        calls, spent = (self.ledger.calls, self.ledger.spent) if self.ledger else (0, 0.0)
+        if calls + self.calls + 1 > self.limits.max_calls:
+            raise BudgetExceeded(f"max_calls {self.limits.max_calls} reached (retries included, all runs)")
+        if spent + self.spent + self.reservation > self.limits.max_cny + 1e-12:
+            raise BudgetExceeded(f"max_cny {self.limits.max_cny}: spent {spent + self.spent:.4f}, the next request reserves "
                                  f"{self.reservation:.4f}")
+
+    def settle(self) -> None:
+        if self.ledger is not None:
+            self.ledger.settle(self.run_id, self.calls, self.spent, self.tokens)
 
     def _charge_failure(self, entry: dict) -> dict:
         """A request with no reported usage is charged its full reservation."""
         self.spent += self.reservation
         self.charged_failures += 1
+        self.settle()
         return {**entry, "cost_cny": round(self.reservation, 6), "charged": "reservation"}
 
     def ask(self, case_id: str, system: str, user: str, output_limit: int | None = None) -> tuple[str | None, dict]:
@@ -270,7 +278,9 @@ class Client:
                   "estimated_prompt_tokens": prompt_tokens, "reserved_cny": round(self.reservation, 6),
                   "prompt_sha256": hashlib.sha256((system + "\n" + user).encode()).hexdigest()}
         brief = {"case": case_id, "estimated_prompt_tokens": prompt_tokens}
-        if prompt_tokens > self.limits.max_prompt_tokens:
+        # The estimate may be low: only a prompt whose estimate, with the margin, fits the input limit is sent, so the
+        # reservation (at the input limit) covers it; the actual count is logged beside the estimate.
+        if prompt_tokens * self.limits.estimate_margin > self.limits.max_prompt_tokens:
             self._log({**brief, "status": "not_sent_prompt_too_large"})
             return None, {**record, "status": "not_sent_prompt_too_large"}
         if self.dry_run:
@@ -313,6 +323,7 @@ class Client:
             cost = self.pricing.cost(prompt, completion, hit)
             self.spent += cost
             self.tokens.update(prompt=prompt, completion=completion, cache_hit=hit, reasoning=reasoning)
+            self.settle()
             entry = {**brief, "attempt": attempt, "status": "ok", "request_id": reply.get("id"), "prompt_tokens": prompt,
                      "completion_tokens": completion, "reasoning_tokens": reasoning, "cache_hit_tokens": hit,
                      "cost_cny": round(cost, 6), "seconds": round(time.perf_counter() - began, 2)}
@@ -345,6 +356,7 @@ class CaseResult:
     proposal: dict | None = None          # the parsed proposal as recorded (for offline re-validation; never the key)
     report: dict | None = None            # validation v2: what each layer found
     verifier_calls: list = dataclasses.field(default_factory=list)
+    registry_request: dict | None = None  # the publication request of a model-accepted decision (identity_boundary)
 
 
 def strict(resolution: Resolution) -> str:
@@ -352,7 +364,7 @@ def strict(resolution: Resolution) -> str:
 
 
 def run_case(case_id: str, question: Question, mode: str, client: Client | None, run_id: str,
-             context_limit: int = 6000, validator: str = "v1", verify: bool = False) -> CaseResult:
+             context_limit: int = 6000, validator: str = "v1", verify: bool = False, strict_context: bool = True) -> CaseResult:
     resolution = resolve(question)
     result = CaseResult(case_id, strict(resolution), resolution.outcome, final=strict(resolution))
     if mode == "A" or (mode == "B" and result.deterministic != "UNCERTAIN") or client is None:
@@ -379,34 +391,13 @@ def run_case(case_id: str, question: Question, mode: str, client: Client | None,
         return result
     result.proposed = proposal.type
     result.proposal = dataclasses.asdict(proposal)
-    apply_validator(result, proposal, question, validator, ModelVerifier(client, case_id) if verify and client else None)
+    apply_validator(result, proposal, question, validator, ModelVerifier(client, case_id) if verify and client else None,
+                    strict_context)
     return finish(result, mode)
 
 
-def apply_validator(result: CaseResult, proposal, question: Question, validator: str, verifier=None) -> None:
-    """The chosen validator's verdict on one parsed proposal (live, or replayed from a recorded run)."""
-    result.validator = validator
-    if validator == "v2":
-        validated, report = validate_v2(proposal, question, verifier)
-        refused = report.refused()
-        result.report = {**dataclasses.asdict(report), "version": VALIDATOR_VERSION}
-        result.verifier_calls = [{k: r.get(k) for k in ("status", "prompt_tokens", "completion_tokens", "cost_cny")}
-                                 for r in (verifier.records if verifier is not None else [])]
-    else:
-        validated, refused = validate(proposal, question)
-    result.validator_outcome, result.validator_type, result.refused = validated.outcome, validated.type, refused
-
-
-def finish(result: CaseResult, mode: str) -> CaseResult:
-    result.final, result.final_by = result.deterministic, "deterministic"
-    if result.validator_outcome == DECIDED:
-        result.final, result.final_by = result.validator_type, "model_assisted"
-    elif mode == "C":
-        result.final, result.final_by = "UNCERTAIN", "model_assisted"
-    return result
-
-
-def run(inputs: dict, sources: dict, mode: str, client: Client | None, run_id: str, limit=None, validator="v1", verify=False) -> dict:
+def run(inputs: dict, sources: dict, mode: str, client: Client | None, run_id: str, limit=None, validator="v1", verify=False,
+        strict_context=True) -> dict:
     results, stopped = [], None
     started = time.perf_counter()
     for case in inputs["cases"][:limit]:
@@ -416,23 +407,13 @@ def run(inputs: dict, sources: dict, mode: str, client: Client | None, run_id: s
             result.call = {"status": "not_sent_budget_stopped"}
         else:
             try:
-                result = run_case(case["id"], question, mode, client, run_id, validator=validator, verify=verify)
+                result = run_case(case["id"], question, mode, client, run_id, validator=validator, verify=verify, strict_context=strict_context)
             except BudgetExceeded as error:
                 stopped = str(error)
                 result = run_case(case["id"], question, "A", None, run_id)
                 result.call = {"status": "budget_stop", "reason": stopped}
         results.append(result)
-    summary = {"mode": mode, "cases": len(results), "deterministic_decisions": sum(r.deterministic != "UNCERTAIN" for r in results),
-               "model_calls": client.calls if client else 0, "retries": client.retries if client else 0,
-               "prompts_built": sum(bool(r.prompt_tokens) for r in results),
-               "estimated_prompt_tokens": sum(r.prompt_tokens for r in results),
-               "proposals_parsed": sum(r.proposed is not None for r in results),
-               "validator_accepted": sum(r.validator_outcome == DECIDED for r in results),
-               "model_decisions": sum(r.final_by == "model_assisted" and r.final != "UNCERTAIN" for r in results),
-               "final_decisions": sum(r.final != "UNCERTAIN" for r in results),
-               "spent_cny": round(client.spent, 6) if client else 0.0,
-               "failed_requests_charged_at_reservation": client.charged_failures if client else 0, "tokens": dict(client.tokens) if client else {},
-               "budget_stop": stopped, "runtime_seconds": round(time.perf_counter() - started, 2)}
+    summary = summarize(results, mode, client, stopped, time.perf_counter() - started)
     return {"run_id": run_id, "dataset_version": inputs.get("dataset_version"), "summary": summary,
             "predictions": {r.id: r.final for r in results}, "cases": [dataclasses.asdict(r) for r in results]}
 
@@ -555,6 +536,9 @@ def main() -> None:
     parser.add_argument("--validator", choices=("v1", "v2"), default="v1", help="v2: authenticity, sufficiency, consistency")
     parser.add_argument("--verify", action="store_true", help="v2: the independent verifier (same adapter and budget)")
     parser.add_argument("--verifier-output-tokens", type=int, default=Limits.verifier_output_tokens)
+    parser.add_argument("--ledger", type=Path, help="the experiment's cumulative budget file (required with --live)")
+    parser.add_argument("--lenient-context", action="store_true", help="diagnostic sets only: unknown context is reported "
+                        "but does not block a model decision")
     parser.add_argument("--replay", type=Path, help="re-validate this recorded run's proposals offline (no calls)")
     args = parser.parse_args()
 
@@ -582,12 +566,20 @@ def main() -> None:
         result = replay(json.loads(args.replay.read_text(encoding="utf-8")), inputs, sources, args.validator)
         result["report"] = report(result, json.loads(args.references.read_text(encoding="utf-8"))) if args.references else None
         return args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False))
-    client = Client(transport, limits, pricing, args.log, args.model, effort, dry_run=args.dry_run)
-    result = run(inputs, sources, args.mode, client, args.run_id, args.limit, args.validator, args.verify)
+    if args.live and not args.ledger:
+        parser.error("a live run needs --ledger: the experiment's ceilings are cumulative across runs")
+    client = Client(transport, limits, pricing, args.log, args.model, effort, dry_run=args.dry_run,
+                    ledger=Ledger(args.ledger) if args.ledger else None)
+    client.run_id = args.run_id
+    result = run(inputs, sources, args.mode, client, args.run_id, args.limit, args.validator, args.verify,
+                 not args.lenient_context)
+    result["frozen"] = {"inputs_sha256": hashlib.sha256(args.inputs.read_bytes()).hexdigest(),
+                        "sources_sha256": {k: v.sha256 for k, v in sorted(sources.items())},
+                        "ledger_after": {"calls": client.ledger.calls, "spent_cny": round(client.ledger.spent, 6)} if client.ledger else None}
     result["config"] = {"model": args.model, "effort": effort, "endpoint": args.endpoint, "limits": dataclasses.asdict(limits),
                         "pricing_cny_per_million": dataclasses.asdict(pricing), "prompt_version": PROMPT_VERSION,
                         "system_sha256": hashlib.sha256(SYSTEM.encode()).hexdigest(), "validator": args.validator,
-                        "verify": args.verify, "verifier_sha256": hashlib.sha256(VERIFIER_SYSTEM.encode()).hexdigest()}
+                        "verify": args.verify, "strict_context": not args.lenient_context, "verifier_sha256": hashlib.sha256(VERIFIER_SYSTEM.encode()).hexdigest()}
     if args.dry_run:
         result["estimate"] = dry_run_estimate(result, pricing, limits, args.expected_output_tokens)
     if args.references:

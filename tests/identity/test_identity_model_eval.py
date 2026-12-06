@@ -259,9 +259,12 @@ NEW_DEF = "The Widgets segment includes our widget hardware, repair services and
 
 
 def folded_question() -> Question:
+    from kpi_extractor.identity.passages import SourceText
     new = synthetic("new", FOLDED, NEW_DEF)
-    return Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": new}, ("new",), ("old",),
-                    measure="revenue")
+    old = SourceText("old", OLD.raw, OLD.url, disclosed_at="2025-05-01", meta={"company_id": "co_fixture", "role": "old"})
+    new = SourceText("new", new.raw, new.url, disclosed_at="2026-05-01", meta={"company_id": "co_fixture", "role": "new"})
+    return Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": new}, ("new",), ("old",),
+                    measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
 
 
 def test_v2_with_the_verifier_shares_the_budget_reserves_less_and_stores_the_proposal(tmp_path):
@@ -291,3 +294,61 @@ def test_v2_with_the_verifier_shares_the_budget_reserves_less_and_stores_the_pro
     row = replayed["cases"][0]
     assert row["final"] == "UNCERTAIN" and row["report"]["requirements"]["scope_change"] == "missing"
     assert len(transport.requests) == 2
+
+
+# Requirement D (owner 2026-12-06): cumulative ceilings, estimation margin, stored records, recomputed replay summaries.
+def test_the_ledger_makes_the_ceilings_cumulative_across_invocations(tmp_path):
+    ledger = tmp_path / "ledger.json"
+    first = ime.Client(ime.FakeTransport(lambda body: ime.fake_reply(answer())), ime.Limits(max_calls=3), ime.Pricing(), None,
+                       "m", "high", False, ledger=ime.Ledger(ledger))
+    first.run_id = "r1"
+    for i in range(2):
+        first.ask(f"c{i}", "s", "u")
+    assert json.loads(ledger.read_text())["runs"]["r1"]["calls"] == 2
+    second = ime.Client(ime.FakeTransport(lambda body: ime.fake_reply(answer())), ime.Limits(max_calls=3), ime.Pricing(), None,
+                        "m", "high", False, ledger=ime.Ledger(ledger))
+    second.run_id = "r2"
+    second.ask("c3", "s", "u")                     # the third call of the experiment
+    with pytest.raises(ime.BudgetExceeded, match="all runs"):
+        second.ask("c4", "s", "u")
+    spent = ime.Ledger(ledger).spent
+    tight = ime.Client(ime.FakeTransport(lambda body: ime.fake_reply(answer())), ime.Limits(max_cny=spent + 0.01), ime.Pricing(),
+                       None, "m", "high", False, ledger=ime.Ledger(ledger))
+    with pytest.raises(ime.BudgetExceeded, match="max_cny"):
+        tight.ask("c5", "s", "u")                  # the earlier runs' CNY count against this one
+
+
+def test_a_prompt_is_sent_only_with_room_for_estimation_error(tmp_path):
+    transport = ime.FakeTransport(lambda body: ime.fake_reply(answer()))
+    c = client(transport, tmp_path, max_prompt_tokens=1000)
+    text, record = c.ask("c1", "s", "x" * 2800)    # about 800 tokens estimated: 800 * 1.3 > 1000
+    assert text is None and record["status"] == "not_sent_prompt_too_large" and transport.requests == []
+
+
+def test_replay_recomputes_its_summary_and_the_accepted_decision_carries_its_registry_request(tmp_path):
+    proposal = answer("REDEFINED", [{"document": "new", "text": FOLDED, "purpose": "relationship"},
+                                    {"document": "old", "text": DEFINITION, "purpose": "old_definition"},
+                                    {"document": "new", "text": NEW_DEF, "purpose": "new_definition"}])
+    transport = ime.FakeTransport([ime.fake_reply(proposal), ime.fake_reply(json.dumps({"holds": "yes", "passage_id": "p0", "span": FOLDED}))])
+    result = ime.run_case("c1", folded_question(), "B", client(transport, tmp_path), "run1", validator="v2", verify=True)
+    request = result.registry_request
+    assert request["relationships"][0]["decided_by"] == "model:run1:c1" and request["source_documents"]
+    assert result.report["verifier_answers"][0]["span"] == FOLDED and result.report["context"]["cutoff"] == "checked"
+    recorded = {"summary": {"mode": "B", "validator_accepted": 1, "model_decisions": 1, "spent_cny": 9.9}, "cases": [vars(result)]}
+    import kpi_extractor.evals.identity_verifier as module
+    kept, module.question_of = module.question_of, lambda case, sources: folded_question()
+    try:
+        replayed = ime.replay(recorded, {"cases": [{"id": "c1"}]}, {}, "v2")
+    finally:
+        module.question_of = kept
+    assert replayed["summary"]["model_decisions"] == 0 and replayed["summary"]["spent_cny"] == 0.0
+    assert replayed["summary"]["replay"] is True and replayed["recorded_summary"]["model_decisions"] == 1
+    assert replayed["cases"][0]["registry_request"] is None
+
+
+def test_the_boundary_contract_fixture_is_current():
+    from pathlib import Path
+
+    from kpi_extractor.evals.identity_boundary import synthetic_cases
+    committed = json.loads((Path(__file__).parents[1] / "fixtures" / "model_assisted" / "requests.json").read_text())
+    assert committed == json.loads(json.dumps({"cases": synthetic_cases()}))

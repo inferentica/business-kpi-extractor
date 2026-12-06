@@ -1,0 +1,148 @@
+{
+ "cases": [
+  {
+   "case": "synthetic-redefined",
+   "type": "REDEFINED",
+   "request": {
+    "contract_version": 2,
+    "operation_id": "model-boundary:synthetic-redefined",
+    "actor": {
+     "kind": "extractor",
+     "ref": "identity-model-eval"
+    },
+    "relationships": [
+     {
+      "relationship_id": "3097d20f-f7a2-5f05-8dd4-ff4bb98db518",
+      "type": "REDEFINED",
+      "company_id": "co_jreym8vmv2",
+      "from_series": [
+       {
+        "group_key": "segments",
+        "kpi_key": "widgets"
+       }
+      ],
+      "to_series": [
+       {
+        "group_key": "segments",
+        "kpi_key": "widgets"
+       }
+      ],
+      "evidence_ids": [
+       "&q1",
+       "&q2",
+       "&q3"
+      ],
+      "decided_by": "model:synthetic-boundary-1",
+      "rule_version": "p3-1",
+      "effective_from": {
+       "fiscal_year": "2026",
+       "fiscal_period": "Q1"
+      },
+      "decision": {
+       "method": "model_assisted",
+       "rationale": ""
+      }
+     }
+    ],
+    "source_documents": [
+     {
+      "document_ref": "doc_e4f11b7b048ae89d2361f81f7e778d31d602fce381cf848031162208f67e13e9",
+      "company_id": "co_jreym8vmv2",
+      "cik": "9999999",
+      "accession": "0000000000-25-000101",
+      "document": "w-20250331.htm",
+      "document_type": "filing_document",
+      "form": "10-Q",
+      "url": "https://www.sec.gov/Archives/edgar/data/9999999/000000000025000101/w-20250331.htm",
+      "content_sha256": "e8b2877c76aedf1a3df00fa87a2f07bcda0ed1d1d2d14d71bac5eb7b612afda2",
+      "byte_length": 102,
+      "capture": "download",
+      "disclosed_at": "2025-05-01",
+      "disclosed_precision": "date",
+      "disclosed_basis": "filing_date",
+      "ingested_precision": "unknown"
+     },
+     {
+      "document_ref": "doc_fb9908eb57351127ecdd01f9c60431dd59fd1fb5fe7a86511f0b09cd893734a5",
+      "company_id": "co_jreym8vmv2",
+      "cik": "9999999",
+      "accession": "0000000000-26-000102",
+      "document": "w-20260331.htm",
+      "document_type": "filing_document",
+      "form": "10-Q",
+      "url": "https://www.sec.gov/Archives/edgar/data/9999999/000000000026000102/w-20260331.htm",
+      "content_sha256": "1d27401a46fcf87b3ed865393572e7b45bb1bbc41a3ca06810d93cc04a1cb4c3",
+      "byte_length": 211,
+      "capture": "download",
+      "disclosed_at": "2026-05-01",
+      "disclosed_precision": "date",
+      "disclosed_basis": "filing_date",
+      "ingested_precision": "unknown"
+     }
+    ],
+    "decision_evidence": [
+     {
+      "ref": "q1",
+      "company_id": "co_jreym8vmv2",
+      "kind": "text",
+      "purpose": "relationship",
+      "document_ref": "doc_fb9908eb57351127ecdd01f9c60431dd59fd1fb5fe7a86511f0b09cd893734a5",
+      "quote": "Beginning this quarter, the Gadgets accessories business was folded into Widgets.",
+      "locator": {
+       "block_index": 0,
+       "block_sha256": "4198c0f82950090645083e032ed0df544d572684c557891d30b2476747650557",
+       "block_id": "P0"
+      },
+      "completeness": "reproducible",
+      "verification": {
+       "reopened": true,
+       "reader": "identity-statements"
+      },
+      "reader": "identity-statements",
+      "reader_version": "p3-1"
+     },
+     {
+      "ref": "q2",
+      "company_id": "co_jreym8vmv2",
+      "kind": "text",
+      "purpose": "old_definition",
+      "document_ref": "doc_e4f11b7b048ae89d2361f81f7e778d31d602fce381cf848031162208f67e13e9",
+      "quote": "The Widgets segment includes our widget hardware and repair services.",
+      "locator": {
+       "block_index": 0,
+       "block_sha256": "651e74d4b5eb58814673edda1384db10a07bb0bfa00b257f0c30f4aa44a2374f",
+       "block_id": "P0"
+      },
+      "completeness": "reproducible",
+      "verification": {
+       "reopened": true,
+       "reader": "identity-statements"
+      },
+      "reader": "identity-statements",
+      "reader_version": "p3-1"
+     },
+     {
+      "ref": "q3",
+      "company_id": "co_jreym8vmv2",
+      "kind": "text",
+      "purpose": "new_definition",
+      "document_ref": "doc_fb9908eb57351127ecdd01f9c60431dd59fd1fb5fe7a86511f0b09cd893734a5",
+      "quote": "The Widgets segment includes our widget hardware, repair services and Gadgets accessories.",
+      "locator": {
+       "block_index": 0,
+       "block_sha256": "4198c0f82950090645083e032ed0df544d572684c557891d30b2476747650557",
+       "block_id": "P0"
+      },
+      "completeness": "reproducible",
+      "verification": {
+       "reopened": true,
+       "reader": "identity-statements"
+      },
+      "reader": "identity-statements",
+      "reader_version": "p3-1"
+     }
+    ]
+   }
+  }
+ ]
+}
