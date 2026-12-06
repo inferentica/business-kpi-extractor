@@ -332,7 +332,9 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
     quotes: list[tuple[str, Passage]] = []
     met_all = True
     for requirement in REQUIREMENTS[proposal.type]:
-        offered = [a for a in usable if a.quote.purpose in requirement.purposes]
+        # The proposer's purpose labels are hints, not limits: every usable passage may meet a requirement (its content is
+        # what is checked), those labelled for it first.
+        offered = sorted(usable, key=lambda a: a.quote.purpose not in requirement.purposes)
         how = next((("deterministic", a) for a in offered
                     if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal)), None)
         if how is None and verifier is not None and requirement.verifiable:
@@ -355,10 +357,11 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                     report.sufficiency.append(f"B: {requirement.name}: {why}")
         if how is None:
             met_all = False
-            unbound = [a for a in offered if not _bound(a, requirement, question)]
+            labelled = [a for a in offered if a.quote.purpose in requirement.purposes]
+            unbound = [a for a in labelled if not _bound(a, requirement, question)]
             report.requirements[requirement.name] = "missing" + (
-                " (offered passages are not about the line)" if unbound and len(unbound) == len(offered) else
-                "" if offered else " (no passage offered)")
+                " (no passage offered)" if not labelled else
+                " (offered passages are not about the line)" if len(unbound) == len(labelled) else "")
             continue
         kind, a = how
         report.requirements[requirement.name] = kind

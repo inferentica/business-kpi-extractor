@@ -120,7 +120,8 @@ def test_hard_negatives_win_over_a_verifier_yes():
               ("old", OLD_DEF, "old_definition"), ("new", NEW_DEF, "new_definition")]
     verifier = Scripted({"scope_change": yes("Widgets operating income was folded", pid="p0")})
     out, report = validate_v2(proposal(quotes=quotes), QUESTION, verifier)
-    assert out.outcome == PROPOSED and "operating income" in report.sufficiency[0] and verifier.seen == []
+    assert out.outcome == PROPOSED and "operating income" in report.sufficiency[0]
+    assert all("operating income" not in p.text for r in verifier.seen for p in r.passages)   # never shown to the verifier
 
 
 def test_a_passage_not_about_the_line_never_reaches_the_verifier_except_breakdown_wide_basis():
@@ -128,7 +129,7 @@ def test_a_passage_not_about_the_line_never_reaches_the_verifier_except_breakdow
     verifier = Scripted({"scope_change": yes(net)})
     out, report = validate_v2(proposal(quotes=[("new", net, "relationship"), ("old", OLD_DEF, "old_definition"),
                                                ("new", NEW_DEF, "new_definition")]), QUESTION, verifier)
-    assert out.outcome == PROPOSED and verifier.seen == [] and "not about the line" in report.requirements["scope_change"]
+    assert out.outcome == PROPOSED and all(p.text != net for r in verifier.seen for p in r.passages)
     # A basis change: a statement about the whole breakdown may carry it (verified), with both definitions.
     verifier = Scripted({"basis_change": yes("now presented net of inter-segment sales")})
     out, report = validate_v2(proposal("BASIS_CHANGE", [("new", net, "basis"), ("old", OLD_DEF, "old_definition"),
