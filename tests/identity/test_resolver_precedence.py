@@ -91,9 +91,9 @@ def test_a_line_moved_to_discontinued_operations_with_no_successor_is_discontinu
 
 
 def test_a_formerly_footnote_in_a_document_that_prints_the_new_line_renames_even_outside_the_comparison():
-    old = synthetic("old", "x.", rows=(("Widgets", "10"),))
+    old = synthetic("old", "The Widgets segment includes widget hardware.", rows=(("Widgets", "10"),))
     release = synthetic("release", "(1) Formerly “Widgets.”", rows=(("Devices (1)", "12"),))
-    new = synthetic("new", "Devices revenue grew.", rows=(("Devices", "12"),))
+    new = synthetic("new", "Devices revenue grew.", "The Devices segment includes widget hardware.", rows=(("Devices", "12"),))
     out = resolve(question("Widgets", "Devices", old, release, new, new_sources=("new",)))
     assert (out.outcome, out.type) == (DECIDED, "RENAMED")
     still = synthetic("release", "(1) Formerly “Widgets.”", rows=(("Devices", "12"), ("Widgets", "3")))

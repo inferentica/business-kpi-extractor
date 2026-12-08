@@ -18,7 +18,8 @@ RENAME = "The Company renamed the segment formerly known as Widgets to Devices."
 DEFINITION = "The Widgets segment includes our widget hardware and repair services."
 OLD = synthetic("old", DEFINITION)
 DECIDES = Question("co_fixture", Line.of("Widgets"), Line.of("Devices"), [],
-                   {"old": OLD, "new": synthetic("new", RENAME, "The Devices segment includes our widget hardware.")},
+                   {"old": OLD, "new": synthetic("new", RENAME,
+                                                 "The Devices segment includes our widget hardware and repair services.")},
                    ("new",), ("old",))
 
 

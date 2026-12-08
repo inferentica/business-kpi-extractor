@@ -485,17 +485,19 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
 def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tuple[str, Passage]],
                        cutoff: str | None = None) -> list[str]:
     """Issuer statements in the question's cutoff-eligible documents against the proposal that it did not cite."""
+    from .continuity import subject_kind_of
     from .resolver import _change_type, _statements
     allowed = eligible_sources(question, cutoff)
     cited = {passage.text for _, passage in quotes}
     continuity = proposal.type in _CONTINUITY
+    subject_kind = subject_kind_of(question)
     against = []
     for statement in _statements(question, cutoff=cutoff):
         if statement.passage.source not in allowed:
             continue
         if any(statement.passage.text in c or c in statement.passage.text for c in cited):
             continue
-        changed = _change_type(statement)
+        changed = _change_type(statement, question.measure, subject_kind, question.canonical_metric)
         if continuity and changed is not None:
             against.append(f"the issuer states a {changed} of the line: {statement.passage.text[:200]}")
         elif not continuity and UNCHANGED in statement.kinds and not statement.changes and statement.old:

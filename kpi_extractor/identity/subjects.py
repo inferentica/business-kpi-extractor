@@ -23,7 +23,7 @@ from .statements import Line
 MOVED, SOURCE, DESTINATION, NAMED = "moved", "source", "destination", "named"
 
 _ARTICLE = r"(?:the|our|its|their|a|an|certain)\s+"
-_VERB = r"(?:moved|moving|move|transferred|transferring|transfer|shifted|shifting|reallocated|reallocating|realigned)"
+_VERB = r"(?:moved|moving|move|transferred|transferring|transfer|shifted|shifting|reallocated|reallocating|realigned|realigning|reclassif(?:ied|ying|y))"
 _PASSIVE = r"(?:(?:is|are|was|were|has been|have been|had been|will be)\s+)"
 # Where a destination ends: the purpose or timing of the move is not the destination's name.
 _TAIL = re.compile(r"\s+(?:in order|to (?:better|more|align|reflect|focus)|as (?:it|they|a result|part of the)|which|that|"
@@ -52,9 +52,27 @@ _SHAPES = (
     # "Raytheon Missiles & Defense (RMD) (a former RTX business segment which became part of Raytheon as a result of ..."
     re.compile(r"(?P<xn>(?:(?:[A-Z][\w.'-]*|&)\s+)*[A-Z][\w.'-]*(?:\s*\([A-Z&]{2,8}\))?)\s*\((?:a|an)\s+(?:former|legacy)"
                r"(?:[^()]|\([^()]*\)){0,100}?\bbecame\s+part\s+of\s+(?P<b>[^,.;:)]{2,120})"),
-    # "the financial results of Nest are reported in the Google segment"
-    re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:is|are|will be)\s+(?:now\s+)?(?:reported|included|presented)\s+(?:in|within|under|"
-               r"as part of)\s+(?P<b>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|category))\b", re.I),
+    # "Gadgets, which was reported in Tools, is now reported in Widgets"
+    re.compile(r"(?P<x>[^,;:]{3,160}?),?\s+(?:which\s+)?(?:is|are|was|were|had been)\s+(?:previously\s+)?(?:reported|included|presented|recorded)\s+"
+               r"(?:in|within|as part of|under)\s+(?P<a>[^,;:]{2,160}?),?\s+(?:and\s+)?(?:is|are|was|were|has been|have been)\s+"
+               r"now\s+(?:realigned|reported|included|presented|moved|transferred|reclassified|part)\s*(?:to|in|within|into|under|as part of|of)?\s+"
+               r"(?P<b>[^,.;:]{2,160})", re.I),
+    # "the financial results of Nest are reported in the Google segment"; "Gadgets was reclassified to Widgets"
+    re.compile(rf"\b{_VERB}\s+(?P<x>.{{3,160}}?)\s+(?!to\s+(?:(?:the\s+|our\s+)?customers?|include|exclude|reflect|comprise|align|better|more|focus|consist|incorporate|support|serve|match|add|remove)\b)(?:in)?to\s+(?P<b>[^,.;:]{{2,160}})", re.I),
+    re.compile(rf"(?P<x>[^,;:]{3,160}?)\s+{_PASSIVE}?(?:now\s+)?{_VERB}\s+(?!to\s+(?:(?:the\s+|our\s+)?customers?|include|exclude|reflect|comprise|align|better|more|focus|consist|incorporate|support|serve|match|add|remove)\b)(?:in)?to\s+(?P<b>[^,.;:]{2,160})", re.I),
+    re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:(?:is|are|was|were|had been)\s+)?(?:previously|formerly)\s+(?:reported|included|presented|recorded)\s+"
+               r"(?:in|within|as part of|under)\s+(?P<a>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|category|other)\b)", re.I),
+    re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:is|are|was|were|has been|have been|had been|will be)\s+(?:now\s+)?(?:reported|included|presented)\s+"
+               r"(?:in|within|under|as part of)\s+(?P<b>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|category|other)\b)", re.I),
+    re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:is|are|was|were)\s+now\s+(?:reported|included|presented)\s+(?:in|within|under|as part of)\s+"
+               r"(?!(?:the\s+)?(?:Note\b|consolidated\b|continuing\b|discontinued\b|thousands\b|millions\b|billions\b|dollars\b|USD\b|EUR\b))"
+               r"(?P<b>[^,.;:]{2,160})", re.I),
+    re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:became|(?:is|are|was|were)\s+now)\s+part\s+of\s+"
+               r"(?P<b>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|businesses?|category)\b)", re.I),
+    re.compile(r"(?P<b>[^,;:]{2,160}?\b(?:segments?|groups?|divisions?|category))\s+(?:now|additionally)\s+includes?\s+(?P<x>[^,.;:]{3,160})", re.I),
+    re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:(?:is|are|was|were)\s+)?(?:no longer\s+(?:included|reported|presented)\s+in|removed\s+from|excluded\s+from)\s+"
+               r"(?P<a>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|category)\b)", re.I),
+    re.compile(r"(?P<a>[^,;:]{2,160}?\b(?:segments?|groups?|divisions?|category))\s+no\s+longer\s+includes?\s+(?P<x>[^,.;:]{3,160})", re.I),
 )
 
 
@@ -123,7 +141,7 @@ def parse_move(text: str, split: bool = True) -> Move | None:
         subject = parts["xn"].strip() if parts.get("xn") else _clean(parts.get("x") or "")
         subject = re.sub(rf"^.*?\b{_VERB}\s+", "", subject, flags=re.I) if re.search(rf"\b{_VERB}\b", subject, re.I) else subject
         move = Move(subject, _clean(parts.get("a") or ""), _clean(parts.get("b") or ""))
-        if len(move.subject) >= 3 and move.destination:
+        if len(move.subject) >= 3 and (move.source or move.destination):
             return move
     return None
 

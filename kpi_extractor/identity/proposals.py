@@ -209,12 +209,14 @@ _MEASURE = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items(
 
 def _wrong_measure(text: str, measure: str | None) -> str | None:
     """The other measure the passage is about, when the question's measure is known and the passage names only others."""
-    if not measure or measure not in MEASURES:
+    from .continuity import measure_family
+    family = measure_family(measure)
+    if not family or family not in MEASURES:
         return None
     named = [name for name, pattern in _MEASURE.items() if pattern.search(text)]
-    if measure == "other_kpi":
+    if family == "other_kpi":
         return named[0] if named else None
-    return None if not named or measure in named else named[0]
+    return None if not named or family in named else named[0]
 
 
 def _wrong_period(text: str, period: dict | None) -> list[int]:
