@@ -85,11 +85,20 @@ def _own_end(nominal: date, own_ends) -> date:
     if near:
         return min(near, key=lambda end: abs(end - nominal))
     # Only a week-based calendar moves a year on by 52 weeks: a quarter that ended on its month-end date a year ago
-    # (June 30) ends on it again, not on June 29.
+    # (June 30) ends on it again, not on June 29. A week-based end a day or two from the month-end guess still moves on:
+    # Samsara's and Ulta's third quarter ended November 1, 2025, so the next ended October 31, 2026, not October 30.
     year_ago = date(nominal.year - 1, nominal.month, min(nominal.day, calendar.monthrange(nominal.year - 1, nominal.month)[1]))
-    projected = [end + timedelta(weeks=52) for end in own_ends if abs(end - year_ago) > timedelta(days=3)
+    weekly = _week_based(own_ends)
+    projected = [end + timedelta(weeks=52) for end in own_ends if (weekly or abs(end - year_ago) > timedelta(days=3))
                  and abs(end + timedelta(weeks=52) - nominal) <= _OWN_END_SLACK]
     return min(projected, key=lambda end: abs(end - nominal)) if projected else nominal
+
+
+def _week_based(own_ends) -> bool:
+    """Whether the company's own period ends run on whole weeks: every gap between them is a multiple of seven days (three
+    ends at least). A month-end calendar's quarters are 90 to 92 days apart, so one of its gaps never is."""
+    ends = sorted(set(own_ends))
+    return len(ends) >= 3 and all((later - earlier).days % 7 == 0 for earlier, later in zip(ends, ends[1:]))
 
 
 def _offset_votes(samples: list[tuple[date, str, bool]], fiscal_year_end: str) -> dict[int, int]:
