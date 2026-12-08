@@ -312,7 +312,7 @@ def _structural(statement: Statement, question: Question) -> str | None:
     did not exist before set apart), several named predecessors into one. The shape decides over the wording of the
     move ("realigned", "reclassified") that usually accompanies it."""
     olds, news = question.old.count(statement.old), question.new.count(statement.new)
-    if SPLIT in statement.kinds and (news >= 2 or any(
+    if SPLIT in statement.kinds and statement.old and (news >= 2 or any(
             core(n) not in question.old.cores for n in statement.new) and question.old.names and statement.new):
         return "SPLIT"
     if MERGE in statement.kinds and olds >= 2 and statement.new:

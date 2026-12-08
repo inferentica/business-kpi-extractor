@@ -79,21 +79,34 @@ def _unchanged_clauses(text: str) -> list[str]:
     return clauses or [text]
 
 
-def unchanged_applies_to_measure(text: str, measure: str | None, canonical_metric: str | None = None) -> bool:
-    """Whether an UNCHANGED clause in `text` applies to `measure` (not exclusively to a different measure)."""
+_CANON_PROFIT_RE = {
+    "adjusted_ebitda": re.compile(r"\badjusted\s+ebitda\b", re.I),
+    "adjusted_ebita": re.compile(r"\badjusted\s+ebita\b", re.I),
+    "ebitda": re.compile(r"(?<!adjusted\s)\bebitda\b", re.I),
+    "operating_income": re.compile(r"\b(?:operating\s+(?:income|profit|loss)|segment\s+(?:operating\s+)?(?:income|profit))\b", re.I),
+    "adjusted_operating_income": re.compile(r"\badjusted\s+operating\s+(?:income|profit)\b", re.I),
+}
+_COMPOSITION_ONLY = re.compile(r"\b(?:composition|scope|businesses?|structure|activities|operations?)\b", re.I)
+
+
+def unchanged_applies_to_measure(text: str, measure: str | None, canonical_metric: str | None = None, *,
+                                 for_basis: bool = False) -> bool:
+    """Whether an UNCHANGED clause in `text` applies to `measure` (not exclusively to a different measure or
+    different canonical profit metric)."""
     family = measure_family(measure)
     canon = (canonical_metric or (measure if measure in CANONICAL_PROFIT_METRICS else None) or "").lower()
     for clause in _unchanged_clauses(text):
         if _GENERAL_CONTINUITY.search(clause):
+            if for_basis and _COMPOSITION_ONLY.search(clause) and not re.search(r"\b(?:basis|measurement|results|amounts?|financial)\b", clause, re.I):
+                continue
             return True
         named = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
         if not named:
             return True
         if family and family in named:
-            if family == "operating_income" and canon in ("adjusted_ebitda", "adjusted_ebita"):
-                if "ebitda" in canon and not re.search(r"\bebitda\b", clause, re.I):
-                    continue
-                if "ebita" in canon and "ebitda" not in canon and not re.search(r"\bebita\b", clause, re.I):
+            if family == "operating_income" and canon in _CANON_PROFIT_RE:
+                clause_canons = {k for k, pat in _CANON_PROFIT_RE.items() if pat.search(clause)}
+                if clause_canons and canon not in clause_canons:
                     continue
             return True
     return False
@@ -102,11 +115,13 @@ def unchanged_applies_to_measure(text: str, measure: str | None, canonical_metri
 def statement_applies_to_measure(text: str, measure: str | None) -> bool:
     """Whether a breakdown-wide statement applies to `measure` (when `measure` is known and statement names only another)."""
     family = measure_family(measure)
-    if not family or family == "other_kpi":
+    if not family:
         return True
     if _GENERAL_CONTINUITY.search(text) or re.search(r"\b(?:segment structure|reportable segments?|segment reporting)\b", text, re.I):
         return True
     named = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(text)}
+    if family == "other_kpi":
+        return not named
     return not named or family in named
 
 
@@ -116,7 +131,7 @@ def change_type(statement: Statement, measure: str | None = None, subject_kind: 
     if subject_kind == "entity":
         kinds = kinds - {BASIS}
     if kinds == {BASIS} and UNCHANGED in statement.kinds and unchanged_applies_to_measure(
-            statement.passage.text, measure, canonical_metric):
+            statement.passage.text, measure, canonical_metric, for_basis=True):
         return None
     if SPLIT in kinds and SCOPE not in kinds:
         return "SPLIT"
@@ -217,9 +232,7 @@ def changed_conflicts(question, subject_kind: str | None) -> list[Passage]:
                 continue
             if subject_kind == "entity" and BASIS in kinds and not (kinds & {SCOPE, MEMBERSHIP, SPLIT, MERGE}):
                 continue
-            if _unaffected_for_line(cleaned, all_names) or (
-                UNCHANGED in kinds and unchanged_applies_to_measure(cleaned, question.measure, question.canonical_metric)
-            ):
+            if _unaffected_for_line(cleaned, all_names):
                 continue
             found.append(source.sentence_passage(block_id, index, sentence))
     return found
