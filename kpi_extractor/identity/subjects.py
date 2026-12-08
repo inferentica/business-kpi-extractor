@@ -58,8 +58,8 @@ _SHAPES = (
                r"now\s+(?:realigned|reported|included|presented|moved|transferred|reclassified|part)\s*(?:to|in|within|into|under|as part of|of)?\s+"
                r"(?P<b>[^,.;:]{2,160})", re.I),
     # "the financial results of Nest are reported in the Google segment"; "Gadgets was reclassified to Widgets"
-    re.compile(rf"\b{_VERB}\s+(?P<x>.{{3,160}}?)\s+(?!to\s+(?:the\s+|our\s+)?customers?\b)(?:in)?to\s+(?P<b>[^,.;:]{{2,160}})", re.I),
-    re.compile(rf"(?P<x>[^,;:]{3,160}?)\s+{_PASSIVE}?(?:now\s+)?{_VERB}\s+(?!to\s+(?:the\s+|our\s+)?customers?\b)(?:in)?to\s+(?P<b>[^,.;:]{2,160})", re.I),
+    re.compile(rf"\b{_VERB}\s+(?P<x>.{{3,160}}?)\s+(?!to\s+(?:(?:the\s+|our\s+)?customers?|include|exclude|reflect|comprise|align|better|more|focus|consist|incorporate|support|serve|match|add|remove)\b)(?:in)?to\s+(?P<b>[^,.;:]{{2,160}})", re.I),
+    re.compile(rf"(?P<x>[^,;:]{3,160}?)\s+{_PASSIVE}?(?:now\s+)?{_VERB}\s+(?!to\s+(?:(?:the\s+|our\s+)?customers?|include|exclude|reflect|comprise|align|better|more|focus|consist|incorporate|support|serve|match|add|remove)\b)(?:in)?to\s+(?P<b>[^,.;:]{2,160})", re.I),
     re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:(?:is|are|was|were|had been)\s+)?(?:previously|formerly)\s+(?:reported|included|presented|recorded)\s+"
                r"(?:in|within|as part of|under)\s+(?P<a>[^,.;:]{2,160}?\b(?:segments?|groups?|divisions?|category|other)\b)", re.I),
     re.compile(r"(?P<x>[^,;:]{3,160}?)\s+(?:is|are|was|were|has been|have been|had been|will be)\s+(?:now\s+)?(?:reported|included|presented)\s+"

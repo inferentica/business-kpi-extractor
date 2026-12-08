@@ -24,11 +24,14 @@ from dataclasses import dataclass, field
 
 from ..registry.requests import RESOLVER_VERSION
 from ..registry.view import CONTINUOUS, RegistryView, covers, period_rank
-from .candidates import (COMPARATIVE, ISSUER_REFERENCE, NUMBERS_AGREE, NUMBERS_DIFFER, Candidate, Printed,
-                         label_signals, number_signals)
-from .continuity import (all_definitions as _all_definitions, change_type as _change_type,
-                         changed_conflicts as _changed_conflicts, identical_definitions as _identical_definitions,
-                         precedence_for as _precedence_for, statement_applies_to_measure as _statement_applies_to_measure,
+from .candidates import NUMBERS_AGREE, NUMBERS_DIFFER, Candidate, Printed
+from .continuity import (all_definitions as _all_definitions, also_relationships as _also,
+                         build_candidate as _candidate, change_type as _change_type,
+                         changed_conflicts as _changed_conflicts, competing_structural_changes as _competing_changes,
+                         identical_definitions as _identical_definitions,
+                         is_composition_only_continuity as _is_composition_only, precedence_for as _precedence_for,
+                         registry_conflict_evidence as _registry_conflicts,
+                         statement_applies_to_measure as _statement_applies_to_measure,
                          subject_kind_of as _subject_kind_of, unchanged_applies_to_measure as _unchanged_applies_to_measure)
 from .contracts import FiscalWindow, SubjectContext, TemporalContext
 from .passages import Passage, SourceText, normalize
@@ -252,26 +255,6 @@ def measures_under_review(view: RegistryView, entity_ids: list[str]) -> list[tup
                    for series in view.series_of_metric(metric["metric_id"])})
 
 
-def _candidate(question: Question, statements: list[Statement]) -> Candidate:
-    candidate = Candidate(" / ".join(question.old.names) or "?")
-    for old in question.old.names:
-        for new in question.new.names:
-            for signal in label_signals(old, new):
-                candidate.add(signal, old=old, new=new)
-    eligible = eligible_sources(question)
-    for overlap in question.overlaps:
-        if overlap.new_source in eligible and overlap.new_row:
-            candidate.add(COMPARATIVE, source=overlap.new_source, row=overlap.new_row, period=overlap.period)
-    eligible_overlaps = [o for o in question.overlaps
-                         if (o.old_source not in question.sources or o.old_source in eligible)
-                         and (o.new_source not in question.sources or o.new_source in eligible)]
-    number_signals(candidate, [(o.old, o.new, o.period) for o in eligible_overlaps])
-    for statement in statements:
-        if statement.names_both:
-            candidate.add(ISSUER_REFERENCE, source=statement.passage.source, kinds=sorted(statement.kinds))
-    return candidate
-
-
 def _definitions(question: Question, keys: tuple[str, ...], line: Line, *, purpose: str = "definition") -> Passage | None:
     found = _all_definitions(question, keys, line, purpose=purpose)
     return found[0] if found else None
@@ -375,44 +358,36 @@ def subject_relationships(statements: list[Statement], question: Question) -> li
     return out
 
 
-def _also(kind: str, statements: list[Statement], renames: list[Statement], measure: str | None = None,
-          subject_kind: str | None = None, canonical_metric: str | None = None) -> list[dict]:
-    """Every other relationship the issuer states beside the decided one, with the sentence that states it."""
-    out, seen = [], {kind}
-    for statement in statements:
-        for other in filter(None, (_change_type(statement, measure, subject_kind, canonical_metric),
-                                   "RENAMED" if statement in renames else None)):
-            if other not in seen:
-                seen.add(other)
-                out.append({"type": other, "source": statement.passage.source, "quote": statement.passage.text[:300]})
-    return out
-
-
 def resolve(question: Question, *, strict: bool = False) -> Resolution:
     """The deterministic resolution of one question. Under strict=True (F1), missing/invalid cutoff or missing/conflicting
     target_period fails closed and results carry validation_mode='strict'; legacy mode stays 'legacy'."""
     mode = "strict" if strict else "legacy"
     if strict and (problems := strict_context_problems(question)):
         return Resolution(UNRESOLVED, rationale="strict temporal context required", missing=problems, validation_mode=mode)
-    if (registry := _registry(question)) is not None:
+    subject_kind = _subject_kind_of(question)
+    if (registry := _registry(question, strict=strict)) is not None:
+        if registry.outcome == ESTABLISHED and question.sources:
+            reasons, c_quotes = _registry_conflicts(question, _statements(question, strict=strict), _group_statement(question), subject_kind)
+            if reasons:
+                return Resolution(CONFLICTING, proposed=registry.type, metric_id=registry.metric_id, method="registry",
+                                  via=registry.via, conflicting=reasons, quotes=c_quotes, validation_mode=mode,
+                                  rationale="established registry link is contradicted by eligible current-filing disclosure")
         registry.validation_mode = mode
         return registry
     statements = _statements(question, strict=strict)
     candidate = _candidate(question, statements)
     differ = NUMBERS_DIFFER in candidate.signals
-    subject_kind = _subject_kind_of(question)
     raw_changes = [(t, s) for s in statements
                    if (t := _change_type(s, question.measure, subject_kind, question.canonical_metric)) is not None]
     renames = [s for s in statements if RENAME in s.kinds and (s.names_both or _footnote_rename(s, question)
                                                                 or _respective_rename(s, question))
                and question.old.cores != question.new.cores]
     same_names = question.old.cores == question.new.cores
-    # "X is unchanged" links X to its own past (or to its renamed successor when `renames` links the two names),
-    # and only when its clause actually applies to `question.measure`.
     all_unchanged = [s for s in statements if UNCHANGED in s.kinds and not s.changes
                      and (s.old or same_names or (bool(renames) and s.new))]
     unchanged = [s for s in all_unchanged
-                 if _unchanged_applies_to_measure(s.passage.text, question.measure, question.canonical_metric)]
+                 if _unchanged_applies_to_measure(s.passage.text, question.measure, question.canonical_metric,
+                                                  subject_kind=subject_kind)]
     corrections = [s for s in statements if CORRECTION in s.kinds and REVISED in s.kinds and not s.changes]
     revised = [s for s in statements if REVISED in s.kinds and not s.changes and s not in corrections]
     out = Resolution(UNRESOLVED, candidate=candidate, validation_mode=mode)
@@ -463,9 +438,15 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
         shaped = {id(s) for _, s in structural}
         changes = structural + [(t, s) for t, s in changes if id(s) not in shaped]
     if changes:
+        if (competing := _competing_changes(changes)):
+            out.outcome = CONFLICTING
+            out.proposed = competing[0][0]
+            out.conflicting = [f"competing {k}: {s.passage.text[:200]}" for k, s in competing]
+            out.also = [{"type": k, "source": s.passage.source, "quote": s.passage.text[:300]} for k, s in competing]
+            out.quotes = [("conflict", s.passage) for _, s in competing]
+            out.rationale = f"competing structural changes ({', '.join(k for k, _ in competing)}) cannot be silently collapsed"
+            return out
         precedence = _precedence_for(subject_kind)
-        # A structural split or merge first; else the type most statements state, those naming both lines first; a tie
-        # goes to the more specific change (subject-kind aware).
         kind = structural[0][0] if structural else max(
             {t for t, _ in changes}, key=lambda t: (sum(s.names_both for k, s in changes if k == t),
                                                    sum(k == t for k, _ in changes), -precedence.index(t)))
@@ -523,9 +504,14 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
 
     if not continuity:
         if all_unchanged and not unchanged and question.measure:
-            out.questions.append(
-                f"an unchanged statement applies only to another measure, not {question.measure}"
-            )
+            if any(_is_composition_only(s.passage.text, question.measure) for s in all_unchanged):
+                out.questions.append(
+                    "continuity: composition-only statement does not establish unchanged measurement or reporting basis"
+                )
+            else:
+                out.questions.append(
+                    f"an unchanged statement applies only to another measure, not {question.measure}"
+                )
         if subject_kind == "entity" and any(BASIS in s.kinds for s in statements):
             out.questions.append("a basis change applies to a metric, not an entity")
         out.missing.append("no issuer statement names the line and says how it relates to its predecessor")
@@ -577,7 +563,8 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
     if kind == "RENAMED":
         rename_unchanged = any(
             UNCHANGED in s.kinds and not s.changes
-            and _unchanged_applies_to_measure(s.passage.text, question.measure, question.canonical_metric)
+            and _unchanged_applies_to_measure(s.passage.text, question.measure, question.canonical_metric,
+                                              subject_kind=subject_kind)
             for s in renames
         )
         identical_defs = None if (unchanged or rename_unchanged) else _identical_definitions(question)

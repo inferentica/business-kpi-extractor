@@ -19,9 +19,17 @@ def test_category_1_positive_same_cases():
     out = resolve(question("Widgets", "Widgets", old, same, overlaps=[pair("1,000", "1,000")]))
     assert (out.outcome, out.type, out.decided_by) == (DECIDED, "SAME", "resolver:p3-1")
 
+    # Comprehensive continuity (composition + historical results) decides SAME for metric;
+    # composition-only continuity decides SAME for entity but holds for metric (C5).
+    comprehensive = synthetic("new", "There were no changes to the composition or historical results of the Widgets segment.")
+    out_comp = resolve(question("Widgets", "Widgets", old, comprehensive, measure="operating_income"))
+    assert (out_comp.outcome, out_comp.type) == (DECIDED, "SAME")
+
     equiv = synthetic("new", "There were no changes to the composition of the Widgets segment.")
-    out_equiv = resolve(question("Widgets", "Widgets", old, equiv, measure="operating_income"))
-    assert (out_equiv.outcome, out_equiv.type) == (DECIDED, "SAME")
+    out_entity = resolve(question("Widgets", "Widgets", old, equiv, subject_kind="entity", measure=None))
+    assert (out_entity.outcome, out_entity.type) == (DECIDED, "SAME")
+    out_metric_partial = resolve(question("Widgets", "Widgets", old, equiv, measure="operating_income", subject_kind="metric"))
+    assert out_metric_partial.outcome == UNRESOLVED and any("composition-only" in q for q in out_metric_partial.questions)
 
     corrected = synthetic("new", "Widgets revenue for prior periods was restated to correct an error in revenue timing.")
     out_corr = resolve(question("Widgets", "Widgets", old, corrected, overlaps=[pair("1,000", "1,500")]))
@@ -317,3 +325,59 @@ def test_category_11_structural_decisions_remain_clean():
                   "The Widgets segment includes hardware and software."),
     ))
     assert (out_merged.outcome, out_merged.type) == (DECIDED, "MERGED")
+
+
+# C2 §5.3: Established registry link must check eligible current-filing disclosures for contradictions
+def test_c2_registry_established_link_blocked_by_eligible_current_contradiction():
+    view = RegistryView(
+        "co_fixture",
+        entities=[{"entity_id": "e1"}],
+        metrics=[{"metric_id": "m1", "entity_id": "e1", "measure": "revenue"}],
+        links=[{"group_key": "seg", "kpi_key": "widgets", "metric_id": "m1", "status": "established"}],
+        mappings=[{"mapping_id": "map1", "metric_id": "m1", "group_key": "seg", "kpi_key": "widgets",
+                   "definition_ref": "d1", "basis_ref": "b1", "state": "active"}],
+        relationships=[],
+    )
+    old = synthetic("old", "The Widgets segment includes widget hardware.")
+    old.disclosed_at = "2025-02-01"
+    contra = synthetic("new", "Effective Q1 2025, Widgets was redefined to include the Gadgets business.")
+    contra.disclosed_at = "2025-05-01"
+
+    q_contradicted = question("Widgets", "Widgets", old, contra, registry=view, new_series=("seg", "widgets"),
+                              period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-06-30")
+    out_contra = resolve(q_contradicted)
+    assert out_contra.outcome == CONFLICTING and out_contra.method == "registry" and out_contra.conflicting
+
+    # Post-cutoff contradictory filing is excluded, so the established registry link still holds as-of the earlier cutoff.
+    q_before = question("Widgets", "Widgets", old, contra, registry=view, new_series=("seg", "widgets"),
+                        period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-04-15")
+    assert resolve(q_before).outcome == ESTABLISHED
+
+
+# C5: Composition-only vs complete metric continuity, identical definitions vs basis change, and competing structural changes
+def test_c5_partial_continuity_identical_defs_vs_basis_and_competing_structural_changes():
+    old = synthetic("old", "The Widgets segment includes widget hardware.")
+    # Rename + composition-only sentence -> holds (PROPOSED) on metric question, never DECIDED RENAMED.
+    partial_rename = synthetic("new", "We renamed Widgets to Devices.",
+                               "The composition of the Devices segment remained unchanged.")
+    out_partial = resolve(question("Widgets", "Devices", old, partial_rename, measure="operating_income", subject_kind="metric"))
+    assert out_partial.outcome == PROPOSED and out_partial.type == "UNCERTAIN"
+
+    # Rename + verbatim identical definitions + co-occurring basis change -> must NOT decide RENAMED.
+    basis_clash = synthetic("new", "We renamed Widgets to Devices.",
+                            "The Devices segment includes widget hardware.",
+                            "Effective Q1 2025, Devices segment profit measure changed to Adjusted EBITDA excluding stock-based compensation.")
+    out_basis = resolve(question("Widgets", "Devices", old, basis_clash, measure="operating_income", subject_kind="metric"))
+    assert out_basis.type != "RENAMED"
+
+    # Competing structural changes (REDEFINED + BASIS_CHANGE) on the same subject/period -> CONFLICTING, neither silently dropped.
+    competing = synthetic(
+        "new",
+        "We realigned the Widgets segment to include cloud services.",
+        "We also changed the Widgets segment profit measure to Adjusted EBITDA excluding stock-based compensation.",
+        "The Widgets segment includes widget hardware and cloud services.",
+    )
+    out_competing = resolve(question("Widgets", "Widgets", old, competing, measure="operating_income", subject_kind="metric"))
+    assert out_competing.outcome == CONFLICTING and out_competing.type == "UNCERTAIN"
+    also_types = {item["type"] for item in out_competing.also}
+    assert {"REDEFINED", "BASIS_CHANGE"} <= also_types

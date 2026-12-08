@@ -87,18 +87,45 @@ _CANON_PROFIT_RE = {
     "adjusted_operating_income": re.compile(r"\badjusted\s+operating\s+(?:income|profit)\b", re.I),
 }
 _COMPOSITION_ONLY = re.compile(r"\b(?:composition|scope|businesses?|structure|activities|operations?)\b", re.I)
+_COMPOSITION_NARROW = re.compile(r"\b(?:composition|constituents?|segment\s+structure)\b", re.I)
+_METRIC_RESULTS_CONTINUITY = re.compile(
+    r"\b(?:basis|measurement|methodolog\w*|definition|historical|financial\s+results|"
+    r"segment\s+(?:results|information)|amounts?|name\s+change\s+only|"
+    r"otherwise\s+(?:unchanged|the\s+same)|consolidated|financial\s+statements?)\b",
+    re.I,
+)
+
+
+def is_composition_only_continuity(text: str, measure: str | None) -> bool:
+    """True when an UNCHANGED clause asserts only segment composition/structure continuity without
+    addressing measurement, reporting basis, definition, historical/financial results, or the measure."""
+    family = measure_family(measure)
+    for clause in _unchanged_clauses(text):
+        named = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
+        if family and family in named:
+            return False
+        if _METRIC_RESULTS_CONTINUITY.search(clause):
+            return False
+        if _COMPOSITION_NARROW.search(clause):
+            return True
+    return False
 
 
 def unchanged_applies_to_measure(text: str, measure: str | None, canonical_metric: str | None = None, *,
-                                 for_basis: bool = False) -> bool:
+                                 for_basis: bool = False, subject_kind: str | None = None) -> bool:
     """Whether an UNCHANGED clause in `text` applies to `measure` (not exclusively to a different measure or
-    different canonical profit metric)."""
+    different canonical profit metric, and not composition-only for a metric question)."""
     family = measure_family(measure)
     canon = (canonical_metric or (measure if measure in CANONICAL_PROFIT_METRICS else None) or "").lower()
+    metric_level = subject_kind != "entity" and (subject_kind == "metric" or bool(family))
     for clause in _unchanged_clauses(text):
         if _GENERAL_CONTINUITY.search(clause):
             if for_basis and _COMPOSITION_ONLY.search(clause) and not re.search(r"\b(?:basis|measurement|results|amounts?|financial)\b", clause, re.I):
                 continue
+            if metric_level and _COMPOSITION_NARROW.search(clause) and not _METRIC_RESULTS_CONTINUITY.search(clause):
+                named_in_clause = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
+                if not (family and family in named_in_clause):
+                    continue
             return True
         named = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
         if not named:
@@ -110,6 +137,30 @@ def unchanged_applies_to_measure(text: str, measure: str | None, canonical_metri
                     continue
             return True
     return False
+
+
+_COMPETING_PAIRS = frozenset({
+    frozenset({"SPLIT", "MERGED"}),
+    frozenset({"BASIS_CHANGE", "REDEFINED"}),
+    frozenset({"BASIS_CHANGE", "RECLASSIFIED"}),
+    frozenset({"BASIS_CHANGE", "SPLIT"}),
+    frozenset({"BASIS_CHANGE", "MERGED"}),
+})
+
+
+def competing_structural_changes(changes: list[tuple[str, Statement]]) -> list[tuple[str, Statement]]:
+    """Return representative competing statements when incompatible structural changes (e.g. BASIS_CHANGE vs
+    REDEFINED, or SPLIT vs MERGED) both appear for the same subject/period and cannot be silently discarded."""
+    by_type: dict[str, Statement] = {}
+    for kind, stmt in changes:
+        by_type.setdefault(kind, stmt)
+    kinds = set(by_type)
+    if len(kinds) < 2:
+        return []
+    for pair in _COMPETING_PAIRS:
+        if pair <= kinds:
+            return [(k, by_type[k]) for k in sorted(kinds)]
+    return []
 
 
 def statement_applies_to_measure(text: str, measure: str | None) -> bool:
@@ -162,8 +213,7 @@ def all_definitions(question, keys: tuple[str, ...], line: Line, *, purpose: str
     for key in keys:
         if (source := sources.get(key)) is not None:
             for passage in find_definitions(source, line):
-                if has_target and temporal_problem(passage.text, purpose, question, source, passage,
-                                                   require_transition_binding=False) is not None:
+                if has_target and temporal_problem(passage.text, purpose, question, source, passage) is not None:
                     continue
                 if passage.reopened:
                     found.append(passage)
@@ -216,9 +266,8 @@ def changed_conflicts(question, subject_kind: str | None) -> list[Passage]:
                 continue
             if _BOILERPLATE.search(cleaned) or (_VARIANCE.search(cleaned) and not _STRUCTURAL.search(cleaned)):
                 continue
-            if has_target and temporal_problem(sentence, "relationship", question, source,
-                                               source.sentence_passage(block_id, index, sentence),
-                                               require_transition_binding=False) is not None:
+            if has_target and temporal_problem(sentence, "conflict", question, source,
+                                               source.sentence_passage(block_id, index, sentence)) is not None:
                 continue
             kinds = kinds_of(cleaned)
             if CORRECTION in kinds or not _CHANGED.search(cleaned):
@@ -236,3 +285,63 @@ def changed_conflicts(question, subject_kind: str | None) -> list[Passage]:
                 continue
             found.append(source.sentence_passage(block_id, index, sentence))
     return found
+
+
+def registry_conflict_evidence(question, statements: list[Statement], group: tuple[str, Statement] | None,
+                               subject_kind: str | None) -> tuple[list[str], list[tuple[str, Passage]]]:
+    """Check eligible current-filing disclosures for evidence contradicting an ESTABLISHED registry link (C2)."""
+    from .statements import REVISED
+    reasons: list[str] = []
+    quotes: list[tuple[str, Passage]] = []
+    for s in statements:
+        if (t := change_type(s, question.measure, subject_kind, question.canonical_metric)) is not None:
+            reasons.append(f"current filing states {t}: {s.passage.text[:200]}")
+            quotes.append(("conflict", s.passage))
+            return reasons, quotes
+        if REVISED in s.kinds and CORRECTION not in s.kinds and not s.changes:
+            reasons.append(f"current filing states an unattributed revision: {s.passage.text[:200]}")
+            quotes.append(("conflict", s.passage))
+            return reasons, quotes
+    if group is not None:
+        g_kind, g_stmt = group
+        reasons.append(f"current filing states breakdown-wide {g_kind}: {g_stmt.passage.text[:200]}")
+        quotes.append(("conflict", g_stmt.passage))
+        return reasons, quotes
+    if (cues := changed_conflicts(question, subject_kind)):
+        reasons.append(f"current filing states a scope, basis, or measurement change: {cues[0].text[:200]}")
+        quotes.append(("conflict", cues[0]))
+    return reasons, quotes
+
+
+def build_candidate(question, statements: list[Statement]):
+    from .candidates import COMPARATIVE, ISSUER_REFERENCE, Candidate, label_signals, number_signals
+    candidate = Candidate(" / ".join(question.old.names) or "?")
+    for old in question.old.names:
+        for new in question.new.names:
+            for signal in label_signals(old, new):
+                candidate.add(signal, old=old, new=new)
+    eligible = eligible_sources(question)
+    for overlap in question.overlaps:
+        if overlap.new_source in eligible and overlap.new_row:
+            candidate.add(COMPARATIVE, source=overlap.new_source, row=overlap.new_row, period=overlap.period)
+    eligible_overlaps = [o for o in question.overlaps
+                         if (o.old_source not in question.sources or o.old_source in eligible)
+                         and (o.new_source not in question.sources or o.new_source in eligible)]
+    number_signals(candidate, [(o.old, o.new, o.period) for o in eligible_overlaps])
+    for statement in statements:
+        if statement.names_both:
+            candidate.add(ISSUER_REFERENCE, source=statement.passage.source, kinds=sorted(statement.kinds))
+    return candidate
+
+
+def also_relationships(kind: str, statements: list[Statement], renames: list[Statement], measure: str | None = None,
+                       subject_kind: str | None = None, canonical_metric: str | None = None) -> list[dict]:
+    """Every other relationship the issuer states beside the decided one, with the sentence that states it."""
+    out, seen = [], {kind}
+    for statement in statements:
+        for other in filter(None, (change_type(statement, measure, subject_kind, canonical_metric),
+                                   "RENAMED" if statement in renames else None)):
+            if other not in seen:
+                seen.add(other)
+                out.append({"type": other, "source": statement.passage.source, "quote": statement.passage.text[:300]})
+    return out
