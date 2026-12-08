@@ -1,0 +1,387 @@
+"""Model-assisted identity proposals, offline: a provider-independent structured proposal, the bounded context a model
+would be given, and the validator that decides what (if anything) a proposal establishes.
+
+No model is called here and none is configured: a proposal arrives as JSON (a recorded response, or a SYNTHETIC one in
+tests, labelled by `provenance`). The validator trusts nothing in it:
+- the structure must parse (`parse_proposal`); a proposal that supplies financial figures is refused (code reads numbers);
+- every quotation must be found verbatim in a document of the question, at its location when one is given (reopened);
+- every quotation must be relevant: it names the old or the new line, and a `relationship` quotation states the kind of
+  change the proposed type is (a rename for RENAMED, a move or "now includes" for REDEFINED, ...); a definition
+  quotation names its side's line and says what it includes;
+- a quotation that states a different kind of change contradicts the proposal; continuity proposed beside the model's
+  own conflicting evidence is refused;
+- confidence, agreement between models, keywords and matching figures are never support: without a relevant reopened
+  quotation the proposal establishes nothing.
+A validated proposal decides as `model:<proposal_id>` with method `model_assisted`; a change type also needs its old
+and new definitions quoted, or it stays proposed (UNCERTAIN)."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+
+from ..registry.view import TYPES
+from .passages import Passage, SourceText, find_verbatim, normalize, reopen
+from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
+from .statements import (_OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE, SPLIT,
+                         UNCHANGED, core, defines, find_definitions, find_group_statements, kinds_of)
+
+PROVENANCES = ("synthetic", "recorded")
+PURPOSES = ("relationship", "continuity", "old_definition", "new_definition", "scope", "basis", "entity", "conflict",
+            "definition")
+# The kinds of statement that support each type's relationship quotation.
+SUPPORTS = {"SAME": {UNCHANGED, CORRECTION}, "RENAMED": {RENAME}, "REDEFINED": {SCOPE}, "RECLASSIFIED": {MEMBERSHIP, SCOPE},
+            "BASIS_CHANGE": {BASIS}, "SPLIT": {SPLIT}, "MERGED": {MERGE}, "NEW": {BEGUN}, "DISCONTINUED": {ENDED}}
+_CHANGE_KINDS = {SCOPE, MEMBERSHIP, BASIS, SPLIT, MERGE}
+_FIGURE_KEYS = {"value", "values", "figure", "figures", "amount", "amounts", "number", "numbers"}
+_NUMBER_REASON = re.compile(r"\b(?:values?|figures?|numbers?|amounts?)\b.{0,30}\b(?:match|agree|equal|identical|same)\b|"
+                            r"\b(?:match|agree)\w*\b.{0,30}\b(?:values?|figures?|numbers?|amounts?)\b", re.I)
+
+
+class ProposalError(ValueError):
+    """The proposal is malformed: it is refused before any check of its content."""
+
+
+@dataclass(frozen=True)
+class ProposedQuote:
+    document: str
+    text: str
+    purpose: str
+    locator: dict = field(default_factory=dict)
+    supports: str = ""
+
+
+@dataclass(frozen=True)
+class Proposal:
+    proposal_id: str
+    provenance: str
+    type: str
+    old_definition: str = ""
+    new_definition: str = ""
+    scope_change: str = ""
+    measurement_change: str = ""
+    basis_change: str = ""
+    documents: tuple[str, ...] = ()
+    quotations: tuple[ProposedQuote, ...] = ()
+    explanation: str = ""
+    conflicting_evidence: tuple[str, ...] = ()
+    missing_evidence: tuple[str, ...] = ()
+    open_questions: tuple[str, ...] = ()
+
+
+def parse_proposal(raw: str | dict) -> Proposal:
+    """A proposal from a model's JSON answer; anything malformed raises ProposalError."""
+    try:
+        data = json.loads(raw) if isinstance(raw, str) else dict(raw)
+    except (TypeError, ValueError) as error:
+        raise ProposalError(f"not JSON: {error}") from error
+    if not isinstance(data, dict):
+        raise ProposalError("a proposal is a JSON object")
+    if _FIGURE_KEYS & set(data) or any(_FIGURE_KEYS & set(q) for q in data.get("quotations") or [] if isinstance(q, dict)):
+        raise ProposalError("a proposal never supplies financial figures: code reads every number")
+    for name in ("proposal_id", "provenance", "type"):
+        if not isinstance(data.get(name), str) or not data[name].strip():
+            raise ProposalError(f"{name} is required")
+    if data["provenance"] not in PROVENANCES:
+        raise ProposalError(f"provenance is {' or '.join(PROVENANCES)}: a response is labelled synthetic or recorded")
+    if data["type"] not in TYPES:
+        raise ProposalError(f"type {data['type']!r} is no relationship type")
+    quotes = data.get("quotations") or []
+    if not isinstance(quotes, list):
+        raise ProposalError("quotations is a list")
+    parsed = []
+    for quote in quotes:
+        if not isinstance(quote, dict) or not isinstance(quote.get("text"), str) or not isinstance(quote.get("document"), str):
+            raise ProposalError("each quotation names its document and its text")
+        if quote.get("purpose") not in PURPOSES:
+            raise ProposalError(f"quotation purpose {quote.get('purpose')!r} is unknown")
+        parsed.append(ProposedQuote(quote["document"], quote["text"], quote["purpose"], dict(quote.get("locator") or {}),
+                                    str(quote.get("supports") or "")))
+    listed = lambda name: tuple(str(x) for x in data.get(name) or [])  # noqa: E731
+    return Proposal(data["proposal_id"], data["provenance"], data["type"], str(data.get("old_definition") or ""),
+                    str(data.get("new_definition") or ""), str(data.get("scope_change") or ""),
+                    str(data.get("measurement_change") or ""), str(data.get("basis_change") or ""), listed("documents"),
+                    tuple(parsed), str(data.get("explanation") or ""), listed("conflicting_evidence"),
+                    listed("missing_evidence"), listed("open_questions"))
+
+
+# Words around a line's name that make a sentence worth reading for identity (wider than the statement cues: a model
+# reads what the patterns did not recognise). Never figures.
+_REPORTING = re.compile(r"\b(?:segments?|reportable|recast|reclassif\w*|restat\w*|realign\w*|reorganiz\w*|renam\w*|formerly|"
+                        r"previously|combin\w*|merg\w*|moved|transferr\w*|separate\w*|discontinued|divest\w*|"
+                        r"includ\w*|exclud\w*|consists?|comprise\w*|effective|beginning|starting|basis|measure\w*|"
+                        r"presentation|conform\w*|allocat\w*|methodolog\w*|adopt\w*)\b", re.I)
+
+
+_AMOUNT = re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:%|percent|million|billion|thousand)\b|\bRMB\s?\d", re.I)
+
+
+def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -> list[dict]:
+    """The bounded context a model would read, most decisive first, never whole filings and never figures:
+    1. the issuer's statements about either line (as the resolver reads them), each with the sentence before and after
+       it in its paragraph;
+    2. breakdown-wide changes in the documents that print the new figures;
+    3. each side's definition sentences (old line in the earlier documents, new line in the later ones, then anywhere);
+    4. other sentences naming a line beside reporting words (reorganization notes, comparatives, scope wording the cue
+       patterns did not recognise), without amounts, at most `mentions` per document;
+    5. the table row labels that name a line (labels only: no figures).
+    Each item names its document, locator, role and text; the validator reopens whatever a proposal quotes."""
+    from .resolver import _statements      # the resolver's reading of the same documents
+    out, seen, size = [], set(), 0
+
+    def add(key: str, locator: dict, text: str, role: str) -> bool:
+        nonlocal size
+        if text in seen:
+            return True
+        if size + len(text) > limit:
+            return False
+        seen.add(text)
+        out.append({"document": key, "locator": locator, "role": role, "text": text})
+        size += len(text)
+        return True
+
+    def neighbours(source: SourceText, passage: Passage) -> list[tuple[dict, str]]:
+        sentences = list(source.sentences())
+        index = next((i for i, (b, _, t) in enumerate(sentences)
+                      if b == passage.locator.get("block_id") and t in passage.text), None)
+        if index is None:
+            return []
+        return [(source.sentence_passage(*sentences[i]).locator, sentences[i][2]) for i in (index - 1, index + 1)
+                if 0 <= i < len(sentences) and sentences[i][0] == sentences[index][0]]
+
+    for statement in _statements(question):
+        source = question.sources[statement.passage.source]
+        if not add(source.key, statement.passage.locator, statement.passage.text, "statement"):
+            return out
+        for locator, text in neighbours(source, statement.passage):
+            if not add(source.key, locator, text, "context"):
+                return out
+    for key in question.new_sources or tuple(question.sources):
+        if (source := question.sources.get(key)) is not None:
+            for statement in find_group_statements(source, question.old, question.new)[:3]:
+                if not add(key, statement.passage.locator, statement.passage.text, "breakdown_change"):
+                    return out
+    for side, line, keys in (("old", question.old, question.old_sources), ("new", question.new, question.new_sources)):
+        # The old line as the earlier documents define it, the new line as the later ones do; elsewhere a definition
+        # is only "a definition" of the line in that document (its document key says which).
+        for key in tuple(keys) + tuple(k for k in question.sources if k not in keys):
+            for passage in find_definitions(question.sources[key], line, limit=2):
+                if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition"):
+                    return out
+    for key, source in question.sources.items():
+        taken = 0
+        for block_id, index, sentence in source.sentences():
+            if taken >= mentions:
+                break
+            if (question.old.found_in(sentence) or question.new.found_in(sentence)) and _REPORTING.search(sentence) \
+                    and not _AMOUNT.search(sentence):
+                if sentence not in seen:
+                    taken += 1
+                    if not add(key, source.sentence_passage(block_id, index, sentence).locator, sentence, "mention"):
+                        return out
+    for key, source in question.sources.items():
+        for table_index, row_index, label, _ in source.rows():
+            if question.old.found_in(label) or question.new.found_in(label):
+                if not add(key, {"table_index": table_index, "row_index": row_index, "row_label": label}, label, "row_label"):
+                    return out
+    return out
+
+
+def _locate(quote: ProposedQuote, source: SourceText) -> Passage | None:
+    """The quotation reopened at its location (given, or the one block that holds it verbatim)."""
+    if quote.locator:
+        locator = {k: quote.locator[k] for k in ("block_id", "block_index", "block_sha256") if k in quote.locator}
+        return Passage(source.key, "text", locator, quote.text, True) if reopen(source, locator, quote.text, "text") else None
+    places = find_verbatim(source, quote.text)
+    return Passage(source.key, "text", places[0], quote.text, True) if len(places) == 1 else None
+
+
+# The measure a passage is about, when it names one: a quotation about operating income is no evidence for a revenue
+# series. Families only (no issuer wording).
+MEASURES = {
+    "revenue": r"\b(?:revenues?|net sales|sales|turnover)\b",
+    "operating_income": r"\b(?:operating (?:income|profit|loss)|segment (?:profit|income|operating income)|EBITD?A|"
+                        r"profit or loss)\b",
+    "assets": r"\b(?:assets|goodwill|intangibles?)\b",
+    "users": r"\b(?:users|subscribers|customers|accounts|DAUs?|MAUs?)\b",
+}
+_MEASURE = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items()}
+# A year as a date ("fiscal 2025", "December 31, 2024"), not a standard's number ("ASU 2016-02").
+_YEAR = re.compile(r"(?<![\w-])(?<!ASU )(?<!ASU)(?<!No\. )((?:19|20)\d{2})(?![\w-])")
+
+
+def _wrong_measure(text: str, measure: str | None) -> str | None:
+    """The other measure the passage is about, when the question's measure is known and the passage names only others."""
+    if not measure or measure not in _MEASURE:
+        return None
+    named = [name for name, pattern in _MEASURE.items() if pattern.search(text)]
+    return None if not named or measure in named else named[0]
+
+
+def _wrong_period(text: str, period: dict | None) -> list[int]:
+    """The years a passage dates itself to when none is within a year of the question's fiscal year (a change of another
+    year is no evidence for this period)."""
+    try:
+        year = int(str((period or {}).get("fiscal_year") or ""))
+    except ValueError:
+        return []
+    years = sorted({int(y) for y in _YEAR.findall(text)})
+    return years if years and all(abs(y - year) > 1 for y in years) else []
+
+
+def _names_both(text: str, question: Question) -> bool:
+    olds, news = question.old.found_in(text), question.new.found_in(text)
+    return bool(olds) and bool(news) and {core(n) for n in olds} != {core(n) for n in news}
+
+
+def _subject_problem(quote: ProposedQuote, kinds: frozenset[str], question: Question, proposal: Proposal,
+                     source: SourceText) -> str | None:
+    """Why a found, line-naming relationship quotation still does not say what the proposal needs it to say about these
+    lines; None when it does."""
+    text, type_ = quote.text, proposal.type
+    if type_ == "RENAMED" and not _names_both(text, question):
+        footnote = re.search(r"\bformerly\b", text, re.I) and question.old.found_in(text) and any(
+            question.new.found_in(label) for _, _, label, _ in source.rows())
+        if not footnote:
+            return "relationship: a rename must name the old and the new line (or be a \"formerly\" note beside the new " \
+                   "line's row); this one names another line's rename"
+    if type_ == "SPLIT" and not (question.old.found_in(text) and question.new.found_in(text)) \
+            and len({core(n) for n in question.new.found_in(text)}) < 2:
+        return "relationship: a split names the line it divides and what it divides into"
+    if type_ == "MERGED" and not (question.old.found_in(text) and question.new.found_in(text)) \
+            and len({core(n) for n in question.old.found_in(text)}) < 2:
+        return "relationship: a merger names the lines it combines and what they combine into"
+    if type_ not in ("SAME", "RENAMED") and UNCHANGED in kinds:
+        return "relationship: the passage says the change did not affect the line (an unrelated change)"
+    if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
+        return "relationship: the passage is about balance-sheet, tax or compensation items, not the line's reported figures"
+    return None
+
+
+def _definition_text(text: str, line) -> str:
+    """A definition sentence with the line's own names taken out, for comparing two periods' definitions."""
+    folded = normalize(text).lower()
+    for name in sorted(line.names, key=len, reverse=True):
+        folded = folded.replace(normalize(name).lower(), "<line>")
+    return " ".join(re.sub(r"[^\w<>]+", " ", folded).split())
+
+
+def _same_definition(quote: ProposedQuote, proposal: Proposal, question: Question) -> bool:
+    """Whether a continuity quotation is the new line's definition, printed word for word (names aside) as the old
+    line's definition the proposal also quotes from another document: the issuer's own unchanged definition."""
+    if not defines(quote.text, question.new):
+        return False
+    mine = _definition_text(quote.text, question.new)
+    return any(other.purpose == "old_definition" and other.document != quote.document
+               and defines(other.text, question.old) and _definition_text(other.text, question.old) == mine
+               for other in proposal.quotations)
+
+
+def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[str]]:
+    """What the proposal establishes for the question, and every reason a part of it was refused.
+
+    Each quotation is checked in four steps, each a separate refusal: found verbatim at its place (not fabricated or
+    mislocated); names the old or the new line (its subject); concerns the question's measure and period (its financial
+    context); says what the proposed type needs (its support). Then the proposal as a whole: its accepted passages must
+    not contradict each other, and the documents of the question must hold no issuer statement against it that the
+    proposal left out (continuity beside a stated change, a change beside a stated "unchanged")."""
+    from .resolver import _statements, _change_type
+    refused: list[str] = []
+    base = dict(method="model_assisted", missing=list(proposal.missing_evidence), questions=list(proposal.open_questions),
+                conflicting=list(proposal.conflicting_evidence))
+    if proposal.type == "UNCERTAIN":
+        return Resolution(UNRESOLVED, rationale="the proposal abstains", **base), refused
+    quotes: list[tuple[str, Passage]] = []
+    stated: dict[str, set[str]] = {}       # purpose -> kinds the accepted quotations state
+    by_definition = False                  # continuity rests on the old definition repeated word for word
+    for quote in proposal.quotations:
+        source = question.sources.get(quote.document)
+        if source is None:
+            refused.append(f"{quote.purpose}: cites a document outside the question ({quote.document})")
+            continue
+        passage = _locate(quote, source)
+        if passage is None:
+            refused.append(f"{quote.purpose}: not found verbatim at its location in {quote.document}")
+            continue
+        names_old, names_new = question.old.found_in(quote.text), question.new.found_in(quote.text)
+        kinds = kinds_of(quote.text)
+        if not (names_old or names_new):
+            refused.append(f"{quote.purpose}: names neither line (a keyword alone is no evidence)")
+            continue
+        if (other := _wrong_measure(quote.text, question.measure)) is not None and quote.purpose != "conflict":
+            refused.append(f"{quote.purpose}: is about {other.replace('_', ' ')}, not the series' {question.measure.replace('_', ' ')}")
+            continue
+        if (years := _wrong_period(quote.text, question.period)) and quote.purpose in ("relationship", "continuity"):
+            refused.append(f"{quote.purpose}: dates itself to {', '.join(map(str, years))}, not the period's fiscal year "
+                           f"{question.period.get('fiscal_year')}")
+            continue
+        if quote.purpose == "relationship":
+            if proposal.type in ("SAME", "RENAMED") and kinds & _CHANGE_KINDS:
+                refused.append(f"relationship: states a change ({', '.join(sorted(kinds & _CHANGE_KINDS))}), "
+                               f"which contradicts {proposal.type}")
+                continue
+            if not kinds & SUPPORTS[proposal.type]:
+                refused.append(f"relationship: states no {proposal.type} ({', '.join(sorted(kinds)) or 'no change'})")
+                continue
+            if (problem := _subject_problem(quote, kinds, question, proposal, source)) is not None:
+                refused.append(problem)
+                continue
+        if quote.purpose == "continuity" and not (kinds & {UNCHANGED, CORRECTION} and not kinds & _CHANGE_KINDS):
+            if not _same_definition(quote, proposal, question):
+                refused.append("continuity: states neither that the line is unchanged nor the old line's definition word "
+                               "for word")
+                continue
+            by_definition = True
+        if quote.purpose in ("old_definition", "new_definition"):
+            side = names_old if quote.purpose == "old_definition" else names_new
+            line = question.old if quote.purpose == "old_definition" else question.new
+            if not side or not (defines(quote.text, line) or kinds & SUPPORTS.get(proposal.type, set())):
+                refused.append(f"{quote.purpose}: does not define the {quote.purpose.split('_')[0]} line")
+                continue
+        quotes.append((quote.purpose, passage))
+        stated.setdefault(quote.purpose, set()).update(kinds)
+    purposes = {purpose for purpose, _ in quotes}
+    if by_definition and "old_definition" not in purposes:      # the definition it repeats was itself refused
+        quotes = [(purpose, passage) for purpose, passage in quotes if purpose != "continuity"]
+        purposes.discard("continuity")
+        refused.append("continuity: the old definition it repeats was not established")
+    if not purposes & {"relationship", "continuity"}:
+        why = "no relevant quotation found verbatim supports the proposed relationship"
+        if _NUMBER_REASON.search(proposal.explanation):
+            why += "; matching figures never establish identity"
+        return Resolution(UNRESOLVED, proposed=proposal.type, rationale=f"proposal refused: {why}",
+                          quotes=quotes, **base), refused + [why]
+    continuity = proposal.type in ("SAME", "RENAMED")
+    if continuity and proposal.conflicting_evidence:
+        why = "continuity proposed beside its own conflicting evidence"
+        return Resolution(CONFLICTING, proposed=proposal.type, rationale=f"proposal refused: {why}", quotes=quotes,
+                          **base), refused + [why]
+    # The proposal's own accepted passages, read together.
+    own = set().union(*(kinds for purpose, kinds in stated.items() if purpose != "conflict"))
+    if continuity and own & _CHANGE_KINDS or not continuity and UNCHANGED in own and not own & _CHANGE_KINDS:
+        why = "the proposal's own passages contradict each other (a change and continuity)"
+        return Resolution(CONFLICTING, proposed=proposal.type, rationale=f"proposal refused: {why}", quotes=quotes,
+                          **base), refused + [why]
+    # The issuer's statements in the question's documents that the proposal left out.
+    cited = {passage.text for _, passage in quotes}
+    against = []
+    for statement in _statements(question):
+        if any(statement.passage.text in c or c in statement.passage.text for c in cited):
+            continue
+        changed = _change_type(statement)
+        if continuity and changed is not None:
+            against.append(f"the issuer states a {changed} of the line: {statement.passage.text[:200]}")
+        elif not continuity and UNCHANGED in statement.kinds and not statement.changes and statement.old:
+            against.append(f"the issuer states the line unchanged: {statement.passage.text[:200]}")
+    if against:
+        disclosed = bool(proposal.conflicting_evidence)
+        why = ("the documents hold conflicting issuer statements" if disclosed else
+               "the proposal omits conflicting issuer statements in the documents")
+        return Resolution(CONFLICTING, proposed=proposal.type, rationale=f"proposal refused: {why}", quotes=quotes,
+                          **{**base, "conflicting": base["conflicting"] + against}), refused + [why]
+    out = Resolution(DECIDED, proposal.type, proposed=proposal.type, decided_by=f"model:{proposal.proposal_id}",
+                     quotes=quotes, rationale=proposal.explanation[:1000], **base)
+    if not out.complete:
+        out.outcome, out.type, out.decided_by = PROPOSED, "UNCERTAIN", None
+        out.missing.append("the old and the new definition, quoted and relevant")
+    return out, refused

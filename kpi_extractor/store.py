@@ -54,7 +54,7 @@ class FilingReading:
     notes: list[str] = field(default_factory=list)
     counted: bool = True
     error: Exception | None = None
-    # What a periodic report's figures are reported in (xbrl/basis.py); an earnings release takes its report's.
+    # What a periodic report's figures are reported in (xbrl/report_standard.py); an earnings release takes its report's.
     accounting_standard: str | None = None
     currency: str | None = None
     # The listed lines a reading found no line for, in full (its "not reported" note is cut at 300 characters).

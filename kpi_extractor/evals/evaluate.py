@@ -39,14 +39,26 @@ def fixed_list_row(spec: dict) -> dict:
 class EvalControl:
     """The control plane for AI calls and run bookkeeping; storage and company state stay local."""
 
-    def __init__(self, plane: ControlPlane, stored_lists: bool = False, fixed_lists: dict[str, dict] | None = None):
+    def __init__(self, plane: ControlPlane, stored_lists: bool = False, fixed_lists: dict[str, dict] | None = None,
+                 mode: str | None = None, state_provider=None):
         self.plane = plane
-        self.stored_lists = stored_lists
+        # Where the company state comes from (evals/state_provider.py), independent of the mode: the control plane, or
+        # a local D-2/rehearsal database as of a historical cutoff.
+        from .state_provider import PlaneStateProvider
+        self.state_provider = state_provider or PlaneStateProvider(plane)
+        # Evaluation modes (owner, 2026-12-05), never combined: `reader` (stored lists, empty state: source-reading
+        # accuracy), `cold` (no list, no owner mapping, no prior identity: onboarding from nothing), `warm` (the stored
+        # list, the stored owner-decided state and curations: owner-built companies take their actual owner refresh).
+        self.mode = mode or ("reader" if stored_lists else "cold")
+        self.stored_lists = self.mode in ("reader", "warm")
         # A trial's KPI lists given whole (an earlier trial's): a rerun then measures the readers alone, never a list
         # Propose writes differently each time (Grifols' 11 KPIs one run, none the next).
         self.fixed_lists = fixed_lists or {}
         self.values: dict[str, list[dict]] = {}
         self.specs: dict[str, dict] = {}  # the list a run writes (fresh lists): scored against the owner's
+        # Owner-built companies run here from an empty state: the owner refresh then has no owner-decided line and reads
+        # nothing (GOOGL's five golden lines, Phase 3 finalization trace). Their misses are named, never silent.
+        self.owner_built_empty: set[str] = set()
 
     @property
     def run_id(self):
@@ -55,13 +67,20 @@ class EvalControl:
     def call(self, operation: str, **payload) -> dict:
         if operation == "symbol_state":
             # The registry's CIK, so the company opens from its archived filing list as in production.
-            state = self.plane.call(operation, **payload)
+            state = self.state_provider.state(payload["symbol"]) if "symbol" in payload else self.plane.call(operation, **payload)
             cik = state.get("cik")
             if payload.get("symbol") in self.fixed_lists:
                 return {"spec": fixed_list_row(self.fixed_lists[payload["symbol"]]), "filings": [], "values": [], "cik": cik}
+            if self.mode == "warm":
+                # Maintenance: the stored list, owner-decided values and curations as the company holds them, so an
+                # owner-built company runs its actual owner refresh (NoAi unchanged).
+                return {"spec": state.get("spec"), "curations": state.get("curations") or [], "filings": [],
+                        "values": state.get("values") or [], "cik": cik}
             if self.stored_lists:
                 # Production's KPI list and saved row choices, with every filing read fresh: the readers are scored
                 # without paying for (or varying with) a newly written list.
+                if (state.get("spec") or {}).get("model") == "owner":
+                    self.owner_built_empty.add(payload.get("symbol"))
                 return {"spec": state.get("spec"), "curations": state.get("curations") or [], "filings": [], "values": [],
                         "cik": cik}
             return {"spec": None, "filings": [], "values": [], "cik": cik}
@@ -88,12 +107,15 @@ class EvalControl:
 def evaluate_symbol(plane: ControlPlane, symbol: str, quarters: int) -> tuple[SymbolResult, list[dict], dict | None]:
     """One company in its own process; what it would have stored comes back with its result."""
     stored = os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored"
-    control = EvalControl(plane, stored_lists=stored)
+    from .state_provider import provider_from_env
+    control = EvalControl(plane, stored_lists=stored, mode=os.environ.get("KPI_EVAL_MODE") or None, state_provider=provider_from_env(plane))
     try:
         # With stored lists nothing is forced: the state is empty, so every filing is read, and the list is kept.
         result = SymbolPipeline(control, symbol, quarters, not stored, log=lambda line: print(line, flush=True)).run()
     except Exception as error:  # noqa: BLE001
         result = SymbolResult(symbol, errors=[f"{type(error).__name__}: {error}"[:300]])
+    if symbol in control.owner_built_empty:
+        result.errors = [*result.errors, "owner_built_empty_state: an owner-built list run from an empty state reads nothing"]
     return result, control.values.get(symbol, []), control.specs.get(symbol)
 
 
@@ -205,6 +227,14 @@ def main(argv: list[str] | None = None) -> int:
     results = [result for result, _values, _spec in outcomes]
     captured = {symbol: values for symbol, (_result, values, _spec) in zip(symbols, outcomes)}
     report = score(golden, captured)
+    # Name the misses of owner-built companies evaluated from an empty state (their cause is the harness, not a reader).
+    owner_empty = {result.symbol for result in results if any(str(e).startswith("owner_built_empty_state") for e in result.errors)}
+    for item in report["results"]:
+        if item["symbol"] in owner_empty and item["outcome"] == "missing":
+            item["reason"] = "owner_built_empty_state"
+    report["ownerBuiltEmptyState"] = sorted(owner_empty)
+    # One mode per run and per report: its denominators are never combined with another mode's.
+    report["mode"] = os.environ.get("KPI_EVAL_MODE") or ("reader" if os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored" else "cold")
     fresh = {symbol: spec for symbol, (_result, _values, spec) in zip(symbols, outcomes) if spec}
     if fresh and os.environ.get("KPI_EVAL_LISTS", "fresh") != "stored":
         owner = {}

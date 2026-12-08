@@ -1,0 +1,91 @@
+{
+ "view": {
+  "company_id": "co_time",
+  "relationships": [
+   {
+    "relationship_id": "ffffffff-0000-4000-8000-000000000003",
+    "type": "UNCERTAIN",
+    "from_series": [
+     {
+      "kpi_key": "ic",
+      "group_key": "segments"
+     }
+    ],
+    "to_series": [
+     {
+      "kpi_key": "cloud",
+      "group_key": "segments"
+     }
+    ],
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q2"
+    },
+    "effective_to": null,
+    "decided_by": "owner:time",
+    "feed_seq": 1,
+    "seq": 1
+   },
+   {
+    "relationship_id": "00000000-0000-4000-8000-000000000004",
+    "type": "RENAMED",
+    "from_series": [
+     {
+      "kpi_key": "ic",
+      "group_key": "segments"
+     }
+    ],
+    "to_series": [
+     {
+      "kpi_key": "cloud",
+      "group_key": "segments"
+     }
+    ],
+    "effective_from": {
+     "fiscal_year": "2026",
+     "fiscal_period": "Q3"
+    },
+    "effective_to": null,
+    "decided_by": "owner:time",
+    "feed_seq": 2,
+    "seq": 2
+   },
+   {
+    "relationship_id": "88888888-0000-4000-8000-000000000005",
+    "type": "UNCERTAIN",
+    "from_series": [
+     {
+      "kpi_key": "dev",
+      "group_key": "segments"
+     }
+    ],
+    "to_series": [
+     {
+      "kpi_key": "dev",
+      "group_key": "segments"
+     }
+    ],
+    "effective_from": null,
+    "effective_to": null,
+    "decided_by": "owner:time",
+    "feed_seq": 3,
+    "seq": 3
+   }
+  ],
+  "links": []
+ },
+ "certainty": {
+  "cloud|all": "resolved",
+  "cloud|Q1": "resolved",
+  "cloud|Q2": "uncertain",
+  "cloud|Q3": "resolved",
+  "dev|all": "uncertain",
+  "dev|Q1": "uncertain",
+  "dev|Q2": "uncertain",
+  "dev|Q3": "uncertain",
+  "other|all": "resolved",
+  "other|Q1": "resolved",
+  "other|Q2": "resolved",
+  "other|Q3": "resolved"
+ }
+}

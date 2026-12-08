@@ -11,7 +11,7 @@ _CURRENCY = re.compile(r"^(?:ISO4217:)?([A-Z]{3})$")
 STANDARDS = {"us-gaap": "US GAAP", "ifrs-full": "IFRS"}
 
 
-def report_basis(facts) -> tuple[str | None, str | None]:
+def report_standard_and_currency(facts) -> tuple[str | None, str | None]:
     """The report's accounting standard (US GAAP or IFRS, from the taxonomy its facts are tagged in; a company's own
     extension concepts sit beside one of them) and its reporting currency (its revenue's, else its monetary facts'
     most common one). None where the facts do not say."""

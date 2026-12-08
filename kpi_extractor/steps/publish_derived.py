@@ -16,6 +16,13 @@ Inputs come from two places:
 - `share_of_total` needs both inputs' reproducible evidence to cite one common document (contract v2 section 8.5): the
   slide that prints the share and the total together. Otherwise the amount is held (`no_common_document`).
 No ID is ever invented: an input named by label or period alone gives no derivation.
+
+Registry safeguard (Phase 3, when the slot book carries the company's `RegistryView`): a share of a total or a
+remainder also needs the TOTAL and every component related in the registry (`registry_relation_problem`): each series
+established for the period, the component's business entity a member of the TOTAL's entity (its parent), the same
+measure, links on the derived figure's basis, and no recorded definition or basis change of either series covering the
+period. Same issuer, group, basis and document never relate two figures by themselves; without that relation the
+derived figure is held (`inputs_unrelated`).
 """
 from __future__ import annotations
 
@@ -27,6 +34,7 @@ from ..domain.derivation import (DerivationRefused, DerivationValue, IncompleteL
                                  fy_from_quarters, h2_from_fy_less_h1, q4_from_fy_less_9m, q4_from_fy_less_q1_q3,
                                  share_of_total)
 from ..ops.slots import names_series, same_figure
+from ..registry.view import covers
 from .publish import Batch, EvidencedReading, _key, path_of, reason_of
 
 CALC_CONFIG = {"rules": "domain/derivation.py"}
@@ -204,6 +212,46 @@ def cross_series_problem(item: DerivedReading, basis_ref: str) -> str | None:
     return None
 
 
+def registry_relation_problem(view, item: DerivedReading, basis_ref: str) -> str | None:
+    """Why the registry does not relate a share's (or a remainder's) TOTAL and components, or None. `view` is the
+    company's RegistryView; None keeps the Phase 2 structural checks alone."""
+    if view is None or "TOTAL" not in item.inputs:
+        return None
+    row = item.row
+    period = {"fiscal_year": str(row["fiscal_year"])[:4], "fiscal_period": row["fiscal_period"]}
+    total = item.inputs["TOTAL"].row
+    components = [row] + [r.row for name, r in item.inputs.items() if name.startswith("ROW")]
+
+    def established(series_row: dict, what: str) -> tuple[dict | None, str | None]:
+        series = (series_row["group_key"], series_row["kpi_key"])
+        links = [l for l in view.links_of(*series, period) if l["status"] == "established"]
+        if not links or view.certainty(*series) != "resolved":
+            return None, f"{what} {series[0]}.{series[1]} has no established registry identity for the period"
+        link = links[0]
+        if link.get("basis_ref") and link["basis_ref"] != basis_ref:
+            return None, f"{what} is linked on basis {link['basis_ref']}, the derived figure is on {basis_ref}"
+        for relationship in view.relationships_of(*series):
+            if relationship["type"] in ("REDEFINED", "BASIS_CHANGE", "SPLIT", "MERGED", "RECLASSIFIED") and \
+                    covers(relationship.get("effective_from"), relationship.get("effective_to"), period):
+                return None, f"{what}'s definition or basis changed ({relationship['type']}) over the period"
+        return view.metric(link["metric_id"]), None
+
+    total_metric, why = established(total, "TOTAL")
+    if why:
+        return why
+    for component in components:
+        metric, why = established(component, "the component")
+        if why:
+            return why
+        entity = view.entity(metric.get("entity_id")) or {}
+        if not total_metric.get("entity_id") or entity.get("parent_entity_id") != total_metric.get("entity_id"):
+            return (f"{component['group_key']}.{component['kpi_key']}'s entity is not a member of the TOTAL's entity in "
+                    f"the registry")
+        if (metric.get("measure") or None) != (total_metric.get("measure") or None):
+            return f"the component measures {metric.get('measure')}, the TOTAL {total_metric.get('measure')}"
+    return None
+
+
 def place_derived(batch: Batch, item: DerivedReading) -> None:
     """One derived row: a derivation published (with its supporting inputs), held, or left v1-only, with its outcome."""
     rule, places = _rule(item)
@@ -217,7 +265,9 @@ def place_derived(batch: Batch, item: DerivedReading) -> None:
     build, names, default_places = _RULES[rule]
     places = places if rule == "q4_9m" else default_places
     target = batch.book.decide(batch.company, item.row, ())
-    if rule == "share" and (why := cross_series_problem(item, target.basis_ref)):
+    if rule == "share" and (why := cross_series_problem(item, target.basis_ref)
+                            or registry_relation_problem(getattr(batch.book, "registry", {}).get(batch.company), item,
+                                                         target.basis_ref)):
         batch.outcome(item, "held", "inputs_unrelated", why)
         return
     inputs: dict[str, DerivationValue] = {}

@@ -1,0 +1,313 @@
+"""The issuer's own words about a line, found by code: sentences that name the line and state a kind of change (renamed,
+moved or realigned, reclassified, a basis or accounting change, split, combined, begun, ended, corrected) or that it did
+not change, and the sentences that define what a line includes.
+
+A statement is a candidate for evidence, never a decision: `resolver` decides what a set of statements establishes. A
+keyword without the line's name is no statement about the line; the line's name without a change word is none either.
+Patterns are generic issuer phrasing (no company, ticker or line is named here)."""
+from __future__ import annotations
+
+import functools
+import re
+from dataclasses import dataclass
+
+from .passages import Passage, SourceText, normalize
+
+RENAME, UNCHANGED, SCOPE, MEMBERSHIP, BASIS = "rename", "unchanged", "scope", "membership", "basis"
+SPLIT, MERGE, BEGUN, ENDED, CORRECTION, REVISED = "split", "merge", "begun", "ended", "correction", "revised"
+REPLACE = "replace"
+
+_CUES = {
+    RENAME: r"\brenam(?:ed|ing|e)\b|\bformerly\b|\bchanged (?:the|its|our) names?\b|\bname changes?\b|"
+            r"\bnow (?:referred to|known|called|named) as\b|\bpreviously (?:referred to|called|named|titled|known) as\b|"
+            r"\brebrand(?:ed|ing)?\b|\bpreviously reported as\b",
+    UNCHANGED: r"\bno (?:changes?|impact|effect) (?:to|on|in) (?:the |our |its )?(?:composition|financial|historical|previously|"
+               r"segment|results|amounts|definition|revenues?|net sales|operating income|income)|"
+               r"\b(?:did|does|do|will) not (?:change|impact|affect|have an? (?:impact|effect) on) "
+               r"(?:the |our |its )?(?:composition|historical|previously|segment|financial|results|amounts|definition)|"
+               r"\bname change only\b|\bonly (?:a|the) name\b|\b(?:is|are|was|were|remains?|remained) (?:otherwise )?unchanged\b|"
+               r"\botherwise unchanged\b",
+    # Moving words count when they move business between lines ("moved X from our A segment into B"), not when control
+    # of a good is "transferred to customers".
+    SCOPE: r"\b(?:moved|transferred|shifted|reallocated)\b(?! to (?:the |our )?customers?)(?=.*\b(?:segments?|from\b.{0,80}\b(?:to|into)\b))|"
+           r"\b(?:realigned|reorganized|reorganised|realignment|reorganization|reorganisation)\b|"
+           r"\bnow (?:include|includes|included|reflects?|comprises?|consists? of)\b|\bto include\b|\badditionally includes?\b|"
+           r"\b(?:now|became) part of\b(?=.{0,80}\b(?:segments?|groups?|divisions?|business(?:es)?|category|revenues?)\b)|"
+           r"\b(?:inclusion|addition) of\b|\bexpanded (?:to include|the scope|its scope|the definition)\b|"
+           r"\bno longer includes?\b|\bpreviously (?:included|presented|recorded|reported) (?:in|within|as part of|under)\b|"
+           r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? segment|"
+           r"\b(?:classified|reclassified|presented|reported) as discontinued operations?\b|\bprior to the (?:divestiture|sale|disposition)\b",
+    # Membership or hierarchy: a line moved between groups, or no longer a reportable segment while still shown.
+    MEMBERSHIP: r"\breclassif(?:y|ied|ies|ication|ications)\b|\bnow (?:reported|presented) (?:in|within|as part of|under)\b|"
+                r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? presentation|"
+                r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?reportable segments?\b|"
+                r"\b(?:presented|reported|shown) (?:below|outside(?: of)?|apart from) (?:the |our )?reportable segments?\b",
+    # A basis word alone describes a policy ("we report revenues on a gross basis"); a basis change also says it changed.
+    BASIS: r"(?=.*\b(?:adopt(?:ed|ion|ing)|chang(?:e|ed|es|ing)|now|previously|beginning|effective|retrospective(?:ly)?|"
+           r"recast|restat(?:ed|ement)|transition(?:al)?)\b)(?=.*(?:\binter-?segment\b|\bexternal (?:customers?|revenues?|net sales)\b|"
+           r"\bASU\s?(?:No\.\s?)?\d{4}-\d{2}\b|\bASC\s?\d{3}\b|\bTopic \d{3}\b|\bfully phased-in\b|\bon a (?:gross|net) basis\b|"
+           r"\b(?:allocation )?methodology\b|\bcost allocations?\b|\baccounting (?:principle|standard|policy|method)\b|"
+           r"\bnew (?:accounting )?(?:standard|guidance)\b|\bmeasures? of (?:segment )?(?:operating )?(?:profit|performance|profitability)\b|"
+           r"\bsegment (?:operating )?performance measures?\b))",
+    SPLIT: r"\b(?:split|separated|divided|broken|reorganized|disaggregated) (?:\w+ ){0,6}?into (?:two|three|four|five|separate)\b|"
+           r"\bsplit (?:into|between|out)\b|\bseparated (?:into|out)\b|\bbroken (?:out|down) into\b|\bdisaggregated into\b|"
+           r"\b(?:will be|became|becomes|is now|as) (?:a )?separate (?:reportable |operating )?segments?\b",
+    # "combined" alone is everyday wording ("combined revenue"): it counts when it joins named lines.
+    MERGE: r"(?i:\bcombin(?:ed|es|ing|ation of)) (?:[Tt]he |[Oo]ur |[Ii]ts )?[A-Z]|(?i:\bmerg(?:ed|es|ing)\b|"
+           r"\bconsolidated (?:into|under)\b|\bbrought together\b|\bcombined into\b|\bcombination of\b.{0,200}\binto\b|"
+           r"\b(?:reported|presented|managed) together as\b|\bcombined to form\b)",
+    BEGUN: r"\bbegan (?:reporting|to report|disclosing|to disclose|presenting|to present)\b|\bnew(?:ly)? (?:reportable |operating )?"
+           r"segments?\b|\bnewly (?:created|formed|established)\b",
+    ENDED: r"\bno longer (?:report|reports|reported|present|presents|disclose|discloses|separately)\b|"
+           r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?(?:reportable|separate)\b|"
+           r"\b(?:excluded|removed)\b.{0,80}\bfrom (?:both )?(?:continuing operations|segment results)\b|"
+           r"\b(?:classified|reclassified|presented|reported) as (?:a )?discontinued operations?\b",
+    # Successors that take a predecessor's place ("A, B and C (replacing the previous X segment)"): a shape only, decided by
+    # how many lines each side names (`resolver._structural`), never a type by itself.
+    REPLACE: r"\breplac(?:ing|es|ed)\s+(?:the\s+|our\s+|its\s+)?(?:previous|former|prior|legacy|old)\b|\b(?:replaced|superseded) by\b",
+    CORRECTION: r"\b(?:errors?|misstatements?|immaterial corrections?|correction of)\b",
+    REVISED: r"\brestat(?:ed|ement|ements|ing)\b|\bpreviously reported\b|\bretrospectively\b|\brevised\b|\brecast\b",
+}
+CUES = {kind: re.compile(pattern, 0 if kind == MERGE else re.I) for kind, pattern in _CUES.items()}
+CHANGES = frozenset({SCOPE, MEMBERSHIP, BASIS, SPLIT, MERGE, BEGUN, ENDED})
+PRIMARY = CHANGES | {RENAME, UNCHANGED, REVISED, REPLACE}
+
+_DEFINES = r"(?:includes?|consists? of|consist primarily of|comprises?|(?:is|are) comprised of|(?:is|are) composed of|represents?|" \
+           r"primarily (?:of|from|includes?)|(?:is|are) generated (?:from|by)|(?:is|are) derived from|(?:is|are) made up of|" \
+           r"(?:is|are) defined as|(?:is|are) calculated as|(?:is|are) measured as)"
+# A period's change explained (management's discussion): "revenues increased 50%, driven by ..." describes the period's
+# figures, not the line's identity.
+_VARIANCE = re.compile(r"\b(?:increased|decreased|grew|declined|rose|fell|improved)\b.{0,160}\b(?:driven|due to|primarily|"
+                       r"as a result of|reflect|attributable|offset)\b|\b(?:this|the) (?:increase|decrease|growth|decline) "
+                       r"(?:was|were|is) (?:driven|due|primarily|attributable)", re.I)
+_STRUCTURAL = re.compile(r"\b(?:renamed|recast|reclassified|realigned|reorganized|moved|transferred|previously reported)\b", re.I)
+_SUFFIX = re.compile(r"\s+(?:segment|net revenues?|revenues?|net sales|sales|operations)$", re.I)
+# Names too common to be a line's own mention alone: they count only with a qualifier word beside them.
+_GENERIC = frozenset({"other", "total", "all other", "corporate", "eliminations", "services", "products", "net", "us", "u.s.",
+                      "international", "consumer", "commercial"})
+# Names that are no line of their own (a measure or a column): never a mention.
+_NOT_NAMES = re.compile(r"^(?:(?:total |segment |net )*(?:revenues?|net revenues?|net sales|sales|operating income|income)|"
+                        r"\(?[\d,.]+\)?|(?:fy|q[1-4])?\s*\d{4}|\(outflows\))$", re.I)
+# A sentence about balance-sheet or tax items is no statement about a line's reported figures.
+_OFF_TOPIC = re.compile(r"\bgoodwill\b|\bintangible|\bincome tax|\bdeferred tax|\blease liabilit|\bshare-based|"
+                        r"\bbalances (?:for|of|include)\b|\bfinance obligations?\b|\bpaid-in capital\b|\baccumulated deficit\b", re.I)
+# Boilerplate that names a line in passing: a list of forward-looking topics or risks says nothing about the line.
+_BOILERPLATE = re.compile(r"\bforward-looking statements?\b|\brisks? (?:relating|related) to\b", re.I)
+# A blanket presentation note ("Certain prior year amounts have been reclassified to conform to the current year
+# presentation") is about no line in particular: its words are read out before the sentence's kinds are taken.
+_BLANKET = re.compile(r"\b(?:certain|all|prior[- ](?:year|period)s?'?)\b[^.;]{0,100}?\breclassif\w*\b[^.;]{0,160}?"
+                      r"\bconform\w*\s+(?:to|with)\s+(?:the\s+)?current\b[^.;]{0,40}?\bpresentations?\b", re.I)
+_ON_TOPIC = re.compile(r"\b(?:revenues?|net sales|results|operating income|segment (?:profit|income)|EBITA?)\b", re.I)
+# Words that may follow a one-word line name without making a longer proper name ("Automotive Segment", "Casino Revenues").
+_STRUCTURE_WORDS = r"(?:Segments?|Revenues?|Net|Sales|Business(?:es)?|Groups?|Divisions?|Operations|Operating|Income|Profit|" \
+                   r"Reportable|Results|EBITD?A|Margin|Category|Line|Products?|Services|And|Or|In|The|For|Of)"
+_QUALIFIER = r"(?:\s+(?:segment|revenues?|net revenues?|sales|category|line|business|group|reportable segment))"
+
+
+def kinds_of(text: str) -> frozenset[str]:
+    """The kinds of statement the text makes, blanket presentation notes read out (they name no line's change)."""
+    text = _BLANKET.sub(" ", text)
+    return frozenset(kind for kind, pattern in CUES.items() if pattern.search(text))
+
+
+def defines(text: str, line: "Line | None" = None) -> bool:
+    """Whether the sentence says what a line includes: the line's name, then (within a few words) a defining verb."""
+    names = line.found_in(text) if line is not None else ()
+    if line is None:
+        return bool(re.search(rf"\b{_DEFINES}\b", text, re.I))
+    if _OFF_TOPIC.search(text) or re.search(r"\bassets\b", text, re.I):
+        return False
+    folded = normalize(text)
+    # "X includes our Y business" defines X; "X EBITA includes $5 million of ..." states an amount, not what X is.
+    for name in names:
+        # The name as the issuer prints it, or any case followed by "segment"; then a defining verb, then no figure.
+        for named in (re.escape(name), rf"(?i:{re.escape(name)})\s+segment"):
+            match = re.search(rf"{named}.{{0,60}}?\b(?i:{_DEFINES})\b", folded)
+            if match and not re.search(r"[$€£¥]|\bRMB\b|\d", folded[match.end():match.end() + 30]):
+                return True
+    return False
+
+
+def label_parts(label: str) -> list[str]:
+    """A side's names: "Americas / EMEA / APAC" is three lines; each name as printed (typography folded), and a name
+    with a trailing qualifier in parentheses ("Diabetes (reportable segment)") also without it."""
+    out = []
+    for part in (normalize(p) for p in re.split(r"\s+/\s+", label or "")):
+        bare = re.sub(r"\s*\(.*$", "", part).strip()
+        # "Frito-Lay North America (FLNA)": the issuer's own short form in parentheses is the line's name too.
+        short = re.search(r"\(([A-Z][A-Z&]{1,7})\)\s*$", part)
+        for name in (part, bare, short.group(1) if short else bare) if bare != part else (part,):
+            if len(name) >= 2 and re.search(r"[A-Za-z]", name) and not _NOT_NAMES.match(name) and name not in out:
+                out.append(name)
+    return out
+
+
+def core(name: str) -> str:
+    """A name compared as one line: without its measure word, case or the "&"/"and" spelling ("Google other revenues"
+    and "Google other" are one line's names; "Evergreen & Emerging" is "Evergreen and Emerging")."""
+    text = _SUFFIX.sub("", normalize(name)).strip() or normalize(name)
+    return " ".join(re.sub(r"\s*&\s*", " and ", text).lower().split())
+
+
+def _spelled(core_name: str) -> str:
+    """The name as a pattern: "&" and "and" interchangeable, any spacing between words."""
+    words = [re.escape(w) for w in re.split(r"\s*(?:&|\band\b)\s*", core_name)]
+    return r"\s*(?:&|and)\s*".join(w.replace(r"\ ", r"\s+") for w in words)
+
+
+@functools.lru_cache(maxsize=4096)
+def _pattern(name: str) -> re.Pattern | None:
+    stem = _SUFFIX.sub("", name).strip() or name
+    if len(stem) < 3 and stem.lower() not in ("us",):
+        return None
+    if stem.lower() in _GENERIC:
+        if stem == name:      # a bare generic name: only with a qualifier ("Other revenue", "Other segment")
+            return re.compile(rf"(?<![\w-]){re.escape(stem)}{_QUALIFIER}\b")
+        return re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
+    # A one-word name is matched as the issuer capitalizes it ("Casino", not "casino"), and not as the first word of a
+    # longer proper name ("Raytheon" is not "Raytheon Missiles & Defense"; "Google" is not "Google Cloud"): a
+    # capitalized word after it other than a measure or structure word makes another name. A longer name matches in any
+    # case ("U.S. stores segment" names "U.S. Stores").
+    if " " in stem:
+        return re.compile(rf"(?<![\w-]){_spelled(stem)}(?![\w-])", re.I)
+    return re.compile(rf"(?<![\w-]){_spelled(stem)}(?![\w-])(?!\s+(?!{_STRUCTURE_WORDS}\b)[A-Z][a-z])")
+
+
+@dataclass(frozen=True)
+class Line:
+    """One side of a transition: its names (labels, aliases, row labels), and which names spell one line ("Frito-Lay
+    North America (FLNA)", "Frito-Lay North America" and "FLNA" are one line; "Americas / EMEA" are two)."""
+    names: tuple[str, ...]
+    parts: tuple[tuple[str, ...], ...] = ()
+
+    @classmethod
+    def of(cls, *labels: str) -> "Line":
+        seen: dict[str, None] = {}
+        parts: list[tuple[str, ...]] = []
+        for label in labels:
+            for piece in re.split(r"\s+/\s+", label or ""):
+                names = tuple(label_parts(piece))
+                cores = {core(n) for n in names}
+                same = next((i for i, p in enumerate(parts) if cores & {core(n) for n in p}), None)
+                if same is not None:      # another spelling of a line already named (a row label beside the label)
+                    parts[same] = tuple(dict.fromkeys(parts[same] + names))
+                elif names:
+                    parts.append(names)
+                for name in names:
+                    seen.setdefault(name, None)
+        return cls(tuple(seen), tuple(parts))
+
+    def count(self, found: tuple[str, ...]) -> int:
+        """How many of the side's lines the found names spell (one line however many of its spellings are found)."""
+        if not self.parts:
+            return len({core(name) for name in found})
+        return sum(any(name in found for name in part) for part in self.parts) + \
+            len({core(name) for name in found if not any(name in part for part in self.parts)})
+
+    def found_in(self, text: str) -> tuple[str, ...]:
+        folded = normalize(text)
+        return tuple(name for name in self.names if (p := _pattern(name)) is not None and p.search(folded))
+
+    @property
+    def cores(self) -> frozenset[str]:
+        return frozenset(core(name) for name in self.names)
+
+    def spans(self, text: str) -> list[tuple[int, int]]:
+        folded = normalize(text)
+        return [m.span() for name in self.names if (p := _pattern(name)) is not None for m in p.finditer(folded)]
+
+
+@dataclass(frozen=True)
+class Statement:
+    """An issuer sentence that names the line (old or new side) and states a kind of change or continuity."""
+    passage: Passage
+    kinds: frozenset[str]
+    old: tuple[str, ...]
+    new: tuple[str, ...]
+
+    separate: bool = True        # an old and a new mention that are not one inside the other
+
+    @property
+    def names_both(self) -> bool:
+        """Whether the sentence names the old and the new line apart ("Google other" inside "Google other revenues" is
+        one mention, not two)."""
+        return bool(self.old) and bool(self.new) and {core(n) for n in self.old} != {core(n) for n in self.new} \
+            and self.separate
+
+    @property
+    def changes(self) -> frozenset[str]:
+        return self.kinds & CHANGES
+
+
+def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]:
+    """Every sentence of the document that names a side's line and states a change, continuity or revision. A sentence
+    that names a line is read with the next sentence of its paragraph when that one names no line, refers back to it
+    ("this change", "the change", "as a result") and states a change ("We renamed X to Y. The change of our segments'
+    names reflects the inclusion of Canada."): the quotation is both. A next sentence with a subject of its own ("a
+    product line moved from A to B") is not about the line."""
+    found = []
+    sentences = list(source.sentences())
+    for position, (block_id, index, sentence) in enumerate(sentences):
+        on_old, on_new = old.found_in(sentence), new.found_in(sentence)
+        if not (on_old or on_new):
+            continue
+        text, kinds = sentence, kinds_of(sentence)
+        following = sentences[position + 1] if position + 1 < len(sentences) else None
+        if following is not None and following[0] == block_id and not old.found_in(following[2]) \
+                and not new.found_in(following[2]) and kinds_of(following[2]) & CHANGES and _ANAPHORA.match(following[2]):
+            text, kinds = f"{sentence} {following[2]}", kinds | kinds_of(following[2])
+        if UNCHANGED in kinds and _OTHER_UNCHANGED.search(text):
+            kinds -= {UNCHANGED}    # "margins remain unchanged" says nothing about the line's own identity
+        if not kinds & PRIMARY:     # a correction word alone ("errors" in a risk factor) states nothing about a line
+            continue
+        if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
+            continue
+        if _BOILERPLATE.search(text):
+            continue
+        if _VARIANCE.search(text) and not _STRUCTURAL.search(text):
+            continue
+        olds, news = old.spans(sentence), new.spans(sentence)
+        separate = any(not (a < d and c < b) for a, b in olds for c, d in news)
+        found.append(Statement(source.sentence_passage(block_id, index, text), kinds, on_old, on_new, separate))
+    return found
+
+
+# "Unchanged" said of another quantity than the line (its margins, prices or rates), not of the line.
+_OTHER_UNCHANGED = re.compile(r"\b(?:margins?|prices?|rates?|percentages?|costs?)\b[^.;]{0,40}\b(?:remain(?:s|ed)?|is|are|was|"
+                              r"were) (?:otherwise )?unchanged\b", re.I)
+
+
+# A sentence that continues the previous one's subject: it opens by referring back to it.
+_ANAPHORA = re.compile(r"^(?:\W*)(?:(?:this|these|that|those|such|the) (?:\w+ ){0,3}?(?:changes?|realignments?|reorganizations?|"
+                       r"renam\w*|transfers?|moves?|reclassifications?|updates?|names?)\b|as a result\b|consequently\b|accordingly\b|"
+                       r"(?:it|they|this|these) (?:now |also |additionally )?\w+|"
+                       r"(?:all )?(?:prior[- ]period|prior[- ]year|comparative|historical|previously reported)s? (?:\w+ ){0,4}?"
+                       r"(?:ha(?:s|ve) been|(?:was|were|is|are)) (?:\w+ )?(?:recast|reclassified|restated|revised|conformed|updated))", re.I)
+
+
+# A statement about every line of a breakdown ("segment revenue is now presented before inter-segment adjustments").
+_GROUP = re.compile(r"\bsegment (?:revenues?|reporting|results|information|adjusted|operating income|profit|measure)\b|"
+                    r"\breportable segments\b|\bsegment structure\b", re.I)
+
+
+def find_group_statements(source: SourceText, old: Line, new: Line) -> list[Statement]:
+    """Sentences stating a change to a whole breakdown that name neither line: candidates for every line of the group,
+    which apply to a line only once its membership in the group is established."""
+    found = []
+    for block_id, index, sentence in source.sentences():
+        kinds = kinds_of(sentence)
+        if not kinds & CHANGES or not _GROUP.search(sentence) or old.found_in(sentence) or new.found_in(sentence):
+            continue
+        found.append(Statement(source.sentence_passage(block_id, index, sentence), kinds, (), ()))
+    return found
+
+
+def find_definitions(source: SourceText, line: Line, limit: int = 3) -> list[Passage]:
+    """Sentences that say what the line includes (its definition as the issuer printed it), first ones first."""
+    found = []
+    for block_id, index, sentence in source.sentences():
+        if defines(sentence, line):
+            found.append(source.sentence_passage(block_id, index, sentence))
+            if len(found) >= limit:
+                break
+    return found

@@ -1,0 +1,23 @@
+{
+  "description": "Independent expectations for the held-out replay target H24 (Alphabet 10-K FY2024, 0001652044-25-000014), read by hand from Note 2 'Revenues disaggregated by type (in millions)', row 'Google subscriptions, platforms, and devices' (2023 column 34,688; 2024 column 40,340), before the replay ran. The location is the fact the filing tags for that printed cell. The planner never receives this file (tests/scenario_e/generate.py passes it to the replay only after every case is read).",
+  "expectations": [
+    {"target": "0001652044-25-000014", "metric_key": "google_subscriptions_platforms_devices:revenue",
+     "group_key": "revenue_by_type", "kpi_key": "google_subscriptions_platforms_devices",
+     "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+     "basis_ref": "basis:co_sce0000001:revenue_by_type:1", "fiscal_year": "2024", "fiscal_period": "FY",
+     "period_end": "2024-12-31", "unit": "currency", "currency": "USD", "value": 40340000000,
+     "location": {"kind": "xbrl", "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "dimensions": {"srt:ProductOrServiceAxis": "goog:SubscriptionsPlatformsAndDevicesRevenueMember",
+                                 "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"},
+                  "unit": "iso4217:USD"}},
+    {"target": "0001652044-25-000014", "metric_key": "google_subscriptions_platforms_devices:revenue",
+     "group_key": "revenue_by_type", "kpi_key": "google_subscriptions_platforms_devices",
+     "definition_ref": "def:co_sce0000001:revenue_by_type:google_subscriptions_platforms_devices:1",
+     "basis_ref": "basis:co_sce0000001:revenue_by_type:1", "fiscal_year": "2023", "fiscal_period": "FY",
+     "period_end": "2023-12-31", "unit": "currency", "currency": "USD", "value": 34688000000,
+     "location": {"kind": "xbrl", "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "dimensions": {"srt:ProductOrServiceAxis": "goog:SubscriptionsPlatformsAndDevicesRevenueMember",
+                                 "us-gaap:StatementBusinessSegmentsAxis": "goog:GoogleServicesMember"},
+                  "unit": "iso4217:USD"}}
+  ]
+}

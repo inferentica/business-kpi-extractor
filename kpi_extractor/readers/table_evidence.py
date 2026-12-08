@@ -28,6 +28,7 @@ _CONFIG = {"parser": "documents.parse_document (lxml html)", "layout": "document
 READER_CONFIG = config_fingerprint(_CONFIG)
 _CURRENCY = re.compile(r"(?<![\w])(?:[A-Z]{1,3}\$|[$€£¥])")
 # A row label naming its own measure: a percent or basis points ("Net interest margin (%)", "Spread (bps)").
+_HEADER_CURRENCY = re.compile(r"^\s*(RMB|[A-Z]{1,3}\$|USD|EUR|GBP|JPY|CNY|HKD|TWD|KRW|INR|CAD|AUD|CHF|SEK|DKK|NOK|BRL|MXN|SGD)\s*$")
 _OWN_MEASURE = re.compile(r"%|\bpercent(?:age)?\b|\bbps\b|\bbasis points?\b", re.I)
 _PREFIX = re.compile(r"^([A-Z]+_)?")
 
@@ -66,7 +67,10 @@ def _column_sign(table: Table, row: int, col: int) -> str | None:
     for above in range(row - 1, -1, -1):
         text = table.rows[above][col] if col < len(table.rows[above]) else ""
         if not any(char.isdigit() for char in text) or "%" in text:
-            return None
+            # The block's heading cell: when it is exactly a currency mark or code ("RMB", "US$", "USD"), it names the
+            # currency of the figures under it (Alibaba's results tables head each column so).
+            head = _HEADER_CURRENCY.match(text or "")
+            return head.group(1) if head else None
         if mark := _CURRENCY.search(text):
             return mark.group(0)
     return None

@@ -28,11 +28,12 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
+from ..discovery.xbrl import breakdown_facts
 from ..sources.base import FilingRef
 from ..xbrl.model import REVENUE_CONCEPTS
 from .derive import WRAPPERS
 from .refresh import _QUARTERS, OwnerRefresh, _day, differs, period_kind
-from .resolve import ONE, Fact, _covers, resolve_xbrl
+from .resolve import ONE, Fact, resolve_xbrl
 from .sources import XbrlSource, parse_sources
 
 _REVENUE = {concept.split(":", 1)[-1] for concept in REVENUE_CONCEPTS}
@@ -137,14 +138,12 @@ class GapFinder:
                     source_url=report.source_url)
         found: list[GapFinding] = []
         seen: set[tuple] = set()
-        for fact in facts:
-            if fact.concept not in _REVENUE | {_INCOME} or not _covers(fact, end, duration, False):
+        # The one enumeration of breakdown facts (discovery/xbrl.py), with this finder's scope: revenue and operating
+        # income, the three table axes, segment income by reportable segments only.
+        for fact, members, reason in breakdown_facts(facts, end, duration, _REVENUE | {_INCOME}, _TABLE_AXES, self.ignore,
+                                                     (_INCOME,)):
+            if reason is not None:
                 continue
-            members = {axis: member for axis, member in fact.dims if member not in self.ignore}
-            if not members or not set(members) <= _TABLE_AXES:
-                continue
-            if fact.concept == _INCOME and set(members) != {"StatementBusinessSegmentsAxis"}:
-                continue  # segment income: the reportable segments only
             items = frozenset(members.items())
             mark = (fact.concept == _INCOME, items)
             if items in mapped_sets or mark in seen or round(fact.value) in stored:
