@@ -44,6 +44,7 @@ from ..discovery.run import process_filing
 from ..discovery.sentences import definition_statements, quotes_of, reorganization_statements
 from ..mappings.candidates import VerifiedReading, generate
 from ..mappings.owner_path import FLAG as DEV_FLAG, RegistryPathDisabled, registry_dev_enabled
+from ..mappings.owner_refresh import build_owner_registry_resolution
 from ..mappings.record import MappingRecord
 from ..mappings.reuse import read_later
 from ..ops.control import ControlError

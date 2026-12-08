@@ -28,7 +28,7 @@ import pytest
 
 from kpi_extractor.mappings.fingerprint import owner_mapping_ref
 from kpi_extractor.owner.guard import AiRefused, NoAi
-from kpi_extractor.owner.registry_refresh import (
+from kpi_extractor.mappings.owner_refresh import (
     owner_registry_refresh_enabled,
     run_gated_owner_refresh,
 )

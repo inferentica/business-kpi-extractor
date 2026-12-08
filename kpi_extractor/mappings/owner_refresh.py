@@ -10,13 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from ..mappings.lifecycle import classify_mapping_failure
-from ..mappings.owner_path import RegistryResolution, independent_discovery
+from ..owner.guard import NoAi
+from ..owner.refresh import OwnerRefresh
+from ..owner.sources import parse_sources
 from ..registry.view import RegistryView
 from ..steps.feature_gates import FeatureGateError, read_feature_gates
-from .guard import NoAi
-from .refresh import OwnerRefresh
-from .sources import parse_sources
+from .lifecycle import classify_mapping_failure
+from .owner_path import RegistryResolution, independent_discovery
 
 
 @dataclass
