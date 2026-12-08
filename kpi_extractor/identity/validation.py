@@ -37,7 +37,7 @@ from typing import Protocol
 from .passages import Passage, SourceText
 from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, ProposedQuote, _locate, _names_both,
                         _same_definition, _wrong_measure, _wrong_period)
-from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
+from .resolver import CONFLICTING, DECIDED, ENTITY_CHANGES, PROPOSED, UNRESOLVED, Question, Resolution, _DELTA
 from .statements import (_GROUP, _OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
                          SPLIT, UNCHANGED, defines, kinds_of)
 
@@ -59,7 +59,8 @@ class Requirement:
 _R = Requirement
 CHANGE_OF = {
     "REDEFINED": _R("scope_change", ("relationship",), frozenset({SCOPE}),
-                    "Does the passage state that what {new} includes changed, naming what was added to or removed from it?"),
+                    "Does the passage state that what {new} includes or how it is defined or calculated changed (naming "
+                    "what was added, removed, or revised)?"),
     "RECLASSIFIED": _R("membership_change", ("relationship",), frozenset({MEMBERSHIP, SCOPE}),
                        "Does the passage state that a business, product or activity moved from {old} to {new} (or out of "
                        "{old})?"),
@@ -86,20 +87,21 @@ UNCHANGED_SCOPE = _R("unchanged", ("continuity", "relationship"), frozenset({UNC
                      "Does the passage state that {new} has the same composition and definition as {old} had?",
                      verifiable=False)
 OLD_DEFINITION = _R("old_definition", ("old_definition", "definition", "scope"), frozenset(),
-                    "Does the passage state what {old} includes or how it is measured?")
+                    "Does the passage state what {old} includes, where it is reported, or how it is measured?")
 NEW_DEFINITION = _R("new_definition", ("new_definition", "definition", "scope"), frozenset(),
-                    "Does the passage state what {new} includes or how it is measured?")
-# What each type needs. A rename keeps the scope: its continuity is stated, or the two definitions are the same words.
+                    "Does the passage state what {new} includes, where it is reported, or how it is measured?")
+# What each type needs (matching Resolution.complete and registry.relationship_problem): every change type requires both
+# definitions, NEW requires new_definition, DISCONTINUED requires old_definition, and a rename keeps unchanged scope.
 REQUIREMENTS: dict[str, tuple[Requirement, ...]] = {
     "SAME": (CHANGE_OF["SAME"],),
     "RENAMED": (CHANGE_OF["RENAMED"], UNCHANGED_SCOPE),
     "REDEFINED": (CHANGE_OF["REDEFINED"], OLD_DEFINITION, NEW_DEFINITION),
-    "RECLASSIFIED": (CHANGE_OF["RECLASSIFIED"],),
+    "RECLASSIFIED": (CHANGE_OF["RECLASSIFIED"], OLD_DEFINITION, NEW_DEFINITION),
     "BASIS_CHANGE": (CHANGE_OF["BASIS_CHANGE"], OLD_DEFINITION, NEW_DEFINITION),
-    "SPLIT": (CHANGE_OF["SPLIT"], NEW_DEFINITION),
-    "MERGED": (CHANGE_OF["MERGED"],),
-    "NEW": (CHANGE_OF["NEW"],),
-    "DISCONTINUED": (CHANGE_OF["DISCONTINUED"],),
+    "SPLIT": (CHANGE_OF["SPLIT"], OLD_DEFINITION, NEW_DEFINITION),
+    "MERGED": (CHANGE_OF["MERGED"], OLD_DEFINITION, NEW_DEFINITION),
+    "NEW": (CHANGE_OF["NEW"], NEW_DEFINITION),
+    "DISCONTINUED": (CHANGE_OF["DISCONTINUED"], OLD_DEFINITION),
 }
 _CONTINUITY = {"SAME", "RENAMED"}
 
@@ -216,8 +218,8 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
 def _bound(a: Authentic, requirement: Requirement, question: Question) -> bool:
     """The passage is about the subject: it names the line the requirement concerns (either line for a change), or, for
     a basis requirement, it is a statement about the whole breakdown."""
-    if requirement is OLD_DEFINITION:      # the old line as an old (or both-sided) document prints it
-        return a.names_old and a.source.key in question.old_sources
+    if requirement is OLD_DEFINITION:      # the old line in an old/both document, or an explicit delta stating its prior state
+        return a.names_old and (a.source.key in question.old_sources or bool(_DELTA.search(a.quote.text)))
     if requirement is NEW_DEFINITION:
         return a.names_new and a.source.key in question.new_sources
     if a.names_old or a.names_new:
@@ -281,9 +283,13 @@ def _contradiction(a: Authentic, type_: str, question: Question) -> str | None:
 def _deterministic(requirement: Requirement, a: Authentic, question: Question, proposal: Proposal) -> bool:
     """Whether the resolver's own reading already establishes the requirement from this passage."""
     if requirement is OLD_DEFINITION:
-        return defines(a.quote.text, question.old)
+        return defines(a.quote.text, question.old) or (
+            proposal.type in ENTITY_CHANGES and a.names_old and bool(_DELTA.search(a.quote.text))
+            and bool(a.kinds & (_CHANGE_KINDS | {SPLIT, MERGE})))
     if requirement is NEW_DEFINITION:
-        return defines(a.quote.text, question.new)
+        return defines(a.quote.text, question.new) or (
+            proposal.type in ENTITY_CHANGES and a.names_new and bool(_DELTA.search(a.quote.text))
+            and bool(a.kinds & (_CHANGE_KINDS | {SPLIT, MERGE})))
     if requirement.name == "rename" and not (_names_both(a.quote.text, question)
                                              or re.search(r"\bformerly\b", a.quote.text, re.I)):
         return False
@@ -384,10 +390,13 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
     if question.old_series is not None and question.new_series is not None and question.old_series == question.new_series \
             and proposal.type not in ("SAME", "REDEFINED", "BASIS_CHANGE"):
         problems.append(f"C: {proposal.type} needs two series; the question's old and new series are one")
-    if proposal.type in ("REDEFINED", "BASIS_CHANGE"):
-        have = {purpose for purpose, _ in quotes}
-        if not {"old_definition", "new_definition"} <= have:
-            problems.append("C: a change records the old and the new definition (definition and basis context)")
+    have = {purpose for purpose, _ in quotes}
+    if proposal.type in ENTITY_CHANGES and not {"old_definition", "new_definition"} <= have:
+        problems.append("C: a change records the old and the new definition (definition and basis context)")
+    elif proposal.type == "NEW" and "new_definition" not in have:
+        problems.append("C: NEW records the new definition")
+    elif proposal.type == "DISCONTINUED" and "old_definition" not in have:
+        problems.append("C: DISCONTINUED records the old definition")
     days = sorted(filter(None, (question.sources[p.source].disclosed_at for _, p in quotes
                                 if p.source in question.sources)))
     report.known_from = days[-1] if days else None

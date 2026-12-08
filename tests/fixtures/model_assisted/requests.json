@@ -40,7 +40,32 @@
       },
       "decision": {
        "method": "model_assisted",
-       "rationale": ""
+       "rationale": "",
+       "subject": {
+        "kind": "metric",
+        "measure": "revenue",
+        "group_key": "segments",
+        "old_labels": [
+         "Widgets"
+        ],
+        "new_labels": [
+         "Widgets"
+        ]
+       },
+       "boundary_scope": "evaluation_harness_synthetic_company_and_keys"
+      },
+      "context": {
+       "from": {
+        "definition_ref": "def:co_jreym8vmv2:segments:widgets:1",
+        "basis_ref": "basis:co_jreym8vmv2:segments:1"
+       },
+       "to": {
+        "definition_ref": "def:co_jreym8vmv2:segments:widgets:2",
+        "basis_ref": "basis:co_jreym8vmv2:segments:2"
+       },
+       "measure": "revenue",
+       "subject_kind": "metric",
+       "cutoff": "2026-06-30"
       }
      }
     ],
@@ -140,6 +165,253 @@
       },
       "reader": "identity-statements",
       "reader_version": "p3-1"
+     }
+    ],
+    "entities": [
+     {
+      "company_id": "co_jreym8vmv2",
+      "entity_key": "widgets",
+      "kind": "segment",
+      "evidence_ids": [
+       "&q2"
+      ],
+      "description": "Widgets"
+     }
+    ],
+    "metrics": [
+     {
+      "company_id": "co_jreym8vmv2",
+      "metric_key": "widgets_revenue",
+      "entity_key": "widgets",
+      "measure": "revenue",
+      "measure_type": "amount",
+      "evidence_ids": [
+       "&q2"
+      ],
+      "description": "Widgets (revenue)"
+     }
+    ],
+    "definitions": [
+     {
+      "definition_ref": "def:co_jreym8vmv2:segments:widgets:1",
+      "company_id": "co_jreym8vmv2",
+      "group_key": "segments",
+      "kpi_key": "widgets",
+      "version": 1,
+      "metric_key": "widgets_revenue",
+      "description": "The Widgets segment includes our widget hardware and repair services.",
+      "terms": {
+       "measure": "revenue",
+       "subject_kind": "metric",
+       "label": "Widgets"
+      },
+      "evidence_ids": [
+       "&q2"
+      ]
+     },
+     {
+      "definition_ref": "def:co_jreym8vmv2:segments:widgets:2",
+      "company_id": "co_jreym8vmv2",
+      "group_key": "segments",
+      "kpi_key": "widgets",
+      "version": 2,
+      "metric_key": "widgets_revenue",
+      "description": "The Widgets segment includes our widget hardware, repair services and Gadgets accessories.",
+      "terms": {
+       "measure": "revenue",
+       "subject_kind": "metric",
+       "label": "Widgets"
+      },
+      "evidence_ids": [
+       "&q3"
+      ],
+      "effective_from": {
+       "fiscal_year": "2026",
+       "fiscal_period": "Q1"
+      }
+     }
+    ],
+    "bases": [
+     {
+      "basis_ref": "basis:co_jreym8vmv2:segments:1",
+      "company_id": "co_jreym8vmv2",
+      "group_key": "segments",
+      "label": "original",
+      "terms": {
+       "measure": "revenue",
+       "structure": "original"
+      },
+      "evidence_ids": [
+       "&q2"
+      ]
+     },
+     {
+      "basis_ref": "basis:co_jreym8vmv2:segments:2",
+      "company_id": "co_jreym8vmv2",
+      "group_key": "segments",
+      "label": "recast",
+      "terms": {
+       "measure": "revenue",
+       "structure": "recast"
+      },
+      "evidence_ids": [
+       "&q3"
+      ],
+      "effective_from": {
+       "fiscal_year": "2026",
+       "fiscal_period": "Q1"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "case": "synthetic-reclassified-entity",
+   "type": "RECLASSIFIED",
+   "request": {
+    "contract_version": 2,
+    "operation_id": "model-boundary:synthetic-reclassified-entity",
+    "actor": {
+     "kind": "extractor",
+     "ref": "identity-model-eval"
+    },
+    "relationships": [
+     {
+      "relationship_id": "5e53e36a-705d-5afd-9caf-e33063df8596",
+      "type": "RECLASSIFIED",
+      "company_id": "co_ywa7pbyhwk",
+      "from_series": [],
+      "to_series": [],
+      "evidence_ids": [
+       "&q1",
+       "&q2",
+       "&q3"
+      ],
+      "decided_by": "model:synthetic-boundary-2",
+      "rule_version": "p3-1",
+      "effective_from": {
+       "fiscal_year": "2026",
+       "fiscal_period": "Q2"
+      },
+      "decision": {
+       "method": "model_assisted",
+       "rationale": "",
+       "subject": {
+        "kind": "entity",
+        "measure": "revenue",
+        "group_key": "segments",
+        "old_labels": [
+         "Gadgets accessories"
+        ],
+        "new_labels": [
+         "Gadgets accessories"
+        ]
+       },
+       "boundary_scope": "evaluation_harness_synthetic_company_and_keys"
+      },
+      "from_entities": [
+       "ent_7a8729cfd92176938d40b64a103b27ac"
+      ],
+      "to_entities": [
+       "ent_7a8729cfd92176938d40b64a103b27ac"
+      ],
+      "context": {
+       "measure": "revenue",
+       "subject_kind": "entity",
+       "cutoff": "2026-09-30"
+      }
+     }
+    ],
+    "source_documents": [
+     {
+      "document_ref": "doc_4f7ae41d4ec70aeb7dd1c0697a70a7361e08911d89de42a692d84e8c5562206a",
+      "company_id": "co_ywa7pbyhwk",
+      "cik": "9999998",
+      "accession": "0000000000-26-000103",
+      "document": "w-20260630.htm",
+      "document_type": "filing_document",
+      "form": "10-Q",
+      "url": "https://www.sec.gov/Archives/edgar/data/9999998/000000000026000103/w-20260630.htm",
+      "content_sha256": "de50bb651d64575a598ac94d9c7a8521e13ce1691f1cc019944c8c4716344dcb",
+      "byte_length": 206,
+      "capture": "download",
+      "disclosed_at": "2026-08-01",
+      "disclosed_precision": "date",
+      "disclosed_basis": "filing_date",
+      "ingested_precision": "unknown"
+     }
+    ],
+    "decision_evidence": [
+     {
+      "ref": "q1",
+      "company_id": "co_ywa7pbyhwk",
+      "kind": "text",
+      "purpose": "relationship",
+      "document_ref": "doc_4f7ae41d4ec70aeb7dd1c0697a70a7361e08911d89de42a692d84e8c5562206a",
+      "quote": "Gadgets accessories was previously included in Legacy Tools and is now reported within Widgets.",
+      "locator": {
+       "block_index": 0,
+       "block_sha256": "2008768ac4b78fe99696420db7ca01555453268a2018a8fe12798e5ae2e39174",
+       "block_id": "P0"
+      },
+      "completeness": "reproducible",
+      "verification": {
+       "reopened": true,
+       "reader": "identity-statements"
+      },
+      "reader": "identity-statements",
+      "reader_version": "p3-1"
+     },
+     {
+      "ref": "q2",
+      "company_id": "co_ywa7pbyhwk",
+      "kind": "text",
+      "purpose": "old_definition",
+      "document_ref": "doc_4f7ae41d4ec70aeb7dd1c0697a70a7361e08911d89de42a692d84e8c5562206a",
+      "quote": "Gadgets accessories was previously included in Legacy Tools and is now reported within Widgets.",
+      "locator": {
+       "block_index": 0,
+       "block_sha256": "2008768ac4b78fe99696420db7ca01555453268a2018a8fe12798e5ae2e39174",
+       "block_id": "P0"
+      },
+      "completeness": "reproducible",
+      "verification": {
+       "reopened": true,
+       "reader": "identity-statements"
+      },
+      "reader": "identity-statements",
+      "reader_version": "p3-1"
+     },
+     {
+      "ref": "q3",
+      "company_id": "co_ywa7pbyhwk",
+      "kind": "text",
+      "purpose": "new_definition",
+      "document_ref": "doc_4f7ae41d4ec70aeb7dd1c0697a70a7361e08911d89de42a692d84e8c5562206a",
+      "quote": "Gadgets accessories comprises consumer add-ons reported within Widgets.",
+      "locator": {
+       "block_index": 0,
+       "block_sha256": "2008768ac4b78fe99696420db7ca01555453268a2018a8fe12798e5ae2e39174",
+       "block_id": "P0"
+      },
+      "completeness": "reproducible",
+      "verification": {
+       "reopened": true,
+       "reader": "identity-statements"
+      },
+      "reader": "identity-statements",
+      "reader_version": "p3-1"
+     }
+    ],
+    "entities": [
+     {
+      "company_id": "co_ywa7pbyhwk",
+      "entity_key": "gadgets_accessories",
+      "kind": "business_unit",
+      "evidence_ids": [
+       "&q2"
+      ],
+      "description": "Gadgets accessories"
      }
     ]
    }

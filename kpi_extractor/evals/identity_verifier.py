@@ -50,27 +50,36 @@ class ModelVerifier:
             return VerifierAnswer("not_stated")
 
 
-def replay(recorded: dict, inputs: dict, sources: dict, validator: str = "v2") -> dict:
+def replay(recorded: dict, inputs: dict, sources: dict, validator: str = "v2", strict: bool = True) -> dict:
     """Re-validate a recorded run's parsed proposals with no proposer call (deterministic layers only: no verifier)."""
     from .identity_model_eval import CaseResult
     cases = {c["id"]: c for c in inputs["cases"]}
+    mode = recorded["summary"].get("mode", "B")
     out = []
     for row in recorded["cases"]:
         result = CaseResult(**{k: v for k, v in row.items() if k in {f.name for f in dataclasses.fields(CaseResult)}})
         result.registry_request = None
+        result.verifier_calls = []
+        result.report = None
+        result.refused = []
+        result.validator_outcome = None
+        result.validator_type = None
         if row.get("proposal"):
             data = dict(row["proposal"])
             data["quotations"] = tuple(ProposedQuote(**q) for q in data.get("quotations") or [])
             for name in ("documents", "conflicting_evidence", "missing_evidence", "open_questions"):
                 data[name] = tuple(data.get(name) or ())
-            apply_validator(result, Proposal(**data), question_of(cases[row["id"]], sources), validator)
-            finish(result, recorded["summary"].get("mode", "B"))
+            apply_validator(result, Proposal(**data), question_of(cases[row["id"]], sources), validator, strict=strict)
+            finish(result, mode)
+        else:
+            result.final = "UNCERTAIN" if mode == "C" else result.deterministic
+            result.final_by = "model_assisted" if mode == "C" else "deterministic"
         out.append(dataclasses.asdict(result))
     rows = [CaseResult(**{k: v for k, v in r.items() if k in {f.name for f in dataclasses.fields(CaseResult)}}) for r in out]
     # Recomputed from the replayed rows (never the recorded run's summary); the recorded one is kept apart.
     return {**{k: v for k, v in recorded.items() if k not in ("summary", "report")}, "replayed_with": validator,
-            "recorded_summary": recorded.get("summary"), "summary": {**summarize(rows, recorded["summary"].get("mode", "B")),
-                                                                     "replay": True},
+            "replayed_strict_context": strict,
+            "recorded_summary": recorded.get("summary"), "summary": {**summarize(rows, mode), "replay": True},
             "cases": out, "predictions": {r["id"]: r["final"] for r in out}}
 
 

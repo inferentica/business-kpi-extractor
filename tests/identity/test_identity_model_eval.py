@@ -351,4 +351,15 @@ def test_the_boundary_contract_fixture_is_current():
 
     from kpi_extractor.evals.identity_boundary import synthetic_cases
     committed = json.loads((Path(__file__).parents[1] / "fixtures" / "model_assisted" / "requests.json").read_text())
-    assert committed == json.loads(json.dumps({"cases": synthetic_cases()}))
+    cases = synthetic_cases()
+    assert committed == json.loads(json.dumps({"cases": cases}))
+    # Metric-level decision preserves measure, metric, definitions, bases and context; entity-level preserves entities.
+    metric_req = cases[0]["request"]
+    assert metric_req["metrics"][0]["measure"] == "revenue"
+    assert len(metric_req["definitions"]) == 2 and len(metric_req["bases"]) == 2
+    assert metric_req["relationships"][0]["context"]["from"]["definition_ref"]
+    assert metric_req["relationships"][0]["context"]["to"]["definition_ref"]
+    entity_req = cases[1]["request"]
+    assert entity_req["relationships"][0]["decision"]["subject"]["kind"] == "entity"
+    assert entity_req["relationships"][0]["from_entities"] and entity_req["relationships"][0]["to_entities"]
+    assert entity_req["relationships"][0]["from_series"] == [] and entity_req["relationships"][0]["to_series"] == []

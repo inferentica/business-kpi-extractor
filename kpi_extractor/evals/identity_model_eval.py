@@ -563,7 +563,8 @@ def main() -> None:
     if args.verify and args.validator != "v2":
         parser.error("--verify needs --validator v2")
     if args.replay:      # offline: the recorded run's proposals, re-validated (no call)
-        result = replay(json.loads(args.replay.read_text(encoding="utf-8")), inputs, sources, args.validator)
+        result = replay(json.loads(args.replay.read_text(encoding="utf-8")), inputs, sources, args.validator,
+                        strict=not args.lenient_context)
         result["report"] = report(result, json.loads(args.references.read_text(encoding="utf-8"))) if args.references else None
         return args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False))
     if args.live and not args.ledger:

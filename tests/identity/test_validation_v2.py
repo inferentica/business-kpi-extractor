@@ -65,8 +65,36 @@ def yes(span=FOLDED, pid="p0"):
 def test_every_decided_type_has_requirements_and_a_change_needs_both_definitions():
     assert set(REQUIREMENTS) == {"SAME", "RENAMED", "REDEFINED", "RECLASSIFIED", "BASIS_CHANGE", "SPLIT", "MERGED", "NEW",
                                  "DISCONTINUED"}
-    for type_ in ("REDEFINED", "BASIS_CHANGE"):
+    for type_ in ("REDEFINED", "BASIS_CHANGE", "SPLIT", "MERGED", "RECLASSIFIED"):
         assert {"old_definition", "new_definition"} <= {r.name for r in REQUIREMENTS[type_]}
+    assert "new_definition" in {r.name for r in REQUIREMENTS["NEW"]}
+    assert "old_definition" in {r.name for r in REQUIREMENTS["DISCONTINUED"]}
+
+
+def test_reclassified_and_split_can_decide_when_definitions_are_established():
+    split_text = "Effective Q1 2026, Widgets was divided into two new segments: Home Widgets and Pro Widgets."
+    old_d = "The Widgets segment includes our widget hardware and repair services."
+    new_d = "The Home Widgets segment includes consumer widget hardware."
+    new_doc = dated(synthetic("new", split_text, new_d), "2026-05-01", "new")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Home Widgets / Pro Widgets"), [],
+                 {"old": OLD, "new": new_doc}, ("new",), ("old",), measure="revenue",
+                 period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+    out, report = validate_v2(proposal("SPLIT", [("new", split_text, "relationship"),
+                                                 ("old", old_d, "old_definition"),
+                                                 ("new", new_d, "new_definition")]), q)
+    assert out.outcome == DECIDED and out.type == "SPLIT" and out.complete
+    assert report.requirements == {"split": "deterministic", "old_definition": "deterministic",
+                                   "new_definition": "deterministic"}
+    # A delta passage in the new document naming the old line satisfies old_definition (matching resolver._DELTA).
+    moved_text = "Widgets was previously included in our Legacy Hardware segment results."
+    moved_new = "Widgets includes our consumer and pro widget hardware."
+    moved_doc = dated(synthetic("new", moved_text, moved_new), "2026-05-01", "new")
+    q_move = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"new": moved_doc}, ("new",), (),
+                      measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+    out_m, rep_m = validate_v2(proposal("RECLASSIFIED", [("new", moved_text, "relationship"),
+                                                         ("new", moved_new, "new_definition")]), q_move)
+    assert out_m.outcome == DECIDED and out_m.type == "RECLASSIFIED" and out_m.complete
+    assert rep_m.requirements["old_definition"] == "deterministic"
 
 
 def test_without_a_verifier_unfamiliar_wording_is_not_accepted_and_the_layers_say_why():
