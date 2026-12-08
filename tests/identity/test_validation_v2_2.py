@@ -121,8 +121,8 @@ def test_verifier_response_guards_wrong_requirement_bad_span_exception_and_no_es
     out_err, rep_err = validate_v2(prop, q, RecordingVerifier(boom))
     assert out_err.outcome == PROPOSED and any("verifier error" in s for s in rep_err.sufficiency)
 
-    # 5. Verifier holds="no" -> escalates to CONFLICTING
-    out_no, rep_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", folded)))
+    # 5. Verifier holds="no" with bound requirement -> escalates to CONFLICTING
+    out_no, rep_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", folded, requirement=r.requirement)))
     assert out_no.outcome == CONFLICTING and rep_no.contradictions
 
 
@@ -388,8 +388,8 @@ def test_b2_c2_verifier_context_fail_closed_authority_and_unsupported_no_distinc
     out_bad_no, rep_bad_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", "not in text")), strict=True)
     assert out_bad_no.outcome == PROPOSED and rep_bad_no.contradictions == []
 
-    # 3. Verified negative verifier response (authenticated passage + verbatim span) -> CONFLICTING!
-    out_ver_no, rep_ver_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", folded)), strict=True)
+    # 3. Verified negative verifier response (authenticated passage + verbatim span + bound requirement) -> CONFLICTING!
+    out_ver_no, rep_ver_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", folded, requirement=r.requirement)), strict=True)
     assert out_ver_no.outcome == CONFLICTING and rep_ver_no.contradictions
 
 
@@ -439,3 +439,82 @@ def test_b2_c3_strict_cardinality_and_canonical_measure_binding():
     out_cm, rep_cm = validate_v2(p_ebitda, q_opinc, verifier, strict=True)
     assert out_cm.outcome != DECIDED and verifier.seen == []
     assert any("adjusted ebitda" in s for s in rep_cm.sufficiency)
+
+
+def test_b2_f1_malformed_verifier_responses_and_strict_requirement_binding():
+    """B2-F1: Malformed/unhashable verifier fields never raise TypeError; strict mode requires exact requirement binding."""
+    old_def = "The Widgets segment includes widget hardware."
+    new_def = "The Widgets segment includes widget hardware and cloud add-ons."
+    folded = "Beginning this quarter, cloud add-ons were folded into Widgets."
+    old = _doc("old", old_def, disclosed_at="2025-05-01", role="old")
+    new = _doc("new", folded, new_def, disclosed_at="2026-05-01", role="new")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": new},
+                 ("new",), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                 subject_kind="metric", cutoff="2026-06-30", fiscal_year_end="1231")
+    prop = _prop("REDEFINED", [("new", folded, "relationship"), ("old", old_def, "old_definition"),
+                               ("new", new_def, "new_definition")])
+
+    # 1. Unhashable / invalid field types (list passage_id, dict holds, int span, list requirement) -> controlled refusal
+    for bad_answer in (
+        VerifierAnswer("yes", ["p0"], folded, requirement="scope_change"),          # type: ignore[arg-type]
+        VerifierAnswer({"holds": "yes"}, "p0", folded, requirement="scope_change"), # type: ignore[arg-type]
+        VerifierAnswer("yes", "p0", 12345, requirement="scope_change"),             # type: ignore[arg-type]
+        VerifierAnswer("yes", "p0", folded, requirement=["scope_change"]),          # type: ignore[arg-type]
+        "not-a-verifier-answer",                                                    # type: ignore[arg-type]
+    ):
+        out, rep = validate_v2(prop, q, RecordingVerifier(lambda r, a=bad_answer: a), strict=True)
+        assert out.outcome == PROPOSED and rep.contradictions == []
+
+    # 2. Strict mode refuses missing requirement binding; legacy mode (strict=False) preserves compatibility
+    out_strict_missing, _ = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("yes", "p0", folded)), strict=True)
+    assert out_strict_missing.outcome == PROPOSED
+    out_legacy_missing, _ = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("yes", "p0", folded)), strict=False)
+    assert out_legacy_missing.outcome == DECIDED
+
+    # 3. Verifier raising an exception -> controlled unresolved/proposed outcome (never uncaught)
+    def boom(_req):
+        raise RuntimeError("transient verifier outage")
+    out_exc, rep_exc = validate_v2(prop, q, RecordingVerifier(boom), strict=True)
+    assert out_exc.outcome == PROPOSED and any("verifier error" in s for s in rep_exc.sufficiency)
+
+
+def test_b2_f2_strict_overlap_source_eligibility_and_registry_cutoff_isolation():
+    """B2-F2: In strict mode, overlaps require BOTH sources present and eligible; missing/post-cutoff/unknown sources
+    are dropped; stricter cutoff drops unscoped registry views; legacy mode preserves bounded compatibility."""
+    from decimal import Decimal
+    from kpi_extractor.identity.assist import scoped_question
+    from kpi_extractor.identity.candidates import Printed
+    from kpi_extractor.identity.resolver import Overlap
+    from kpi_extractor.registry.view import RegistryView
+
+    d_old = _doc("old", "Alpha segment.", disclosed_at="2025-05-01", role="old")
+    d_new = _doc("new", "Alpha segment.", disclosed_at="2026-05-01", role="new")
+    d_late = _doc("late", "Alpha segment.", disclosed_at="2026-08-01", role="new")
+    d_unk = _doc("unk", "Alpha segment.", disclosed_at=None, role="new")
+    val = Printed("100", Decimal("1000000"))
+
+    ov_both_ok = Overlap("2025-Q1", val, val, "old", "new")
+    ov_old_missing = Overlap("2025-Q2", val, val, "missing_old", "new")
+    ov_new_missing = Overlap("2025-Q3", val, val, "old", "missing_new")
+    ov_post_cutoff = Overlap("2025-Q4", val, val, "old", "late")
+    ov_unknown_disc = Overlap("2026-Q1", val, val, "old", "unk")
+
+    reg = RegistryView("co_fixture", relationships=[{"type": "SAME"}])
+    q = Question(
+        "co_fixture", Line.of("Alpha"), Line.of("Alpha"),
+        [ov_both_ok, ov_old_missing, ov_new_missing, ov_post_cutoff, ov_unknown_disc],
+        {"old": d_old, "new": d_new, "late": d_late, "unk": d_unk},
+        ("new", "late", "unk"), ("old",), measure="revenue",
+        period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric",
+        cutoff="2026-09-01", fiscal_year_end="1231", registry=reg,
+    )
+
+    # Strict mode with tighter cutoff 2026-06-30: only ov_both_ok survives; unscoped registry dropped!
+    s_strict = scoped_question(q, cutoff="2026-06-30", strict=True)
+    assert [o.period for o in s_strict.overlaps] == ["2025-Q1"]
+    assert s_strict.registry is None
+
+    # Legacy mode (strict=False): preserves missing-source overlaps while still dropping post-cutoff and unknown-disclosure
+    s_legacy = scoped_question(q, cutoff="2026-06-30", strict=False)
+    assert [o.period for o in s_legacy.overlaps] == ["2025-Q1", "2025-Q2", "2025-Q3"]
+    assert s_legacy.registry is reg

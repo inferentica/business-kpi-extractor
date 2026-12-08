@@ -51,8 +51,10 @@ class Assisted:
 
 
 def scoped_question(question: Question, cutoff: str | None = None, *, strict: bool = False) -> Question:
-    """Return a non-mutating Question copy scoped to ONE authoritative effective cutoff and its eligible sources (B2-C1).
-    Prevents deterministic resolution, proposal context, or proposer inspection from seeing post-cutoff sources."""
+    """Return a non-mutating Question copy scoped to ONE authoritative effective cutoff and its eligible sources
+    (B2-C1, B2-F2). In strict mode, overlap entries require BOTH referenced sources to be present and eligible in
+    `allowed` (never treating missing sources as eligible), and an un-scoped registry view is dropped whenever a
+    stricter cutoff is supplied so future registry state cannot leak into proposer-facing context."""
     eff_cutoff = effective_cutoff_of(question, cutoff)
     allowed = eligible_sources(question, eff_cutoff, strict=strict)
     eff_raw = getattr(eff_cutoff, "raw", eff_cutoff)
@@ -64,11 +66,19 @@ def scoped_question(question: Question, cutoff: str | None = None, *, strict: bo
             parsed_cutoff = None
         if parsed_cutoff is not None:
             temporal = replace(temporal, cutoff=parsed_cutoff)
-    overlaps = [
-        o for o in question.overlaps
-        if (o.old_source not in question.sources or o.old_source in allowed)
-        and (o.new_source not in question.sources or o.new_source in allowed)
-    ]
+    if strict:
+        overlaps = [o for o in question.overlaps if o.old_source in allowed and o.new_source in allowed]
+    else:
+        overlaps = [
+            o for o in question.overlaps
+            if (o.old_source not in question.sources or o.old_source in allowed)
+            and (o.new_source not in question.sources or o.new_source in allowed)
+        ]
+    registry = question.registry
+    if strict and registry is not None and cutoff is not None:
+        reg_cutoff = getattr(registry, "cutoff", None)
+        if reg_cutoff is None or reg_cutoff != eff_raw:
+            registry = None
     return replace(
         question,
         sources=allowed,
@@ -77,6 +87,7 @@ def scoped_question(question: Question, cutoff: str | None = None, *, strict: bo
         overlaps=overlaps,
         cutoff=eff_raw if isinstance(eff_raw, str) else question.cutoff,
         temporal=temporal,
+        registry=registry,
     )
 
 

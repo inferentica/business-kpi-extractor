@@ -427,11 +427,11 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                     status, why = "refused", f"verifier error: {exc}"
                 else:
                     status, why = validate_verifier_answer(
-                        answer, request, candidates, lambda cand: _bound(cand, requirement, question)
+                        answer, request, candidates, lambda cand: _bound(cand, requirement, question), strict=strict
                     )
                 report.verifier_answers.append({
-                    "requirement": requirement.name, "holds": getattr(answer, "holds", "invalid"),
-                    "passage": getattr(answer, "passage_id", ""), "span": str(getattr(answer, "span", ""))[:400],
+                    "requirement": requirement.name, "holds": str(getattr(answer, "holds", "invalid")),
+                    "passage": str(getattr(answer, "passage_id", "")), "span": str(getattr(answer, "span", ""))[:400],
                     "accepted": status == "accepted", "why": why,
                 })
                 if status == "accepted":

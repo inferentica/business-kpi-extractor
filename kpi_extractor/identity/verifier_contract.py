@@ -121,10 +121,15 @@ def format_period_label(window_or_dict: object) -> str | None:
 
 
 def validate_verifier_answer(answer: VerifierAnswer, request: VerifierRequest,
-                             candidates: dict[str, object], is_bound) -> tuple[str, str | None]:
-    """Validate a SemanticVerifier response strictly (B2-C2 §5.4).
+                             candidates: dict[str, object], is_bound, *, strict: bool = False) -> tuple[str, str | None]:
+    """Validate a SemanticVerifier response strictly (B2-C2 §5.4, B2-F1).
     Returns (status, reason) where status is 'accepted' | 'contradicted' | 'refused':
     - Unregistered or non-BOUNDED_VERIFIER requirement -> 'refused'.
+    - All fields (`holds`, `passage_id`, `span`, `requirement`, `reason`) are type-checked before use so
+      malformed or unhashable payloads never raise uncontrolled exceptions.
+    - In strict mode, `answer.requirement` MUST be a string matching `request.requirement` exactly;
+      in legacy compatibility mode (`strict=False`), an empty/None requirement is permitted while any
+      mismatched or non-string requirement is refused.
     - `holds == 'no'` escalates to 'contradicted' (CONFLICTING) ONLY when backed by an authenticated,
       subject-bound passage and verbatim span; unsupported/malformed negative answers return 'refused'.
     - `holds == 'yes'` requires an authenticated, subject-bound passage and verbatim span (>=12 chars)."""
@@ -132,15 +137,24 @@ def validate_verifier_answer(answer: VerifierAnswer, request: VerifierRequest,
         return "refused", f"requirement {request.requirement!r} is not authorized for bounded verification"
     if not isinstance(answer, VerifierAnswer):
         return "refused", "the verifier returned an invalid response object"
-    if answer.requirement and answer.requirement != request.requirement:
+    if answer.requirement is not None and not isinstance(answer.requirement, str):
+        return "refused", f"the verifier returned invalid requirement type {type(answer.requirement).__name__}"
+    if strict:
+        if not answer.requirement or answer.requirement != request.requirement:
+            return "refused", f"the verifier did not bind requirement {request.requirement!r} (got {answer.requirement!r})"
+    elif answer.requirement and answer.requirement != request.requirement:
         return "refused", f"the verifier answered requirement {answer.requirement!r}, not {request.requirement!r}"
-    if answer.holds not in _VALID_HOLDS:
+    if not isinstance(answer.holds, str) or answer.holds not in _VALID_HOLDS:
         return "refused", f"the verifier returned invalid holds value {answer.holds!r}"
+    if not isinstance(answer.passage_id, str):
+        return "refused", f"the verifier returned invalid passage_id type {type(answer.passage_id).__name__}"
+    if not isinstance(answer.span, str):
+        return "refused", f"the verifier returned invalid span type {type(answer.span).__name__}"
     if answer.holds == "not_stated":
         return "refused", "the verifier finds it not stated"
 
     a = candidates.get(answer.passage_id)
-    span = " ".join(answer.span.split()) if isinstance(answer.span, str) else ""
+    span = " ".join(answer.span.split())
     valid_support = (
         a is not None
         and len(span) >= 12

@@ -72,9 +72,10 @@ class ModelVerifier:
         try:
             data = json.loads(_strip_fences(content or ""))
             return VerifierAnswer(str(data.get("holds") or "not_stated"), str(data.get("passage_id") or ""),
-                                  str(data.get("span") or ""))
+                                  str(data.get("span") or ""),
+                                  requirement=str(data.get("requirement") or request.requirement))
         except (ValueError, AttributeError):
-            return VerifierAnswer("not_stated")
+            return VerifierAnswer("not_stated", requirement=request.requirement)
 
 
 def replay(recorded: dict, inputs: dict, sources: dict, validator: str = "v2", strict: bool = True) -> dict:

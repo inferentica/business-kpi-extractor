@@ -244,7 +244,7 @@ def synthetic_cases() -> list[dict]:
             self.span = span
 
         def verify(self, request):
-            return VerifierAnswer("yes", request.passages[0].id, self.span)
+            return VerifierAnswer("yes", request.passages[0].id, self.span, requirement=request.requirement)
 
     res_m, _ = validate_v2(p_metric, q_metric, Yes(folded))
     assert res_m.outcome == DECIDED, res_m.rationale

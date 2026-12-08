@@ -59,7 +59,10 @@ class Scripted:
 
     def verify(self, request: VerifierRequest) -> VerifierAnswer:
         self.seen.append(request)
-        return self.answers.get(request.requirement, VerifierAnswer("not_stated"))
+        ans = self.answers.get(request.requirement, VerifierAnswer("not_stated", requirement=request.requirement))
+        if not ans.requirement:
+            return VerifierAnswer(ans.holds, ans.passage_id, ans.span, requirement=request.requirement)
+        return ans
 
 
 def yes(span=FOLDED, pid="p0"):
