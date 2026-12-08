@@ -1,13 +1,14 @@
-"""Shared Phase 4 temporal, subject, and canonical measure contracts (`P4-01`).
+"""Shared Phase 4 temporal, subject, and canonical measure contracts (`P4-01`, hardened for C1/C3/C4).
 
 Separates:
-- nine distinct temporal concepts (`TemporalContext`) with explicit date-only vs precise-timestamp handling
-  (`TimestampValue`: never manufactures timestamp precision) and issuer fiscal-calendar windows (`FiscalWindow`,
-  supporting non-calendar fiscal years and 52/53-week calendars);
+- nine distinct temporal concepts (`TemporalContext`) with explicit three-state disclosure eligibility
+  (`ELIGIBLE` | `INELIGIBLE` | `UNKNOWN`), strict date-only vs timezone-aware vs timezone-naive handling
+  (`TimestampValue`: never manufactures timezone or timestamp precision), and issuer fiscal-calendar windows
+  (`FiscalWindow`: never assumes calendar-year `"1231"` when metadata is missing; supports non-calendar and
+  52/53-week calendars using actual issuer period ends when available);
 - entity vs metric identity questions (`SubjectContext`), without silent fallback when required context is missing;
-- canonical measure families (`MEASURES` / `MEASURE_FAMILIES`) vs distinct canonical metric definitions
-  (`CANONICAL_PROFIT_METRICS`, etc.): a shared measure family is never economic equivalence, and `other_kpi` never
-  bypasses strict measure validation."""
+- coarse measure-family routing (`measure_family_compatible`) vs strict economic compatibility
+  (`measures_economically_compatible`), preserving `other_kpi` strictness."""
 from __future__ import annotations
 
 import calendar
@@ -15,9 +16,14 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
-from ..domain.fiscal import _YEAR_END_SLACK, _nominal_year_end, fiscal_label, fiscal_year_end_for
+from ..domain.fiscal import _YEAR_END_SLACK, _nominal_year_end, _own_end
 
 SUBJECT_KINDS = frozenset({"entity", "metric"})
+
+# Three-state disclosure eligibility (C1): never conflate "not proven late" with "proven available by cutoff".
+ELIGIBLE = "eligible"
+INELIGIBLE = "ineligible"
+UNKNOWN = "unknown"
 
 # Canonical measure families (OD-6): coarse classification buckets for routing and cross-measure guards — never an
 # economic identity. `other_kpi` intentionally carries NO catch-all regex so it can never bypass strict validation.
@@ -36,8 +42,7 @@ MEASURES: dict[str, str] = {
 }
 MEASURE_FAMILIES = frozenset(MEASURES)
 
-# Distinct canonical metric definitions within the `operating_income` family (OD-6): sharing a measure family never
-# makes these economically interchangeable.
+# Distinct canonical metric definitions within the `operating_income` family (OD-6).
 CANONICAL_PROFIT_METRICS = frozenset({
     "operating_income",
     "adjusted_operating_income",
@@ -54,14 +59,22 @@ _FY_PERIOD = re.compile(r"^(?:FY)?(\d{4})(?:[- ]?(Q[1-4]|FY|H[12]|9M))?$", re.I)
 
 @dataclass(frozen=True)
 class TimestampValue:
-    """A date-only (`YYYY-MM-DD`) or precise timestamp (`datetime`) value without manufactured precision."""
+    """A date-only (`YYYY-MM-DD`), timezone-aware datetime (`datetime`), or timezone-naive datetime (`naive_datetime`)
+    value without manufactured timezone or timestamp precision."""
     raw: str
-    precision: str                    # "date" | "datetime"
-    day: date
-    instant: datetime | None = None   # populated ONLY when precision == "datetime"
+    precision: str                    # "date" | "datetime" | "naive_datetime"
+    day: date                         # UTC calendar day (for tz-aware) or printed calendar day (for date/naive)
+    instant: datetime | None = None   # populated ONLY when precision == "datetime" (timezone-aware UTC instant)
+    local_day: date | None = None     # printed local calendar day before UTC conversion (for tz-aware)
+
+    @property
+    def tz_aware(self) -> bool:
+        return self.precision == "datetime" and self.instant is not None
 
     @classmethod
-    def parse(cls, value: "TimestampValue | str | None") -> "TimestampValue | None":
+    def parse(cls, value: "TimestampValue | str | None", *, naive_tz: timezone | None = None) -> "TimestampValue | None":
+        """Parse a date or ISO datetime. Timezone-naive datetimes NEVER silently become UTC unless the caller
+        explicitly supplies an authoritative `naive_tz` documented by an upstream contract."""
         if value is None:
             return None
         if isinstance(value, cls):
@@ -71,7 +84,7 @@ class TimestampValue:
             return None
         if match := _DATE_ONLY.fullmatch(text):
             d = date(int(match[1]), int(match[2]), int(match[3]))
-            return cls(text, "date", d, None)
+            return cls(text, "date", d, None, d)
         if match := _ISO_DATETIME.fullmatch(text):
             iso = f"{match[1]}T{match[2]}"
             tz = match[3]
@@ -83,25 +96,74 @@ class TimestampValue:
                 iso += tz
             dt = datetime.fromisoformat(iso)
             if dt.tzinfo is None:
-                dt = dt.replace(tzinfo=timezone.utc)
-            else:
-                dt = dt.astimezone(timezone.utc)
-            return cls(text, "datetime", dt.date(), dt)
+                if naive_tz is not None:
+                    dt_aware = dt.replace(tzinfo=naive_tz)
+                    dt_utc = dt_aware.astimezone(timezone.utc)
+                    return cls(text, "datetime", dt_utc.date(), dt_utc, dt_aware.date())
+                return cls(text, "naive_datetime", dt.date(), None, dt.date())
+            dt_utc = dt.astimezone(timezone.utc)
+            return cls(text, "datetime", dt_utc.date(), dt_utc, dt.date())
         raise ValueError(f"unparseable timestamp or date: {value!r}")
 
 
-def is_after_cutoff(disclosed_at: "TimestampValue | str | None", cutoff: "TimestampValue | str | None") -> bool | None:
-    """Whether `disclosed_at` is strictly after `cutoff`, preserving precision without manufacturing timestamps.
-    Returns None when either side is absent.
-    - When both are precise datetimes: compares exact UTC instants.
-    - When either side is date-only: compares calendar dates (never fabricates 00:00:00 or 23:59:59)."""
-    d = TimestampValue.parse(disclosed_at)
-    c = TimestampValue.parse(cutoff)
+def disclosure_eligibility(disclosed_at: "TimestampValue | str | None",
+                           cutoff: "TimestampValue | str | None") -> str:
+    """Three-state disclosure eligibility (`ELIGIBLE` | `INELIGIBLE` | `UNKNOWN`, C1).
+
+    Calendar basis: date-only values represent filing/disclosure calendar dates without intraday time; timezone-aware
+    timestamps are normalized to UTC instants while checking both UTC and printed local calendar dates across
+    mixed-precision boundaries so UTC/local midnight shifts never silently leak post-cutoff disclosures.
+    - Missing or invalid disclosure/cutoff -> `UNKNOWN`.
+    - Precise tz-aware vs precise tz-aware -> exact UTC instant comparison (`<=` -> `ELIGIBLE`, `>` -> `INELIGIBLE`).
+    - Date-only vs date-only -> calendar day comparison (`<=` -> `ELIGIBLE`, `>` -> `INELIGIBLE`).
+    - Date-only disclosure vs precise tz-aware cutoff -> `ELIGIBLE` only if strictly earlier calendar day in both UTC
+      and cutoff's local day; `INELIGIBLE` if strictly later in both; same calendar day -> `UNKNOWN` (could be later
+      that day after the intraday cutoff).
+    - Precise tz-aware disclosure vs date-only cutoff -> `ELIGIBLE` if both UTC day and disclosure local day `<=`
+      cutoff day; `INELIGIBLE` if both `>` cutoff day; split across midnight boundary -> `UNKNOWN`.
+    - Timezone-naive datetime on either side -> `ELIGIBLE` only if `d.day <= c.day - 2 days`, `INELIGIBLE` only if
+      `d.day >= c.day + 2 days`, else `UNKNOWN` (±14h timezone offset uncertainty)."""
+    try:
+        d = TimestampValue.parse(disclosed_at)
+        c = TimestampValue.parse(cutoff)
+    except ValueError:
+        return UNKNOWN
     if d is None or c is None:
-        return None
+        return UNKNOWN
+    if d.precision == "naive_datetime" or c.precision == "naive_datetime":
+        if d.day <= c.day - timedelta(days=2):
+            return ELIGIBLE
+        if d.day >= c.day + timedelta(days=2):
+            return INELIGIBLE
+        return UNKNOWN
     if d.precision == "datetime" and c.precision == "datetime" and d.instant is not None and c.instant is not None:
-        return d.instant > c.instant
-    return d.day > c.day
+        return ELIGIBLE if d.instant <= c.instant else INELIGIBLE
+    if d.precision == "date" and c.precision == "date":
+        return ELIGIBLE if d.day <= c.day else INELIGIBLE
+    if d.precision == "date" and c.precision == "datetime":
+        c_days = {c.day, c.local_day or c.day}
+        if d.day < min(c_days):
+            return ELIGIBLE
+        if d.day > max(c_days):
+            return INELIGIBLE
+        return UNKNOWN
+    # Precise tz-aware disclosure vs date-only cutoff
+    d_days = {d.day, d.local_day or d.day}
+    if max(d_days) <= c.day:
+        return ELIGIBLE
+    if min(d_days) > c.day:
+        return INELIGIBLE
+    return UNKNOWN
+
+
+def is_after_cutoff(disclosed_at: "TimestampValue | str | None", cutoff: "TimestampValue | str | None") -> bool | None:
+    """Boolean view over `disclosure_eligibility`: True if `INELIGIBLE`, False if `ELIGIBLE`, None if `UNKNOWN`."""
+    status = disclosure_eligibility(disclosed_at, cutoff)
+    if status == INELIGIBLE:
+        return True
+    if status == ELIGIBLE:
+        return False
+    return None
 
 
 def _month_shift(end: date, months_back: int) -> date:
@@ -116,9 +178,21 @@ def _month_shift(end: date, months_back: int) -> date:
     return date(year, month, min(end.day, last_day))
 
 
+def _valid_fye(fye: str | None) -> str | None:
+    if not fye:
+        return None
+    s = str(fye).strip()
+    if len(s) != 4 or not s.isdigit():
+        return None
+    m, d = int(s[:2]), int(s[2:])
+    if not (1 <= m <= 12 and 1 <= d <= 31):
+        return None
+    return s
+
+
 @dataclass(frozen=True)
 class FiscalWindow:
-    """A fiscal period with optional calendar bounds derived from the issuer's fiscal calendar."""
+    """A fiscal period with optional calendar bounds derived from verified issuer fiscal metadata (C3)."""
     fiscal_year: int
     fiscal_period: str                # "FY" | "Q1" | "Q2" | "Q3" | "Q4" | "H1" | "H2" | "9M"
     start_date: date | None = None
@@ -126,6 +200,7 @@ class FiscalWindow:
     fiscal_year_end: str | None = None   # SEC "MMDD" e.g. "1231", "0831", "0331", "0131"
     year_offset: int = 0
     is_52_53_week: bool = False
+    verified_calendar: bool = False
 
     def to_dict(self) -> dict:
         out: dict = {"fiscal_year": str(self.fiscal_year), "fiscal_period": self.fiscal_period}
@@ -139,28 +214,29 @@ class FiscalWindow:
             out["year_offset"] = self.year_offset
         if self.is_52_53_week:
             out["is_52_53_week"] = True
+        if self.verified_calendar:
+            out["verified_calendar"] = True
         return out
 
     def contains_date(self, day: date) -> bool | None:
-        """Whether `day` falls inside this fiscal window (allowing 52/53-week slack when flagged). None if unbounded."""
+        """Whether `day` falls inside this fiscal window.
+        For quarters on 52/53-week calendars without explicit issuer period bounds, never apply arbitrary slack that
+        could create overlapping quarter assignments; slack applies only to annual `FY` windows when flagged."""
         if self.start_date is None or self.end_date is None:
             return None
-        slack = _YEAR_END_SLACK if self.is_52_53_week else timedelta(days=0)
+        slack = _YEAR_END_SLACK if (self.is_52_53_week and self.fiscal_period == "FY") else timedelta(days=0)
         return (self.start_date - slack) <= day <= (self.end_date + slack)
 
     def matches_period(self, other: "FiscalWindow") -> bool:
-        """Exact fiscal-period match: FY matches any quarter of the same fiscal year only when comparing annual scope;
-        otherwise fiscal_year and fiscal_period must match identically."""
-        if self.fiscal_year != other.fiscal_year:
-            return False
-        if self.fiscal_period == other.fiscal_period:
-            return True
-        return False
+        """Exact fiscal-period equivalence (both fiscal_year and fiscal_period identical)."""
+        return self.fiscal_year == other.fiscal_year and self.fiscal_period == other.fiscal_period
 
 
 def fiscal_window_for(period: "FiscalWindow | dict | str | None", fiscal_year_end: str | None = None, *,
-                      year_offset: int = 0, is_52_53_week: bool = False) -> FiscalWindow | None:
-    """Build a `FiscalWindow` from a dict/string/window and optional issuer fiscal calendar (`MMDD`)."""
+                      year_offset: int = 0, is_52_53_week: bool = False,
+                      own_ends: tuple[date, ...] | list[date] = ()) -> FiscalWindow | None:
+    """Build a `FiscalWindow` from a dict/string/window and verified issuer fiscal calendar (`MMDD`).
+    Never assumes `"1231"` when `fiscal_year_end` is unavailable."""
     if period is None:
         return None
     if isinstance(period, FiscalWindow):
@@ -168,13 +244,14 @@ def fiscal_window_for(period: "FiscalWindow | dict | str | None", fiscal_year_en
             return period
         return fiscal_window_for(period.to_dict(), fiscal_year_end,
                                  year_offset=period.year_offset or year_offset,
-                                 is_52_53_week=period.is_52_53_week or is_52_53_week)
+                                 is_52_53_week=period.is_52_53_week or is_52_53_week,
+                                 own_ends=own_ends)
     if isinstance(period, str):
         m = _FY_PERIOD.fullmatch(period.strip())
         if not m:
             return None
         fy, fp = int(m[1]), (m[2] or "FY").upper()
-        data = {"fiscal_year": fy, "fiscal_period": fp}
+        data: dict = {"fiscal_year": fy, "fiscal_period": fp}
     elif isinstance(period, dict):
         data = period
         raw_fy = data.get("fiscal_year")
@@ -185,48 +262,63 @@ def fiscal_window_for(period: "FiscalWindow | dict | str | None", fiscal_year_en
     else:
         return None
 
-    fye = fiscal_year_end or data.get("fiscal_year_end")
+    fye = _valid_fye(fiscal_year_end or data.get("fiscal_year_end"))
     offset = int(data.get("year_offset", year_offset) or 0)
     w52 = bool(data.get("is_52_53_week", is_52_53_week))
     start = date.fromisoformat(data["start_date"]) if data.get("start_date") else None
     end = date.fromisoformat(data["end_date"]) if data.get("end_date") else None
+    verified = bool(fye) or (start is not None and end is not None)
 
-    if (start is None or end is None) and fye and len(str(fye)) == 4 and str(fye).isdigit():
+    if (start is None or end is None) and fye is not None:
         cal_end_year = fy - offset
-        fy_end = _nominal_year_end(cal_end_year, str(fye))
-        prev_fy_end = _nominal_year_end(cal_end_year - 1, str(fye))
-        fy_start = prev_fy_end + timedelta(days=1)
+        nom_fy_end = _nominal_year_end(cal_end_year, fye)
+        nom_prev_end = _nominal_year_end(cal_end_year - 1, fye)
+        fy_end = _own_end(nom_fy_end, own_ends) if own_ends else nom_fy_end
+        prev_end = _own_end(nom_prev_end, own_ends) if own_ends else nom_prev_end
+        q1_end = _own_end(_month_shift(nom_fy_end, 9), own_ends) if own_ends else _month_shift(nom_fy_end, 9)
+        q2_end = _own_end(_month_shift(nom_fy_end, 6), own_ends) if own_ends else _month_shift(nom_fy_end, 6)
+        q3_end = _own_end(_month_shift(nom_fy_end, 3), own_ends) if own_ends else _month_shift(nom_fy_end, 3)
+        fy_start = prev_end + timedelta(days=1)
         bounds = {
             "FY": (fy_start, fy_end),
-            "Q1": (fy_start, _month_shift(fy_end, 9)),
-            "Q2": (_month_shift(fy_end, 9) + timedelta(days=1), _month_shift(fy_end, 6)),
-            "Q3": (_month_shift(fy_end, 6) + timedelta(days=1), _month_shift(fy_end, 3)),
-            "Q4": (_month_shift(fy_end, 3) + timedelta(days=1), fy_end),
-            "H1": (fy_start, _month_shift(fy_end, 6)),
-            "H2": (_month_shift(fy_end, 6) + timedelta(days=1), fy_end),
-            "9M": (fy_start, _month_shift(fy_end, 3)),
+            "Q1": (fy_start, q1_end),
+            "Q2": (q1_end + timedelta(days=1), q2_end),
+            "Q3": (q2_end + timedelta(days=1), q3_end),
+            "Q4": (q3_end + timedelta(days=1), fy_end),
+            "H1": (fy_start, q2_end),
+            "H2": (q2_end + timedelta(days=1), fy_end),
+            "9M": (fy_start, q3_end),
         }
         if fp in bounds:
             start, end = start or bounds[fp][0], end or bounds[fp][1]
-    return FiscalWindow(fy, fp, start, end, str(fye) if fye else None, offset, w52)
+    return FiscalWindow(fy, fp, start, end, fye, offset, w52, verified)
 
 
-def fiscal_period_of_date(day: date, fiscal_year_end: str, *, year_offset: int = 0,
-                          annual: bool = False) -> tuple[int, str]:
-    """Map an exact calendar date (e.g. a transition effective date) to `(fiscal_year, fiscal_period)` using the
-    issuer's fiscal calendar without conflating Day 1 of a new fiscal year with a 52/53-week prior year end."""
-    end = _nominal_year_end(day.year, fiscal_year_end)
+def fiscal_period_of_date(day: date, fiscal_year_end: str | None, *, year_offset: int = 0,
+                          annual: bool = False, own_ends: tuple[date, ...] | list[date] = ()) -> tuple[int, str] | None:
+    """Map an exact calendar date to `(fiscal_year, fiscal_period)` using verified issuer fiscal metadata.
+    Returns None when `fiscal_year_end` is missing or invalid (never assumes `"1231"`).
+    Prefers actual issuer quarter ends (`own_ends`) when provided for 52/53-week calendars."""
+    fye = _valid_fye(fiscal_year_end)
+    if fye is None:
+        return None
+    nom_end = _nominal_year_end(day.year, fye)
+    end = _own_end(nom_end, own_ends) if own_ends else nom_end
     if day > end:
-        end = _nominal_year_end(day.year + 1, fiscal_year_end)
-    prev_end = _nominal_year_end(end.year - 1, fiscal_year_end)
-    fy = end.year + year_offset
+        nom_end = _nominal_year_end(day.year + 1, fye)
+        end = _own_end(nom_end, own_ends) if own_ends else nom_end
+    nom_prev = _nominal_year_end(nom_end.year - 1, fye)
+    prev_end = _own_end(nom_prev, own_ends) if own_ends else nom_prev
+    if day <= prev_end:
+        nom_end = nom_prev
+        end = prev_end
+        prev_end = _own_end(_nominal_year_end(nom_end.year - 1, fye), own_ends) if own_ends else _nominal_year_end(nom_end.year - 1, fye)
+    fy = nom_end.year + year_offset
     if annual:
         return fy, "FY"
-    q1_end = _month_shift(end, 9)
-    q2_end = _month_shift(end, 6)
-    q3_end = _month_shift(end, 3)
-    if day <= prev_end:
-        return fy - 1, "Q4"
+    q1_end = _own_end(_month_shift(nom_end, 9), own_ends) if own_ends else _month_shift(nom_end, 9)
+    q2_end = _own_end(_month_shift(nom_end, 6), own_ends) if own_ends else _month_shift(nom_end, 6)
+    q3_end = _own_end(_month_shift(nom_end, 3), own_ends) if own_ends else _month_shift(nom_end, 3)
     if day <= q1_end:
         return fy, "Q1"
     if day <= q2_end:
@@ -255,7 +347,7 @@ class TemporalContext:
 
 @dataclass(frozen=True)
 class SubjectContext:
-    """Explicit subject-aware context distinguishing entity, metric, series, definition, and reporting basis."""
+    """Explicit subject-aware context distinguishing entity, metric, series, definition, unit, and reporting basis."""
     subject_kind: str | None = None            # "entity" | "metric" (never silently defaulted)
     entity_id: str | None = None
     metric_id: str | None = None
@@ -264,6 +356,7 @@ class SubjectContext:
     canonical_metric: str | None = None        # e.g. "operating_income" vs "adjusted_ebitda"
     definition_ref: str | None = None
     basis_ref: str | None = None
+    unit: str | None = None
 
     @property
     def valid_subject_kind(self) -> bool:
@@ -274,16 +367,12 @@ class SubjectContext:
         if not self.measure_family or self.measure_family not in MEASURE_FAMILIES:
             return False
         if self.measure_family == "other_kpi":
-            # `other_kpi` never acts as a catch-all bypassing strict validation: requires explicit canonical_metric.
             return bool(self.canonical_metric and self.canonical_metric.strip())
         return True
 
 
-def measures_economically_compatible(left: SubjectContext, right: SubjectContext) -> bool | None:
-    """Whether two subjects can share economic measurement identity.
-    - Different measure families -> False.
-    - Same measure family but different canonical metrics (e.g. operating_income vs adjusted_ebitda) -> False.
-    - Missing family, or `other_kpi` without explicit matching canonical_metric -> None (unresolved, never True)."""
+def measure_family_compatible(left: SubjectContext, right: SubjectContext) -> bool | None:
+    """Coarse classification check for routing/candidate generation ONLY — never establishes economic identity (C4)."""
     if not left.measure_family or not right.measure_family:
         return None
     if left.measure_family not in MEASURE_FAMILIES or right.measure_family not in MEASURE_FAMILIES:
@@ -291,11 +380,33 @@ def measures_economically_compatible(left: SubjectContext, right: SubjectContext
     if left.measure_family != right.measure_family:
         return False
     if left.measure_family == "other_kpi":
-        if not left.canonical_metric or not right.canonical_metric:
-            return None
-        return left.canonical_metric.strip().lower() == right.canonical_metric.strip().lower()
-    if left.canonical_metric and right.canonical_metric:
-        return left.canonical_metric.strip().lower() == right.canonical_metric.strip().lower()
-    if left.canonical_metric or right.canonical_metric:
+        return None
+    return True
+
+
+def measures_economically_compatible(left: SubjectContext, right: SubjectContext) -> bool | None:
+    """Strict economic compatibility across measure family, canonical metric, unit, definition, and reporting basis (C4).
+    - Different measure families -> False.
+    - Same family, different canonical metrics (e.g. gross_margin vs operating_margin) -> False.
+    - Incompatible unit, definition_ref, or basis_ref -> False.
+    - Missing measure_family, missing canonical_metric, or missing definition_ref/basis_ref -> None (unresolved;
+      never returns True solely from sharing a measure family or canonical metric name)."""
+    if not left.measure_family or not right.measure_family:
+        return None
+    if left.measure_family not in MEASURE_FAMILIES or right.measure_family not in MEASURE_FAMILIES:
+        return None
+    if left.measure_family != right.measure_family:
+        return False
+    if not left.canonical_metric or not right.canonical_metric:
+        return None
+    if left.canonical_metric.strip().lower() != right.canonical_metric.strip().lower():
+        return False
+    if left.unit and right.unit and left.unit.strip().lower() != right.unit.strip().lower():
+        return False
+    if left.basis_ref and right.basis_ref and left.basis_ref != right.basis_ref:
+        return False
+    if left.definition_ref and right.definition_ref and left.definition_ref != right.definition_ref:
+        return False
+    if not (left.definition_ref and right.definition_ref and left.basis_ref and right.basis_ref):
         return None
     return True

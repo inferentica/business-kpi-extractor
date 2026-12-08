@@ -34,7 +34,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from .contracts import MEASURE_FAMILIES, SUBJECT_KINDS, is_after_cutoff
+from .contracts import (ELIGIBLE, INELIGIBLE, MEASURE_FAMILIES, SUBJECT_KINDS, UNKNOWN, TimestampValue,
+                        disclosure_eligibility)
 from .passages import Passage, SourceText
 from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, ProposedQuote, _locate, _names_both,
                         _same_definition, _wrong_measure, _wrong_period)
@@ -175,6 +176,16 @@ def _issuer(question: Question, source: SourceText) -> bool:
 CONTEXT_CHECKS = ("issuer", "disclosure", "cutoff", "measure", "period", "source_roles", "subject_kind")
 
 
+def _valid_ts(value: object) -> bool:
+    if value is None:
+        return False
+    try:
+        ts = TimestampValue.parse(value)  # type: ignore[arg-type]
+    except ValueError:
+        return False
+    return ts is not None and ts.precision != "naive_datetime"
+
+
 def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     """Which context-dependent safeguards this question can actually apply. An unknown check is reported as unknown and
     never counted as passed; `validate_v2(strict=True)` refuses to accept a model decision while any is unknown."""
@@ -188,10 +199,11 @@ def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     )
     subject_kind = question.subject_kind or (sc.subject_kind if sc else None)
     period = question.period or (question.temporal.target_period.to_dict() if question.temporal and question.temporal.target_period else None)
+    effective_cutoff = cutoff or question.cutoff or (question.temporal.cutoff if question.temporal else None)
     known = {
         "issuer": bool(sources) and all((s.meta or {}).get("company_id") for s in sources),
-        "disclosure": bool(sources) and all(s.disclosed_at for s in sources),
-        "cutoff": bool(cutoff or question.cutoff or (question.temporal and question.temporal.cutoff)),
+        "disclosure": bool(sources) and all(_valid_ts(s.disclosed_at) for s in sources),
+        "cutoff": _valid_ts(effective_cutoff),
         "measure": measure_ok,
         "period": bool((period or {}).get("fiscal_year")),
         "source_roles": roles,
@@ -200,9 +212,11 @@ def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     return {name: "checked" if known[name] else "unknown" for name in CONTEXT_CHECKS}
 
 
-def authenticate(proposal: Proposal, question: Question, cutoff: str | None = None) -> tuple[list[Authentic], list[str]]:
+def authenticate(proposal: Proposal, question: Question, cutoff: str | None = None, *,
+                 strict: bool = False) -> tuple[list[Authentic], list[str]]:
     """Layer A: each quotation found verbatim at its place, in a document of the question that is the issuer's and was
-    disclosed by the cutoff."""
+    disclosed by the cutoff. Under strict=True, UNKNOWN disclosure eligibility (missing/naive/same-day-date-only vs
+    intraday timestamp cutoff) fails closed."""
     out, refused = [], []
     for index, quote in enumerate(proposal.quotations):
         source = question.sources.get(quote.document)
@@ -212,10 +226,16 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
         if not _issuer(question, source):
             refused.append(f"A: {quote.purpose}: {quote.document} is another company's document")
             continue
-        if cutoff and source.disclosed_at and is_after_cutoff(source.disclosed_at, cutoff):
-            refused.append(f"A: {quote.purpose}: {quote.document} was disclosed {source.disclosed_at}, after the "
-                           f"cutoff {cutoff}")
-            continue
+        if cutoff is not None:
+            status = disclosure_eligibility(source.disclosed_at, cutoff)
+            if status == INELIGIBLE:
+                refused.append(f"A: {quote.purpose}: {quote.document} was disclosed {source.disclosed_at}, after the "
+                               f"cutoff {cutoff}")
+                continue
+            if strict and status == UNKNOWN:
+                refused.append(f"A: {quote.purpose}: {quote.document} disclosure eligibility is unknown "
+                               f"({source.disclosed_at!r} vs cutoff {cutoff!r})")
+                continue
         passage = _locate(quote, source)
         if passage is None:
             refused.append(f"A: {quote.purpose}: not found verbatim at its location in {quote.document}")
@@ -392,7 +412,7 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
 
 
 def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, Passage]], report: Report,
-                cutoff: str | None) -> list[str]:
+                cutoff: str | None, *, strict: bool = False) -> list[str]:
     """Layer C: what the registry requires of any decision, checked here before a request is built."""
     problems = []
     if proposal.type not in REQUIREMENTS:
@@ -410,8 +430,12 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
     days = sorted(filter(None, (question.sources[p.source].disclosed_at for _, p in quotes
                                 if p.source in question.sources)))
     report.known_from = days[-1] if days else None
-    if cutoff and report.known_from and is_after_cutoff(report.known_from, cutoff):
-        problems.append(f"C: the decision would be known from {report.known_from}, after the cutoff")
+    if cutoff and report.known_from:
+        status = disclosure_eligibility(report.known_from, cutoff)
+        if status == INELIGIBLE:
+            problems.append(f"C: the decision would be known from {report.known_from}, after the cutoff")
+        elif strict and status == UNKNOWN:
+            problems.append(f"C: known_from {report.known_from!r} vs cutoff {cutoff!r} eligibility is unknown")
     if question.registry is not None and question.new_series is not None:
         related = getattr(question.registry, "related_measures", None)
         if callable(related):
@@ -442,13 +466,13 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
     meet a requirement. `cutoff` defaults to the question's. With `strict`, a model decision is accepted only when every
     context check (`CONTEXT_CHECKS`) can be applied; an unknown check is reported, never counted as passed."""
     report = Report()
-    cutoff = cutoff or question.cutoff
+    cutoff = cutoff or question.cutoff or (question.temporal.cutoff if question.temporal else None)
     report.context = context_of(question, cutoff)
     base = dict(method="model_assisted", missing=list(proposal.missing_evidence), questions=list(proposal.open_questions),
                 conflicting=list(proposal.conflicting_evidence))
     if proposal.type == "UNCERTAIN":
         return Resolution(UNRESOLVED, rationale="the proposal abstains", **base), report
-    authentic, report.authenticity = authenticate(proposal, question, cutoff)
+    authentic, report.authenticity = authenticate(proposal, question, cutoff, strict=strict)
     report.authentic = [a.index for a in authentic]
     quotes, met = sufficiency(proposal, question, authentic, verifier, report)
     # A material unresolved contradiction blocks the decision (it is not merely left out of the accepted quotations):
@@ -465,7 +489,7 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
         report.contradictions += against
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: conflicting issuer statements",
                           quotes=quotes, **{**base, "conflicting": base["conflicting"] + against}), report
-    report.consistency = consistency(proposal, question, quotes, report, cutoff)
+    report.consistency = consistency(proposal, question, quotes, report, cutoff, strict=strict)
     if strict and (unknown := [name for name, state in report.context.items() if state == "unknown"]):
         report.consistency.append(f"C: context unknown ({', '.join(unknown)}): its safeguards cannot be applied")
     missing = [name for name, how in report.requirements.items() if how.startswith("missing")]
