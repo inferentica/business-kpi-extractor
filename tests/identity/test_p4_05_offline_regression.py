@@ -186,6 +186,61 @@ def test_b2_c4_historical_alignment_handles_h1_h2_h3_h4_schemas_and_zero_decided
     assert all_abstain["decided"] == 0 and all_abstain["selective_accuracy"] is None
 
 
+def test_b2_f3_historical_scorer_distinguishes_missing_duplicates_and_unsupported_accept():
+    """B2-F3: Missing predictions != ABSTAINED; missing refs != UNCERTAIN; raw/canonical duplicates flagged;
+    accepted decision against UNCERTAIN reference is UNSUPPORTED_ACCEPT (never CORRECT_CONTINUITY_OTHER_TYPE)."""
+    frozen = {
+        "cases": [
+            {"id": "C-1", "reference": "UNCERTAIN"},
+            {"id": "C-2", "reference": "REDEFINED"},
+            {"id": "C-3", "reference": "SAME"},
+            {"id": "C-4", "reference": "BASIS_CHANGE"},
+            {"id": "C-5", "reference": ""},
+            {"id": "C-6", "reference": "RENAMED"},
+        ]
+    }
+    # 1. Unsupported accept on UNCERTAIN, false split, false merge, missing prediction, missing ref, genuine abstention
+    scored = score_aligned_holdout(
+        frozen,
+        [
+            ("C-1", "REDEFINED"),      # UNSUPPORTED_ACCEPT (not CORRECT_CONTINUITY_OTHER_TYPE!)
+            ("C-2", "SAME"),           # FALSE_MERGE
+            ("C-3", "REDEFINED"),      # FALSE_SPLIT
+            ("C-4", "UNCERTAIN"),      # ABSTAINED
+            ("C-5", "SAME"),           # MISSING_REFERENCE
+            # C-6 intentionally omitted -> MISSING_PREDICTION (never ABSTAINED!)
+        ],
+    )
+    assert scored["alignment_valid"] is False
+    assert scored["unsupported_accepts"] == 1 and scored["outcomes"]["UNSUPPORTED_ACCEPT"] == 1
+    assert scored["false_merges"] == 1 and scored["false_splits"] == 1
+    assert scored["genuine_abstentions"] == 1 and scored["outcomes"]["ABSTAINED"] == 1
+    assert scored["missing_predictions"] == ["C-6"] and scored["outcomes"]["MISSING_PREDICTION"] == 1
+    assert scored["missing_references"] == ["C-5"] and scored["outcomes"]["MISSING_REFERENCE"] == 1
+    assert scored["correct_continuity_other_type"] == 0
+
+    # 2. Duplicate raw prediction IDs and duplicate canonical mappings via id_map
+    dup_scored = score_aligned_holdout(
+        {"cases": [{"id": "C-1", "reference": "REDEFINED"}, {"id": "C-2", "reference": "SAME"}]},
+        [("RAW-1", "REDEFINED"), ("RAW-1", "SAME"), ("ALT-2", "SAME"), ("ALT-2B", "SAME")],
+        id_map={"RAW-1": "C-1", "ALT-2": "C-2", "ALT-2B": "C-2"},
+    )
+    assert dup_scored["alignment_valid"] is False
+    assert dup_scored["duplicate_raw_prediction_ids"] == ["RAW-1"]
+    assert dup_scored["duplicate_mappings"] == ["C-1", "C-2"]
+    assert dup_scored["outcomes"]["DUPLICATE_MAPPING"] == 2
+
+    # 3. Explicit subset replay reports missing_predictions separately while remaining alignment_valid=True
+    subset = score_aligned_holdout(
+        {"cases": [{"id": "C-1", "reference": "REDEFINED"}, {"id": "C-2", "reference": "SAME"}]},
+        [("C-1", "REDEFINED")],
+        subset_only=True,
+    )
+    assert subset["alignment_valid"] is True and subset["aligned_subjects"] == 1
+    assert subset["end_to_end_denominator"] == 1 and subset["correct_exact"] == 1
+    assert subset["missing_predictions"] == ["C-2"] and subset["outcomes"].get("MISSING_PREDICTION", 0) == 0
+
+
 # --- 3. Non-Vacuous Real-Issuer Economic Regressions (`B2-C5`, `B2-C7`) ---
 
 def test_backlog_real_issuer_baba_2a_2b_and_q4_fy26_recast():

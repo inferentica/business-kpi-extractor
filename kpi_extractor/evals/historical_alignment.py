@@ -1,18 +1,37 @@
-"""Bounded historical subject-ID alignment and scoring for frozen Holdouts 1–4 (`B2-C4`).
+"""Bounded historical subject-ID alignment and scoring for frozen Holdouts 1–4 (`B2-C4`, `B2-F3`).
 
 Holdouts 1–4 evolved across two reference shapes (`expected` in H1, `reference` in H2–H4), two input
 label shapes (`old_label`/`new_label` vs `old.label`/`new.label` in H2), and two subject shapes
 (top-level cases in H1–H2 vs `subjects` arrays with optional opaque `id_map_private.json` in H3–H4).
 This module aligns predictions to their exact authoritative frozen references without modifying any
-frozen artifact, and reports explicit alignment diagnostics alongside selective and end-to-end metrics.
+frozen artifact, explicitly distinguishes missing/duplicate/invalid outcomes from genuine abstentions,
+and classifies accepted decisions against authoritative `UNCERTAIN` references as `UNSUPPORTED_ACCEPT`.
 """
 from __future__ import annotations
 
 from collections import Counter
-
-from .identity_resolve import frozen_reference
+import re
+from typing import Iterable
 
 _CONTINUITY_TYPES = frozenset(("SAME", "RENAMED"))
+_SEPARATE_TYPES = frozenset(("BASIS_CHANGE", "REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "NEW", "DISCONTINUED"))
+_DECIDED_TYPES = _CONTINUITY_TYPES | _SEPARATE_TYPES
+_VALID_PREDICTIONS = _DECIDED_TYPES | frozenset(("UNCERTAIN",))
+
+
+def parse_frozen_reference(raw: str | None) -> str | None:
+    """Parse an authoritative frozen reference token.
+    Returns None when missing/blank (never fabricating UNCERTAIN), 'UNCERTAIN' for authoritative
+    insufficient-evidence references, a recognized relationship type, or 'SEPARATE_NONREL'."""
+    text = (raw or "").strip()
+    if not text:
+        return None
+    for token in re.findall(r"[A-Z_]+", text):
+        if token == "UNCERTAIN":
+            return "UNCERTAIN"
+        if token in _DECIDED_TYPES:
+            return token
+    return "SEPARATE_NONREL"
 
 
 def normalize_holdout_inputs(cases: list[dict]) -> list[dict]:
@@ -47,7 +66,7 @@ def expand_frozen_references(frozen: dict) -> tuple[list[dict], list[str]]:
                     "subject_id": sid,
                     "case_id": case_id,
                     "subject": subject.get("subject", ""),
-                    "reference": frozen_reference(str(raw or "")),
+                    "reference": parse_frozen_reference(str(raw or "")),
                     "raw_reference": str(raw or ""),
                 })
         else:
@@ -59,7 +78,7 @@ def expand_frozen_references(frozen: dict) -> tuple[list[dict], list[str]]:
                 "subject_id": case_id,
                 "case_id": case_id,
                 "subject": "",
-                "reference": frozen_reference(str(raw or "")),
+                "reference": parse_frozen_reference(str(raw or "")),
                 "raw_reference": str(raw or ""),
             })
     return entries, sorted(set(duplicates))
@@ -75,54 +94,82 @@ def canonicalize_prediction_id(pred_id: str, id_map: dict[str, str] | None) -> s
     return id_map.get(pred_id, pred_id)
 
 
-def predictions_from_replay(replay_result: dict, *, field: str = "final") -> dict[str, str]:
-    """Extract `{case_id: predicted_type}` from an `identity_verifier.replay` or `identity_model_eval` output."""
-    out: dict[str, str] = {}
+def predictions_from_replay(replay_result: dict, *, field: str = "final") -> list[tuple[str, str]]:
+    """Extract ordered `(case_id, predicted_type)` pairs without collapsing duplicate raw IDs."""
+    out: list[tuple[str, str]] = []
     for row in replay_result.get("cases") or []:
         cid = row.get("id")
         if cid:
-            out[str(cid)] = str(row.get(field) or "UNCERTAIN")
+            out.append((str(cid), str(row.get(field) or "UNCERTAIN")))
     return out
 
 
 def score_aligned_holdout(
     frozen: dict,
-    predictions: dict[str, str],
+    predictions: dict[str, str] | Iterable[tuple[str, str]],
     *,
     id_map: dict[str, str] | None = None,
     subset_only: bool = False,
 ) -> dict:
-    """Align `predictions` against `frozen` and return explicit alignment diagnostics and accuracy metrics."""
+    """Align `predictions` against `frozen` and return explicit alignment diagnostics and accuracy metrics.
+    Accepts either a `{id: pred}` dict or an ordered iterable of `(id, pred)` pairs (preserving raw duplicates)."""
     refs, dup_refs = expand_frozen_references(frozen)
     ref_by_id = {r["subject_id"]: r for r in refs}
 
+    pred_pairs = list(predictions.items()) if isinstance(predictions, dict) else list(predictions)
+    raw_seen: set[str] = set()
+    dup_raw_ids: list[str] = []
     canonical_preds: dict[str, str] = {}
-    dup_preds: list[str] = []
-    for raw_id, pred in predictions.items():
-        cid = canonicalize_prediction_id(str(raw_id), id_map)
+    dup_canonical: list[str] = []
+    for raw_id, pred in pred_pairs:
+        rid = str(raw_id)
+        if rid in raw_seen:
+            dup_raw_ids.append(rid)
+        raw_seen.add(rid)
+        cid = canonicalize_prediction_id(rid, id_map)
         if cid in canonical_preds:
-            dup_preds.append(cid)
-        canonical_preds[cid] = str(pred or "UNCERTAIN")
+            dup_canonical.append(cid)
+        else:
+            canonical_preds[cid] = str(pred) if pred is not None else ""
 
+    dup_all = sorted(set(dup_refs) | set(dup_canonical))
+    dup_set = set(dup_all)
     unmatched_predictions = sorted(cid for cid in canonical_preds if cid not in ref_by_id)
     missing_predictions = sorted(r["subject_id"] for r in refs if r["subject_id"] not in canonical_preds)
-    duplicate_mappings = sorted(set(dup_refs) | set(dup_preds))
+    missing_references = sorted(r["subject_id"] for r in refs if r["reference"] is None)
 
     outcomes: Counter[str] = Counter()
+    for _ in unmatched_predictions:
+        outcomes["UNMATCHED_PREDICTION"] += 1
+
     rows: list[list[str]] = []
     aligned = 0
     for entry in refs:
         sid = entry["subject_id"]
+        reference = entry["reference"]
+        if sid in dup_set:
+            outcomes["DUPLICATE_MAPPING"] += 1
+            rows.append([sid, reference or "", canonical_preds.get(sid, ""), "DUPLICATE_MAPPING"])
+            continue
+        if reference is None:
+            outcomes["MISSING_REFERENCE"] += 1
+            rows.append([sid, "", canonical_preds.get(sid, ""), "MISSING_REFERENCE"])
+            continue
         if sid not in canonical_preds:
             if subset_only:
                 continue
-            predicted = "UNCERTAIN"
-        else:
-            aligned += 1
-            predicted = canonical_preds[sid]
-        reference = entry["reference"]
-        if predicted == "UNCERTAIN":
+            outcomes["MISSING_PREDICTION"] += 1
+            rows.append([sid, reference, "", "MISSING_PREDICTION"])
+            continue
+
+        aligned += 1
+        predicted = canonical_preds[sid]
+        if predicted not in _VALID_PREDICTIONS:
+            outcome = "INVALID_PREDICTION"
+        elif predicted == "UNCERTAIN":
             outcome = "ABSTAINED"
+        elif reference == "UNCERTAIN":
+            outcome = "UNSUPPORTED_ACCEPT"
         elif predicted == reference:
             outcome = "CORRECT_TYPE"
         elif (predicted in _CONTINUITY_TYPES) != (reference in _CONTINUITY_TYPES):
@@ -133,23 +180,41 @@ def score_aligned_holdout(
         rows.append([sid, reference, predicted, outcome])
 
     scored_total = aligned if subset_only else len(refs)
-    genuine_abstentions = sum(1 for sid, _, pred, _ in rows if sid in canonical_preds and pred == "UNCERTAIN")
-    decided = sum(1 for _, _, pred, _ in rows if pred != "UNCERTAIN")
+    genuine_abstentions = outcomes["ABSTAINED"]
+    unsupported_accepts = outcomes["UNSUPPORTED_ACCEPT"]
+    decided = (
+        outcomes["CORRECT_TYPE"]
+        + outcomes["CORRECT_CONTINUITY_OTHER_TYPE"]
+        + outcomes["FALSE_MERGE"]
+        + outcomes["FALSE_SPLIT"]
+        + unsupported_accepts
+    )
     correct_exact = outcomes["CORRECT_TYPE"]
     selective_accuracy = round(correct_exact / decided, 4) if decided > 0 else None
     end_to_end_accuracy = round(correct_exact / scored_total, 4) if scored_total > 0 else None
     coverage = round(decided / scored_total, 4) if scored_total > 0 else None
+    alignment_valid = (
+        not dup_all
+        and not dup_raw_ids
+        and not unmatched_predictions
+        and not missing_references
+        and (subset_only or not missing_predictions)
+    )
 
     return {
         "frozen_cases": len(frozen.get("cases") or []),
         "expanded_subjects": len(refs),
-        "label_count": sum(1 for r in refs if r["raw_reference"]),
-        "prediction_count": len(predictions),
+        "label_count": sum(1 for r in refs if r["reference"] is not None),
+        "prediction_count": len(pred_pairs),
         "aligned_subjects": aligned,
+        "alignment_valid": alignment_valid,
         "unmatched_predictions": unmatched_predictions,
         "missing_predictions": missing_predictions,
-        "duplicate_mappings": duplicate_mappings,
+        "missing_references": missing_references,
+        "duplicate_raw_prediction_ids": sorted(set(dup_raw_ids)),
+        "duplicate_mappings": dup_all,
         "genuine_abstentions": genuine_abstentions,
+        "unsupported_accepts": unsupported_accepts,
         "decided": decided,
         "correct_exact": correct_exact,
         "correct_continuity_other_type": outcomes["CORRECT_CONTINUITY_OTHER_TYPE"],
