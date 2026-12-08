@@ -38,10 +38,11 @@ from .contracts import (ELIGIBLE, INELIGIBLE, MEASURE_FAMILIES, SUBJECT_KINDS, U
                         disclosure_eligibility)
 from .passages import Passage, SourceText
 from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, ProposedQuote, _locate, _names_both,
-                        _same_definition, _wrong_measure, _wrong_period)
+                        _same_definition, _wrong_measure)
 from .resolver import CONFLICTING, DECIDED, ENTITY_CHANGES, PROPOSED, UNRESOLVED, Question, Resolution, _DELTA
 from .statements import (_GROUP, _OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
                          SPLIT, UNCHANGED, defines, kinds_of)
+from .temporal import effective_cutoff_of, eligible_sources, temporal_problem
 
 VALIDATOR_VERSION = "identity-validation-v2.1"
 _MEASURE_FAMILIES = frozenset(MEASURES)
@@ -199,7 +200,7 @@ def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     )
     subject_kind = question.subject_kind or (sc.subject_kind if sc else None)
     period = question.period or (question.temporal.target_period.to_dict() if question.temporal and question.temporal.target_period else None)
-    effective_cutoff = cutoff or question.cutoff or (question.temporal.cutoff if question.temporal else None)
+    effective_cutoff = effective_cutoff_of(question, cutoff)
     known = {
         "issuer": bool(sources) and all((s.meta or {}).get("company_id") for s in sources),
         "disclosure": bool(sources) and all(_valid_ts(s.disclosed_at) for s in sources),
@@ -217,6 +218,7 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
     """Layer A: each quotation found verbatim at its place, in a document of the question that is the issuer's and was
     disclosed by the cutoff. Under strict=True, UNKNOWN disclosure eligibility (missing/naive/same-day-date-only vs
     intraday timestamp cutoff) fails closed."""
+    effective_cutoff = effective_cutoff_of(question, cutoff)
     out, refused = [], []
     for index, quote in enumerate(proposal.quotations):
         source = question.sources.get(quote.document)
@@ -226,15 +228,19 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
         if not _issuer(question, source):
             refused.append(f"A: {quote.purpose}: {quote.document} is another company's document")
             continue
-        if cutoff is not None:
-            status = disclosure_eligibility(source.disclosed_at, cutoff)
+        if effective_cutoff is None:
+            if strict:
+                refused.append(f"A: {quote.purpose}: strict validation requires an authoritative cutoff")
+                continue
+        else:
+            status = disclosure_eligibility(source.disclosed_at, effective_cutoff)
             if status == INELIGIBLE:
                 refused.append(f"A: {quote.purpose}: {quote.document} was disclosed {source.disclosed_at}, after the "
-                               f"cutoff {cutoff}")
+                               f"cutoff {getattr(effective_cutoff, 'raw', effective_cutoff)}")
                 continue
             if strict and status == UNKNOWN:
                 refused.append(f"A: {quote.purpose}: {quote.document} disclosure eligibility is unknown "
-                               f"({source.disclosed_at!r} vs cutoff {cutoff!r})")
+                               f"({source.disclosed_at!r} vs cutoff {getattr(effective_cutoff, 'raw', effective_cutoff)!r})")
                 continue
         passage = _locate(quote, source)
         if passage is None:
@@ -262,8 +268,8 @@ def _irrelevant(a: Authentic, question: Question) -> str | None:
     text, purpose = a.quote.text, a.quote.purpose
     if (other := _wrong_measure(text, question.measure)) is not None:
         return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {question.measure.replace('_', ' ')}"
-    if purpose in ("relationship", "continuity", "conflict") and (years := _wrong_period(text, question.period)):
-        return f"{purpose}: dates itself to {', '.join(map(str, years))}, not the period's fiscal year"
+    if (problem := temporal_problem(text, purpose, question, a.source, a.passage)) is not None:
+        return problem
     if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
         return f"{purpose}: is about balance-sheet, tax or compensation items, not the line's reported figures"
     return None
@@ -310,7 +316,8 @@ def _contradiction(a: Authentic, type_: str, question: Question) -> str | None:
     return None
 
 
-def _deterministic(requirement: Requirement, a: Authentic, question: Question, proposal: Proposal) -> bool:
+def _deterministic(requirement: Requirement, a: Authentic, question: Question, proposal: Proposal,
+                   usable: list[Authentic] | None = None) -> bool:
     """Whether the resolver's own reading already establishes the requirement from this passage."""
     if requirement is OLD_DEFINITION:
         return defines(a.quote.text, question.old) or (
@@ -323,8 +330,19 @@ def _deterministic(requirement: Requirement, a: Authentic, question: Question, p
     if requirement.name == "rename" and not (_names_both(a.quote.text, question)
                                              or re.search(r"\bformerly\b", a.quote.text, re.I)):
         return False
-    if requirement.name == "unchanged" and _same_definition(a.quote, proposal, question):
-        return True
+    if requirement.name == "unchanged":
+        # CRITICAL safety: compare ONLY against authenticated, cutoff-eligible passages from old_sources
+        # (never raw unauthenticated proposal.quotations).
+        if defines(a.quote.text, question.new) and usable is not None:
+            from .proposals import _definition_text
+            mine = _definition_text(a.quote.text, question.new)
+            if any(other.source.key != a.source.key and other.source.key in question.old_sources
+                   and defines(other.quote.text, question.old)
+                   and _definition_text(other.quote.text, question.old) == mine
+                   for other in usable):
+                return True
+        elif usable is None and _same_definition(a.quote, proposal, question):
+            return True
     return bool(a.kinds & requirement.kinds)
 
 
@@ -356,7 +374,10 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
     usable: list[Authentic] = []
     for a in authentic:
         if (why := _irrelevant(a, question)) is not None:          # no evidence either way: excluded
-            report.sufficiency.append(f"B: {why}")
+            if "undated passage" in why and (contra := _contradiction(a, proposal.type, question)) is not None:
+                report.contradictions.append(contra)
+            else:
+                report.sufficiency.append(f"B: {why}")
             continue
         if (why := _contradiction(a, proposal.type, question)) is not None:  # evidence against: recorded, and it blocks
             report.contradictions.append(why)
@@ -368,11 +389,17 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
     quotes: list[tuple[str, Passage]] = []
     met_all = True
     for requirement in REQUIREMENTS[proposal.type]:
-        # The proposer's purpose labels are hints, not limits: every usable passage may meet a requirement (its content is
-        # what is checked), those labelled for it first.
-        offered = sorted(usable, key=lambda a: a.quote.purpose not in requirement.purposes)
+        # The proposer's purpose labels are hints, not limits: every usable passage may meet a requirement ONLY if it
+        # also passes purpose-aware temporal validation for that requirement's canonical purpose (closing the
+        # quotation-purpose temporal bypass where an undated/prior-year quote is tagged as "definition"/"old_definition").
+        req_purpose = requirement.purposes[0]
+        offered = sorted(
+            (a for a in usable
+             if temporal_problem(a.quote.text, req_purpose, question, a.source, a.passage) is None),
+            key=lambda a: a.quote.purpose not in requirement.purposes,
+        )
         how = next((("deterministic", a) for a in offered
-                    if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal)), None)
+                    if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal, usable)), None)
         if how is None and verifier is not None and requirement.verifiable:
             bound = [a for a in offered if _bound(a, requirement, question)]
             if bound:
@@ -427,15 +454,27 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
         problems.append("C: NEW records the new definition")
     elif proposal.type == "DISCONTINUED" and "old_definition" not in have:
         problems.append("C: DISCONTINUED records the old definition")
-    days = sorted(filter(None, (question.sources[p.source].disclosed_at for _, p in quotes
-                                if p.source in question.sources)))
-    report.known_from = days[-1] if days else None
-    if cutoff and report.known_from:
-        status = disclosure_eligibility(report.known_from, cutoff)
+    raw_days = [question.sources[p.source].disclosed_at for _, p in quotes
+                if p.source in question.sources and question.sources[p.source].disclosed_at]
+    parsed_days = []
+    for raw in raw_days:
+        try:
+            ts = TimestampValue.parse(raw)
+        except ValueError:
+            ts = None
+        if ts is not None:
+            key = (ts.day, ts.instant.timestamp() if ts.instant is not None else -1.0)
+            parsed_days.append((key, raw))
+    parsed_days.sort(key=lambda item: item[0])
+    report.known_from = parsed_days[-1][1] if parsed_days else None
+    effective_cutoff = effective_cutoff_of(question, cutoff)
+    if effective_cutoff and report.known_from:
+        status = disclosure_eligibility(report.known_from, effective_cutoff)
         if status == INELIGIBLE:
             problems.append(f"C: the decision would be known from {report.known_from}, after the cutoff")
         elif strict and status == UNKNOWN:
-            problems.append(f"C: known_from {report.known_from!r} vs cutoff {cutoff!r} eligibility is unknown")
+            problems.append(f"C: known_from {report.known_from!r} vs cutoff "
+                            f"{getattr(effective_cutoff, 'raw', effective_cutoff)!r} eligibility is unknown")
     if question.registry is not None and question.new_series is not None:
         related = getattr(question.registry, "related_measures", None)
         if callable(related):
@@ -443,13 +482,17 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
     return problems
 
 
-def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tuple[str, Passage]]) -> list[str]:
-    """Issuer statements in the question's documents against the proposal that it did not cite (deterministic)."""
+def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tuple[str, Passage]],
+                       cutoff: str | None = None) -> list[str]:
+    """Issuer statements in the question's cutoff-eligible documents against the proposal that it did not cite."""
     from .resolver import _change_type, _statements
+    allowed = eligible_sources(question, cutoff)
     cited = {passage.text for _, passage in quotes}
     continuity = proposal.type in _CONTINUITY
     against = []
-    for statement in _statements(question):
+    for statement in _statements(question, cutoff=cutoff):
+        if statement.passage.source not in allowed:
+            continue
         if any(statement.passage.text in c or c in statement.passage.text for c in cited):
             continue
         changed = _change_type(statement)
@@ -466,10 +509,10 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
     meet a requirement. `cutoff` defaults to the question's. With `strict`, a model decision is accepted only when every
     context check (`CONTEXT_CHECKS`) can be applied; an unknown check is reported, never counted as passed."""
     report = Report()
-    cutoff = cutoff or question.cutoff or (question.temporal.cutoff if question.temporal else None)
+    cutoff = effective_cutoff_of(question, cutoff)  # type: ignore[assignment]
     report.context = context_of(question, cutoff)
     base = dict(method="model_assisted", missing=list(proposal.missing_evidence), questions=list(proposal.open_questions),
-                conflicting=list(proposal.conflicting_evidence))
+                conflicting=list(proposal.conflicting_evidence), validation_mode="strict" if strict else "legacy")
     if proposal.type == "UNCERTAIN":
         return Resolution(UNRESOLVED, rationale="the proposal abstains", **base), report
     authentic, report.authenticity = authenticate(proposal, question, cutoff, strict=strict)
@@ -485,7 +528,7 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
         report.contradictions.append("continuity proposed beside its own conflicting evidence")
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: its own conflicting evidence",
                           quotes=quotes, **base), report
-    if quotes and (against := _omitted_conflicts(proposal, question, quotes)):
+    if quotes and (against := _omitted_conflicts(proposal, question, quotes, cutoff=cutoff)):
         report.contradictions += against
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: conflicting issuer statements",
                           quotes=quotes, **{**base, "conflicting": base["conflicting"] + against}), report

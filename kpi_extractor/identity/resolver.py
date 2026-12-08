@@ -31,6 +31,7 @@ from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
                          UNCHANGED, Line, Statement, core, find_definitions, find_group_statements, find_statements)
 from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
+from .temporal import eligible_sources, strict_context_problems, target_period_of, temporal_problem
 
 DECIDER = f"resolver:{RESOLVER_VERSION}"
 ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
@@ -117,6 +118,7 @@ class Resolution:
     # Other relationships the issuer states at the same time (a rename beside a scope change, a reclassification beside
     # a redefinition): context recorded with the decision, never a second forced label.
     also: list[dict] = field(default_factory=list)
+    validation_mode: str = "legacy"             # "strict" only under explicit strict=True evaluation (F1)
     # The decided relationship's subject (the question's line: its kind and its part in a stated move), and the
     # relationships the same sentences state for the transition's other subjects.
     subject: dict = field(default_factory=dict)
@@ -154,16 +156,21 @@ def _change_type(statement: Statement) -> str | None:
     return None
 
 
-def _statements(question: Question) -> list[Statement]:
-    """Statements of the documents that print the new figures, then elsewhere those that name both lines (or a
-    "formerly" footnote in a document whose table prints the new line)."""
+def _statements(question: Question, cutoff: str | None = None, *, strict: bool = False) -> list[Statement]:
+    """Statements of the cutoff-eligible documents that print the new figures, then elsewhere those that name both
+    lines (or a "formerly" footnote in a document whose table prints the new line), excluding wrong-period statements."""
+    sources = eligible_sources(question, cutoff, strict=strict)
+    has_target = strict or target_period_of(question) is not None
     found, seen = [], set()
-    for key in question.new_sources + tuple(k for k in question.sources if k not in question.new_sources):
-        source = question.sources.get(key)
+    for key in question.new_sources + tuple(k for k in sources if k not in question.new_sources):
+        source = sources.get(key)
         if source is None:
             continue
         for statement in find_statements(source, question.old, question.new):
             if key not in question.new_sources and not statement.names_both and not _footnote_rename(statement, question):
+                continue
+            if has_target and temporal_problem(statement.passage.text, "relationship", question, source,
+                                               statement.passage, strict=strict) is not None:
                 continue
             identity = (normalize(statement.passage.text), statement.kinds)
             if identity not in seen:
@@ -265,30 +272,43 @@ def _candidate(question: Question, statements: list[Statement]) -> Candidate:
         for new in question.new.names:
             for signal in label_signals(old, new):
                 candidate.add(signal, old=old, new=new)
+    eligible = eligible_sources(question)
     for overlap in question.overlaps:
-        if overlap.new_source in question.sources and overlap.new_row:
+        if overlap.new_source in eligible and overlap.new_row:
             candidate.add(COMPARATIVE, source=overlap.new_source, row=overlap.new_row, period=overlap.period)
-    number_signals(candidate, [(o.old, o.new, o.period) for o in question.overlaps])
+    eligible_overlaps = [o for o in question.overlaps
+                         if (o.old_source not in question.sources or o.old_source in eligible)
+                         and (o.new_source not in question.sources or o.new_source in eligible)]
+    number_signals(candidate, [(o.old, o.new, o.period) for o in eligible_overlaps])
     for statement in statements:
         if statement.names_both:
             candidate.add(ISSUER_REFERENCE, source=statement.passage.source, kinds=sorted(statement.kinds))
     return candidate
 
 
-def _definitions(question: Question, keys: tuple[str, ...], line: Line) -> Passage | None:
+def _definitions(question: Question, keys: tuple[str, ...], line: Line, *, purpose: str = "definition") -> Passage | None:
+    sources = eligible_sources(question)
+    has_target = target_period_of(question) is not None
     for key in keys:
-        if (source := question.sources.get(key)) is not None:
+        if (source := sources.get(key)) is not None:
             for passage in find_definitions(source, line):
+                if has_target and temporal_problem(passage.text, purpose, question, source, passage) is not None:
+                    continue
                 if passage.reopened:
                     return passage
     return None
 
 
 def _group_statement(question: Question) -> tuple[str, Statement] | None:
-    """A breakdown-wide change stated in a document that prints the new figures (proposed only, never decided)."""
+    """A breakdown-wide change stated in a cutoff-eligible document that prints the new figures (proposed only)."""
+    sources = eligible_sources(question)
+    has_target = target_period_of(question) is not None
     for key in question.new_sources:
-        if (source := question.sources.get(key)) is not None:
+        if (source := sources.get(key)) is not None:
             for statement in find_group_statements(source, question.old, question.new):
+                if has_target and temporal_problem(statement.passage.text, "scope", question, source,
+                                                   statement.passage) is not None:
+                    continue
                 if (kind := _change_type(statement)) is not None:
                     return kind, statement
     return None
@@ -380,11 +400,16 @@ def _also(kind: str, statements: list[Statement], renames: list[Statement]) -> l
     return out
 
 
-def resolve(question: Question) -> Resolution:
-    """The deterministic resolution of one question."""
+def resolve(question: Question, *, strict: bool = False) -> Resolution:
+    """The deterministic resolution of one question. Under strict=True (F1), missing/invalid cutoff or missing/conflicting
+    target_period fails closed and results carry validation_mode='strict'; legacy mode stays 'legacy'."""
+    mode = "strict" if strict else "legacy"
+    if strict and (problems := strict_context_problems(question)):
+        return Resolution(UNRESOLVED, rationale="strict temporal context required", missing=problems, validation_mode=mode)
     if (registry := _registry(question)) is not None:
+        registry.validation_mode = mode
         return registry
-    statements = _statements(question)
+    statements = _statements(question, strict=strict)
     candidate = _candidate(question, statements)
     differ = NUMBERS_DIFFER in candidate.signals
     changes = [(t, s) for s in statements if (t := _change_type(s)) is not None]
@@ -396,14 +421,15 @@ def resolve(question: Question) -> Resolution:
     unchanged = [s for s in statements if UNCHANGED in s.kinds and not s.changes and (s.old or same_names)]
     corrections = [s for s in statements if CORRECTION in s.kinds and REVISED in s.kinds and not s.changes]
     revised = [s for s in statements if REVISED in s.kinds and not s.changes and s not in corrections]
-    out = Resolution(UNRESOLVED, candidate=candidate)
+    out = Resolution(UNRESOLVED, candidate=candidate, validation_mode=mode)
 
     edge = _begun_or_ended(question, statements)
     if edge is not None:
         kind, statement = edge
         out.proposed, out.type, out.quotes = kind, kind, [("relationship", statement.passage)]
         side, keys = (question.new, question.new_sources) if kind == "NEW" else (question.old, question.old_sources)
-        definition = _definitions(question, keys or tuple(question.sources), side)
+        def_purpose = "new_definition" if kind == "NEW" else "old_definition"
+        definition = _definitions(question, keys or tuple(eligible_sources(question)), side, purpose=def_purpose)
         if definition is not None:
             out.quotes.append(("new_definition" if kind == "NEW" else "old_definition", definition))
         else:
@@ -455,8 +481,8 @@ def resolve(question: Question) -> Resolution:
             out.rationale = f"the issuer states a change ({kind}) and that the line is unchanged"
             return out
         out.quotes = [("relationship", s.passage) for s in deciding]
-        old_def = _definitions(question, question.old_sources, question.old)
-        new_def = _definitions(question, question.new_sources, question.new)
+        old_def = _definitions(question, question.old_sources, question.old, purpose="old_definition")
+        new_def = _definitions(question, question.new_sources, question.new, purpose="new_definition")
         # A sentence that states the before and the after defines a side only when it names that side's line.
         delta_old = next((s.passage for s in deciding if _DELTA.search(s.passage.text) and s.passage.reopened
                           and question.old.found_in(s.passage.text)), None)
