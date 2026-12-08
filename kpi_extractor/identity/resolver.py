@@ -31,7 +31,7 @@ from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
                          UNCHANGED, Line, Statement, core, find_definitions, find_group_statements, find_statements)
 from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
-from .temporal import eligible_sources, target_period_of, temporal_problem
+from .temporal import eligible_sources, strict_context_problems, target_period_of, temporal_problem
 
 DECIDER = f"resolver:{RESOLVER_VERSION}"
 ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
@@ -118,6 +118,7 @@ class Resolution:
     # Other relationships the issuer states at the same time (a rename beside a scope change, a reclassification beside
     # a redefinition): context recorded with the decision, never a second forced label.
     also: list[dict] = field(default_factory=list)
+    validation_mode: str = "legacy"             # "strict" only under explicit strict=True evaluation (F1)
     # The decided relationship's subject (the question's line: its kind and its part in a stated move), and the
     # relationships the same sentences state for the transition's other subjects.
     subject: dict = field(default_factory=dict)
@@ -155,11 +156,11 @@ def _change_type(statement: Statement) -> str | None:
     return None
 
 
-def _statements(question: Question, cutoff: str | None = None) -> list[Statement]:
+def _statements(question: Question, cutoff: str | None = None, *, strict: bool = False) -> list[Statement]:
     """Statements of the cutoff-eligible documents that print the new figures, then elsewhere those that name both
     lines (or a "formerly" footnote in a document whose table prints the new line), excluding wrong-period statements."""
-    sources = eligible_sources(question, cutoff)
-    has_target = target_period_of(question) is not None
+    sources = eligible_sources(question, cutoff, strict=strict)
+    has_target = strict or target_period_of(question) is not None
     found, seen = [], set()
     for key in question.new_sources + tuple(k for k in sources if k not in question.new_sources):
         source = sources.get(key)
@@ -169,7 +170,7 @@ def _statements(question: Question, cutoff: str | None = None) -> list[Statement
             if key not in question.new_sources and not statement.names_both and not _footnote_rename(statement, question):
                 continue
             if has_target and temporal_problem(statement.passage.text, "relationship", question, source,
-                                               statement.passage) is not None:
+                                               statement.passage, strict=strict) is not None:
                 continue
             identity = (normalize(statement.passage.text), statement.kinds)
             if identity not in seen:
@@ -399,11 +400,16 @@ def _also(kind: str, statements: list[Statement], renames: list[Statement]) -> l
     return out
 
 
-def resolve(question: Question) -> Resolution:
-    """The deterministic resolution of one question."""
+def resolve(question: Question, *, strict: bool = False) -> Resolution:
+    """The deterministic resolution of one question. Under strict=True (F1), missing/invalid cutoff or missing/conflicting
+    target_period fails closed and results carry validation_mode='strict'; legacy mode stays 'legacy'."""
+    mode = "strict" if strict else "legacy"
+    if strict and (problems := strict_context_problems(question)):
+        return Resolution(UNRESOLVED, rationale="strict temporal context required", missing=problems, validation_mode=mode)
     if (registry := _registry(question)) is not None:
+        registry.validation_mode = mode
         return registry
-    statements = _statements(question)
+    statements = _statements(question, strict=strict)
     candidate = _candidate(question, statements)
     differ = NUMBERS_DIFFER in candidate.signals
     changes = [(t, s) for s in statements if (t := _change_type(s)) is not None]
@@ -415,7 +421,7 @@ def resolve(question: Question) -> Resolution:
     unchanged = [s for s in statements if UNCHANGED in s.kinds and not s.changes and (s.old or same_names)]
     corrections = [s for s in statements if CORRECTION in s.kinds and REVISED in s.kinds and not s.changes]
     revised = [s for s in statements if REVISED in s.kinds and not s.changes and s not in corrections]
-    out = Resolution(UNRESOLVED, candidate=candidate)
+    out = Resolution(UNRESOLVED, candidate=candidate, validation_mode=mode)
 
     edge = _begun_or_ended(question, statements)
     if edge is not None:

@@ -228,7 +228,11 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
         if not _issuer(question, source):
             refused.append(f"A: {quote.purpose}: {quote.document} is another company's document")
             continue
-        if effective_cutoff is not None:
+        if effective_cutoff is None:
+            if strict:
+                refused.append(f"A: {quote.purpose}: strict validation requires an authoritative cutoff")
+                continue
+        else:
             status = disclosure_eligibility(source.disclosed_at, effective_cutoff)
             if status == INELIGIBLE:
                 refused.append(f"A: {quote.purpose}: {quote.document} was disclosed {source.disclosed_at}, after the "
@@ -508,7 +512,7 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
     cutoff = effective_cutoff_of(question, cutoff)  # type: ignore[assignment]
     report.context = context_of(question, cutoff)
     base = dict(method="model_assisted", missing=list(proposal.missing_evidence), questions=list(proposal.open_questions),
-                conflicting=list(proposal.conflicting_evidence))
+                conflicting=list(proposal.conflicting_evidence), validation_mode="strict" if strict else "legacy")
     if proposal.type == "UNCERTAIN":
         return Resolution(UNRESOLVED, rationale="the proposal abstains", **base), report
     authentic, report.authenticity = authenticate(proposal, question, cutoff, strict=strict)

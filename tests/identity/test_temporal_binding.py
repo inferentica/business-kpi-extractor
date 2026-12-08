@@ -424,3 +424,71 @@ def test_c3_no_default_calendar_directional_sufficiency_and_target_precedence():
     p_ref = Passage("w52", "text", {"block_id": "b0"}, "Widgets was realigned.", True, referenced_date="2025-05-11")
     b_ref = bind_passage_time("Widgets was realigned.", src_w52, None, p_ref)
     assert b_ref.tier == 3 and b_ref.period is not None and (b_ref.period.fiscal_year, b_ref.period.fiscal_period) == (2025, "Q3")
+
+
+# F1: Explicit strict vs legacy evaluation contract (no silent permissive fallback)
+def test_f1_strict_vs_legacy_contract_fails_closed_on_missing_or_invalid_context():
+    from kpi_extractor.identity.temporal import effective_cutoff_of
+    from kpi_extractor.identity.validation import validate_v2
+
+    old_doc = _doc("old", "The Widgets segment includes widget hardware.", disclosed_at="2025-02-01", role="old")
+    new_doc = _doc("new",
+                   "Effective Q1 2025, Widgets was redefined to include the Gadgets business.",
+                   "The Widgets segment includes widget hardware and Gadgets.",
+                   disclosed_at="2025-05-01", role="new")
+
+    # 1. Strict evaluation with no cutoff -> fails closed (eligible_sources={}, resolve UNRESOLVED, validate_v2 refused)
+    q_no_cutoff = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                           sources={"old": old_doc, "new": new_doc}, new_sources=("new",), old_sources=("old",),
+                           period={"fiscal_year": "2025", "fiscal_period": "Q1"}, measure="revenue", subject_kind="metric")
+    assert eligible_sources(q_no_cutoff, strict=True) == {}
+    res_no_cutoff = resolve(q_no_cutoff, strict=True)
+    assert res_no_cutoff.outcome == UNRESOLVED and res_no_cutoff.validation_mode == "strict"
+    assert any("cutoff" in m for m in res_no_cutoff.missing)
+    prop = _prop("REDEFINED", [
+        ("new", "Effective Q1 2025, Widgets was redefined to include the Gadgets business.", "relationship"),
+        ("old", "The Widgets segment includes widget hardware.", "old_definition"),
+        ("new", "The Widgets segment includes widget hardware and Gadgets.", "new_definition"),
+    ])
+    v_no_cutoff, rep_no_cutoff = validate_v2(prop, q_no_cutoff, strict=True)
+    assert v_no_cutoff.outcome != DECIDED and v_no_cutoff.validation_mode == "strict"
+    assert any("cutoff" in a for a in rep_no_cutoff.authenticity)
+
+    # 2. Strict evaluation with invalid/naive cutoff -> fails closed
+    q_bad_cutoff = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                            sources={"old": old_doc, "new": new_doc}, new_sources=("new",), old_sources=("old",),
+                            period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-05-01T10:00:00")
+    assert eligible_sources(q_bad_cutoff, strict=True) == {}
+    assert resolve(q_bad_cutoff, strict=True).outcome == UNRESOLVED
+
+    # 3. Strict evaluation with missing target period -> fails closed
+    q_no_period = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                           sources={"old": old_doc, "new": new_doc}, new_sources=("new",), old_sources=("old",),
+                           cutoff="2025-06-30")
+    assert resolve(q_no_period, strict=True).outcome == UNRESOLVED
+    assert temporal_problem("Effective Q1 2025, Widgets includes Gadgets.", "relationship", q_no_period, strict=True) is not None
+
+    # 4. Strict evaluation with insufficient disclosure precision (date-only same-day vs intraday cutoff) -> fails closed
+    q_imprecise = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                           sources={"old": old_doc, "new": new_doc}, new_sources=("new",), old_sources=("old",),
+                           period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-05-01T14:00:00Z")
+    assert "new" not in eligible_sources(q_imprecise, strict=True)
+    assert resolve(q_imprecise, strict=True).outcome == UNRESOLVED
+
+    # 5. Explicit legacy compatibility preserves legacy behavior and marks validation_mode == "legacy"
+    res_legacy = resolve(q_no_cutoff, strict=False)
+    assert (res_legacy.outcome, res_legacy.type, res_legacy.validation_mode) == (DECIDED, "REDEFINED", "legacy")
+    v_legacy, _ = validate_v2(prop, q_no_cutoff, strict=False)
+    assert v_legacy.validation_mode == "legacy"
+
+    # 6. Valid strict evaluation succeeds and marks validation_mode == "strict"
+    q_valid = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                       sources={"old": old_doc, "new": new_doc}, new_sources=("new",), old_sources=("old",),
+                       period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-06-30",
+                       measure="revenue", subject_kind="metric")
+    res_valid = resolve(q_valid, strict=True)
+    assert (res_valid.outcome, res_valid.type, res_valid.validation_mode) == (DECIDED, "REDEFINED", "strict")
+
+    # 7. Conflicting/widening cutoff arguments never widen authoritative cutoff
+    assert effective_cutoff_of(q_valid, "2026-12-31") == "2025-06-30"
+    assert effective_cutoff_of(q_valid, "2025-04-01") == "2025-04-01"

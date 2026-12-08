@@ -163,19 +163,45 @@ def target_period_conflict(question: Question, source: SourceText | None = None)
     return None
 
 
-def eligible_sources(question: Question, cutoff: str | TimestampValue | None = None, *,
-                     strict: bool = True) -> dict[str, SourceText]:
-    """Filter `question.sources` using 3-state `disclosure_eligibility`. Under strict=True (default), both INELIGIBLE
-    and UNKNOWN (missing, naive, unparseable, or date-only same-day vs intraday cutoff) fail closed."""
+def strict_context_problems(question: Question, cutoff: str | TimestampValue | None = None) -> list[str]:
+    """Mandatory temporal context checks for strict Phase 4 evaluation (F1); never silently falls back to legacy mode."""
+    problems: list[str] = []
     eff_cutoff = effective_cutoff_of(question, cutoff)
     if eff_cutoff is None:
-        return dict(question.sources)
+        problems.append("strict: authoritative cutoff is required")
+    else:
+        try:
+            ts = TimestampValue.parse(eff_cutoff)
+        except ValueError:
+            ts = None
+        if ts is None or ts.precision == "naive_datetime":
+            problems.append(f"strict: cutoff {eff_cutoff!r} is invalid or timezone-naive")
+    if (conflict := target_period_conflict(question)) is not None:
+        problems.append(f"strict: {conflict}")
+    elif target_period_of(question) is None:
+        problems.append("strict: target_period is required")
+    return problems
+
+
+def eligible_sources(question: Question, cutoff: str | TimestampValue | None = None, *,
+                     strict: bool = False) -> dict[str, SourceText]:
+    """Filter `question.sources` using 3-state `disclosure_eligibility` (C1, F1).
+    - Under strict=True: missing or invalid cutoff fails closed (returns {}).
+    - Under strict=False (explicit legacy compatibility): missing cutoff preserves sources; when cutoff is set,
+      only ELIGIBLE sources are returned (both INELIGIBLE and UNKNOWN fail closed)."""
+    eff_cutoff = effective_cutoff_of(question, cutoff)
+    if eff_cutoff is None:
+        return {} if strict else dict(question.sources)
+    if strict:
+        try:
+            c_ts = TimestampValue.parse(eff_cutoff)
+        except ValueError:
+            return {}
+        if c_ts is None or c_ts.precision == "naive_datetime":
+            return {}
     out: dict[str, SourceText] = {}
     for k, s in question.sources.items():
-        status = disclosure_eligibility(s.disclosed_at, eff_cutoff)
-        if status == ELIGIBLE:
-            out[k] = s
-        elif status == UNKNOWN and not strict and not s.disclosed_at:
+        if disclosure_eligibility(s.disclosed_at, eff_cutoff) == ELIGIBLE:
             out[k] = s
     return out
 
@@ -403,20 +429,24 @@ def _recast_problem(binding: TemporalBinding, target: FiscalWindow | None, quest
 
 
 def temporal_problem(text: str, purpose: str, question: Question, source: SourceText | None = None,
-                     passage: Passage | None = None, *, require_transition_binding: bool | None = None) -> str | None:
-    """Purpose-aware temporal validation across all quotation purposes; returns a refusal reason or None."""
+                     passage: Passage | None = None, *, require_transition_binding: bool | None = None,
+                     strict: bool = False) -> str | None:
+    """Purpose-aware temporal validation across all quotation purposes; returns a refusal reason or None.
+    Under strict=True, missing target_period and undated transition passages always fail closed (F1)."""
     if (conflict := target_period_conflict(question, source)) is not None:
         return f"{purpose}: {conflict}"
     target = target_period_of(question, source)
     binding = bind_passage_time(text, source, question, passage)
     if purpose == "recast":
         return _recast_problem(binding, target, question, source)
-    if target is None or binding.ambiguous:
-        return f"{purpose}: {binding.reason}" if binding.ambiguous else None
+    if binding.ambiguous:
+        return f"{purpose}: {binding.reason}"
+    if target is None:
+        return f"{purpose}: target_period is required under strict temporal validation" if strict else None
     if purpose in TRANSITION_PURPOSES:
-        strict = _has_phase4_context(question, source, passage) if require_transition_binding is None else require_transition_binding
+        need_binding = True if strict else (_has_phase4_context(question, source, passage) if require_transition_binding is None else require_transition_binding)
         if binding.period is None:
-            return f"{purpose}: undated passage cannot bind to {target.fiscal_year} {target.fiscal_period}" if strict else None
+            return f"{purpose}: undated passage cannot bind to {target.fiscal_year} {target.fiscal_period}" if need_binding else None
     elif purpose == "old_definition" and binding.period is not None:
         if _period_after(binding.period, target):
             return f"old_definition: dates itself to {binding.period.fiscal_year}, after {target.fiscal_year}"
