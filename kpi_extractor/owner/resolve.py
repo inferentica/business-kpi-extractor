@@ -413,7 +413,9 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
     columns = _columns(table, row)
     dated = {col: info for col, info in columns.items() if any(abs((day - end).days) <= 6 for day in info[0])}
     if instant:
-        picked = sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter"))
+        # A balance is the same at its date whatever span the column names: a year-to-date column holds it too (Dollar
+        # General's Store Activity table prints only 39-week columns, its ending store count among them).
+        picked = sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter", "ytd"))
     else:
         wanted = sorted(col for col, info in dated.items() if info[1] == duration)
         if wanted:
