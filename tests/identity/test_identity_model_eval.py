@@ -264,7 +264,8 @@ def folded_question() -> Question:
     old = SourceText("old", OLD.raw, OLD.url, disclosed_at="2025-05-01", meta={"company_id": "co_fixture", "role": "old"})
     new = SourceText("new", new.raw, new.url, disclosed_at="2026-05-01", meta={"company_id": "co_fixture", "role": "new"})
     return Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": new}, ("new",), ("old",),
-                    measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+                    measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric",
+                    cutoff="2026-06-30")
 
 
 def test_v2_with_the_verifier_shares_the_budget_reserves_less_and_stores_the_proposal(tmp_path):

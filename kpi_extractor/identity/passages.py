@@ -40,6 +40,9 @@ class Passage:
     locator: dict
     text: str
     reopened: bool = False
+    referenced_period: dict | None = None
+    referenced_date: str | None = None
+    temporal_tier: int | None = None
 
     def mentions(self) -> str:
         return normalize(self.text)
@@ -54,6 +57,8 @@ class SourceText:
     document_ref: str | None = None
     disclosed_at: str | None = None
     meta: dict = field(default_factory=dict)
+    reporting_period: dict | None = None
+    fiscal_year_end: str | None = None
 
     @functools.cached_property
     def sha256(self) -> str:
