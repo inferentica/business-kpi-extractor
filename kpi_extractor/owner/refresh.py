@@ -40,6 +40,7 @@ from ..documents.document import Document
 from ..domain.derivation import less, rounded
 from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
+from .line_cadence import quarterly_line_keys
 from .printed_fourth import PrintedFourths
 from .read_evidence import ReadEvidence
 from .year_rows import YearRows
@@ -124,8 +125,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
     def lines(self, annual: bool = False) -> dict[str, OwnerLine]:
         """The owner's lines: every (group, KPI) with an owner-decided quarter (or, `annual`, with owner-decided FY rows and
         no quarters: Dell's revenue by country, which only its 10-K gives). Nothing else is ever written to."""
-        quarterly = {f"{v['group_key']}.{v['kpi_key']}" for v in self.values if v.get("owner_decision")
-                     and v["fiscal_period"] != "FY"}
+        quarterly = quarterly_line_keys(self.values)  # a line with quarters long ago and years since is annual
         lines: dict[str, OwnerLine] = {}
         for value in self.values:
             key = f"{value['group_key']}.{value['kpi_key']}"
@@ -406,6 +406,12 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
                 if key not in existing and key not in quiet:
                     hand(line.group, line.kpi, "hand", f"its source is the quarter's report, and none is filed for "
                          f"{period.label}: read {line.template.get('kpi_label') or line.kpi} by hand")
+            elif docs.report is not None and report_source(mapping, docs.report) is None and mapping.release is None:
+                # Its source is in neither this period's report nor a release (RBC's efficiency ratio is in interim reports
+                # only): by hand, and it holds none of the group's other lines.
+                if key not in existing and key not in quiet:
+                    hand(line.group, line.kpi, "hand", f"its source is not in this period's report ({docs.report.form}) "
+                         f"nor in a release: read {line.template.get('kpi_label') or line.kpi} for {period.label} by hand")
             else:
                 waiting.add(key)
         applied, self._printed_holds, kept = self._printed_fourths(period, docs, chosen, lines, duration)
