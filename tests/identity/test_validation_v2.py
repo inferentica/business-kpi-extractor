@@ -32,7 +32,7 @@ def dated(source: SourceText, day: str, role: str) -> SourceText:
 OLD, NEW, LATE = dated(OLD, "2025-05-01", "old"), dated(NEW, "2026-05-01", "new"), dated(LATE, "2026-05-20", "new")
 QUESTION = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": NEW, "late": LATE},
                     ("new", "late"), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
-                    cutoff="2026-06-30")
+                    subject_kind="metric", cutoff="2026-06-30")
 FOLDED = "Beginning this quarter, the Gadgets accessories business was folded into Widgets."
 OLD_DEF = "The Widgets segment includes our widget hardware and repair services."
 NEW_DEF = "The Widgets segment includes our widget hardware, repair services and Gadgets accessories."
@@ -78,7 +78,7 @@ def test_reclassified_and_split_can_decide_when_definitions_are_established():
     new_doc = dated(synthetic("new", split_text, new_d), "2026-05-01", "new")
     q = Question("co_fixture", Line.of("Widgets"), Line.of("Home Widgets / Pro Widgets"), [],
                  {"old": OLD, "new": new_doc}, ("new",), ("old",), measure="revenue",
-                 period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+                 period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric", cutoff="2026-06-30")
     out, report = validate_v2(proposal("SPLIT", [("new", split_text, "relationship"),
                                                  ("old", old_d, "old_definition"),
                                                  ("new", new_d, "new_definition")]), q)
@@ -90,7 +90,8 @@ def test_reclassified_and_split_can_decide_when_definitions_are_established():
     moved_new = "Widgets includes our consumer and pro widget hardware."
     moved_doc = dated(synthetic("new", moved_text, moved_new), "2026-05-01", "new")
     q_move = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"new": moved_doc}, ("new",), (),
-                      measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+                      measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="entity",
+                      cutoff="2026-06-30")
     out_m, rep_m = validate_v2(proposal("RECLASSIFIED", [("new", moved_text, "relationship"),
                                                          ("new", moved_new, "new_definition")]), q_move)
     assert out_m.outcome == DECIDED and out_m.type == "RECLASSIFIED" and out_m.complete
@@ -217,7 +218,7 @@ def test_unknown_context_is_reported_and_blocks_a_model_decision_when_strict():
                     {k: SourceText(v.key, v.raw, v.url) for k, v in QUESTION.sources.items()}, ("new", "late"), ("old",))
     out, report = validate_v2(proposal(), bare, Scripted({"scope_change": yes()}))
     assert out.outcome != DECIDED
-    assert {k for k, v in report.context.items() if v == "unknown"} == {"issuer", "disclosure", "cutoff", "measure", "period"}
+    assert {k for k, v in report.context.items() if v == "unknown"} == {"issuer", "disclosure", "cutoff", "measure", "period", "subject_kind"}
     assert any("context unknown" in p for p in report.consistency)
     # Not strict (diagnostic runs only): the same unknowns are still reported, never counted as passed.
     out, report = validate_v2(proposal(), bare, Scripted({"scope_change": yes()}), strict=False)
@@ -271,7 +272,7 @@ def test_irrelevant_passages_are_excluded_without_blocking():
     q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [],
                  {"old": OLD, "new": dated(synthetic("new", *[t for d, t, _ in quotes if d == "new"]), "2026-05-01", "new")},
                  ("new",), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
-                 cutoff="2026-06-30")
+                 subject_kind="metric", cutoff="2026-06-30")
     out, report = validate_v2(proposal(quotes=quotes), q, Scripted({"scope_change": yes()}))
     assert out.outcome == DECIDED and report.contradictions == []
     assert any("does not name the line" in r for r in report.sufficiency) and any("operating income" in r for r in report.sufficiency)
@@ -281,7 +282,8 @@ def test_unaffected_wording_about_another_line_is_no_contradiction():
     text = "Beginning this quarter, the Gadgets business was folded into Widgets, and the Tools segment was not affected."
     doc = dated(synthetic("new", text, NEW_DEF), "2026-05-01", "new")
     q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": doc}, ("new",), ("old",),
-                 measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+                 measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric",
+                 cutoff="2026-06-30")
     quotes = [("new", text, "relationship"), ("old", OLD_DEF, "old_definition"), ("new", NEW_DEF, "new_definition")]
     out, report = validate_v2(proposal(quotes=quotes), q, Scripted({"scope_change": yes(text)}))
     assert report.contradictions == [] and out.outcome == DECIDED

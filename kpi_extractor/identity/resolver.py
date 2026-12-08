@@ -26,6 +26,7 @@ from ..registry.requests import RESOLVER_VERSION
 from ..registry.view import CONTINUOUS, RegistryView, covers, period_rank
 from .candidates import (COMPARATIVE, ISSUER_REFERENCE, NUMBERS_AGREE, NUMBERS_DIFFER, Candidate, Printed,
                          label_signals, number_signals)
+from .contracts import FiscalWindow, SubjectContext, TemporalContext
 from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
                          UNCHANGED, Line, Statement, core, find_definitions, find_group_statements, find_statements)
@@ -73,8 +74,15 @@ class Question:
     # What the question is about (owner ruling 2026-12-05): "metric" (a series' measure), "entity" (a business or activity
     # whose reporting membership may change), or None (a line, as the benchmarks ask: the line moved is RECLASSIFIED).
     subject_kind: str | None = None
-    # The decision's historical cutoff (YYYY-MM-DD): nothing disclosed after it may support a decision (validation v2).
+    # The decision's historical cutoff (YYYY-MM-DD or precise ISO timestamp): nothing disclosed after it may support a
+    # decision (validation v2 / P4-01).
     cutoff: str | None = None
+    # Shared Phase 4 contracts (P4-01): optional additive fields preserving existing callers.
+    temporal: TemporalContext | None = None
+    subject_context: SubjectContext | None = None
+    effective_period: FiscalWindow | dict | None = None
+    fiscal_year_end: str | None = None
+    canonical_metric: str | None = None
 
 
 @dataclass

@@ -34,6 +34,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from .contracts import MEASURE_FAMILIES, SUBJECT_KINDS, is_after_cutoff
 from .passages import Passage, SourceText
 from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, ProposedQuote, _locate, _names_both,
                         _same_definition, _wrong_measure, _wrong_period)
@@ -171,7 +172,7 @@ def _issuer(question: Question, source: SourceText) -> bool:
     return owner in (None, "", question.company_id)
 
 
-CONTEXT_CHECKS = ("issuer", "disclosure", "cutoff", "measure", "period", "source_roles")
+CONTEXT_CHECKS = ("issuer", "disclosure", "cutoff", "measure", "period", "source_roles", "subject_kind")
 
 
 def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
@@ -179,13 +180,22 @@ def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     never counted as passed; `validate_v2(strict=True)` refuses to accept a model decision while any is unknown."""
     sources = list(question.sources.values())
     roles = set(question.old_sources) != set(question.new_sources) or any((s.meta or {}).get("role") for s in sources)
+    sc = question.subject_context
+    measure_family = question.measure or (sc.measure_family if sc else None)
+    canonical_metric = question.canonical_metric or (sc.canonical_metric if sc else None)
+    measure_ok = bool(measure_family) and measure_family in MEASURE_FAMILIES and (
+        measure_family != "other_kpi" or bool(canonical_metric and canonical_metric.strip())
+    )
+    subject_kind = question.subject_kind or (sc.subject_kind if sc else None)
+    period = question.period or (question.temporal.target_period.to_dict() if question.temporal and question.temporal.target_period else None)
     known = {
         "issuer": bool(sources) and all((s.meta or {}).get("company_id") for s in sources),
         "disclosure": bool(sources) and all(s.disclosed_at for s in sources),
-        "cutoff": bool(cutoff or question.cutoff),
-        "measure": bool(question.measure) and question.measure in _MEASURE_FAMILIES,
-        "period": bool((question.period or {}).get("fiscal_year")),
+        "cutoff": bool(cutoff or question.cutoff or (question.temporal and question.temporal.cutoff)),
+        "measure": measure_ok,
+        "period": bool((period or {}).get("fiscal_year")),
         "source_roles": roles,
+        "subject_kind": subject_kind in SUBJECT_KINDS,
     }
     return {name: "checked" if known[name] else "unknown" for name in CONTEXT_CHECKS}
 
@@ -202,9 +212,9 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
         if not _issuer(question, source):
             refused.append(f"A: {quote.purpose}: {quote.document} is another company's document")
             continue
-        if cutoff and source.disclosed_at and source.disclosed_at[:10] > cutoff[:10]:
-            refused.append(f"A: {quote.purpose}: {quote.document} was disclosed {source.disclosed_at[:10]}, after the "
-                           f"cutoff {cutoff[:10]}")
+        if cutoff and source.disclosed_at and is_after_cutoff(source.disclosed_at, cutoff):
+            refused.append(f"A: {quote.purpose}: {quote.document} was disclosed {source.disclosed_at}, after the "
+                           f"cutoff {cutoff}")
             continue
         passage = _locate(quote, source)
         if passage is None:
@@ -400,8 +410,8 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
     days = sorted(filter(None, (question.sources[p.source].disclosed_at for _, p in quotes
                                 if p.source in question.sources)))
     report.known_from = days[-1] if days else None
-    if cutoff and report.known_from and report.known_from[:10] > cutoff[:10]:
-        problems.append(f"C: the decision would be known from {report.known_from[:10]}, after the cutoff")
+    if cutoff and report.known_from and is_after_cutoff(report.known_from, cutoff):
+        problems.append(f"C: the decision would be known from {report.known_from}, after the cutoff")
     if question.registry is not None and question.new_series is not None:
         related = getattr(question.registry, "related_measures", None)
         if callable(related):

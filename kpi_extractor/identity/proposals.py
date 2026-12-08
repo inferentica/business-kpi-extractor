@@ -21,6 +21,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..registry.view import TYPES
+from .contracts import MEASURES
 from .passages import Passage, SourceText, find_verbatim, normalize, reopen
 from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
 from .statements import (_OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE, SPLIT,
@@ -197,24 +198,19 @@ def _locate(quote: ProposedQuote, source: SourceText) -> Passage | None:
 
 
 # The measure a passage is about, when it names one: a quotation about operating income is no evidence for a revenue
-# series. Families only (no issuer wording).
-MEASURES = {
-    "revenue": r"\b(?:revenues?|net sales|sales|turnover)\b",
-    "operating_income": r"\b(?:operating (?:income|profit|loss)|segment (?:profit|income|operating income)|EBITD?A|"
-                        r"profit or loss)\b",
-    "assets": r"\b(?:assets|goodwill|intangibles?)\b",
-    "users": r"\b(?:users|subscribers|customers|accounts|DAUs?|MAUs?)\b",
-}
-_MEASURE = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items()}
+# series. Families only (`contracts.MEASURES`, OD-6). `other_kpi` has an empty pattern so it never matches arbitrarily.
+_MEASURE = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items() if pattern}
 # A year as a date ("fiscal 2025", "December 31, 2024"), not a standard's number ("ASU 2016-02").
 _YEAR = re.compile(r"(?<![\w-])(?<!ASU )(?<!ASU)(?<!No\. )((?:19|20)\d{2})(?![\w-])")
 
 
 def _wrong_measure(text: str, measure: str | None) -> str | None:
     """The other measure the passage is about, when the question's measure is known and the passage names only others."""
-    if not measure or measure not in _MEASURE:
+    if not measure or measure not in MEASURES:
         return None
     named = [name for name, pattern in _MEASURE.items() if pattern.search(text)]
+    if measure == "other_kpi":
+        return named[0] if named else None
     return None if not named or measure in named else named[0]
 
 
