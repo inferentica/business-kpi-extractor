@@ -26,6 +26,7 @@ from .passages import Passage, SourceText, find_verbatim, normalize, reopen
 from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
 from .statements import (_OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE, SPLIT,
                          UNCHANGED, core, defines, find_definitions, find_group_statements, kinds_of)
+from .temporal import eligible_sources, wrong_period_years
 
 PROVENANCES = ("synthetic", "recorded")
 PURPOSES = ("relationship", "continuity", "old_definition", "new_definition", "scope", "basis", "entity", "conflict",
@@ -128,6 +129,7 @@ def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -
     5. the table row labels that name a line (labels only: no figures).
     Each item names its document, locator, role and text; the validator reopens whatever a proposal quotes."""
     from .resolver import _statements      # the resolver's reading of the same documents
+    sources = eligible_sources(question)
     out, seen, size = [], set(), 0
 
     def add(key: str, locator: dict, text: str, role: str) -> bool:
@@ -151,25 +153,28 @@ def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -
                 if 0 <= i < len(sentences) and sentences[i][0] == sentences[index][0]]
 
     for statement in _statements(question):
-        source = question.sources[statement.passage.source]
+        if (source := sources.get(statement.passage.source)) is None:
+            continue
         if not add(source.key, statement.passage.locator, statement.passage.text, "statement"):
             return out
         for locator, text in neighbours(source, statement.passage):
             if not add(source.key, locator, text, "context"):
                 return out
-    for key in question.new_sources or tuple(question.sources):
-        if (source := question.sources.get(key)) is not None:
+    for key in question.new_sources or tuple(sources):
+        if (source := sources.get(key)) is not None:
             for statement in find_group_statements(source, question.old, question.new)[:3]:
                 if not add(key, statement.passage.locator, statement.passage.text, "breakdown_change"):
                     return out
     for side, line, keys in (("old", question.old, question.old_sources), ("new", question.new, question.new_sources)):
         # The old line as the earlier documents define it, the new line as the later ones do; elsewhere a definition
         # is only "a definition" of the line in that document (its document key says which).
-        for key in tuple(keys) + tuple(k for k in question.sources if k not in keys):
-            for passage in find_definitions(question.sources[key], line, limit=2):
+        for key in tuple(keys) + tuple(k for k in sources if k not in keys):
+            if (source := sources.get(key)) is None:
+                continue
+            for passage in find_definitions(source, line, limit=2):
                 if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition"):
                     return out
-    for key, source in question.sources.items():
+    for key, source in sources.items():
         taken = 0
         for block_id, index, sentence in source.sentences():
             if taken >= mentions:
@@ -180,7 +185,7 @@ def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -
                     taken += 1
                     if not add(key, source.sentence_passage(block_id, index, sentence).locator, sentence, "mention"):
                         return out
-    for key, source in question.sources.items():
+    for key, source in sources.items():
         for table_index, row_index, label, _ in source.rows():
             if question.old.found_in(label) or question.new.found_in(label):
                 if not add(key, {"table_index": table_index, "row_index": row_index, "row_label": label}, label, "row_label"):
@@ -200,8 +205,6 @@ def _locate(quote: ProposedQuote, source: SourceText) -> Passage | None:
 # The measure a passage is about, when it names one: a quotation about operating income is no evidence for a revenue
 # series. Families only (`contracts.MEASURES`, OD-6). `other_kpi` has an empty pattern so it never matches arbitrarily.
 _MEASURE = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items() if pattern}
-# A year as a date ("fiscal 2025", "December 31, 2024"), not a standard's number ("ASU 2016-02").
-_YEAR = re.compile(r"(?<![\w-])(?<!ASU )(?<!ASU)(?<!No\. )((?:19|20)\d{2})(?![\w-])")
 
 
 def _wrong_measure(text: str, measure: str | None) -> str | None:
@@ -215,14 +218,8 @@ def _wrong_measure(text: str, measure: str | None) -> str | None:
 
 
 def _wrong_period(text: str, period: dict | None) -> list[int]:
-    """The years a passage dates itself to when none is within a year of the question's fiscal year (a change of another
-    year is no evidence for this period)."""
-    try:
-        year = int(str((period or {}).get("fiscal_year") or ""))
-    except ValueError:
-        return []
-    years = sorted({int(y) for y in _YEAR.findall(text)})
-    return years if years and all(abs(y - year) > 1 for y in years) else []
+    """Years that conflict with `period` (delegated to `temporal.wrong_period_years`, no ±1 tolerance)."""
+    return wrong_period_years(text, period)
 
 
 def _names_both(text: str, question: Question) -> bool:
