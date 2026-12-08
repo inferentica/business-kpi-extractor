@@ -200,7 +200,7 @@ def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     )
     subject_kind = question.subject_kind or (sc.subject_kind if sc else None)
     period = question.period or (question.temporal.target_period.to_dict() if question.temporal and question.temporal.target_period else None)
-    effective_cutoff = cutoff or question.cutoff or (question.temporal.cutoff if question.temporal else None)
+    effective_cutoff = effective_cutoff_of(question, cutoff)
     known = {
         "issuer": bool(sources) and all((s.meta or {}).get("company_id") for s in sources),
         "disclosure": bool(sources) and all(_valid_ts(s.disclosed_at) for s in sources),
@@ -454,7 +454,10 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
                 if p.source in question.sources and question.sources[p.source].disclosed_at]
     parsed_days = []
     for raw in raw_days:
-        ts = TimestampValue.parse(raw)
+        try:
+            ts = TimestampValue.parse(raw)
+        except ValueError:
+            ts = None
         if ts is not None:
             key = (ts.day, ts.instant.timestamp() if ts.instant is not None else -1.0)
             parsed_days.append((key, raw))

@@ -12,7 +12,8 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from ..domain.fiscal import fiscal_label, nominal_quarter_end_before
-from .contracts import FiscalWindow, TimestampValue, fiscal_period_of_date, fiscal_window_for, is_after_cutoff
+from .contracts import (ELIGIBLE, INELIGIBLE, UNKNOWN, FiscalWindow, TimestampValue, disclosure_eligibility,
+                        fiscal_period_of_date, fiscal_window_for)
 
 if TYPE_CHECKING:
     from .passages import Passage, SourceText
@@ -61,60 +62,148 @@ class TemporalBinding:
     ambiguous: bool = False
 
 
-def _calendar_params(question: Question | None, source: SourceText | None) -> tuple[str, int, bool]:
+def _parse_own_ends(raw: object) -> tuple[date, ...]:
+    if not raw or not isinstance(raw, (list, tuple)):
+        return ()
+    out: list[date] = []
+    for item in raw:
+        if isinstance(item, date):
+            out.append(item)
+        elif isinstance(item, str):
+            try:
+                out.append(date.fromisoformat(item[:10]))
+            except ValueError:
+                pass
+    return tuple(out)
+
+
+def _calendar_params(question: Question | None, source: SourceText | None) -> tuple[str | None, int, bool, tuple[date, ...]]:
     meta = (source.meta or {}) if source else {}
     wins = [w for w in (
-        getattr(question, "effective_period", None) if question else None,
         question.temporal.target_period if question and question.temporal else None,
+        getattr(question, "effective_period", None) if question else None,
         question.temporal.effective_period if question and question.temporal else None,
     ) if isinstance(w, FiscalWindow)]
     fye = ((source.fiscal_year_end if source else None) or (question.fiscal_year_end if question else None)
-           or meta.get("fiscal_year_end") or next((w.fiscal_year_end for w in wins if w.fiscal_year_end), None) or "1231")
+           or meta.get("fiscal_year_end") or next((w.fiscal_year_end for w in wins if w.fiscal_year_end), None))
     offset = int(meta.get("year_offset") or next((w.year_offset for w in wins if w.year_offset), 0) or 0)
     w52 = bool(meta.get("is_52_53_week") or any(w.is_52_53_week for w in wins))
-    return str(fye), offset, w52
+    own_ends = _parse_own_ends(meta.get("own_ends"))
+    return (str(fye) if fye else None), offset, w52, own_ends
 
 
-def _window(spec: FiscalWindow | dict | str | None, fye: str, offset: int, w52: bool) -> FiscalWindow | None:
-    return fiscal_window_for(spec, fye, year_offset=offset, is_52_53_week=w52)
+def _window(spec: FiscalWindow | dict | str | None, fye: str | None, offset: int, w52: bool,
+            own_ends: tuple[date, ...] = ()) -> FiscalWindow | None:
+    return fiscal_window_for(spec, fye, year_offset=offset, is_52_53_week=w52, own_ends=own_ends)
+
+
+def _stricter_cutoff(a: TimestampValue | str, b: TimestampValue | str) -> TimestampValue | str:
+    """Return the stricter (earlier or more precise on same day) cutoff; preserve unparseable/naive values to fail closed."""
+    try:
+        pa = TimestampValue.parse(a)
+    except ValueError:
+        return a
+    try:
+        pb = TimestampValue.parse(b)
+    except ValueError:
+        return b
+    if pa is None or pa.precision == "naive_datetime":
+        return a
+    if pb is None or pb.precision == "naive_datetime":
+        return b
+    if pa.precision == "datetime" and pb.precision == "datetime":
+        return a if pa.instant <= pb.instant else b  # type: ignore[operator]
+    if pa.day != pb.day:
+        return a if pa.day < pb.day else b
+    # Same calendar day, mixed precision: intraday datetime is strictly tighter than end-of-day date-only.
+    return a if pa.precision == "datetime" else b
 
 
 def effective_cutoff_of(question: Question, cutoff: str | TimestampValue | None = None) -> TimestampValue | str | None:
-    return cutoff or question.cutoff or (question.temporal.cutoff if question.temporal else None)
+    """Resolve the strictest applicable cutoff; explicit arguments can tighten but never silently widen question cutoff."""
+    candidates = [c for c in (cutoff, question.cutoff, question.temporal.cutoff if question.temporal else None) if c is not None]
+    if not candidates:
+        return None
+    best = candidates[0]
+    for other in candidates[1:]:
+        best = _stricter_cutoff(best, other)
+    return best
 
 
 def target_period_of(question: Question, source: SourceText | None = None) -> FiscalWindow | None:
-    fye, offset, w52 = _calendar_params(question, source)
-    raw = (question.effective_period or question.period
-           or (question.temporal.target_period if question.temporal else None)
-           or (question.temporal.effective_period if question.temporal else None))
-    return _window(raw, fye, offset, w52)
+    """Resolve the target period with explicit TemporalContext.target_period taking precedence over legacy Question.period."""
+    fye, offset, w52, own_ends = _calendar_params(question, source)
+    raw = (
+        (question.temporal.target_period if question.temporal else None)
+        or question.effective_period
+        or (question.temporal.effective_period if question.temporal else None)
+        or question.period
+    )
+    return _window(raw, fye, offset, w52, own_ends)
 
 
-def eligible_sources(question: Question, cutoff: str | TimestampValue | None = None) -> dict[str, SourceText]:
-    """Filter `question.sources` by `disclosed_at <= effective_cutoff` before resolution and proposals."""
+def target_period_conflict(question: Question, source: SourceText | None = None) -> str | None:
+    """Return a refusal reason when multiple target/effective period fields on Question disagree."""
+    fye, offset, w52, own_ends = _calendar_params(question, source)
+    named = [
+        ("temporal.target_period", question.temporal.target_period if question.temporal else None),
+        ("effective_period", question.effective_period),
+        ("temporal.effective_period", question.temporal.effective_period if question.temporal else None),
+        ("period", question.period),
+    ]
+    parsed = [(name, _window(val, fye, offset, w52, own_ends)) for name, val in named if val is not None]
+    valid = [(name, w) for name, w in parsed if w is not None]
+    if len(valid) < 2:
+        return None
+    first_name, first_win = valid[0]
+    for other_name, other_win in valid[1:]:
+        if first_win.fiscal_year != other_win.fiscal_year or first_win.fiscal_period != other_win.fiscal_period:
+            return (f"conflicting target periods: {first_name}={first_win.fiscal_year} {first_win.fiscal_period} vs "
+                    f"{other_name}={other_win.fiscal_year} {other_win.fiscal_period}")
+    return None
+
+
+def eligible_sources(question: Question, cutoff: str | TimestampValue | None = None, *,
+                     strict: bool = True) -> dict[str, SourceText]:
+    """Filter `question.sources` using 3-state `disclosure_eligibility`. Under strict=True (default), both INELIGIBLE
+    and UNKNOWN (missing, naive, unparseable, or date-only same-day vs intraday cutoff) fail closed."""
     eff_cutoff = effective_cutoff_of(question, cutoff)
-    if not eff_cutoff:
+    if eff_cutoff is None:
         return dict(question.sources)
-    return {k: s for k, s in question.sources.items() if not (s.disclosed_at and is_after_cutoff(s.disclosed_at, eff_cutoff))}
+    out: dict[str, SourceText] = {}
+    for k, s in question.sources.items():
+        status = disclosure_eligibility(s.disclosed_at, eff_cutoff)
+        if status == ELIGIBLE:
+            out[k] = s
+        elif status == UNKNOWN and not strict and not s.disclosed_at:
+            out[k] = s
+    return out
 
 
-def _date_to_period(day: date, cue: str, fye: str, offset: int, w52: bool, target: FiscalWindow | None) -> FiscalWindow:
+def _date_to_period(day: date, cue: str, fye: str | None, offset: int, w52: bool, target: FiscalWindow | None,
+                    own_ends: tuple[date, ...] = ()) -> FiscalWindow | None:
+    if not fye:
+        return None
     if cue and re.search(_ENDED_CUE, cue, re.I):
         try:
             fy_str, fp = fiscal_label(day, fye, annual=bool(re.search(r"year|52|53", cue, re.I)), year_offset=offset)
-            return _window({"fiscal_year": fy_str, "fiscal_period": fp}, fye, offset, w52)  # type: ignore[return-value]
+            return _window({"fiscal_year": fy_str, "fiscal_period": fp}, fye, offset, w52, own_ends)
         except ValueError:
             pass
     if w52 and target and target.start_date and target.end_date and target.start_date <= day <= target.end_date:
-        return _window({"fiscal_year": target.fiscal_year, "fiscal_period": target.fiscal_period}, fye, offset, w52)  # type: ignore[return-value]
-    fy, fp = fiscal_period_of_date(day, fye, year_offset=offset)
-    return _window({"fiscal_year": fy, "fiscal_period": fp}, fye, offset, w52)  # type: ignore[return-value]
+        return _window({"fiscal_year": target.fiscal_year, "fiscal_period": target.fiscal_period}, fye, offset, w52, own_ends)
+    res = fiscal_period_of_date(day, fye, year_offset=offset, own_ends=own_ends)
+    if res is None:
+        return None
+    fy, fp = res
+    return _window({"fiscal_year": fy, "fiscal_period": fp}, fye, offset, w52, own_ends)
 
 
-def _extract_tier1(text: str, fye: str, offset: int, w52: bool, target: FiscalWindow | None) -> TemporalBinding | None:
+def _extract_tier1(text: str, fye: str | None, offset: int, w52: bool, target: FiscalWindow | None,
+                   own_ends: tuple[date, ...] = ()) -> TemporalBinding | None:
     masked = list(text)
     candidates: list[tuple[bool, bool, FiscalWindow, date | None, str]] = []
+    unresolved_dates: list[date] = []
 
     def mask(start: int, end: int) -> None:
         masked[start:end] = [" "] * (end - start)
@@ -129,8 +218,11 @@ def _extract_tier1(text: str, fye: str, offset: int, w52: bool, target: FiscalWi
         return bool(cue) or bool(_COORD_PREV.search(text[max(0, start - 30):start]))
 
     def record_date(day: date, cue: str, start: int, end: int) -> None:
-        win = _date_to_period(day, cue, fye, offset, w52, target)
-        candidates.append((has_cue(cue, start), is_bg(start, end), win, day, f"date {day.isoformat()}"))
+        win = _date_to_period(day, cue, fye, offset, w52, target, own_ends)
+        if win is not None:
+            candidates.append((has_cue(cue, start), is_bg(start, end), win, day, f"date {day.isoformat()}"))
+        else:
+            unresolved_dates.append(day)
         mask(start, end)
 
     for m in _DATE_MDY.finditer(text):
@@ -145,7 +237,7 @@ def _extract_tier1(text: str, fye: str, offset: int, w52: bool, target: FiscalWi
     for m in _QUARTER_EXPR.finditer("".join(masked)):
         q = (m["q"] or m["q3"] or _ORDINAL_Q[(m["ord"] or "").lower()]).upper()
         yr = int(m["y1"] or m["y2"] or m["y3"])
-        if (win := _window({"fiscal_year": yr, "fiscal_period": q}, fye, offset, w52)) is not None:
+        if (win := _window({"fiscal_year": yr, "fiscal_period": q}, fye, offset, w52, own_ends)) is not None:
             candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, None, f"explicit {yr} {q}"))
         mask(m.start(), m.end())
     for m in _STANDARD_CODE.finditer("".join(masked)):
@@ -153,10 +245,14 @@ def _extract_tier1(text: str, fye: str, offset: int, w52: bool, target: FiscalWi
     for pattern, label in ((_FISCAL_YEAR, "FY"), (_BARE_YEAR, "year ")):
         for m in pattern.finditer("".join(masked)):
             yr = int(m["year"])
-            if (win := _window({"fiscal_year": yr, "fiscal_period": "FY"}, fye, offset, w52)) is not None:
+            if (win := _window({"fiscal_year": yr, "fiscal_period": "FY"}, fye, offset, w52, own_ends)) is not None:
                 candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, None, f"explicit {label}{yr}"))
             mask(m.start(), m.end())
     if not candidates:
+        if unresolved_dates:
+            return TemporalBinding(5, None, unresolved_dates[0],
+                                   f"unresolved: calendar date {unresolved_dates[0].isoformat()} requires explicit fiscal_year_end",
+                                   ambiguous=True)
         return None
     non_bg = [c for c in candidates if not c[1]]
     if not non_bg and (_REL_QUARTER.search(text) or _REL_YEAR.search(text)):
@@ -171,48 +267,52 @@ def _extract_tier1(text: str, fye: str, offset: int, w52: bool, target: FiscalWi
 
 
 def _resolve_relative(rel_annual: bool, source: SourceText | None, question: Question | None,
-                      fye: str, offset: int, w52: bool) -> TemporalBinding | None:
+                      fye: str | None, offset: int, w52: bool, own_ends: tuple[date, ...] = ()) -> TemporalBinding | None:
     rp = (source.reporting_period if source else None) or (
         question.temporal.source_reporting_period if question and question.temporal else None
     )
     if rp is not None:
-        if (win := _window(rp, fye, offset, w52)) is None:
+        if (win := _window(rp, fye, offset, w52, own_ends)) is None:
             return None
         if rel_annual:
-            return TemporalBinding(2, _window({"fiscal_year": win.fiscal_year, "fiscal_period": "FY"}, fye, offset, w52),
+            return TemporalBinding(2, _window({"fiscal_year": win.fiscal_year, "fiscal_period": "FY"}, fye, offset, w52, own_ends),
                                    None, "relative fiscal year from reporting_period")
         if win.fiscal_period not in _QUARTERS:
             return TemporalBinding(5, None, None, "ambiguous: relative quarter in annual reporting_period", ambiguous=True)
         return TemporalBinding(2, win, None, "relative quarter from reporting_period")
-    if source and source.disclosed_at and (ts := TimestampValue.parse(source.disclosed_at)) is not None:
-        q_end = nominal_quarter_end_before(ts.day, fye)
+    if fye and source and source.disclosed_at and (ts := TimestampValue.parse(source.disclosed_at)) is not None:
+        q_end = nominal_quarter_end_before(ts.day, fye, own_ends=own_ends)
         fy_str, fp = fiscal_label(q_end, fye, annual=False, year_offset=offset)
         return TemporalBinding(2, _window({"fiscal_year": fy_str, "fiscal_period": "FY" if rel_annual else fp},
-                                          fye, offset, w52), None, "relative period from disclosed_at")
+                                          fye, offset, w52, own_ends), None, "relative period from disclosed_at")
     return None
 
 
 def bind_passage_time(text: str, source: SourceText | None = None, question: Question | None = None,
                       passage: Passage | None = None) -> TemporalBinding:
     """Resolve a passage's temporal anchor through the 5-tier hierarchy without inheriting `source.reporting_period`."""
-    fye, offset, w52 = _calendar_params(question, source)
+    fye, offset, w52, own_ends = _calendar_params(question, source)
     target = target_period_of(question, source) if question is not None else None
-    if (t1 := _extract_tier1(text, fye, offset, w52, target)) is not None:
+    if (t1 := _extract_tier1(text, fye, offset, w52, target, own_ends)) is not None:
         return t1
     is_rel_q, is_rel_y = bool(_REL_QUARTER.search(text)), bool(_REL_YEAR.search(text))
     if is_rel_q or is_rel_y:
         if is_rel_q and is_rel_y:
             return TemporalBinding(5, None, None, "ambiguous: conflicting relative quarter and year", ambiguous=True)
-        if (t2 := _resolve_relative(is_rel_y, source, question, fye, offset, w52)) is not None:
+        if (t2 := _resolve_relative(is_rel_y, source, question, fye, offset, w52, own_ends)) is not None:
             return t2
     sec_period = (passage.referenced_period if passage else None) or ((source.meta or {}).get("section_period") if source else None)
-    if sec_period is not None and (win := _window(sec_period, fye, offset, w52)) is not None:
+    if sec_period is not None and (win := _window(sec_period, fye, offset, w52, own_ends)) is not None:
         return TemporalBinding(3, win, None, "section/referenced period")
     if passage and passage.referenced_date and (ts := TimestampValue.parse(passage.referenced_date)) is not None:
-        fy, fp = fiscal_period_of_date(ts.day, fye, year_offset=offset)
-        return TemporalBinding(3, _window({"fiscal_year": fy, "fiscal_period": fp}, fye, offset, w52), ts.day, "passage referenced_date")
+        if fye is None:
+            return TemporalBinding(5, None, ts.day, "unresolved: referenced_date requires explicit fiscal_year_end", ambiguous=True)
+        res = fiscal_period_of_date(ts.day, fye, year_offset=offset, own_ends=own_ends)
+        if res is not None:
+            fy, fp = res
+            return TemporalBinding(3, _window({"fiscal_year": fy, "fiscal_period": fp}, fye, offset, w52, own_ends), ts.day, "passage referenced_date")
     ctx_period = (passage.locator or {}).get("context_period") if passage else None
-    if ctx_period is not None and (win := _window(ctx_period, fye, offset, w52)) is not None:
+    if ctx_period is not None and (win := _window(ctx_period, fye, offset, w52, own_ends)) is not None:
         return TemporalBinding(4, win, None, "locator context_period")
     return TemporalBinding(5, None, None, "undated: no explicit or contextual temporal binding")
 
@@ -225,14 +325,17 @@ _SUBPERIODS = {
 }
 
 
-def _periods_compatible(actual: FiscalWindow, target: FiscalWindow) -> bool:
+def _periods_compatible(actual: FiscalWindow, target: FiscalWindow, *, purpose: str = "relationship") -> bool:
+    """Directional, purpose-aware period compatibility:
+    - For transition purposes, coarser evidence (FY/H1/H2/9M) CANNOT establish a more precise target (Q1..Q4).
+    - For definition/continuity/recast purposes, an enclosing period (e.g. FY definition for Q1) is compatible."""
     if actual.fiscal_year != target.fiscal_year:
         return False
     a, t = actual.fiscal_period, target.fiscal_period
     if a == t:
         return True
-    if a == "FY" or t == "FY":
-        return True
+    if purpose in TRANSITION_PURPOSES:
+        return t in _SUBPERIODS and a in _SUBPERIODS[t]
     if a in _SUBPERIODS and t in _SUBPERIODS[a]:
         return True
     if t in _SUBPERIODS and a in _SUBPERIODS[t]:
@@ -272,8 +375,12 @@ def _has_phase4_context(question: Question, source: SourceText | None, passage: 
 def _recast_problem(binding: TemporalBinding, target: FiscalWindow | None, question: Question,
                     source: SourceText | None) -> str | None:
     cutoff = effective_cutoff_of(question)
-    if cutoff and source and source.disclosed_at and is_after_cutoff(source.disclosed_at, cutoff):
-        return f"recast: {source.key} was disclosed {source.disclosed_at}, after cutoff {getattr(cutoff, 'raw', cutoff)}"
+    if cutoff and source:
+        status = disclosure_eligibility(source.disclosed_at, cutoff)
+        if status == INELIGIBLE:
+            return f"recast: {source.key} was disclosed {source.disclosed_at}, after cutoff {getattr(cutoff, 'raw', cutoff)}"
+        if status == UNKNOWN:
+            return f"recast: {source.key} disclosure eligibility is unknown ({source.disclosed_at!r} vs cutoff {getattr(cutoff, 'raw', cutoff)!r})"
     tc = question.temporal
     obs = tc.observation_period if tc else None
     if obs is not None and tc is not None:
@@ -290,7 +397,7 @@ def _recast_problem(binding: TemporalBinding, target: FiscalWindow | None, quest
     if binding.period is not None and target is not None:
         if obs is not None and (_period_before(binding.period, obs) or _period_after(binding.period, target)):
             return f"recast: passage period {binding.period.fiscal_year} is outside {obs.fiscal_year}..{target.fiscal_year}"
-        if obs is None and not _periods_compatible(binding.period, target):
+        if obs is None and not _periods_compatible(binding.period, target, purpose="recast"):
             return f"recast: dates itself to {binding.period.fiscal_year} {binding.period.fiscal_period}, not {target.fiscal_year}"
     return None
 
@@ -298,6 +405,8 @@ def _recast_problem(binding: TemporalBinding, target: FiscalWindow | None, quest
 def temporal_problem(text: str, purpose: str, question: Question, source: SourceText | None = None,
                      passage: Passage | None = None, *, require_transition_binding: bool | None = None) -> str | None:
     """Purpose-aware temporal validation across all quotation purposes; returns a refusal reason or None."""
+    if (conflict := target_period_conflict(question, source)) is not None:
+        return f"{purpose}: {conflict}"
     target = target_period_of(question, source)
     binding = bind_passage_time(text, source, question, passage)
     if purpose == "recast":
@@ -311,14 +420,14 @@ def temporal_problem(text: str, purpose: str, question: Question, source: Source
     elif purpose == "old_definition" and binding.period is not None:
         if _period_after(binding.period, target):
             return f"old_definition: dates itself to {binding.period.fiscal_year}, after {target.fiscal_year}"
-        fye, offset, w52 = _calendar_params(question, source)
-        src_rp = _window(source.reporting_period, fye, offset, w52) if source and source.reporting_period else None
-        if (src_rp is not None and _periods_compatible(binding.period, src_rp)) or binding.period.fiscal_year in (
+        fye, offset, w52, own_ends = _calendar_params(question, source)
+        src_rp = _window(source.reporting_period, fye, offset, w52, own_ends) if source and source.reporting_period else None
+        if (src_rp is not None and _periods_compatible(binding.period, src_rp, purpose="old_definition")) or binding.period.fiscal_year in (
             target.fiscal_year, target.fiscal_year - 1
         ):
             return None
         return f"old_definition: dates itself to {binding.period.fiscal_year}, incompatible with {target.fiscal_year}"
-    if binding.period is not None and not _periods_compatible(binding.period, target):
+    if binding.period is not None and not _periods_compatible(binding.period, target, purpose=purpose):
         return (f"{purpose}: dates itself to {binding.period.fiscal_year} {binding.period.fiscal_period}, "
                 f"not {target.fiscal_year} {target.fiscal_period}")
     return None
@@ -331,4 +440,4 @@ def wrong_period_years(text: str, period: dict | FiscalWindow | None) -> list[in
     binding = bind_passage_time(text)
     if binding.ambiguous:
         return sorted({int(y) for y in re.findall(r"\b(?:19|20)\d{2}\b", text)}) or [target.fiscal_year]
-    return [binding.period.fiscal_year] if binding.period is not None and not _periods_compatible(binding.period, target) else []
+    return [binding.period.fiscal_year] if binding.period is not None and not _periods_compatible(binding.period, target, purpose="relationship") else []

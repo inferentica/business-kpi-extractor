@@ -169,7 +169,7 @@ def _statements(question: Question, cutoff: str | None = None) -> list[Statement
             if key not in question.new_sources and not statement.names_both and not _footnote_rename(statement, question):
                 continue
             if has_target and temporal_problem(statement.passage.text, "relationship", question, source,
-                                               statement.passage, require_transition_binding=False) is not None:
+                                               statement.passage) is not None:
                 continue
             identity = (normalize(statement.passage.text), statement.kinds)
             if identity not in seen:
@@ -291,8 +291,7 @@ def _definitions(question: Question, keys: tuple[str, ...], line: Line, *, purpo
     for key in keys:
         if (source := sources.get(key)) is not None:
             for passage in find_definitions(source, line):
-                if has_target and temporal_problem(passage.text, purpose, question, source, passage,
-                                                   require_transition_binding=False) is not None:
+                if has_target and temporal_problem(passage.text, purpose, question, source, passage) is not None:
                     continue
                 if passage.reopened:
                     return passage
@@ -307,7 +306,7 @@ def _group_statement(question: Question) -> tuple[str, Statement] | None:
         if (source := sources.get(key)) is not None:
             for statement in find_group_statements(source, question.old, question.new):
                 if has_target and temporal_problem(statement.passage.text, "scope", question, source,
-                                                   statement.passage, require_transition_binding=False) is not None:
+                                                   statement.passage) is not None:
                     continue
                 if (kind := _change_type(statement)) is not None:
                     return kind, statement

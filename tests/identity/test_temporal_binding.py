@@ -69,11 +69,13 @@ def test_no_plus_minus_one_year_tolerance_and_no_comparative_year_escape():
     comparative = "In fiscal 2023, Widgets was reorganized, and comparative 2025 results reflect this structure."
     assert _wrong_period(comparative, {"fiscal_year": "2025", "fiscal_period": "FY"}) == [2023]
 
-    # Same-year quarter mismatch fails; annual transition matches quarter target.
+    # Same-year quarter mismatch fails; coarser annual FY2025 does NOT establish a Q1 2025 transition (C3),
+    # whereas a Q1 2025 transition DOES cover an FY2025 target.
     q2_text = "Effective Q2 2025, Widgets includes Gadgets."
     assert _wrong_period(q2_text, {"fiscal_year": "2025", "fiscal_period": "Q1"}) == [2025]
     fy_text = "In fiscal 2025, Widgets includes Gadgets."
-    assert _wrong_period(fy_text, {"fiscal_year": "2025", "fiscal_period": "Q1"}) == []
+    assert _wrong_period(fy_text, {"fiscal_year": "2025", "fiscal_period": "Q1"}) == [2025]
+    assert _wrong_period(q2_text, {"fiscal_year": "2025", "fiscal_period": "FY"}) == []
 
 
 # 2. Undated historical reviews (Tier 5 fails closed; NEVER inherits source.reporting_period)
@@ -123,7 +125,12 @@ def test_relative_fiscal_period_expressions_resolve_via_tier2():
 
     b_y = bind_passage_time(y_text, src_q1, q)
     assert b_y.tier == 2 and b_y.period is not None and (b_y.period.fiscal_year, b_y.period.fiscal_period) == (2025, "FY")
-    assert temporal_problem(y_text, "relationship", q, src_q1) is None
+    # Coarser FY2025 statement cannot establish a Q1 2025 transition, but satisfies an FY2025 target or Q1 definition (C3).
+    assert temporal_problem(y_text, "relationship", q, src_q1) is not None
+    assert temporal_problem(y_text, "definition", q, src_q1) is None
+    q_fy = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), sources={"new": src_q1},
+                    new_sources=("new",), old_sources=(), period={"fiscal_year": "2025", "fiscal_period": "FY"})
+    assert temporal_problem(y_text, "relationship", q_fy, src_q1) is None
 
     # Wrong quarter on source reporting_period -> rejected; relative quarter in annual FY -> ambiguous fail-closed.
     assert temporal_problem(q_text, "relationship", q, src_q2) is not None
@@ -301,3 +308,119 @@ def test_ambiguous_or_missing_temporal_context_fails_closed_and_tiers_3_4():
     assert bind_passage_time(plain, src, q, p5).tier == 5
     assert temporal_problem(plain, "relationship", q, src, p5) is not None
     assert temporal_problem(plain, "relationship", q, None, p5, require_transition_binding=True) is not None
+
+
+# C1: 3-state disclosure eligibility, naive/mixed precision, and non-widening cutoff enforcement
+def test_c1_strict_disclosure_eligibility_and_non_widening_cutoff():
+    from kpi_extractor.identity.temporal import effective_cutoff_of
+    from kpi_extractor.identity.validation import validate_v2
+
+    prior = _doc("prior", "Effective Q1 2025, Widgets includes Gadgets.", disclosed_at="2025-04-30", role="new")
+    same_day_date = _doc("same_date", "Effective Q1 2025, Widgets includes Gadgets.", disclosed_at="2025-05-01", role="new")
+    naive_ts = _doc("naive", "Effective Q1 2025, Widgets includes Gadgets.", disclosed_at="2025-05-01T10:00:00", role="new")
+    missing_ts = _doc("missing", "Effective Q1 2025, Widgets includes Gadgets.", disclosed_at=None, role="new")
+    tz_ok = _doc("tz_ok", "Effective Q1 2025, Widgets includes Gadgets.", disclosed_at="2025-05-01T11:30:00-04:00", role="new")
+    tz_late = _doc("tz_late", "Effective Q1 2025, Widgets includes Gadgets.", disclosed_at="2025-05-01T13:30:00-04:00", role="new")
+
+    q = Question(
+        "co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+        sources={"prior": prior, "same_date": same_day_date, "naive": naive_ts, "missing": missing_ts, "tz_ok": tz_ok, "tz_late": tz_late},
+        new_sources=("prior", "same_date", "naive", "missing", "tz_ok", "tz_late"), old_sources=(),
+        measure="revenue", period={"fiscal_year": "2025", "fiscal_period": "Q1"},
+        subject_kind="metric", cutoff="2025-05-01T16:00:00Z",
+    )
+    elig = eligible_sources(q)
+    assert set(elig.keys()) == {"prior", "tz_ok"}
+
+    # Explicit wider cutoff must NEVER widen question's authoritative cutoff; tighter cutoff is allowed,
+    # including same-day intraday precision tightening and unparseable fail-closed preservation.
+    assert effective_cutoff_of(q, "2025-12-31T23:59:59Z") == "2025-05-01T16:00:00Z"
+    assert effective_cutoff_of(q, "2025-05-01T18:00:00Z") == "2025-05-01T16:00:00Z"
+    assert effective_cutoff_of(q, "2025-05-01T14:00:00Z") == "2025-05-01T14:00:00Z"
+    assert effective_cutoff_of(q, "2025-05-01") == "2025-05-01T16:00:00Z"
+    assert effective_cutoff_of(q, "2025-04-15") == "2025-04-15"
+    assert effective_cutoff_of(q, "not-a-timestamp") == "not-a-timestamp"
+    assert eligible_sources(q, "not-a-timestamp") == {}
+
+    # Strict validation refuses same-day date-only disclosure against intraday timestamp cutoff,
+    # and context_of marks naive datetime disclosures as unknown.
+    prop = _prop("REDEFINED", [("same_date", "Effective Q1 2025, Widgets includes Gadgets.", "relationship")])
+    _, report = validate_v2(prop, q, strict=True)
+    assert any("unknown" in r.lower() for r in report.authenticity)
+    assert report.context["disclosure"] == "unknown"
+
+
+# C2: No strict-mode bypass via require_transition_binding=False in deterministic resolver
+def test_c2_deterministic_resolver_fails_closed_on_undated_phase4_transition():
+    old_doc = _doc("old", "The Widgets segment includes widget hardware.", disclosed_at="2025-02-01", role="old",
+                   reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"})
+    undated_new = _doc("new",
+                       "Widgets was redefined to include the Gadgets business.",
+                       "The Widgets segment includes widget hardware and Gadgets.",
+                       disclosed_at="2025-05-01",
+                       reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"}, role="new")
+    tc = TemporalContext(
+        target_period=fiscal_window_for("FY2025-Q1", "1231"),
+        source_reporting_period=fiscal_window_for("FY2025-Q1", "1231"),
+        cutoff=TimestampValue.parse("2025-06-30"),
+    )
+    q_undated = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                         sources={"old": old_doc, "new": undated_new},
+                         new_sources=("new",), old_sources=("old",),
+                         measure="revenue", subject_kind="metric", temporal=tc, cutoff="2025-06-30")
+    res_undated = resolve(q_undated)
+    assert res_undated.outcome != DECIDED
+
+    dated_new = _doc("new",
+                     "Effective Q1 2025, Widgets was redefined to include the Gadgets business.",
+                     "The Widgets segment includes widget hardware and Gadgets.",
+                     disclosed_at="2025-05-01",
+                     reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"}, role="new")
+    q_dated = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"),
+                       sources={"old": old_doc, "new": dated_new},
+                       new_sources=("new",), old_sources=("old",),
+                       measure="revenue", subject_kind="metric", temporal=tc, cutoff="2025-06-30")
+    res_dated = resolve(q_dated)
+    assert (res_dated.outcome, res_dated.type) == (DECIDED, "REDEFINED")
+
+
+# C3: No silent "1231" default, directional period sufficiency, and target_period precedence/conflict
+def test_c3_no_default_calendar_directional_sufficiency_and_target_precedence():
+    from kpi_extractor.identity.temporal import target_period_conflict, target_period_of
+
+    # Missing fiscal_year_end: calendar date fails closed (never defaults to 1231), direct fiscal label still binds.
+    q_no_fye = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), sources={},
+                        new_sources=(), old_sources=(), period={"fiscal_year": "2025", "fiscal_period": "Q1"})
+    b_cal = bind_passage_time("Effective September 1, 2024, Widgets includes Gadgets.", None, q_no_fye)
+    assert b_cal.tier == 5 and b_cal.ambiguous is True and b_cal.period is None
+    assert temporal_problem("Effective September 1, 2024, Widgets includes Gadgets.", "relationship", q_no_fye) is not None
+
+    b_label = bind_passage_time("Effective Q1 2025, Widgets includes Gadgets.", None, q_no_fye)
+    assert b_label.tier == 1 and b_label.period is not None and (b_label.period.fiscal_year, b_label.period.fiscal_period) == (2025, "Q1")
+    assert temporal_problem("Effective Q1 2025, Widgets includes Gadgets.", "relationship", q_no_fye) is None
+
+    # TemporalContext.target_period takes precedence over legacy Question.period, never conflates observation_period,
+    # and flags conflicting target_period vs period.
+    tc_only = TemporalContext(
+        target_period=fiscal_window_for("FY2025-Q2"),
+        observation_period=fiscal_window_for("FY2024-Q2"),
+    )
+    q_tc = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), sources={},
+                    new_sources=(), old_sources=(), temporal=tc_only)
+    tp = target_period_of(q_tc)
+    assert tp is not None and (tp.fiscal_year, tp.fiscal_period) == (2025, "Q2")
+
+    q_conflict = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), sources={},
+                          new_sources=(), old_sources=(), temporal=tc_only,
+                          period={"fiscal_year": "2025", "fiscal_period": "Q1"})
+    tp_pref = target_period_of(q_conflict)
+    assert tp_pref is not None and (tp_pref.fiscal_year, tp_pref.fiscal_period) == (2025, "Q2")
+    assert target_period_conflict(q_conflict) is not None
+    assert temporal_problem("Effective Q2 2025, Widgets includes Gadgets.", "relationship", q_conflict) is not None
+
+    # Tier 3 passage.referenced_date with explicit fiscal_year_end and 52/53-week own_ends binds cleanly (no TypeError).
+    src_w52 = _doc("w52", "Widgets was realigned.", fiscal_year_end="0831",
+                   meta={"is_52_53_week": True, "own_ends": ["2025-05-11"]})
+    p_ref = Passage("w52", "text", {"block_id": "b0"}, "Widgets was realigned.", True, referenced_date="2025-05-11")
+    b_ref = bind_passage_time("Widgets was realigned.", src_w52, None, p_ref)
+    assert b_ref.tier == 3 and b_ref.period is not None and (b_ref.period.fiscal_year, b_ref.period.fiscal_period) == (2025, "Q3")
