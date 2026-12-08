@@ -112,7 +112,9 @@ def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, Sourc
                 roles[key] = meta["role"]
             if key in sources or key in missing:
                 continue
-            found = sorted(root.glob(f"*/{accession}/{name}")) + sorted(root.glob(f"identity*/*/{accession}/{name}"))
+            found = (sorted(root.glob(f"*/{accession}/{name}"))
+                     + sorted(root.glob(f"identity*/*/{accession}/{name}"))
+                     + sorted(root.glob(f"holdout*/*/{accession}/{name}")))
             if found:
                 sources[key] = SourceText(key, found[0].read_bytes(), str(found[0]), disclosed_at=meta.get("filed"),
                                           meta={k: v for k, v in (("company_id", company), ("cik", case.get("cik")),

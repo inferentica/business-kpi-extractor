@@ -1,0 +1,747 @@
+{
+  "schema": "quotiva.p4_05.cross_language_requests.v1",
+  "validator_version": "identity-validation-v2.2",
+  "cases": [
+    {
+      "name": "strict_redefined_metric",
+      "expected_outcome": "accepted",
+      "expected_type": "REDEFINED",
+      "request": {
+        "contract_version": 2,
+        "operation_id": "model-boundary:xlang-redefined-metric",
+        "actor": {
+          "kind": "extractor",
+          "ref": "identity-model-eval"
+        },
+        "relationships": [
+          {
+            "relationship_id": "0e22c301-2450-5008-8962-c4ffe3f8b61d",
+            "type": "REDEFINED",
+            "company_id": "co_hz6dfcnr2t",
+            "from_series": [
+              {
+                "group_key": "segments",
+                "kpi_key": "cloud"
+              }
+            ],
+            "to_series": [
+              {
+                "group_key": "segments",
+                "kpi_key": "cloud"
+              }
+            ],
+            "evidence_ids": [
+              "&q1",
+              "&q2",
+              "&q3"
+            ],
+            "decided_by": "model:xlang-redef",
+            "rule_version": "p3-1",
+            "effective_from": {
+              "fiscal_year": "2026",
+              "fiscal_period": "Q1"
+            },
+            "decision": {
+              "method": "model_assisted",
+              "rationale": "",
+              "subject": {
+                "kind": "metric",
+                "measure": "revenue",
+                "group_key": "segments",
+                "old_labels": [
+                  "Cloud"
+                ],
+                "new_labels": [
+                  "Cloud"
+                ]
+              },
+              "boundary_scope": "evaluation_harness_synthetic_company_and_keys"
+            },
+            "context": {
+              "from": {
+                "definition_ref": "def:co_hz6dfcnr2t:segments:cloud:1",
+                "basis_ref": "basis:co_hz6dfcnr2t:segments:1"
+              },
+              "to": {
+                "definition_ref": "def:co_hz6dfcnr2t:segments:cloud:2",
+                "basis_ref": "basis:co_hz6dfcnr2t:segments:2"
+              },
+              "measure": "revenue",
+              "subject_kind": "metric",
+              "cutoff": "2026-06-30"
+            }
+          }
+        ],
+        "source_documents": [
+          {
+            "document_ref": "doc_08d229392d4e8146135c8d0d783a3ed7f7fe56e772e13438fa72813d5beaa8dc",
+            "company_id": "co_hz6dfcnr2t",
+            "cik": "9999000001",
+            "accession": "0000000000-25-000601",
+            "document": "old.htm",
+            "document_type": "filing_document",
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/9999000001/000000000025000601/old.htm",
+            "content_sha256": "32917d3023e188eda2c582f6aed6097b5c835d3305ae596f52a725ab90361e25",
+            "byte_length": 83,
+            "capture": "download",
+            "disclosed_at": "2025-05-01",
+            "disclosed_precision": "date",
+            "disclosed_basis": "filing_date",
+            "ingested_precision": "unknown"
+          },
+          {
+            "document_ref": "doc_be16376de82bb693724bfb5d9c241c2524f959c27e124023af89c0655e4a36c6",
+            "company_id": "co_hz6dfcnr2t",
+            "cik": "9999000001",
+            "accession": "0000000000-26-000602",
+            "document": "new.htm",
+            "document_type": "filing_document",
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/9999000001/000000000026000602/new.htm",
+            "content_sha256": "3a3198f732a049b59b26f95cf492729dffbababc0eab747432e3a554a3255f36",
+            "byte_length": 196,
+            "capture": "download",
+            "disclosed_at": "2026-05-01",
+            "disclosed_precision": "date",
+            "disclosed_basis": "filing_date",
+            "ingested_precision": "unknown"
+          }
+        ],
+        "decision_evidence": [
+          {
+            "ref": "q1",
+            "company_id": "co_hz6dfcnr2t",
+            "kind": "text",
+            "purpose": "relationship",
+            "document_ref": "doc_be16376de82bb693724bfb5d9c241c2524f959c27e124023af89c0655e4a36c6",
+            "quote": "Effective Q1 2026, the Cloud segment was redefined to include managed AI services.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "1bcd8536f294ec2fc5d034cba0920c31f44ecf85d9ee8ac532733bee7d3e1f30",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          },
+          {
+            "ref": "q2",
+            "company_id": "co_hz6dfcnr2t",
+            "kind": "text",
+            "purpose": "old_definition",
+            "document_ref": "doc_08d229392d4e8146135c8d0d783a3ed7f7fe56e772e13438fa72813d5beaa8dc",
+            "quote": "The Cloud segment includes infrastructure hosting.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "033095b7666f0df5a305980aa99748e6dcb15d6e815ea8a995a910a43c300d68",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          },
+          {
+            "ref": "q3",
+            "company_id": "co_hz6dfcnr2t",
+            "kind": "text",
+            "purpose": "new_definition",
+            "document_ref": "doc_be16376de82bb693724bfb5d9c241c2524f959c27e124023af89c0655e4a36c6",
+            "quote": "The Cloud segment includes infrastructure hosting and managed AI services.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "1bcd8536f294ec2fc5d034cba0920c31f44ecf85d9ee8ac532733bee7d3e1f30",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          }
+        ],
+        "entities": [
+          {
+            "company_id": "co_hz6dfcnr2t",
+            "entity_key": "cloud",
+            "kind": "segment",
+            "evidence_ids": [
+              "&q2"
+            ],
+            "description": "Cloud"
+          }
+        ],
+        "metrics": [
+          {
+            "company_id": "co_hz6dfcnr2t",
+            "metric_key": "cloud_revenue",
+            "entity_key": "cloud",
+            "measure": "revenue",
+            "measure_type": "amount",
+            "evidence_ids": [
+              "&q2"
+            ],
+            "description": "Cloud (revenue)"
+          }
+        ],
+        "definitions": [
+          {
+            "definition_ref": "def:co_hz6dfcnr2t:segments:cloud:1",
+            "company_id": "co_hz6dfcnr2t",
+            "group_key": "segments",
+            "kpi_key": "cloud",
+            "version": 1,
+            "metric_key": "cloud_revenue",
+            "description": "The Cloud segment includes infrastructure hosting.",
+            "terms": {
+              "measure": "revenue",
+              "subject_kind": "metric",
+              "label": "Cloud"
+            },
+            "evidence_ids": [
+              "&q2"
+            ]
+          },
+          {
+            "definition_ref": "def:co_hz6dfcnr2t:segments:cloud:2",
+            "company_id": "co_hz6dfcnr2t",
+            "group_key": "segments",
+            "kpi_key": "cloud",
+            "version": 2,
+            "metric_key": "cloud_revenue",
+            "description": "The Cloud segment includes infrastructure hosting and managed AI services.",
+            "terms": {
+              "measure": "revenue",
+              "subject_kind": "metric",
+              "label": "Cloud"
+            },
+            "evidence_ids": [
+              "&q3"
+            ],
+            "effective_from": {
+              "fiscal_year": "2026",
+              "fiscal_period": "Q1"
+            }
+          }
+        ],
+        "bases": [
+          {
+            "basis_ref": "basis:co_hz6dfcnr2t:segments:1",
+            "company_id": "co_hz6dfcnr2t",
+            "group_key": "segments",
+            "label": "original",
+            "terms": {
+              "measure": "revenue",
+              "structure": "original"
+            },
+            "evidence_ids": [
+              "&q2"
+            ]
+          },
+          {
+            "basis_ref": "basis:co_hz6dfcnr2t:segments:2",
+            "company_id": "co_hz6dfcnr2t",
+            "group_key": "segments",
+            "label": "recast",
+            "terms": {
+              "measure": "revenue",
+              "structure": "recast"
+            },
+            "evidence_ids": [
+              "&q3"
+            ],
+            "effective_from": {
+              "fiscal_year": "2026",
+              "fiscal_period": "Q1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "strict_renamed_metric",
+      "expected_outcome": "accepted",
+      "expected_type": "RENAMED",
+      "request": {
+        "contract_version": 2,
+        "operation_id": "model-boundary:xlang-renamed-metric",
+        "actor": {
+          "kind": "extractor",
+          "ref": "identity-model-eval"
+        },
+        "relationships": [
+          {
+            "relationship_id": "67bb83f9-396d-547b-8335-8995767b57c8",
+            "type": "RENAMED",
+            "company_id": "co_t3bx6fhd6g",
+            "from_series": [
+              {
+                "group_key": "segments",
+                "kpi_key": "alpha"
+              }
+            ],
+            "to_series": [
+              {
+                "group_key": "segments",
+                "kpi_key": "beta"
+              }
+            ],
+            "evidence_ids": [
+              "&q1",
+              "&q2"
+            ],
+            "decided_by": "model:xlang-ren",
+            "rule_version": "p3-1",
+            "effective_from": {
+              "fiscal_year": "2026",
+              "fiscal_period": "Q1"
+            },
+            "decision": {
+              "method": "model_assisted",
+              "rationale": "",
+              "subject": {
+                "kind": "metric",
+                "measure": "revenue",
+                "group_key": "segments",
+                "old_labels": [
+                  "Alpha"
+                ],
+                "new_labels": [
+                  "Beta"
+                ]
+              },
+              "boundary_scope": "evaluation_harness_synthetic_company_and_keys"
+            },
+            "context": {
+              "from": {
+                "basis_ref": "basis:co_t3bx6fhd6g:segments:1"
+              },
+              "to": {
+                "basis_ref": "basis:co_t3bx6fhd6g:segments:1"
+              },
+              "measure": "revenue",
+              "subject_kind": "metric",
+              "cutoff": "2026-06-30"
+            }
+          }
+        ],
+        "source_documents": [
+          {
+            "document_ref": "doc_99d9976c3cfc90d02d6bf1b78c8dbdfc968abc629f14a80718efde951e017582",
+            "company_id": "co_t3bx6fhd6g",
+            "cik": "9999000002",
+            "accession": "0000000000-26-000603",
+            "document": "ren.htm",
+            "document_type": "filing_document",
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/9999000002/000000000026000603/ren.htm",
+            "content_sha256": "64b2c6c8a79cd2f1738b98f9dee84998cf388c6d5ca532cdb1e9e3f7c88eee38",
+            "byte_length": 149,
+            "capture": "download",
+            "disclosed_at": "2026-05-01",
+            "disclosed_precision": "date",
+            "disclosed_basis": "filing_date",
+            "ingested_precision": "unknown"
+          }
+        ],
+        "decision_evidence": [
+          {
+            "ref": "q1",
+            "company_id": "co_t3bx6fhd6g",
+            "kind": "text",
+            "purpose": "relationship",
+            "document_ref": "doc_99d9976c3cfc90d02d6bf1b78c8dbdfc968abc629f14a80718efde951e017582",
+            "quote": "Effective Q1 2026, we renamed Alpha to Beta.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "09f8d7477c4a6fd4746f34aea1af3a97df08d8a029c08f9a771a39d304e6d6b9",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          },
+          {
+            "ref": "q2",
+            "company_id": "co_t3bx6fhd6g",
+            "kind": "text",
+            "purpose": "continuity",
+            "document_ref": "doc_99d9976c3cfc90d02d6bf1b78c8dbdfc968abc629f14a80718efde951e017582",
+            "quote": "The composition and measurement basis of Beta remained unchanged.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "09f8d7477c4a6fd4746f34aea1af3a97df08d8a029c08f9a771a39d304e6d6b9",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          }
+        ],
+        "entities": [
+          {
+            "company_id": "co_t3bx6fhd6g",
+            "entity_key": "alpha",
+            "kind": "segment",
+            "evidence_ids": [
+              "&q1",
+              "&q2"
+            ],
+            "description": "Alpha"
+          },
+          {
+            "company_id": "co_t3bx6fhd6g",
+            "entity_key": "beta",
+            "kind": "segment",
+            "evidence_ids": [
+              "&q1",
+              "&q2"
+            ],
+            "description": "Beta"
+          }
+        ],
+        "metrics": [
+          {
+            "company_id": "co_t3bx6fhd6g",
+            "metric_key": "alpha_revenue",
+            "entity_key": "alpha",
+            "measure": "revenue",
+            "measure_type": "amount",
+            "evidence_ids": [
+              "&q1",
+              "&q2"
+            ],
+            "description": "Alpha (revenue)"
+          },
+          {
+            "company_id": "co_t3bx6fhd6g",
+            "metric_key": "beta_revenue",
+            "entity_key": "beta",
+            "measure": "revenue",
+            "measure_type": "amount",
+            "evidence_ids": [
+              "&q1",
+              "&q2"
+            ],
+            "description": "Beta (revenue)"
+          }
+        ],
+        "bases": [
+          {
+            "basis_ref": "basis:co_t3bx6fhd6g:segments:1",
+            "company_id": "co_t3bx6fhd6g",
+            "group_key": "segments",
+            "label": "original",
+            "terms": {
+              "measure": "revenue",
+              "structure": "original"
+            },
+            "evidence_ids": [
+              "&q1",
+              "&q2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "strict_redefined_entity",
+      "expected_outcome": "accepted",
+      "expected_type": "REDEFINED",
+      "request": {
+        "contract_version": 2,
+        "operation_id": "model-boundary:xlang-redefined-entity",
+        "actor": {
+          "kind": "extractor",
+          "ref": "identity-model-eval"
+        },
+        "relationships": [
+          {
+            "relationship_id": "eac29783-013f-54af-a3b2-9c3e87912666",
+            "type": "REDEFINED",
+            "company_id": "co_40ym5vv32w",
+            "from_series": [],
+            "to_series": [],
+            "evidence_ids": [
+              "&q1",
+              "&q2",
+              "&q3"
+            ],
+            "decided_by": "model:xlang-redef",
+            "rule_version": "p3-1",
+            "effective_from": {
+              "fiscal_year": "2026",
+              "fiscal_period": "Q1"
+            },
+            "decision": {
+              "method": "model_assisted",
+              "rationale": "",
+              "subject": {
+                "kind": "entity",
+                "measure": "revenue",
+                "group_key": "segments",
+                "old_labels": [
+                  "Cloud"
+                ],
+                "new_labels": [
+                  "Cloud"
+                ]
+              },
+              "boundary_scope": "evaluation_harness_synthetic_company_and_keys"
+            },
+            "from_entities": [
+              "ent_dc1faaeb32529d0b17338457bcefda91"
+            ],
+            "to_entities": [
+              "ent_dc1faaeb32529d0b17338457bcefda91"
+            ],
+            "context": {
+              "measure": "revenue",
+              "subject_kind": "entity",
+              "cutoff": "2026-06-30"
+            }
+          }
+        ],
+        "source_documents": [
+          {
+            "document_ref": "doc_f1c84542f64cc61cfe62d3816d0262d8e8ce449202d24a026b639cd50bd11eda",
+            "company_id": "co_40ym5vv32w",
+            "cik": "9999000003",
+            "accession": "0000000000-25-000601",
+            "document": "old.htm",
+            "document_type": "filing_document",
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/9999000003/000000000025000601/old.htm",
+            "content_sha256": "32917d3023e188eda2c582f6aed6097b5c835d3305ae596f52a725ab90361e25",
+            "byte_length": 83,
+            "capture": "download",
+            "disclosed_at": "2025-05-01",
+            "disclosed_precision": "date",
+            "disclosed_basis": "filing_date",
+            "ingested_precision": "unknown"
+          },
+          {
+            "document_ref": "doc_9c290947824bd08aa0fdc7b0eaed34185e8f43ab90194e82bb31a4aa0bb0f8ec",
+            "company_id": "co_40ym5vv32w",
+            "cik": "9999000003",
+            "accession": "0000000000-26-000602",
+            "document": "new.htm",
+            "document_type": "filing_document",
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/9999000003/000000000026000602/new.htm",
+            "content_sha256": "3a3198f732a049b59b26f95cf492729dffbababc0eab747432e3a554a3255f36",
+            "byte_length": 196,
+            "capture": "download",
+            "disclosed_at": "2026-05-01",
+            "disclosed_precision": "date",
+            "disclosed_basis": "filing_date",
+            "ingested_precision": "unknown"
+          }
+        ],
+        "decision_evidence": [
+          {
+            "ref": "q1",
+            "company_id": "co_40ym5vv32w",
+            "kind": "text",
+            "purpose": "relationship",
+            "document_ref": "doc_9c290947824bd08aa0fdc7b0eaed34185e8f43ab90194e82bb31a4aa0bb0f8ec",
+            "quote": "Effective Q1 2026, the Cloud segment was redefined to include managed AI services.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "1bcd8536f294ec2fc5d034cba0920c31f44ecf85d9ee8ac532733bee7d3e1f30",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          },
+          {
+            "ref": "q2",
+            "company_id": "co_40ym5vv32w",
+            "kind": "text",
+            "purpose": "old_definition",
+            "document_ref": "doc_f1c84542f64cc61cfe62d3816d0262d8e8ce449202d24a026b639cd50bd11eda",
+            "quote": "The Cloud segment includes infrastructure hosting.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "033095b7666f0df5a305980aa99748e6dcb15d6e815ea8a995a910a43c300d68",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          },
+          {
+            "ref": "q3",
+            "company_id": "co_40ym5vv32w",
+            "kind": "text",
+            "purpose": "new_definition",
+            "document_ref": "doc_9c290947824bd08aa0fdc7b0eaed34185e8f43ab90194e82bb31a4aa0bb0f8ec",
+            "quote": "The Cloud segment includes infrastructure hosting and managed AI services.",
+            "locator": {
+              "block_index": 0,
+              "block_sha256": "1bcd8536f294ec2fc5d034cba0920c31f44ecf85d9ee8ac532733bee7d3e1f30",
+              "block_id": "P0"
+            },
+            "completeness": "reproducible",
+            "verification": {
+              "reopened": true,
+              "reader": "identity-statements"
+            },
+            "reader": "identity-statements",
+            "reader_version": "p3-1"
+          }
+        ],
+        "entities": [
+          {
+            "company_id": "co_40ym5vv32w",
+            "entity_key": "cloud",
+            "kind": "business_unit",
+            "evidence_ids": [
+              "&q2"
+            ],
+            "description": "Cloud"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unsupported_held_uncertain",
+      "expected_outcome": "accepted",
+      "expected_type": "UNCERTAIN",
+      "request": {
+        "contract_version": 2,
+        "operation_id": "model-boundary:xlang-unsupported-hold",
+        "actor": {
+          "kind": "extractor",
+          "ref": "identity-model-eval"
+        },
+        "relationships": [
+          {
+            "relationship_id": "9004705e-c9b0-5820-851e-874b055647b5",
+            "type": "UNCERTAIN",
+            "company_id": "co_9zqq42cyzn",
+            "from_series": [
+              {
+                "group_key": "segments",
+                "kpi_key": "cloud"
+              }
+            ],
+            "to_series": [
+              {
+                "group_key": "segments",
+                "kpi_key": "cloud"
+              }
+            ],
+            "evidence_ids": [],
+            "decided_by": "resolver:p3-1",
+            "rule_version": "p3-1",
+            "effective_from": {
+              "fiscal_year": "2026",
+              "fiscal_period": "Q1"
+            },
+            "decision": {
+              "method": "model_assisted",
+              "rationale": "proposal not accepted: unchanged not established",
+              "missing": [
+                "unchanged"
+              ],
+              "subject": {
+                "kind": "metric",
+                "measure": "revenue",
+                "group_key": "segments",
+                "old_labels": [
+                  "Cloud"
+                ],
+                "new_labels": [
+                  "Cloud"
+                ]
+              },
+              "boundary_scope": "evaluation_harness_synthetic_company_and_keys"
+            },
+            "context": {
+              "from": {},
+              "to": {},
+              "measure": "revenue",
+              "subject_kind": "metric",
+              "cutoff": "2026-06-30"
+            }
+          }
+        ],
+        "candidates": [
+          {
+            "company_id": "co_9zqq42cyzn",
+            "kind": "identity",
+            "signature": {
+              "group_key": "segments",
+              "kpi_key": "cloud",
+              "predecessors": [
+                {
+                  "group_key": "segments",
+                  "kpi_key": "cloud"
+                }
+              ]
+            },
+            "summary": {
+              "outcome": "unresolved",
+              "proposed": "SAME",
+              "signals": [],
+              "missing": [
+                "unchanged"
+              ],
+              "conflicting": [],
+              "questions": []
+            },
+            "ref": "c1"
+          }
+        ],
+        "source_documents": [
+          {
+            "document_ref": "doc_cf4f1046cb779e317df7ec13e182889838596a760a4b2bc4844748d80be26c14",
+            "company_id": "co_9zqq42cyzn",
+            "cik": "9999000004",
+            "accession": "0000000000-26-000604",
+            "document": "unsup.htm",
+            "document_type": "filing_document",
+            "form": "10-Q",
+            "url": "https://www.sec.gov/Archives/edgar/data/9999000004/000000000026000604/unsup.htm",
+            "content_sha256": "d384d2d4023b0c85146425c01a2557954b69f5db0b4f836b8c78c14d99f83284",
+            "byte_length": 67,
+            "capture": "download",
+            "disclosed_at": "2026-05-01",
+            "disclosed_precision": "date",
+            "disclosed_basis": "filing_date",
+            "ingested_precision": "unknown"
+          }
+        ],
+        "decision_evidence": []
+      }
+    }
+  ]
+}
