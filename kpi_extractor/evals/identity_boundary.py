@@ -110,12 +110,13 @@ def registry_request(case_id: str, resolution: Resolution, question: Question, c
 
     entity_kind = "business_unit" if subject_kind == "entity" else "segment"
     entities_by_key: dict[str, dict] = {}
-    for label in old_labels:
-        ekey = slug(label)
-        entities_by_key.setdefault(ekey, build.entity(company_id, ekey, entity_kind, old_q or rel_q or all_q, description=label))
-    for label in new_labels:
-        ekey = slug(label)
-        entities_by_key.setdefault(ekey, build.entity(company_id, ekey, entity_kind, new_q or rel_q or all_q, description=label))
+    if all_q:
+        for label in old_labels:
+            ekey = slug(label)
+            entities_by_key.setdefault(ekey, build.entity(company_id, ekey, entity_kind, old_q or rel_q or all_q, description=label))
+        for label in new_labels:
+            ekey = slug(label)
+            entities_by_key.setdefault(ekey, build.entity(company_id, ekey, entity_kind, new_q or rel_q or all_q, description=label))
     if entities_by_key:
         sections["entities"] = list(entities_by_key.values())
 
@@ -137,16 +138,17 @@ def registry_request(case_id: str, resolution: Resolution, question: Question, c
             measure = question.measure or "unspecified"
             mtype = _measure_type_of(question.measure)
             metrics_by_key: dict[str, dict] = {}
-            for label in old_labels:
-                ekey = slug(label)
-                mkey = f"{ekey}_{slug(measure)}"
-                metrics_by_key.setdefault(mkey, build.metric(company_id, mkey, ekey, measure, mtype,
-                                                             old_q or rel_q or all_q, description=f"{label} ({measure})"))
-            for label in new_labels:
-                ekey = slug(label)
-                mkey = f"{ekey}_{slug(measure)}"
-                metrics_by_key.setdefault(mkey, build.metric(company_id, mkey, ekey, measure, mtype,
-                                                             new_q or rel_q or all_q, description=f"{label} ({measure})"))
+            if all_q:
+                for label in old_labels:
+                    ekey = slug(label)
+                    mkey = f"{ekey}_{slug(measure)}"
+                    metrics_by_key.setdefault(mkey, build.metric(company_id, mkey, ekey, measure, mtype,
+                                                                 old_q or rel_q or all_q, description=f"{label} ({measure})"))
+                for label in new_labels:
+                    ekey = slug(label)
+                    mkey = f"{ekey}_{slug(measure)}"
+                    metrics_by_key.setdefault(mkey, build.metric(company_id, mkey, ekey, measure, mtype,
+                                                                 new_q or rel_q or all_q, description=f"{label} ({measure})"))
             if metrics_by_key:
                 sections["metrics"] = list(metrics_by_key.values())
 
