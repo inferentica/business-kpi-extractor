@@ -242,11 +242,22 @@ def _bound(a: Authentic, requirement: Requirement, question: Question) -> bool:
     return requirement.breakdown_wide and bool(_GROUP.search(a.quote.text))
 
 
+def _measure_of(question: Question) -> str | None:
+    sc = question.subject_context
+    return question.measure or (sc.measure_family if sc else None)
+
+
+def _canonical_metric_of(question: Question) -> str | None:
+    sc = question.subject_context
+    return question.canonical_metric or (sc.canonical_metric if sc else None)
+
+
 def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> str | None:
     """Why a passage is no evidence about this line's reported figures (excluded, never support, never a conflict)."""
     text, purpose = a.quote.text, a.quote.purpose
-    if (other := _wrong_measure(text, question.measure)) is not None:
-        return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {question.measure.replace('_', ' ')}"
+    measure = _measure_of(question)
+    if (other := _wrong_measure(text, measure)) is not None:
+        return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {(measure or '').replace('_', ' ')}"
     if (problem := temporal_problem(text, purpose, question, a.source, a.passage, strict=strict)) is not None:
         return problem
     if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
@@ -326,7 +337,7 @@ def _deterministic(requirement: Requirement, a: Authentic, question: Question, p
             return False
         if UNCHANGED in a.kinds and CORRECTION not in a.kinds:
             return _unchanged_applies_to_measure(
-                a.quote.text, question.measure, question.canonical_metric,
+                a.quote.text, _measure_of(question), _canonical_metric_of(question),
                 subject_kind=_subject_kind_of(question),
             )
         return True
@@ -503,22 +514,24 @@ def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tupl
     cited = {passage.text for _, passage in quotes}
     continuity = proposal.type in _CONTINUITY
     subject_kind = _subject_kind_of(question)
+    measure = _measure_of(question)
+    canonical_metric = _canonical_metric_of(question)
     against: list[str] = []
-    for statement in _statements(question, cutoff=cutoff, strict=False):
+    for statement in _statements(question, cutoff=cutoff, strict=strict, purpose="conflict"):
         if statement.passage.source not in allowed:
             continue
         if any(statement.passage.text in c or c in statement.passage.text for c in cited):
             continue
-        changed = _change_type(statement, question.measure, subject_kind, question.canonical_metric)
+        changed = _change_type(statement, measure, subject_kind, canonical_metric)
         if continuity and changed is not None:
             against.append(f"the issuer states a {changed} of the line: {statement.passage.text[:200]}")
         elif not continuity and UNCHANGED in statement.kinds and not statement.changes and statement.old:
             against.append(f"the issuer states the line unchanged: {statement.passage.text[:200]}")
     if continuity:
-        if (grp := _group_statement(question)) is not None and grp[1].passage.source in allowed:
+        if (grp := _group_statement(question, cutoff=cutoff, strict=strict, purpose="conflict")) is not None and grp[1].passage.source in allowed:
             if not any(grp[1].passage.text in c or c in grp[1].passage.text for c in cited):
                 against.append(f"the issuer states a breakdown-wide {grp[0]}: {grp[1].passage.text[:200]}")
-        for cue in _changed_conflicts(question, subject_kind):
+        for cue in _changed_conflicts(question, subject_kind, cutoff=cutoff, strict=strict):
             if cue.source in allowed and not any(cue.text in c or c in cue.text for c in cited):
                 against.append(f"the issuer states a scope, basis, or measurement change: {cue.text[:200]}")
                 break

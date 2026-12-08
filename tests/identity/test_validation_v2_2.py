@@ -249,3 +249,43 @@ def test_cardinality_subject_kind_purpose_substitution_and_assist_strict():
 
     assisted = decide(q_silent, proposer=ParametricProposer(), strict=True)
     assert assisted.path == "deterministic_after_model" and assisted.resolution.outcome == UNRESOLVED
+
+
+def test_review_fixes_subject_context_measure_omitted_undated_basis_and_constituents():
+    # 1. SubjectContext-only measure_family="revenue" (question.measure=None) enforces _wrong_measure in Layer B.
+    old = _doc("old", "The Widgets segment includes widget hardware.", disclosed_at="2025-05-01", role="old")
+    new = _doc("new",
+               "Effective Q1 2026, Widgets operating income was redefined to exclude amortization.",
+               "The Widgets segment includes widget hardware and cloud.",
+               disclosed_at="2026-05-01", role="new")
+    sc_rev = SubjectContext(subject_kind="metric", measure_family="revenue")
+    q_sc = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": new},
+                    ("new",), ("old",), period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                    subject_context=sc_rev, cutoff="2026-06-30", fiscal_year_end="1231")
+    prop_op = _prop("REDEFINED", [
+        ("new", "Effective Q1 2026, Widgets operating income was redefined to exclude amortization.", "relationship"),
+        ("old", "The Widgets segment includes widget hardware.", "old_definition"),
+        ("new", "The Widgets segment includes widget hardware and cloud.", "new_definition"),
+    ])
+    out_sc, rep_sc = validate_v2(prop_op, q_sc, strict=True)
+    assert out_sc.outcome != DECIDED and any("operating income" in s for s in rep_sc.sufficiency)
+
+    # 2. Undated BASIS_CHANGE statement not matching _CHANGED still blocks RENAMED on Phase 4 TemporalContext.
+    new_basis = _doc("new",
+                     "Effective Q1 2026, we renamed Widgets to Devices.",
+                     "There were no changes to the composition or historical results of Devices.",
+                     "Devices segment profit is now presented net of inter-segment sales.",
+                     disclosed_at="2026-05-01", role="new")
+    tc = TemporalContext(target_period=fiscal_window_for("FY2026-Q1", "1231"), cutoff=TimestampValue.parse("2026-06-30"))
+    q_p4 = Question("co_fixture", Line.of("Widgets"), Line.of("Devices"), [], {"old": old, "new": new_basis},
+                    ("new",), ("old",), measure="operating_income", subject_kind="metric",
+                    temporal=tc, fiscal_year_end="1231")
+    prop_ren = _prop("RENAMED", [
+        ("new", "Effective Q1 2026, we renamed Widgets to Devices.", "relationship"),
+        ("new", "There were no changes to the composition or historical results of Devices.", "continuity"),
+    ])
+    out_b, rep_b = validate_v2(prop_ren, q_p4, strict=True)
+    assert out_b.outcome == CONFLICTING and rep_b.contradictions
+
+    # 3. "constituents" alone is entity_operational only and held on metric questions.
+    assert is_composition_only_continuity("The constituents of Devices remained unchanged.", "operating_income") is True

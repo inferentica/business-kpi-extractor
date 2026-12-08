@@ -14,7 +14,7 @@ _PRECEDENCE = ("SPLIT", "MERGED", "BASIS_CHANGE", "REDEFINED", "RECLASSIFIED")
 _ENTITY_PRECEDENCE = ("SPLIT", "MERGED", "RECLASSIFIED", "REDEFINED", "BASIS_CHANGE")
 _MEASURE_PATTERNS = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items() if pattern}
 _GENERAL_CONTINUITY = re.compile(
-    r"\b(?:composition|scope|operations?|business(?:es)?|activities|structure|definition|historical|"
+    r"\b(?:composition|constituents?|scope|operations?|business(?:es)?|activities|structure|definition|historical|"
     r"financial\s+results|segment\s+(?:results|information)|amounts?|name\s+change\s+only|"
     r"otherwise\s+(?:unchanged|the\s+same)|reporting\s+basis)\b",
     re.I,
@@ -270,9 +270,10 @@ def _unaffected_for_line(text: str, names: tuple[str, ...]) -> bool:
     return False
 
 
-def changed_conflicts(question, subject_kind: str | None) -> list[Passage]:
+def changed_conflicts(question, subject_kind: str | None, cutoff: str | None = None, *,
+                      strict: bool = False) -> list[Passage]:
     """Wider scope/basis/measurement change cues naming a line that block accepting SAME or RENAMED."""
-    sources = eligible_sources(question)
+    sources = eligible_sources(question, cutoff, strict=strict)
     has_target = target_period_of(question) is not None
     all_names = tuple(question.old.names) + tuple(question.new.names)
     found: list[Passage] = []
