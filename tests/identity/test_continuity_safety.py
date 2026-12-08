@@ -381,3 +381,69 @@ def test_c5_partial_continuity_identical_defs_vs_basis_and_competing_structural_
     assert out_competing.outcome == CONFLICTING and out_competing.type == "UNCERTAIN"
     also_types = {item["type"] for item in out_competing.also}
     assert {"REDEFINED", "BASIS_CHANGE"} <= also_types
+
+
+# F4: Canonical target_period_of in _registry() and cross_measure_hold()
+def test_f4_registry_resolution_uses_canonical_target_period():
+    from kpi_extractor.identity.contracts import TemporalContext, TimestampValue, fiscal_window_for
+
+    view = RegistryView(
+        "co_fixture",
+        entities=[{"entity_id": "e1"}],
+        metrics=[{"metric_id": "m1", "entity_id": "e1", "measure": "revenue"}],
+        links=[{"group_key": "seg", "kpi_key": "widgets", "metric_id": "m1", "status": "established",
+                "effective_from": {"fiscal_year": "2025", "fiscal_period": "Q1"},
+                "effective_to": {"fiscal_year": "2025", "fiscal_period": "Q3"}}],
+        mappings=[{"mapping_id": "map1", "metric_id": "m1", "group_key": "seg", "kpi_key": "widgets",
+                   "definition_ref": "d1", "basis_ref": "b1", "state": "active",
+                   "effective_from": {"fiscal_year": "2025", "fiscal_period": "Q1"},
+                   "effective_to": {"fiscal_year": "2025", "fiscal_period": "Q3"}}],
+        relationships=[
+            {"relationship_id": "r1", "type": "SAME",
+             "from_series": [{"group_key": "seg", "kpi_key": "widgets"}],
+             "to_series": [{"group_key": "seg", "kpi_key": "widgets"}],
+             "effective_from": {"fiscal_year": "2025", "fiscal_period": "Q1"},
+             "effective_to": {"fiscal_year": "2025", "fiscal_period": "Q3"},
+             "feed_seq": 1, "seq": 1},
+        ],
+    )
+    old = synthetic("old", "The Widgets segment includes widget hardware.")
+    old.disclosed_at = "2025-02-01"
+    silent = synthetic("new", "Widgets revenue grew 5%.")
+    silent.disclosed_at = "2025-05-01"
+
+    # 1. Explicit Phase 4 TemporalContext.target_period WITHOUT legacy Question.period -> resolves cleanly.
+    tc_in = TemporalContext(target_period=fiscal_window_for("FY2025-Q2"),
+                            observation_period=fiscal_window_for("FY2024-Q2"),
+                            cutoff=TimestampValue.parse("2025-06-30"))
+    q_in = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": silent},
+                    ("new",), ("old",), registry=view, new_series=("seg", "widgets"), temporal=tc_in)
+    assert resolve(q_in, strict=True).outcome == ESTABLISHED
+
+    # 2. Registry link/relationship OUTSIDE effective window via target_period -> NOT established.
+    tc_out = TemporalContext(target_period=fiscal_window_for("FY2025-Q4"),
+                             observation_period=fiscal_window_for("FY2025-Q2"),
+                             cutoff=TimestampValue.parse("2026-02-15"))
+    q_out = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": silent},
+                     ("new",), ("old",), registry=view, new_series=("seg", "widgets"), temporal=tc_out)
+    assert resolve(q_out, strict=True).outcome == UNRESOLVED
+
+    # 3. observation_period only (missing target_period) -> must NOT trigger unrestricted registry lookup.
+    tc_obs_only = TemporalContext(observation_period=fiscal_window_for("FY2025-Q2"),
+                                  cutoff=TimestampValue.parse("2025-06-30"))
+    q_obs_only = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": silent},
+                          ("new",), ("old",), registry=view, new_series=("seg", "widgets"), temporal=tc_obs_only)
+    assert resolve(q_obs_only).outcome == UNRESOLVED
+
+    # 4. Conflicting target_period vs legacy period -> fails closed (CONFLICTING / UNRESOLVED).
+    q_conflict = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": silent},
+                          ("new",), ("old",), registry=view, new_series=("seg", "widgets"),
+                          temporal=tc_in, period={"fiscal_year": "2025", "fiscal_period": "Q1"})
+    assert resolve(q_conflict).outcome == CONFLICTING
+
+    # 5. Established registry link via TemporalContext.target_period + eligible current contradiction -> CONFLICTING.
+    contra = synthetic("new", "Effective Q2 2025, Widgets was redefined to include the Gadgets business.")
+    contra.disclosed_at = "2025-05-01"
+    q_contra = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": contra},
+                        ("new",), ("old",), registry=view, new_series=("seg", "widgets"), temporal=tc_in)
+    assert resolve(q_contra, strict=True).outcome == CONFLICTING

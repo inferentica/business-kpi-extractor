@@ -38,7 +38,7 @@ from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
                          UNCHANGED, Line, Statement, core, find_group_statements, find_statements)
 from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
-from .temporal import eligible_sources, strict_context_problems, target_period_of, temporal_problem
+from .temporal import eligible_sources, strict_context_problems, target_period_conflict, target_period_of, temporal_problem
 
 DECIDER = f"resolver:{RESOLVER_VERSION}"
 ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
@@ -202,12 +202,18 @@ def _respective_rename(statement: Statement, question: Question) -> bool:
     return len(olds) == len(news) and any(o in question.old.cores and n in question.new.cores for o, n in zip(olds, news))
 
 
-def _registry(question: Question) -> Resolution | None:
-    """An established identity from the registry, a cross-measure hold, or None."""
+def _registry(question: Question, *, strict: bool = False) -> Resolution | None:
+    """An established identity from the registry, a cross-measure hold, or None (uses canonical target_period_of; F4)."""
     view, series = question.registry, question.new_series
     if view is None or series is None:
         return None
-    period = question.period
+    if (conflict := target_period_conflict(question)) is not None:
+        return Resolution(CONFLICTING, method="registry", conflicting=[conflict],
+                          rationale="conflicting target periods prevent registry resolution")
+    target_win = target_period_of(question)
+    period = target_win.to_dict() if target_win is not None else None
+    if period is None and (strict or question.temporal is not None):
+        return None
     if (held := cross_measure_hold(view, series, period)) is not None:
         return Resolution(HELD, rationale=held, questions=["decide the measure against its entity's change"])
     links = [l for l in view.links_of(*series, period) if l["status"] == "established"]
