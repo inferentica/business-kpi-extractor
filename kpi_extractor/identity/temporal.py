@@ -101,8 +101,11 @@ def eligible_sources(question: Question, cutoff: str | TimestampValue | None = N
 
 def _date_to_period(day: date, cue: str, fye: str, offset: int, w52: bool, target: FiscalWindow | None) -> FiscalWindow:
     if cue and re.search(_ENDED_CUE, cue, re.I):
-        fy_str, fp = fiscal_label(day, fye, annual=bool(re.search(r"year|52|53", cue, re.I)), year_offset=offset)
-        return _window({"fiscal_year": fy_str, "fiscal_period": fp}, fye, offset, w52)  # type: ignore[return-value]
+        try:
+            fy_str, fp = fiscal_label(day, fye, annual=bool(re.search(r"year|52|53", cue, re.I)), year_offset=offset)
+            return _window({"fiscal_year": fy_str, "fiscal_period": fp}, fye, offset, w52)  # type: ignore[return-value]
+        except ValueError:
+            pass
     if w52 and target and target.start_date and target.end_date and target.start_date <= day <= target.end_date:
         return _window({"fiscal_year": target.fiscal_year, "fiscal_period": target.fiscal_period}, fye, offset, w52)  # type: ignore[return-value]
     fy, fp = fiscal_period_of_date(day, fye, year_offset=offset)
@@ -155,7 +158,10 @@ def _extract_tier1(text: str, fye: str, offset: int, w52: bool, target: FiscalWi
             mask(m.start(), m.end())
     if not candidates:
         return None
-    pool = [c for c in candidates if c[0] and not c[1]] or [c for c in candidates if not c[1]] or candidates
+    non_bg = [c for c in candidates if not c[1]]
+    if not non_bg and (_REL_QUARTER.search(text) or _REL_YEAR.search(text)):
+        return None
+    pool = [c for c in non_bg if c[0]] or non_bg or candidates
     keys = {(c[2].fiscal_year, c[2].fiscal_period) for c in pool}
     years = {c[2].fiscal_year for c in pool}
     if len(years) > 1 or (len(keys) > 1 and any(k[1] in _QUARTERS for k in keys)):
@@ -211,14 +217,47 @@ def bind_passage_time(text: str, source: SourceText | None = None, question: Que
     return TemporalBinding(5, None, None, "undated: no explicit or contextual temporal binding")
 
 
+_SUBPERIODS = {
+    "FY": frozenset({"Q1", "Q2", "Q3", "Q4", "H1", "H2", "9M", "FY"}),
+    "H1": frozenset({"Q1", "Q2", "H1"}),
+    "H2": frozenset({"Q3", "Q4", "H2"}),
+    "9M": frozenset({"Q1", "Q2", "Q3", "9M"}),
+}
+
+
 def _periods_compatible(actual: FiscalWindow, target: FiscalWindow) -> bool:
     if actual.fiscal_year != target.fiscal_year:
         return False
-    return actual.fiscal_period == target.fiscal_period if (actual.fiscal_period in _QUARTERS and target.fiscal_period in _QUARTERS) else True
+    a, t = actual.fiscal_period, target.fiscal_period
+    if a == t:
+        return True
+    if a == "FY" or t == "FY":
+        return True
+    if a in _SUBPERIODS and t in _SUBPERIODS[a]:
+        return True
+    if t in _SUBPERIODS and a in _SUBPERIODS[t]:
+        return True
+    return False
 
 
 def _cmp_key(win: FiscalWindow) -> tuple[int, int]:
     return (win.fiscal_year, _PERIOD_RANK.get(win.fiscal_period, 0))
+
+
+def _period_after(a: FiscalWindow, b: FiscalWindow) -> bool:
+    if a.fiscal_year != b.fiscal_year:
+        return a.fiscal_year > b.fiscal_year
+    if a.fiscal_period == "FY" or b.fiscal_period == "FY":
+        return False
+    return _PERIOD_RANK.get(a.fiscal_period, 0) > _PERIOD_RANK.get(b.fiscal_period, 0)
+
+
+def _period_before(a: FiscalWindow, b: FiscalWindow) -> bool:
+    if a.fiscal_year != b.fiscal_year:
+        return a.fiscal_year < b.fiscal_year
+    if a.fiscal_period == "FY" or b.fiscal_period == "FY":
+        return False
+    return _PERIOD_RANK.get(a.fiscal_period, 0) < _PERIOD_RANK.get(b.fiscal_period, 0)
 
 
 def _has_phase4_context(question: Question, source: SourceText | None, passage: Passage | None) -> bool:
@@ -246,8 +285,10 @@ def _recast_problem(binding: TemporalBinding, target: FiscalWindow | None, quest
         return f"recast: transition period {target.fiscal_year} precedes observation period {obs.fiscal_year}"
     if binding.ambiguous:
         return f"recast: {binding.reason}"
+    if binding.period is None and target is not None and _has_phase4_context(question, source, None):
+        return f"recast: undated passage cannot establish recast coverage for {target.fiscal_year}"
     if binding.period is not None and target is not None:
-        if obs is not None and (_cmp_key(binding.period) < _cmp_key(obs) or _cmp_key(binding.period) > _cmp_key(target)):
+        if obs is not None and (_period_before(binding.period, obs) or _period_after(binding.period, target)):
             return f"recast: passage period {binding.period.fiscal_year} is outside {obs.fiscal_year}..{target.fiscal_year}"
         if obs is None and not _periods_compatible(binding.period, target):
             return f"recast: dates itself to {binding.period.fiscal_year} {binding.period.fiscal_period}, not {target.fiscal_year}"
@@ -268,7 +309,7 @@ def temporal_problem(text: str, purpose: str, question: Question, source: Source
         if binding.period is None:
             return f"{purpose}: undated passage cannot bind to {target.fiscal_year} {target.fiscal_period}" if strict else None
     elif purpose == "old_definition" and binding.period is not None:
-        if _cmp_key(binding.period) > _cmp_key(target):
+        if _period_after(binding.period, target):
             return f"old_definition: dates itself to {binding.period.fiscal_year}, after {target.fiscal_year}"
         fye, offset, w52 = _calendar_params(question, source)
         src_rp = _window(source.reporting_period, fye, offset, w52) if source and source.reporting_period else None

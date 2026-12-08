@@ -279,7 +279,9 @@ def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[s
     not contradict each other, and the documents of the question must hold no issuer statement against it that the
     proposal left out (continuity beside a stated change, a change beside a stated "unchanged")."""
     from .resolver import _statements, _change_type
+    from .temporal import eligible_sources
     refused: list[str] = []
+    sources = eligible_sources(question)
     base = dict(method="model_assisted", missing=list(proposal.missing_evidence), questions=list(proposal.open_questions),
                 conflicting=list(proposal.conflicting_evidence))
     if proposal.type == "UNCERTAIN":
@@ -288,9 +290,10 @@ def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[s
     stated: dict[str, set[str]] = {}       # purpose -> kinds the accepted quotations state
     by_definition = False                  # continuity rests on the old definition repeated word for word
     for quote in proposal.quotations:
-        source = question.sources.get(quote.document)
+        source = sources.get(quote.document)
         if source is None:
-            refused.append(f"{quote.purpose}: cites a document outside the question ({quote.document})")
+            why = "disclosed after cutoff" if quote.document in question.sources else "outside the question"
+            refused.append(f"{quote.purpose}: cites a document {why} ({quote.document})")
             continue
         passage = _locate(quote, source)
         if passage is None:
@@ -304,7 +307,7 @@ def validate(proposal: Proposal, question: Question) -> tuple[Resolution, list[s
         if (other := _wrong_measure(quote.text, question.measure)) is not None and quote.purpose != "conflict":
             refused.append(f"{quote.purpose}: is about {other.replace('_', ' ')}, not the series' {question.measure.replace('_', ' ')}")
             continue
-        if (years := _wrong_period(quote.text, question.period)) and quote.purpose in ("relationship", "continuity"):
+        if quote.purpose != "old_definition" and (years := _wrong_period(quote.text, question.period)):
             refused.append(f"{quote.purpose}: dates itself to {', '.join(map(str, years))}, not the period's fiscal year "
                            f"{question.period.get('fiscal_year')}")
             continue

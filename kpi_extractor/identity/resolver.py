@@ -275,7 +275,10 @@ def _candidate(question: Question, statements: list[Statement]) -> Candidate:
     for overlap in question.overlaps:
         if overlap.new_source in eligible and overlap.new_row:
             candidate.add(COMPARATIVE, source=overlap.new_source, row=overlap.new_row, period=overlap.period)
-    number_signals(candidate, [(o.old, o.new, o.period) for o in question.overlaps])
+    eligible_overlaps = [o for o in question.overlaps
+                         if (o.old_source not in question.sources or o.old_source in eligible)
+                         and (o.new_source not in question.sources or o.new_source in eligible)]
+    number_signals(candidate, [(o.old, o.new, o.period) for o in eligible_overlaps])
     for statement in statements:
         if statement.names_both:
             candidate.add(ISSUER_REFERENCE, source=statement.passage.source, kinds=sorted(statement.kinds))

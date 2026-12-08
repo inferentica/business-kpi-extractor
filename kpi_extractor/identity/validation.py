@@ -312,7 +312,8 @@ def _contradiction(a: Authentic, type_: str, question: Question) -> str | None:
     return None
 
 
-def _deterministic(requirement: Requirement, a: Authentic, question: Question, proposal: Proposal) -> bool:
+def _deterministic(requirement: Requirement, a: Authentic, question: Question, proposal: Proposal,
+                   usable: list[Authentic] | None = None) -> bool:
     """Whether the resolver's own reading already establishes the requirement from this passage."""
     if requirement is OLD_DEFINITION:
         return defines(a.quote.text, question.old) or (
@@ -325,8 +326,19 @@ def _deterministic(requirement: Requirement, a: Authentic, question: Question, p
     if requirement.name == "rename" and not (_names_both(a.quote.text, question)
                                              or re.search(r"\bformerly\b", a.quote.text, re.I)):
         return False
-    if requirement.name == "unchanged" and _same_definition(a.quote, proposal, question):
-        return True
+    if requirement.name == "unchanged":
+        # CRITICAL safety: compare ONLY against authenticated, cutoff-eligible passages from old_sources
+        # (never raw unauthenticated proposal.quotations).
+        if defines(a.quote.text, question.new) and usable is not None:
+            from .proposals import _definition_text
+            mine = _definition_text(a.quote.text, question.new)
+            if any(other.source.key != a.source.key and other.source.key in question.old_sources
+                   and defines(other.quote.text, question.old)
+                   and _definition_text(other.quote.text, question.old) == mine
+                   for other in usable):
+                return True
+        elif usable is None and _same_definition(a.quote, proposal, question):
+            return True
     return bool(a.kinds & requirement.kinds)
 
 
@@ -373,11 +385,17 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
     quotes: list[tuple[str, Passage]] = []
     met_all = True
     for requirement in REQUIREMENTS[proposal.type]:
-        # The proposer's purpose labels are hints, not limits: every usable passage may meet a requirement (its content is
-        # what is checked), those labelled for it first.
-        offered = sorted(usable, key=lambda a: a.quote.purpose not in requirement.purposes)
+        # The proposer's purpose labels are hints, not limits: every usable passage may meet a requirement ONLY if it
+        # also passes purpose-aware temporal validation for that requirement's canonical purpose (closing the
+        # quotation-purpose temporal bypass where an undated/prior-year quote is tagged as "definition"/"old_definition").
+        req_purpose = requirement.purposes[0]
+        offered = sorted(
+            (a for a in usable
+             if temporal_problem(a.quote.text, req_purpose, question, a.source, a.passage) is None),
+            key=lambda a: a.quote.purpose not in requirement.purposes,
+        )
         how = next((("deterministic", a) for a in offered
-                    if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal)), None)
+                    if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal, usable)), None)
         if how is None and verifier is not None and requirement.verifiable:
             bound = [a for a in offered if _bound(a, requirement, question)]
             if bound:
@@ -432,9 +450,16 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
         problems.append("C: NEW records the new definition")
     elif proposal.type == "DISCONTINUED" and "old_definition" not in have:
         problems.append("C: DISCONTINUED records the old definition")
-    days = sorted(filter(None, (question.sources[p.source].disclosed_at for _, p in quotes
-                                if p.source in question.sources)))
-    report.known_from = days[-1] if days else None
+    raw_days = [question.sources[p.source].disclosed_at for _, p in quotes
+                if p.source in question.sources and question.sources[p.source].disclosed_at]
+    parsed_days = []
+    for raw in raw_days:
+        ts = TimestampValue.parse(raw)
+        if ts is not None:
+            key = (ts.day, ts.instant.timestamp() if ts.instant is not None else -1.0)
+            parsed_days.append((key, raw))
+    parsed_days.sort(key=lambda item: item[0])
+    report.known_from = parsed_days[-1][1] if parsed_days else None
     effective_cutoff = effective_cutoff_of(question, cutoff)
     if effective_cutoff and report.known_from:
         status = disclosure_eligibility(report.known_from, effective_cutoff)
