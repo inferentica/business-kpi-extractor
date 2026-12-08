@@ -1,25 +1,19 @@
-"""Semantic validation v2.2 requirement-authority matrix, verifier contract, and cardinality guards (`P4-04`).
-
-Keeps `validation.py` focused on the three-layer orchestration while centralizing:
-- The 4-tier requirement-authority matrix (`AUTHORITY_TIERS`).
-- Period-, measure-, and subject-aware `VerifierRequest` / `VerifierPassage` / `VerifierAnswer` contracts with
-  opaque document keys (`doc_1`, `doc_2`, ...) to avoid filename metadata leakage (OD-4).
-- Strict verifier-response validation (wrong requirement, nonexistent span, verifier failure -> refused;
-  `holds == "no"` -> escalates to `CONFLICTING`).
-- Deterministic structural cardinality and `subject_kind` compatibility guards.
-"""
+"""Semantic validation v2.2 requirement-authority matrix, verifier contract, canonical measure binding,
+and deterministic cardinality guards (`P4-04`, `B2-C2`, `B2-C3`)."""
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from .statements import core
+
 if TYPE_CHECKING:
     from .passages import Passage
     from .proposals import Proposal
     from .resolver import Question
 
-# 4-tier requirement-authority matrix (Phase 4 System Design §3.3)
+# 4-tier requirement-authority matrix (Phase 4 System Design §3.3; fail-closed for unknown requirements)
 DETERMINISTIC_ONLY = "deterministic_only"
 BOUNDED_VERIFIER = "bounded_verifier"
 STRONGER_EVIDENCE_REQUIRED = "stronger_evidence_required"
@@ -53,6 +47,11 @@ AUTHORITY_TIERS: dict[str, str] = {
 _VALID_HOLDS = frozenset({"yes", "no", "not_stated"})
 
 
+def requirement_authority(name: str) -> str | None:
+    """Return the registered authority tier for `name`, or None (fail-closed) if unregistered (B2-C2 §5.3)."""
+    return AUTHORITY_TIERS.get(name)
+
+
 @dataclass(frozen=True)
 class VerifierPassage:
     """One authenticated, subject-bound passage presented to the independent verifier with opaque document key."""
@@ -66,7 +65,7 @@ class VerifierPassage:
 
 @dataclass(frozen=True)
 class VerifierRequest:
-    """One requirement, subject/measure/period context, and authenticated passages: never the proposer's conclusion."""
+    """One requirement, verified economic context, and authenticated passages: never the proposer's conclusion."""
     requirement: str
     question: str
     old_names: tuple[str, ...]
@@ -75,6 +74,13 @@ class VerifierRequest:
     subject_kind: str | None = None
     measure_family: str | None = None
     canonical_metric: str | None = None
+    old_canonical_metric: str | None = None
+    new_canonical_metric: str | None = None
+    old_definition: str | None = None
+    new_definition: str | None = None
+    old_basis: str | None = None
+    new_basis: str | None = None
+    unit: str | None = None
     target_period: str | None = None
     observation_period: str | None = None
     purpose: str | None = None
@@ -116,60 +122,126 @@ def format_period_label(window_or_dict: object) -> str | None:
 
 def validate_verifier_answer(answer: VerifierAnswer, request: VerifierRequest,
                              candidates: dict[str, object], is_bound) -> tuple[str, str | None]:
-    """Validate a SemanticVerifier response strictly.
-    Returns (status, reason) where status is 'accepted' | 'contradicted' | 'refused'.
-    - `holds == 'no'` escalates to 'contradicted' (CONFLICTING).
-    - Wrong requirement, invalid holds, missing passage, unverified span, or unbound passage -> 'refused'."""
+    """Validate a SemanticVerifier response strictly (B2-C2 §5.4).
+    Returns (status, reason) where status is 'accepted' | 'contradicted' | 'refused':
+    - Unregistered or non-BOUNDED_VERIFIER requirement -> 'refused'.
+    - `holds == 'no'` escalates to 'contradicted' (CONFLICTING) ONLY when backed by an authenticated,
+      subject-bound passage and verbatim span; unsupported/malformed negative answers return 'refused'.
+    - `holds == 'yes'` requires an authenticated, subject-bound passage and verbatim span (>=12 chars)."""
+    if requirement_authority(request.requirement) != BOUNDED_VERIFIER:
+        return "refused", f"requirement {request.requirement!r} is not authorized for bounded verification"
     if not isinstance(answer, VerifierAnswer):
         return "refused", "the verifier returned an invalid response object"
     if answer.requirement and answer.requirement != request.requirement:
         return "refused", f"the verifier answered requirement {answer.requirement!r}, not {request.requirement!r}"
     if answer.holds not in _VALID_HOLDS:
         return "refused", f"the verifier returned invalid holds value {answer.holds!r}"
-    if answer.holds == "no":
-        return "contradicted", f"the verifier found {request.requirement} contradicted by the passage"
-    if answer.holds != "yes":
-        return "refused", f"the verifier finds it {answer.holds.replace('_', ' ')}"
+    if answer.holds == "not_stated":
+        return "refused", "the verifier finds it not stated"
+
     a = candidates.get(answer.passage_id)
+    span = " ".join(answer.span.split()) if isinstance(answer.span, str) else ""
+    valid_support = (
+        a is not None
+        and len(span) >= 12
+        and span in " ".join(a.quote.text.split())  # type: ignore[attr-defined]
+        and is_bound(a)
+    )
+    if answer.holds == "no":
+        if valid_support:
+            return "contradicted", f"the verifier found {request.requirement} contradicted by the passage"
+        return "refused", f"the verifier returned an unsupported negative response for {request.requirement}"
     if a is None:
         return "refused", "the verifier cites no authenticated passage"
-    span = " ".join(answer.span.split())
-    quote_text = " ".join(a.quote.text.split())  # type: ignore[attr-defined]
-    if len(span) < 12 or span not in quote_text:
+    if len(span) < 12 or span not in " ".join(a.quote.text.split()):  # type: ignore[attr-defined]
         return "refused", "the verifier's span is not words of the passage it cites"
     if not is_bound(a):
         return "refused", "the verifier's passage is not about the line"
     return "accepted", None
 
 
+# Canonical same-family metric patterns (B2-C3 §6.2)
+_CANONICAL_FAMILY_PATTERNS: dict[str, dict[str, re.Pattern[str]]] = {
+    "operating_income": {
+        "adjusted_ebitda": re.compile(r"\badjusted\s+ebitda\b", re.I),
+        "adjusted_ebita": re.compile(r"\badjusted\s+ebita\b", re.I),
+        "ebitda": re.compile(r"(?<!adjusted\s)\bebitda\b", re.I),
+        "adjusted_operating_income": re.compile(r"\badjusted\s+operating\s+(?:income|profit)\b", re.I),
+        "operating_income": re.compile(r"(?<!adjusted\s)\b(?:operating\s+(?:income|profit|loss)|segment\s+(?:operating\s+)?(?:income|profit))\b", re.I),
+    },
+    "margin": {
+        "gross_margin": re.compile(r"\bgross\s+margin\b", re.I),
+        "operating_margin": re.compile(r"\boperating\s+margin\b", re.I),
+        "ebitda_margin": re.compile(r"\bebitda\s+margin\b", re.I),
+        "net_margin": re.compile(r"\bnet\s+(?:income\s+|profit\s+)?margin\b", re.I),
+    },
+    "cash_flow": {
+        "free_cash_flow": re.compile(r"\bfree\s+cash\s+flows?\b", re.I),
+        "operating_cash_flow": re.compile(r"\b(?:operating\s+cash\s+flows?|cash\s+(?:provided\s+by|from)\s+operating\s+activities)\b", re.I),
+    },
+    "users": {
+        "paying_users": re.compile(r"\b(?:paying\s+users?|paid\s+(?:subscribers?|members?|users?))\b", re.I),
+        "active_users": re.compile(r"\b(?:(?:daily|monthly)\s+)?active\s+users?\b|\b(?:dau|mau)s?\b", re.I),
+    },
+    "units": {
+        "units_delivered": re.compile(r"\bunits?\s+(?:delivered|shipped)\b|\bdeliveries\b", re.I),
+        "units_sold": re.compile(r"\bunits?\s+sold\b|\bunit\s+sales\b", re.I),
+    },
+}
+_FRAMEWORK_WIDE = re.compile(
+    r"\b(?:reportable\s+segments?|segment\s+(?:structure|reporting|reorganization|realignment)|basis\s+of\s+presentation)\b",
+    re.I,
+)
+
+
+def wrong_canonical_measure(text: str, measure_family: str | None, canonical_metric: str | None) -> str | None:
+    """Return the conflicting canonical metric name when `text` exclusively discusses a DIFFERENT canonical
+    metric within the same measure family (B2-C3 §6.2), while allowing framework-wide statements."""
+    if not measure_family or not canonical_metric:
+        return None
+    patterns = _CANONICAL_FAMILY_PATTERNS.get(measure_family)
+    if not patterns:
+        return None
+    target = canonical_metric.strip().lower()
+    if target not in patterns:
+        return None
+    if _FRAMEWORK_WIDE.search(text):
+        return None
+    mentioned = {name for name, pat in patterns.items() if pat.search(text)}
+    if mentioned and target not in mentioned:
+        return sorted(mentioned)[0]
+    return None
+
+
+def _distinct_cores(line) -> set[str]:
+    return {c for n in getattr(line, "names", ()) if (c := core(n))}
+
+
 def cardinality_and_subject_problems(proposal: Proposal, question: Question,
                                      quotes: list[tuple[str, Passage]]) -> list[str]:
-    """Deterministic Layer C cardinality and subject_kind checks (Phase 4 System Design §3.3)."""
+    """Deterministic Layer C cardinality and subject_kind checks using actual distinct subject participants
+    rather than broad conjunction wording (B2-C3 §6.1)."""
     problems: list[str] = []
     sc = question.subject_context
     subject_kind = question.subject_kind or (sc.subject_kind if sc else None)
-    rel_texts = [p.text for purpose, p in quotes if purpose in ("relationship", "continuity")]
+    old_cores = _distinct_cores(question.old)
+    new_cores = _distinct_cores(question.new)
 
     if subject_kind == "entity" and proposal.type == "BASIS_CHANGE":
         problems.append("C: BASIS_CHANGE applies to a metric, not an entity")
     if proposal.type == "RENAMED":
-        if question.old.cores and question.new.cores and question.old.cores == question.new.cores:
+        if not old_cores or not new_cores or old_cores == new_cores:
             problems.append("C: RENAMED requires distinct old and new line names")
     elif proposal.type == "SPLIT":
-        multi_new = len(question.new.parts) >= 2 or any(
-            re.search(r"\b(?:two|three|four|separate|multiple|\band\b)\b", t, re.I) for t in rel_texts
-        )
-        if not question.old.names or not multi_new:
-            problems.append("C: SPLIT requires one predecessor divided into multiple named successors")
+        if len(old_cores) != 1 or len(new_cores) < 2 or new_cores <= old_cores:
+            problems.append("C: SPLIT requires one predecessor divided into at least two distinct named successors")
     elif proposal.type == "MERGED":
-        multi_old = len(question.old.parts) >= 2 or any(
-            re.search(r"\b(?:two|three|four|combined|merged|into\s+(?:one|a\s+single)|\band\b)\b", t, re.I)
-            for t in rel_texts
-        )
-        if not question.new.names or not multi_old:
-            problems.append("C: MERGED requires multiple predecessors combined into a successor")
-    elif proposal.type == "NEW" and question.old_series is not None:
-        problems.append("C: NEW cannot have a predecessor series")
-    elif proposal.type == "DISCONTINUED" and question.new_series is not None:
-        problems.append("C: DISCONTINUED cannot have a successor series")
+        if len(old_cores) < 2 or len(new_cores) != 1 or old_cores <= new_cores:
+            problems.append("C: MERGED requires at least two distinct named predecessors combined into one successor")
+    elif proposal.type == "NEW":
+        if question.old_series is not None or bool(old_cores):
+            problems.append("C: NEW cannot have a predecessor series or line")
+    elif proposal.type == "DISCONTINUED":
+        if question.new_series is not None or bool(new_cores):
+            problems.append("C: DISCONTINUED cannot have a successor series or line")
     return problems

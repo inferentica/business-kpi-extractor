@@ -49,7 +49,8 @@ from .temporal import (effective_cutoff_of, eligible_sources, strict_context_pro
 from .verifier_contract import (AUTHORITY_TIERS, BOUNDED_VERIFIER, DETERMINISTIC_ONLY, OWNER_ONLY,
                                 STRONGER_EVIDENCE_REQUIRED, SemanticVerifier, VerifierAnswer, VerifierPassage,
                                 VerifierRequest, cardinality_and_subject_problems, format_period_label,
-                                opaque_document_map, validate_verifier_answer)
+                                opaque_document_map, requirement_authority, validate_verifier_answer,
+                                wrong_canonical_measure)
 
 VALIDATOR_VERSION = "identity-validation-v2.2"
 _MEASURE_FAMILIES = frozenset(MEASURES)
@@ -256,8 +257,11 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
     """Why a passage is no evidence about this line's reported figures (excluded, never support, never a conflict)."""
     text, purpose = a.quote.text, a.quote.purpose
     measure = _measure_of(question)
+    canonical = _canonical_metric_of(question)
     if (other := _wrong_measure(text, measure)) is not None:
         return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {(measure or '').replace('_', ' ')}"
+    if (other_canon := wrong_canonical_measure(text, measure, canonical)) is not None:
+        return f"{purpose}: is about {other_canon.replace('_', ' ')}, not {(canonical or '').replace('_', ' ')}"
     if (problem := temporal_problem(text, purpose, question, a.source, a.passage, strict=strict)) is not None:
         return problem
     if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
@@ -350,35 +354,32 @@ def _format(requirement: Requirement, question: Question) -> str:
 
 
 def _build_verifier_request(requirement: Requirement, question: Question,
-                            candidates: dict[str, Authentic]) -> VerifierRequest:
+                            candidates: dict[str, Authentic], usable: list[Authentic]) -> VerifierRequest:
     sc = question.subject_context
     doc_map = opaque_document_map([a.quote.document for a in candidates.values()])
     passages = tuple(
         VerifierPassage(
-            id=pid,
-            document=doc_map[a.quote.document],
-            text=a.quote.text,
-            source_role=(a.source.meta or {}).get("role"),
-            disclosed_at=a.source.disclosed_at,
+            id=pid, document=doc_map[a.quote.document], text=a.quote.text,
+            source_role=(a.source.meta or {}).get("role"), disclosed_at=a.source.disclosed_at,
             reporting_period=format_period_label(a.source.reporting_period),
         )
         for pid, a in candidates.items()
     )
-    target_lbl = format_period_label(target_period_of(question) or question.period)
-    obs_lbl = format_period_label(question.temporal.observation_period if question.temporal else None)
+    old_def = next((a.quote.text for a in usable if a.source.key in question.old_sources and defines(a.quote.text, question.old)), None)
+    new_def = next((a.quote.text for a in usable if a.source.key in question.new_sources and defines(a.quote.text, question.new)), None)
+    canonical = _canonical_metric_of(question)
+    basis_ref = sc.basis_ref if sc else None
     return VerifierRequest(
-        requirement=requirement.name,
-        question=_format(requirement, question),
-        old_names=tuple(question.old.names),
-        new_names=tuple(question.new.names),
-        passages=passages,
-        subject_kind=_subject_kind_of(question),
-        measure_family=question.measure or (sc.measure_family if sc else None),
-        canonical_metric=question.canonical_metric or (sc.canonical_metric if sc else None),
-        target_period=target_lbl,
-        observation_period=obs_lbl,
-        purpose=requirement.purposes[0],
-        authority_tier=AUTHORITY_TIERS.get(requirement.name, BOUNDED_VERIFIER),
+        requirement=requirement.name, question=_format(requirement, question),
+        old_names=tuple(question.old.names), new_names=tuple(question.new.names), passages=passages,
+        subject_kind=_subject_kind_of(question), measure_family=_measure_of(question),
+        canonical_metric=canonical, old_canonical_metric=canonical, new_canonical_metric=canonical,
+        old_definition=old_def or (sc.definition_ref if sc else None),
+        new_definition=new_def or (sc.definition_ref if sc else None),
+        old_basis=basis_ref, new_basis=basis_ref, unit=sc.unit if sc else None,
+        target_period=format_period_label(target_period_of(question) or question.period),
+        observation_period=format_period_label(question.temporal.observation_period if question.temporal else None),
+        purpose=requirement.purposes[0], authority_tier=requirement_authority(requirement.name) or DETERMINISTIC_ONLY,
     )
 
 
@@ -412,12 +413,12 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
         )
         how = next((("deterministic", a) for a in offered
                     if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal, usable)), None)
-        tier = AUTHORITY_TIERS.get(requirement.name, BOUNDED_VERIFIER)
+        tier = requirement_authority(requirement.name)
         if how is None and verifier is not None and requirement.verifiable and tier == BOUNDED_VERIFIER:
             bound = [a for a in offered if _bound(a, requirement, question)]
             if bound:
                 candidates = {f"p{a.index}": a for a in bound}
-                request = _build_verifier_request(requirement, question, candidates)
+                request = _build_verifier_request(requirement, question, candidates, usable)
                 report.verifier_calls += 1
                 try:
                     answer = verifier.verify(request)

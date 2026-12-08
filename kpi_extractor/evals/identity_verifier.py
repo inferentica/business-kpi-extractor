@@ -37,6 +37,14 @@ def verifier_prompt(request: VerifierRequest) -> str:
     ]
     if request.observation_period:
         lines.append(f"Observation period: {request.observation_period}")
+    if request.old_definition:
+        lines.append(f"Old definition: {request.old_definition}")
+    if request.new_definition:
+        lines.append(f"New definition: {request.new_definition}")
+    if request.old_basis or request.new_basis:
+        lines.append(f"Reporting basis: old={request.old_basis or 'unspecified'}, new={request.new_basis or 'unspecified'}")
+    if request.unit:
+        lines.append(f"Unit: {request.unit}")
     lines.append("Passages:")
     for p in request.passages:
         row = {"id": p.id, "document": p.document, "text": p.text}

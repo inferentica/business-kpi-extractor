@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
+from .contracts import TimestampValue
 from .proposals import Proposal, ProposalError, parse_proposal, proposal_context
-from .resolver import DECIDED, ESTABLISHED, Question, Resolution, resolve
+from .resolver import DECIDED, ESTABLISHED, UNRESOLVED, Question, Resolution, resolve
+from .temporal import effective_cutoff_of, eligible_sources, strict_context_problems
 from .validation import Report, SemanticVerifier, validate_v2
 
 ENV = "KPI_IDENTITY_ASSIST"
@@ -48,15 +50,51 @@ class Assisted:
     problems: list[str] = field(default_factory=list)
 
 
+def scoped_question(question: Question, cutoff: str | None = None, *, strict: bool = False) -> Question:
+    """Return a non-mutating Question copy scoped to ONE authoritative effective cutoff and its eligible sources (B2-C1).
+    Prevents deterministic resolution, proposal context, or proposer inspection from seeing post-cutoff sources."""
+    eff_cutoff = effective_cutoff_of(question, cutoff)
+    allowed = eligible_sources(question, eff_cutoff, strict=strict)
+    eff_raw = getattr(eff_cutoff, "raw", eff_cutoff)
+    temporal = question.temporal
+    if temporal is not None and eff_cutoff is not None:
+        try:
+            parsed_cutoff = TimestampValue.parse(eff_cutoff)
+        except ValueError:
+            parsed_cutoff = None
+        if parsed_cutoff is not None:
+            temporal = replace(temporal, cutoff=parsed_cutoff)
+    overlaps = [
+        o for o in question.overlaps
+        if (o.old_source not in question.sources or o.old_source in allowed)
+        and (o.new_source not in question.sources or o.new_source in allowed)
+    ]
+    return replace(
+        question,
+        sources=allowed,
+        new_sources=tuple(k for k in question.new_sources if k in allowed),
+        old_sources=tuple(k for k in question.old_sources if k in allowed),
+        overlaps=overlaps,
+        cutoff=eff_raw if isinstance(eff_raw, str) else question.cutoff,
+        temporal=temporal,
+    )
+
+
 def decide(question: Question, proposer: IdentityProposer | None = None, verifier: SemanticVerifier | None = None,
            cutoff: str | None = None, proposal_id: str | None = None, *, strict: bool = False) -> Assisted:
-    deterministic = resolve(question, strict=strict)
+    if strict and (problems := strict_context_problems(question, cutoff)):
+        blocked = Resolution(UNRESOLVED, rationale="strict temporal context required", missing=problems,
+                             validation_mode="strict")
+        return Assisted(blocked, "deterministic", problems=problems)
+    eff_cutoff = effective_cutoff_of(question, cutoff)
+    scoped = scoped_question(question, cutoff, strict=strict)
+    deterministic = resolve(scoped, strict=strict)
     if deterministic.outcome in (DECIDED, ESTABLISHED) or proposer is None:
         return Assisted(deterministic, "deterministic")
-    context = proposal_context(question)
+    context = proposal_context(scoped)
     if not context:
         return Assisted(deterministic, "deterministic", problems=["no passage names either line"])
-    raw = proposer.propose(question, context)
+    raw = proposer.propose(scoped, context)
     try:
         data = json.loads(raw) if isinstance(raw, str) else dict(raw)
         if proposal_id:                 # identity and provenance are the caller's, never the model's
@@ -64,7 +102,7 @@ def decide(question: Question, proposer: IdentityProposer | None = None, verifie
         proposal = parse_proposal(data)
     except (ValueError, TypeError, ProposalError) as error:
         return Assisted(deterministic, "deterministic_after_model", problems=[f"proposal refused: {error}"])
-    resolution, report = validate_v2(proposal, question, verifier, cutoff, strict=strict)
+    resolution, report = validate_v2(proposal, scoped, verifier, getattr(eff_cutoff, "raw", eff_cutoff), strict=strict)
     if resolution.outcome == DECIDED:
         return Assisted(resolution, "model_assisted", proposal, report)
     return Assisted(deterministic, "deterministic_after_model", proposal, report, report.refused())

@@ -289,3 +289,153 @@ def test_review_fixes_subject_context_measure_omitted_undated_basis_and_constitu
 
     # 3. "constituents" alone is entity_operational only and held on metric questions.
     assert is_composition_only_continuity("The constituents of Devices remained unchanged.", "operating_income") is True
+
+
+def test_b2_c1_unified_cutoff_enforcement_in_assist_decide():
+    old = _doc("old", "The Widgets segment includes widget hardware.", disclosed_at="2025-05-01", role="old")
+    in_time = _doc("in_time", "Widgets revenue grew 5%.", disclosed_at="2026-05-01", role="new")
+    late = _doc("late",
+                "Effective Q1 2026, Widgets was redefined to include Gadgets.",
+                "The Widgets segment includes widget hardware and Gadgets.",
+                disclosed_at="2026-05-20", role="new")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [],
+                 {"old": old, "in_time": in_time, "late": late}, ("in_time", "late"), ("old",),
+                 measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                 subject_kind="metric", cutoff="2026-06-30", fiscal_year_end="1231")
+
+    seen_sources: list[set[str]] = []
+    seen_ctx_docs: list[set[str]] = []
+
+    class InspectingProposer:
+        def propose(self, passed_q, ctx):
+            seen_sources.append(set(passed_q.sources.keys()))
+            seen_ctx_docs.append({c["document"] for c in ctx})
+            return {"type": "UNCERTAIN", "quotations": []}
+
+    # 1. Explicit cutoff EARLIER than Question.cutoff blocks deterministic decision on post-cutoff doc
+    #    AND strips post-cutoff doc from BOTH proposer context and passed Question.sources (without mutating original q).
+    res = decide(q, proposer=InspectingProposer(), cutoff="2026-05-10", strict=True)
+    assert res.resolution.outcome == UNRESOLVED
+    assert seen_sources == [{"old", "in_time"}] and "late" not in seen_ctx_docs[0]
+    assert set(q.sources.keys()) == {"old", "in_time", "late"}  # original question preserved
+
+    # 2. Explicit cutoff LATER than Question.cutoff NEVER widens Question.cutoff.
+    q_tight = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [],
+                       {"old": old, "in_time": in_time, "late": late}, ("in_time", "late"), ("old",),
+                       measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                       subject_kind="metric", cutoff="2026-05-10", fiscal_year_end="1231")
+    res_widen = decide(q_tight, proposer=InspectingProposer(), cutoff="2026-12-31", strict=True)
+    assert res_widen.resolution.outcome == UNRESOLVED and "late" not in seen_sources[-1]
+
+    # 3. Missing or invalid cutoff in strict mode fails closed BEFORE invoking proposer or verifier.
+    invoked = {"proposer": 0, "verifier": 0}
+
+    class GuardProposer:
+        def propose(self, _q, _ctx):
+            invoked["proposer"] += 1
+            return {"type": "UNCERTAIN", "quotations": []}
+
+    class GuardVerifier:
+        def verify(self, _req):
+            invoked["verifier"] += 1
+            return VerifierAnswer("not_stated")
+
+    q_no_cut = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "in_time": in_time},
+                        ("in_time",), ("old",), measure="revenue",
+                        period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric", fiscal_year_end="1231")
+    res_missing = decide(q_no_cut, proposer=GuardProposer(), verifier=GuardVerifier(), strict=True)
+    assert res_missing.resolution.outcome == UNRESOLVED and res_missing.resolution.validation_mode == "strict"
+    assert invoked == {"proposer": 0, "verifier": 0}
+
+    res_bad = decide(q_no_cut, proposer=GuardProposer(), verifier=GuardVerifier(), cutoff="2026-05-01T10:00:00", strict=True)
+    assert res_bad.resolution.outcome == UNRESOLVED and invoked == {"proposer": 0, "verifier": 0}
+
+    # 4. Valid strict decision under shared cutoff succeeds.
+    res_ok = decide(q, cutoff="2026-06-30", strict=True)
+    assert (res_ok.resolution.outcome, res_ok.resolution.type, res_ok.resolution.validation_mode) == (DECIDED, "REDEFINED", "strict")
+
+
+def test_b2_c2_verifier_context_fail_closed_authority_and_unsupported_no_distinction():
+    from kpi_extractor.identity.verifier_contract import requirement_authority
+
+    # Fail-closed authority matrix: unknown/unregistered requirement returns None (never BOUNDED_VERIFIER).
+    assert requirement_authority("unknown_requirement_xyz") is None
+
+    old_def = "The Widgets segment includes widget hardware."
+    new_def = "The Widgets segment includes widget hardware and cloud add-ons."
+    folded = "Beginning this quarter, cloud add-ons were folded into Widgets."
+    old = _doc("old", old_def, disclosed_at="2025-05-01", role="old")
+    new = _doc("new", folded, new_def, disclosed_at="2026-05-01", role="new")
+    sc = SubjectContext(subject_kind="metric", measure_family="operating_income", canonical_metric="adjusted_ebitda",
+                        definition_ref="def:widgets:1", basis_ref="basis:net", unit="USD")
+    q = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": new},
+                 ("new",), ("old",), period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                 subject_context=sc, cutoff="2026-06-30", fiscal_year_end="1231")
+    prop = _prop("REDEFINED", [("new", folded, "relationship"), ("old", old_def, "old_definition"),
+                               ("new", new_def, "new_definition")])
+
+    # 1. VerifierRequest carries old/new definitions, basis, unit, and canonical metric.
+    v_yes = RecordingVerifier(lambda r: VerifierAnswer("yes", r.passages[0].id, folded, requirement=r.requirement))
+    out_ok, _ = validate_v2(prop, q, v_yes, strict=True)
+    assert out_ok.outcome == DECIDED
+    req = v_yes.seen[0]
+    assert req.old_definition == old_def and req.new_definition == new_def
+    assert req.old_basis == "basis:net" and req.new_basis == "basis:net" and req.unit == "USD"
+    prompt = verifier_prompt(req)
+    assert "Old definition:" in prompt and "Reporting basis:" in prompt and "Unit: USD" in prompt
+
+    # 2. Unsupported negative verifier response (empty/fabricated span) -> refused (PROPOSED), NOT CONFLICTING!
+    out_bad_no, rep_bad_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", "not in text")), strict=True)
+    assert out_bad_no.outcome == PROPOSED and rep_bad_no.contradictions == []
+
+    # 3. Verified negative verifier response (authenticated passage + verbatim span) -> CONFLICTING!
+    out_ver_no, rep_ver_no = validate_v2(prop, q, RecordingVerifier(lambda r: VerifierAnswer("no", "p0", folded)), strict=True)
+    assert out_ver_no.outcome == CONFLICTING and rep_ver_no.contradictions
+
+
+def test_b2_c3_strict_cardinality_and_canonical_measure_binding():
+    old_def = "The Widgets segment includes hardware and software."
+    new_def = "The Hardware segment includes hardware."
+    old = _doc("old", old_def, disclosed_at="2025-05-01", role="old")
+
+    # 1. False SPLIT inferred from ordinary "hardware and software" list / duplicate successor names -> refused.
+    dup_split_doc = _doc("new", "Effective Q1 2026, Widgets was divided into hardware and software.", new_def,
+                         disclosed_at="2026-05-01", role="new")
+    q_dup_split = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets / Widgets"), [],
+                           {"old": old, "new": dup_split_doc}, ("new",), ("old",),
+                           measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                           subject_kind="metric", cutoff="2026-06-30", fiscal_year_end="1231")
+    p_split = _prop("SPLIT", [
+        ("new", "Effective Q1 2026, Widgets was divided into hardware and software.", "relationship"),
+        ("old", old_def, "old_definition"), ("new", new_def, "new_definition"),
+    ])
+    out_dup, rep_dup = validate_v2(p_split, q_dup_split, strict=True)
+    assert out_dup.outcome != DECIDED and any("SPLIT" in c for c in rep_dup.consistency)
+
+    # 2. NEW with actual named predecessor -> refused; DISCONTINUED with actual named successor -> refused.
+    new_doc = _doc("new", "Effective Q1 2026, we began reporting Cloud as a new segment.",
+                   "The Cloud segment includes cloud hosting.", disclosed_at="2026-05-01", role="new")
+    q_new_bad = Question("co_fixture", Line.of("Widgets"), Line.of("Cloud"), [], {"old": old, "new": new_doc},
+                         ("new",), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+                         subject_kind="metric", cutoff="2026-06-30", fiscal_year_end="1231")
+    p_new = _prop("NEW", [
+        ("new", "Effective Q1 2026, we began reporting Cloud as a new segment.", "relationship"),
+        ("new", "The Cloud segment includes cloud hosting.", "new_definition"),
+    ])
+    out_new, rep_new = validate_v2(p_new, q_new_bad, strict=True)
+    assert out_new.outcome != DECIDED and any("NEW" in c for c in rep_new.consistency)
+
+    # 3. Same-family but wrong canonical metric (Adjusted EBITDA passage on operating_income question)
+    #    refused deterministically BEFORE verifier is ever invoked!
+    ebitda_text = "Effective Q1 2026, Widgets Adjusted EBITDA was folded into the corporate review."
+    ebitda_doc = _doc("new", ebitda_text, new_def, disclosed_at="2026-05-01", role="new")
+    q_opinc = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": ebitda_doc},
+                       ("new",), ("old",), measure="operating_income", canonical_metric="operating_income",
+                       period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric",
+                       cutoff="2026-06-30", fiscal_year_end="1231")
+    verifier = RecordingVerifier(lambda r: VerifierAnswer("yes", r.passages[0].id, ebitda_text))
+    p_ebitda = _prop("REDEFINED", [("new", ebitda_text, "relationship"), ("old", old_def, "old_definition"),
+                                   ("new", new_def, "new_definition")])
+    out_cm, rep_cm = validate_v2(p_ebitda, q_opinc, verifier, strict=True)
+    assert out_cm.outcome != DECIDED and verifier.seen == []
+    assert any("adjusted ebitda" in s for s in rep_cm.sufficiency)
