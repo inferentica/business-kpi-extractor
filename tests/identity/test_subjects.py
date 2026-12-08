@@ -102,7 +102,8 @@ def test_a_blanket_presentation_note_beside_a_rename_footnote_is_no_change_of_th
             "year presentation")
     assert kinds_of(note) == {"rename"}
     out = resolve(ask("Widgets", "Devices", "We are now organized into two segments: Devices (formerly referred to as "
-                                            "Widgets) and Tools.", note))
+                                            "Widgets) and Tools.",
+                      "The Devices segment reflects the same business activities as the prior Widgets segment.", note))
     assert (out.outcome, out.type) == (DECIDED, "RENAMED")
 
 

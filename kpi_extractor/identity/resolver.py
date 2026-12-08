@@ -26,10 +26,14 @@ from ..registry.requests import RESOLVER_VERSION
 from ..registry.view import CONTINUOUS, RegistryView, covers, period_rank
 from .candidates import (COMPARATIVE, ISSUER_REFERENCE, NUMBERS_AGREE, NUMBERS_DIFFER, Candidate, Printed,
                          label_signals, number_signals)
+from .continuity import (all_definitions as _all_definitions, change_type as _change_type,
+                         changed_conflicts as _changed_conflicts, identical_definitions as _identical_definitions,
+                         precedence_for as _precedence_for, statement_applies_to_measure as _statement_applies_to_measure,
+                         subject_kind_of as _subject_kind_of, unchanged_applies_to_measure as _unchanged_applies_to_measure)
 from .contracts import FiscalWindow, SubjectContext, TemporalContext
 from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
-                         UNCHANGED, Line, Statement, core, find_definitions, find_group_statements, find_statements)
+                         UNCHANGED, Line, Statement, core, find_group_statements, find_statements)
 from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
 from .temporal import eligible_sources, strict_context_problems, target_period_of, temporal_problem
 
@@ -41,7 +45,6 @@ ENTITY_CHANGES = frozenset({"REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "BAS
 _DELTA = re.compile(r"\bpreviously\b|\bformerly\b|\bprior to\b|\badditionally includes?\b|\bno longer includes?\b|"
                     r"\bnow (?:includes?|part of)\b|\bbecame part of\b|\b(?:inclusion|addition) of\b|\bfrom\b.{0,120}\b(?:to|into)\b|\bcombin\w+\b.{0,80}\bwith\b|"
                     r"\b(?:combin\w+|merg\w+)\b.{0,200}\binto\b|\bbroken (?:out|down) into\b", re.I)
-_PRECEDENCE = ("SPLIT", "MERGED", "BASIS_CHANGE", "REDEFINED", "RECLASSIFIED")
 
 
 @dataclass(frozen=True)
@@ -139,23 +142,6 @@ class Resolution:
         return self.type in CONTINUOUS or {"old_definition", "new_definition"} <= purposes
 
 
-def _change_type(statement: Statement) -> str | None:
-    kinds = statement.changes
-    if kinds == {BASIS} and UNCHANGED in statement.kinds:
-        return None        # an accounting or methodology change the issuer says did not affect the line
-    if SPLIT in kinds and SCOPE not in kinds:
-        return "SPLIT"
-    if MERGE in kinds and SCOPE not in kinds:
-        return "MERGED"
-    if BASIS in kinds:
-        return "BASIS_CHANGE"
-    if SCOPE in kinds:
-        return "REDEFINED"
-    if MEMBERSHIP in kinds:
-        return "RECLASSIFIED"
-    return None
-
-
 def _statements(question: Question, cutoff: str | None = None, *, strict: bool = False) -> list[Statement]:
     """Statements of the cutoff-eligible documents that print the new figures, then elsewhere those that name both
     lines (or a "formerly" footnote in a document whose table prints the new line), excluding wrong-period statements."""
@@ -222,7 +208,7 @@ def _registry(question: Question) -> Resolution | None:
     if (held := cross_measure_hold(view, series, period)) is not None:
         return Resolution(HELD, rationale=held, questions=["decide the measure against its entity's change"])
     links = [l for l in view.links_of(*series, period) if l["status"] == "established"]
-    if not links or view.certainty(*series) != "resolved":
+    if not links or view.certainty(*series, period) != "resolved":
         return None
     link = links[0]
     for mapping in view.active_mappings(*series):
@@ -287,29 +273,24 @@ def _candidate(question: Question, statements: list[Statement]) -> Candidate:
 
 
 def _definitions(question: Question, keys: tuple[str, ...], line: Line, *, purpose: str = "definition") -> Passage | None:
-    sources = eligible_sources(question)
-    has_target = target_period_of(question) is not None
-    for key in keys:
-        if (source := sources.get(key)) is not None:
-            for passage in find_definitions(source, line):
-                if has_target and temporal_problem(passage.text, purpose, question, source, passage) is not None:
-                    continue
-                if passage.reopened:
-                    return passage
-    return None
+    found = _all_definitions(question, keys, line, purpose=purpose)
+    return found[0] if found else None
 
 
 def _group_statement(question: Question) -> tuple[str, Statement] | None:
     """A breakdown-wide change stated in a cutoff-eligible document that prints the new figures (proposed only)."""
     sources = eligible_sources(question)
     has_target = target_period_of(question) is not None
+    subject_kind = _subject_kind_of(question)
     for key in question.new_sources:
         if (source := sources.get(key)) is not None:
             for statement in find_group_statements(source, question.old, question.new):
                 if has_target and temporal_problem(statement.passage.text, "scope", question, source,
                                                    statement.passage) is not None:
                     continue
-                if (kind := _change_type(statement)) is not None:
+                if not _statement_applies_to_measure(statement.passage.text, question.measure):
+                    continue
+                if (kind := _change_type(statement, question.measure, subject_kind, question.canonical_metric)) is not None:
                     return kind, statement
     return None
 
@@ -352,13 +333,18 @@ def _subject_type(statement: Statement, question: Question, kind: str | None) ->
     sentence without a parsed move keeps its kind."""
     if kind is None:
         return None, None
+    subject_kind = _subject_kind_of(question)
     roles = [r for move in parse_moves(statement.passage.text) if (r := move.role(question.new) or move.role(question.old))]
     if not roles:
+        if subject_kind == "entity" and kind == "REDEFINED" and MEMBERSHIP in statement.kinds:
+            return "RECLASSIFIED", None
+        if subject_kind == "metric" and kind == "RECLASSIFIED":
+            return "REDEFINED", None
         return kind, None
     role = roles[0]
     if role == MOVED:
-        return (None, role) if question.subject_kind == "metric" else ("RECLASSIFIED", role)
-    if role in (SOURCE, DESTINATION) and kind == "RECLASSIFIED":
+        return (None, role) if subject_kind == "metric" else ("RECLASSIFIED", role)
+    if role in (SOURCE, DESTINATION) and (kind == "RECLASSIFIED" or (subject_kind == "metric" and kind == "REDEFINED")):
         return "REDEFINED", role
     return kind, role
 
@@ -389,11 +375,13 @@ def subject_relationships(statements: list[Statement], question: Question) -> li
     return out
 
 
-def _also(kind: str, statements: list[Statement], renames: list[Statement]) -> list[dict]:
+def _also(kind: str, statements: list[Statement], renames: list[Statement], measure: str | None = None,
+          subject_kind: str | None = None, canonical_metric: str | None = None) -> list[dict]:
     """Every other relationship the issuer states beside the decided one, with the sentence that states it."""
     out, seen = [], {kind}
     for statement in statements:
-        for other in filter(None, (_change_type(statement), "RENAMED" if statement in renames else None)):
+        for other in filter(None, (_change_type(statement, measure, subject_kind, canonical_metric),
+                                   "RENAMED" if statement in renames else None)):
             if other not in seen:
                 seen.add(other)
                 out.append({"type": other, "source": statement.passage.source, "quote": statement.passage.text[:300]})
@@ -412,13 +400,19 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
     statements = _statements(question, strict=strict)
     candidate = _candidate(question, statements)
     differ = NUMBERS_DIFFER in candidate.signals
-    changes = [(t, s) for s in statements if (t := _change_type(s)) is not None]
+    subject_kind = _subject_kind_of(question)
+    raw_changes = [(t, s) for s in statements
+                   if (t := _change_type(s, question.measure, subject_kind, question.canonical_metric)) is not None]
     renames = [s for s in statements if RENAME in s.kinds and (s.names_both or _footnote_rename(s, question)
                                                                 or _respective_rename(s, question))
                and question.old.cores != question.new.cores]
     same_names = question.old.cores == question.new.cores
-    # "X is unchanged" links X to its own past: it continues the old line only when it names it (or the names are one).
-    unchanged = [s for s in statements if UNCHANGED in s.kinds and not s.changes and (s.old or same_names)]
+    # "X is unchanged" links X to its own past (or to its renamed successor when `renames` links the two names),
+    # and only when its clause actually applies to `question.measure`.
+    all_unchanged = [s for s in statements if UNCHANGED in s.kinds and not s.changes
+                     and (s.old or same_names or (bool(renames) and s.new))]
+    unchanged = [s for s in all_unchanged
+                 if _unchanged_applies_to_measure(s.passage.text, question.measure, question.canonical_metric)]
     corrections = [s for s in statements if CORRECTION in s.kinds and REVISED in s.kinds and not s.changes]
     revised = [s for s in statements if REVISED in s.kinds and not s.changes and s not in corrections]
     out = Resolution(UNRESOLVED, candidate=candidate, validation_mode=mode)
@@ -442,8 +436,8 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
     out.subjects = subject_relationships(statements, question)
     roles: dict[int, str] = {}
     typed = []
-    for _, statement in changes:
-        kind, role = _subject_type(statement, question, _change_type(statement))
+    for t, statement in raw_changes:
+        kind, role = _subject_type(statement, question, t)
         if role is not None:
             roles[id(statement)] = role
         if kind is not None:
@@ -454,25 +448,31 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
     # relation to the other side's line: it is context (the transition's other subjects), never the decision.
     linked = same_names or bool(question.old.cores & question.new.cores) or bool(renames) or \
         any(s.names_both for s in statements)
+    unlinked_changes: list[Statement] = []
+    unlinked_unchanged: list[Statement] = []
     if not linked:
-        context = [s for _, s in changes if not s.names_both]
+        unlinked_changes = [s for _, s in changes if not s.names_both]
         changes = [(t, s) for t, s in changes if s.names_both]
-        if context:
+        unlinked_unchanged = list(unchanged)
+        unchanged = []
+        corrections = []
+        if unlinked_changes:
             out.questions.append("a change is stated of one line only; nothing links the old and the new line")
     structural = [(t, s) for s in statements if (t := _structural(s, question)) is not None]
     if structural:
         shaped = {id(s) for _, s in structural}
         changes = structural + [(t, s) for t, s in changes if id(s) not in shaped]
     if changes:
+        precedence = _precedence_for(subject_kind)
         # A structural split or merge first; else the type most statements state, those naming both lines first; a tie
-        # goes to the more specific change.
+        # goes to the more specific change (subject-kind aware).
         kind = structural[0][0] if structural else max(
             {t for t, _ in changes}, key=lambda t: (sum(s.names_both for k, s in changes if k == t),
-                                                   sum(k == t for k, _ in changes), -_PRECEDENCE.index(t)))
+                                                   sum(k == t for k, _ in changes), -precedence.index(t)))
         deciding = sorted((s for t, s in changes if t == kind), key=lambda s: not s.names_both)[:2]
-        out.also = _also(kind, statements, renames)
+        out.also = _also(kind, statements, renames, question.measure, subject_kind, question.canonical_metric)
         out.proposed = kind
-        out.subject = {"kind": question.subject_kind or "line",
+        out.subject = {"kind": subject_kind or "line",
                        "role": next((roles[id(s)] for s in deciding if id(s) in roles), "line")}
         if unchanged:
             out.outcome = CONFLICTING
@@ -505,10 +505,30 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
         out.decided_by = DECIDER if out.outcome == DECIDED else None
         return out
 
+    if unlinked_changes and unlinked_unchanged:
+        same_side_conflict = any(
+            (u.old and c.old) or (u.new and c.new) for u in unlinked_unchanged for c in unlinked_changes
+        )
+        if same_side_conflict:
+            out.outcome = CONFLICTING
+            out.conflicting = [f"the issuer states a change and that the line is unchanged: {unlinked_changes[0].passage.text[:200]}"]
+            out.quotes = [("conflict", unlinked_changes[0].passage), ("continuity", unlinked_unchanged[0].passage)]
+            out.rationale = "unlinked side statements state both a change and unchanged"
+            return out
+
+    # Conflict-first evaluation BEFORE accepting SAME or RENAMED (never nested inside `if not continuity:`):
+    group = _group_statement(question)
+    changed_cues = _changed_conflicts(question, subject_kind)
     continuity = renames or unchanged or corrections
+
     if not continuity:
+        if all_unchanged and not unchanged and question.measure:
+            out.questions.append(
+                f"an unchanged statement applies only to another measure, not {question.measure}"
+            )
+        if subject_kind == "entity" and any(BASIS in s.kinds for s in statements):
+            out.questions.append("a basis change applies to a metric, not an entity")
         out.missing.append("no issuer statement names the line and says how it relates to its predecessor")
-        group = _group_statement(question)
         if group is not None:
             kind, statement = group
             out.proposed = kind
@@ -521,17 +541,60 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
             out.outcome = CONFLICTING
         out.rationale = "no positive evidence of continuity or change"
         return out
+
     kind = "RENAMED" if renames else "SAME"
     out.proposed = kind
-    out.quotes = [("relationship", s.passage) for s in (renames or corrections)[:1]] + \
-                 [("continuity", s.passage) for s in unchanged[:1]]
+    continuity_quotes = [("continuity", s.passage) for s in unchanged[:1]
+                         if not (renames and s.passage == renames[0].passage)]
+    out.quotes = [("relationship", s.passage) for s in (renames or corrections)[:1]] + continuity_quotes
+
+    if group is not None:
+        g_kind, g_stmt = group
+        out.outcome = CONFLICTING
+        out.proposed = g_kind
+        out.conflicting = [f"the issuer states a breakdown-wide {g_kind}: {g_stmt.passage.text[:200]}"]
+        out.quotes.append(("conflict", g_stmt.passage))
+        out.rationale = f"the issuer's {kind.lower()} continuity is contradicted by a breakdown-wide {g_kind}"
+        return out
+    if revised:
+        out.outcome = CONFLICTING
+        out.conflicting = [f"the issuer revised the line without stating why: {revised[0].passage.text[:200]}"]
+        out.quotes.append(("conflict", revised[0].passage))
+        out.rationale = f"the issuer's {kind.lower()} statement is contradicted by an unattributed revision"
+        return out
+    if changed_cues:
+        out.outcome = CONFLICTING
+        out.conflicting = [f"the issuer states a scope, basis, or measurement change: {changed_cues[0].text[:200]}"]
+        out.quotes.append(("conflict", changed_cues[0]))
+        out.rationale = f"the issuer's {kind.lower()} continuity is contradicted by a stated change"
+        return out
     if differ and not corrections:
         out.outcome = CONFLICTING
         out.conflicting = ["an overlapping period's figures differ beyond their printed rounding and no statement explains it"]
         out.rationale = f"the issuer's {kind.lower()} statement is contradicted by a restated figure"
         return out
+
+    if kind == "RENAMED":
+        rename_unchanged = any(
+            UNCHANGED in s.kinds and not s.changes
+            and _unchanged_applies_to_measure(s.passage.text, question.measure, question.canonical_metric)
+            for s in renames
+        )
+        identical_defs = None if (unchanged or rename_unchanged) else _identical_definitions(question)
+        if not (unchanged or rename_unchanged or identical_defs):
+            out.outcome = PROPOSED
+            out.type = "UNCERTAIN"
+            out.missing.append(
+                "continuity: positive evidence of unchanged scope, definition, measurement, or basis is required to decide RENAMED"
+            )
+            out.rationale = "the issuer states a rename without positive continuity evidence"
+            return out
+        if identical_defs is not None:
+            od, nd = identical_defs
+            out.quotes.extend([("old_definition", od), ("new_definition", nd)])
+
     out.type = kind
-    out.rationale = ("the issuer renames the line and states no other change" if renames else
+    out.rationale = ("the issuer renames the line with positive continuity evidence and no other change" if renames else
                      "the issuer corrected an error on the unchanged line" if corrections else
                      "the issuer states the line unchanged")
     out.outcome = DECIDED if out.complete else PROPOSED

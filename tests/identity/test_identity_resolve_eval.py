@@ -18,7 +18,7 @@ def write(root, accession: str, name: str, html: str) -> dict:
 def test_the_runner_resolves_cases_from_the_cache_and_names_missing_sources(tmp_path):
     old = write(tmp_path, "0000000001-25-000001", "old.htm", "<p>The Widgets segment includes widget hardware.</p>")
     new = write(tmp_path, "0000000001-26-000001", "new.htm",
-                "<p>The Company renamed the segment formerly known as Widgets to Devices.</p>")
+                "<p>The Company renamed the segment formerly known as Widgets to Devices; name change only.</p>")
     pair = {"period": "2025-FY", "unit": "USD", "line": "Widgets",
             "old": {"printed_value": "1,000", "scale": 1000000, "location": {"source": "old", "row": "Widgets", "column": "2025"}},
             "new": {"printed_value": "1,000", "scale": 1000000, "location": {"source": "new", "row": "Devices", "column": "2025"}}}

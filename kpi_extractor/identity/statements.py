@@ -21,12 +21,24 @@ _CUES = {
     RENAME: r"\brenam(?:ed|ing|e)\b|\bformerly\b|\bchanged (?:the|its|our) names?\b|\bname changes?\b|"
             r"\bnow (?:referred to|known|called|named) as\b|\bpreviously (?:referred to|called|named|titled|known) as\b|"
             r"\brebrand(?:ed|ing)?\b|\bpreviously reported as\b",
-    UNCHANGED: r"\bno (?:changes?|impact|effect) (?:to|on|in) (?:the |our |its )?(?:composition|financial|historical|previously|"
-               r"segment|results|amounts|definition|revenues?|net sales|operating income|income)|"
-               r"\b(?:did|does|do|will) not (?:change|impact|affect|have an? (?:impact|effect) on) "
-               r"(?:the |our |its )?(?:composition|historical|previously|segment|financial|results|amounts|definition)|"
-               r"\bname change only\b|\bonly (?:a|the) name\b|\b(?:is|are|was|were|remains?|remained) (?:otherwise )?unchanged\b|"
-               r"\botherwise unchanged\b",
+    UNCHANGED: r"\bno (?:changes?|impact|effect) (?:to|on|in) (?:the |our |its )?(?:composition|scope|operations?|business(?:es)?|"
+               r"activities|structure|reporting|basis|measurement|financial|historical|previously|segment|results|amounts|"
+               r"definition|revenues?|net sales|operating income|income|profit|EBITD?A)\b|"
+               r"\b(?:did|does|do|will) not (?:change|impact|affect|alter|modify|have an? (?:impact|effect) on|"
+               r"result in (?:any )?(?:changes?|impact|effect) (?:to|on|in)) "
+               r"(?:the |our |its )?(?:composition|scope|operations?|business(?:es)?|activities|structure|reporting|basis|"
+               r"measurement|historical|previously|segment|financial|results|amounts|definition|revenues?|net sales|"
+               r"operating income|income|profit|EBITD?A)\b|"
+               r"\b(?:composition|scope|operations?|business(?:es)?|activities|definition|basis|revenues?|net sales|"
+               r"operating income|segment)\b[^.;]{0,40}?\b(?:did|does|do|will) not (?:change|alter)\b|"
+               r"\b(?:name|label|title) change only\b|\bonly (?:a |the )?(?:name|label|title)(?: change)?\b|"
+               r"\b(?:solely|merely) a (?:name|label|title) change\b|\bonly the (?:name|label) changed\b|"
+               r"\b(?:same|identical) (?:business(?:es)?|activities|operations?|scope|composition|definition|underlying business|"
+               r"reporting basis)\b|"
+               r"\bwithout (?:any )?(?:changes?|alteration) (?:to|in) (?:its |the |our )?(?:composition|scope|operations?|"
+               r"business(?:es)?|definition|basis|measurement)\b|"
+               r"\b(?:is|are|was|were|remains?|remained) (?:otherwise )?(?:unchanged|the same)\b|\botherwise unchanged\b|"
+               r"\bno (?:underlying|other|substantive) changes?\b",
     # Moving words count when they move business between lines ("moved X from our A segment into B"), not when control
     # of a good is "transferred to customers".
     SCOPE: r"\b(?:moved|transferred|shifted|reallocated)\b(?! to (?:the |our )?customers?)(?=.*\b(?:segments?|from\b.{0,80}\b(?:to|into)\b))|"
@@ -43,12 +55,16 @@ _CUES = {
                 r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?reportable segments?\b|"
                 r"\b(?:presented|reported|shown) (?:below|outside(?: of)?|apart from) (?:the |our )?reportable segments?\b",
     # A basis word alone describes a policy ("we report revenues on a gross basis"); a basis change also says it changed.
-    BASIS: r"(?=.*\b(?:adopt(?:ed|ion|ing)|chang(?:e|ed|es|ing)|now|previously|beginning|effective|retrospective(?:ly)?|"
+    BASIS: r"(?=.*\b(?:adopt(?:ed|ion|ing)|chang(?:e|ed|es|ing)|modif(?:ied|ying|ies)|revis(?:ed|ing)|updat(?:ed|ing)|"
+           r"now|no longer|previously|beginning|starting|effective|retrospective(?:ly)?|"
            r"recast|restat(?:ed|ement)|transition(?:al)?)\b)(?=.*(?:\binter-?segment\b|\bexternal (?:customers?|revenues?|net sales)\b|"
            r"\bASU\s?(?:No\.\s?)?\d{4}-\d{2}\b|\bASC\s?\d{3}\b|\bTopic \d{3}\b|\bfully phased-in\b|\bon a (?:gross|net) basis\b|"
-           r"\b(?:allocation )?methodology\b|\bcost allocations?\b|\baccounting (?:principle|standard|policy|method)\b|"
+           r"\b(?:allocation )?methodology\b|\b(?:cost|expense|overhead|shared)s? allocations?\b|\bcorporate overhead\b|"
+           r"\bshared services\b|\b(?:stock|share)-based compensation\b|\b(?:CODM|chief operating decision maker)\b|"
+           r"\badjusted EBITD?A\b|\baccounting (?:principle|standard|policy|method)\b|"
            r"\bnew (?:accounting )?(?:standard|guidance)\b|\bmeasures? of (?:segment )?(?:operating )?(?:profit|performance|profitability)\b|"
-           r"\bsegment (?:operating )?performance measures?\b))",
+           r"\bsegment (?:operating )?(?:profitability|performance) measures?\b|\bprofit(?:ability)? measures?\b|"
+           r"\bbasis of (?:presentation|measurement|allocation|accounting)\b))",
     SPLIT: r"\b(?:split|separated|divided|broken|reorganized|disaggregated) (?:\w+ ){0,6}?into (?:two|three|four|five|separate)\b|"
            r"\bsplit (?:into|between|out)\b|\bseparated (?:into|out)\b|\bbroken (?:out|down) into\b|\bdisaggregated into\b|"
            r"\b(?:will be|became|becomes|is now|as) (?:a )?separate (?:reportable |operating )?segments?\b",
@@ -97,7 +113,8 @@ _BOILERPLATE = re.compile(r"\bforward-looking statements?\b|\brisks? (?:relating
 # presentation") is about no line in particular: its words are read out before the sentence's kinds are taken.
 _BLANKET = re.compile(r"\b(?:certain|all|prior[- ](?:year|period)s?'?)\b[^.;]{0,100}?\breclassif\w*\b[^.;]{0,160}?"
                       r"\bconform\w*\s+(?:to|with)\s+(?:the\s+)?current\b[^.;]{0,40}?\bpresentations?\b", re.I)
-_ON_TOPIC = re.compile(r"\b(?:revenues?|net sales|results|operating income|segment (?:profit|income)|EBITA?)\b", re.I)
+_ON_TOPIC = re.compile(r"\b(?:revenues?|net sales|results|operating income|segment (?:profit|income|performance|operating)|"
+                       r"EBITD?A)\b", re.I)
 # Words that may follow a one-word line name without making a longer proper name ("Automotive Segment", "Casino Revenues").
 _STRUCTURE_WORDS = r"(?:Segments?|Revenues?|Net|Sales|Business(?:es)?|Groups?|Divisions?|Operations|Operating|Income|Profit|" \
                    r"Reportable|Results|EBITD?A|Margin|Category|Line|Products?|Services|And|Or|In|The|For|Of)"
@@ -254,7 +271,7 @@ def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]
         text, kinds = sentence, kinds_of(sentence)
         following = sentences[position + 1] if position + 1 < len(sentences) else None
         if following is not None and following[0] == block_id and not old.found_in(following[2]) \
-                and not new.found_in(following[2]) and kinds_of(following[2]) & CHANGES and _ANAPHORA.match(following[2]):
+                and not new.found_in(following[2]) and kinds_of(following[2]) & (CHANGES | {UNCHANGED}) and _ANAPHORA.match(following[2]):
             text, kinds = f"{sentence} {following[2]}", kinds | kinds_of(following[2])
         if UNCHANGED in kinds and _OTHER_UNCHANGED.search(text):
             kinds -= {UNCHANGED}    # "margins remain unchanged" says nothing about the line's own identity
@@ -274,7 +291,7 @@ def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]
 
 # "Unchanged" said of another quantity than the line (its margins, prices or rates), not of the line.
 _OTHER_UNCHANGED = re.compile(r"\b(?:margins?|prices?|rates?|percentages?|costs?)\b[^.;]{0,40}\b(?:remain(?:s|ed)?|is|are|was|"
-                              r"were) (?:otherwise )?unchanged\b", re.I)
+                              r"were) (?:otherwise )?(?:unchanged|the same)\b", re.I)
 
 
 # A sentence that continues the previous one's subject: it opens by referring back to it.
@@ -286,8 +303,16 @@ _ANAPHORA = re.compile(r"^(?:\W*)(?:(?:this|these|that|those|such|the) (?:\w+ ){
 
 
 # A statement about every line of a breakdown ("segment revenue is now presented before inter-segment adjustments").
-_GROUP = re.compile(r"\bsegment (?:revenues?|reporting|results|information|adjusted|operating income|profit|measure)\b|"
-                    r"\breportable segments\b|\bsegment structure\b", re.I)
+_GROUP = re.compile(r"\bsegment (?:revenues?|reporting|results|information|adjusted|operating income|profit(?:ability)?|performance|measures?)\b|"
+                    r"\breportable segments?\b|\bsegment structure\b|\b(?:CODM|chief operating decision maker)\b", re.I)
+# Boilerplate FASB/ASU disclosure-only pronouncement summaries (e.g. ASU 2023-07 incremental disclosures) are not a
+# measurement or basis change unless the sentence itself states a change in measurement, allocation, or basis.
+_DISCLOSURE_PRONOUNCE = re.compile(
+    r"\b(?:recent accounting pronouncements?|FASB issued|improvements to reportable segment disclosures|"
+    r"requires? (?:enhanced |incremental |additional )?disclosures?)\b", re.I)
+_ACTUAL_MEASURE_CHANGE = re.compile(
+    r"\b(?:chang(?:ed|es|ing)|modif(?:ied|ies|ying)|revis(?:ed|ing)|recast)\b.{0,80}"
+    r"\b(?:measure|basis|methodology|allocation|inter-?segment|gross|net|profit(?:ability)?)\b", re.I)
 
 
 def find_group_statements(source: SourceText, old: Line, new: Line) -> list[Statement]:
@@ -297,6 +322,8 @@ def find_group_statements(source: SourceText, old: Line, new: Line) -> list[Stat
     for block_id, index, sentence in source.sentences():
         kinds = kinds_of(sentence)
         if not kinds & CHANGES or not _GROUP.search(sentence) or old.found_in(sentence) or new.found_in(sentence):
+            continue
+        if _DISCLOSURE_PRONOUNCE.search(sentence) and not _ACTUAL_MEASURE_CHANGE.search(sentence):
             continue
         found.append(Statement(source.sentence_passage(block_id, index, sentence), kinds, (), ()))
     return found
