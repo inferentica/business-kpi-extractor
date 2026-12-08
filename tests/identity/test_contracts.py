@@ -160,16 +160,34 @@ def test_c4_measure_family_never_implies_economic_compatibility():
     # Different measure families -> False
     assert measures_economically_compatible(gross_m, rev_gross) is False
 
-    # Explicit vs ambiguous other_kpi
+    # F2: Missing unit on one or both sides -> None (unresolved), never True
+    rev_no_unit = SubjectContext(subject_kind="metric", measure_family="revenue", canonical_metric="segment_revenue",
+                                 definition_ref="def:1", basis_ref="basis:gross", unit=None)
+    rev_blank_unit = SubjectContext(subject_kind="metric", measure_family="revenue", canonical_metric="segment_revenue",
+                                    definition_ref="def:1", basis_ref="basis:gross", unit="  ")
+    assert measures_economically_compatible(rev_gross, rev_no_unit) is None
+    assert measures_economically_compatible(rev_no_unit, rev_blank_unit) is None
+
+    # F2: Entity-level questions do not require metric units; entity vs metric -> False
+    ent_a = SubjectContext(subject_kind="entity")
+    ent_b = SubjectContext(subject_kind="entity")
+    assert ent_a.valid_subject_kind is True
+    assert measures_economically_compatible(ent_a, ent_b) is None
+    assert measures_economically_compatible(ent_a, rev_gross) is False
+
+    # Explicit vs ambiguous other_kpi (with explicit unit for full compatibility)
     bare_other = SubjectContext(subject_kind="metric", measure_family="other_kpi")
     named_other = SubjectContext(subject_kind="metric", measure_family="other_kpi", canonical_metric="same_store_sales",
-                                 definition_ref="def:sss", basis_ref="basis:sss")
+                                 definition_ref="def:sss", basis_ref="basis:sss", unit="percent")
     named_other2 = SubjectContext(subject_kind="metric", measure_family="other_kpi", canonical_metric="same_store_sales",
-                                  definition_ref="def:sss", basis_ref="basis:sss")
+                                  definition_ref="def:sss", basis_ref="basis:sss", unit="percent")
+    named_other_no_unit = SubjectContext(subject_kind="metric", measure_family="other_kpi", canonical_metric="same_store_sales",
+                                         definition_ref="def:sss", basis_ref="basis:sss")
     assert bare_other.valid_measure is False
     assert named_other.valid_measure is True
     assert measure_family_compatible(bare_other, named_other) is None
     assert measures_economically_compatible(bare_other, named_other) is None
+    assert measures_economically_compatible(named_other, named_other_no_unit) is None
     assert measures_economically_compatible(named_other, named_other2) is True
     assert _wrong_measure("Free cash flow increased 12% in Q1.", "revenue") == "cash_flow"
     assert _wrong_measure("Segment revenue increased 5%.", "other_kpi") == "revenue"

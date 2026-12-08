@@ -385,12 +385,19 @@ def measure_family_compatible(left: SubjectContext, right: SubjectContext) -> bo
 
 
 def measures_economically_compatible(left: SubjectContext, right: SubjectContext) -> bool | None:
-    """Strict economic compatibility across measure family, canonical metric, unit, definition, and reporting basis (C4).
+    """Strict economic compatibility across measure family, canonical metric, unit, definition, and reporting basis (C4, F2).
+    - Entity-level questions do not require metric units: mixed entity vs metric -> False; two pure entity contexts
+      without metric measures -> None (entity identity is not established by metric measure compatibility).
     - Different measure families -> False.
     - Same family, different canonical metrics (e.g. gross_margin vs operating_margin) -> False.
     - Incompatible unit, definition_ref, or basis_ref -> False.
-    - Missing measure_family, missing canonical_metric, or missing definition_ref/basis_ref -> None (unresolved;
-      never returns True solely from sharing a measure family or canonical metric name)."""
+    - Missing measure_family, canonical_metric, unit, definition_ref, or basis_ref -> None (unresolved;
+      never returns True when any economically material metric field is missing)."""
+    if left.subject_kind == "entity" or right.subject_kind == "entity":
+        if left.subject_kind != right.subject_kind:
+            return False
+        if not left.measure_family and not right.measure_family:
+            return None
     if not left.measure_family or not right.measure_family:
         return None
     if left.measure_family not in MEASURE_FAMILIES or right.measure_family not in MEASURE_FAMILIES:
@@ -407,6 +414,7 @@ def measures_economically_compatible(left: SubjectContext, right: SubjectContext
         return False
     if left.definition_ref and right.definition_ref and left.definition_ref != right.definition_ref:
         return False
-    if not (left.definition_ref and right.definition_ref and left.basis_ref and right.basis_ref):
+    if not (left.unit and left.unit.strip() and right.unit and right.unit.strip()
+            and left.definition_ref and right.definition_ref and left.basis_ref and right.basis_ref):
         return None
     return True
