@@ -229,9 +229,11 @@ def synthetic_cases() -> list[dict]:
     folded = "Beginning this quarter, the Gadgets accessories business was folded into Widgets."
     old = doc("0000000000-25-000101/w-20250331.htm", "2025-05-01", "old", old_def)
     new = doc("0000000000-26-000102/w-20260331.htm", "2026-05-01", "new", folded, new_def)
+    new = SourceText(new.key, new.raw, new.url, disclosed_at=new.disclosed_at, meta=new.meta,
+                     reporting_period={"fiscal_year": "2026", "fiscal_period": "Q1"}, fiscal_year_end="1231")
     q_metric = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {s.key: s for s in (old, new)},
                         (new.key,), (old.key,), measure="revenue", subject_kind="metric",
-                        period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30")
+                        period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30", fiscal_year_end="1231")
     p_metric = parse_proposal({"proposal_id": "synthetic-boundary-1", "provenance": "synthetic", "type": "REDEFINED",
                                "quotations": [{"document": new.key, "text": folded, "purpose": "relationship"},
                                               {"document": old.key, "text": old_def, "purpose": "old_definition"},
@@ -250,6 +252,9 @@ def synthetic_cases() -> list[dict]:
     move_stmt = "Gadgets accessories was previously included in Legacy Tools and is now reported within Widgets."
     move_new = "Gadgets accessories comprises consumer add-ons reported within Widgets."
     move_doc = doc("0000000000-26-000103/w-20260630.htm", "2026-08-01", "both", move_stmt, move_new)
+    move_doc = SourceText(move_doc.key, move_doc.raw, move_doc.url, disclosed_at=move_doc.disclosed_at,
+                          meta={**(move_doc.meta or {}), "section_period": {"fiscal_year": "2026", "fiscal_period": "Q2"}},
+                          reporting_period={"fiscal_year": "2026", "fiscal_period": "Q2"}, fiscal_year_end="1231")
     q_entity = Question("co_fixture", Line.of("Gadgets accessories"), Line.of("Gadgets accessories"), [],
                         {move_doc.key: move_doc}, (move_doc.key,), (move_doc.key,), measure="revenue",
                         subject_kind="entity", period={"fiscal_year": "2026", "fiscal_period": "Q2"}, cutoff="2026-09-30")

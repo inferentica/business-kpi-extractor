@@ -262,11 +262,13 @@ NEW_DEF = "The Widgets segment includes our widget hardware, repair services and
 def folded_question() -> Question:
     from kpi_extractor.identity.passages import SourceText
     new = synthetic("new", FOLDED, NEW_DEF)
-    old = SourceText("old", OLD.raw, OLD.url, disclosed_at="2025-05-01", meta={"company_id": "co_fixture", "role": "old"})
-    new = SourceText("new", new.raw, new.url, disclosed_at="2026-05-01", meta={"company_id": "co_fixture", "role": "new"})
+    old = SourceText("old", OLD.raw, OLD.url, disclosed_at="2025-05-01", meta={"company_id": "co_fixture", "role": "old"},
+                     reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"}, fiscal_year_end="1231")
+    new = SourceText("new", new.raw, new.url, disclosed_at="2026-05-01", meta={"company_id": "co_fixture", "role": "new"},
+                     reporting_period={"fiscal_year": "2026", "fiscal_period": "Q1"}, fiscal_year_end="1231")
     return Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": old, "new": new}, ("new",), ("old",),
                     measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, subject_kind="metric",
-                    cutoff="2026-06-30")
+                    cutoff="2026-06-30", fiscal_year_end="1231")
 
 
 def test_v2_with_the_verifier_shares_the_budget_reserves_less_and_stores_the_proposal(tmp_path):

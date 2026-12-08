@@ -8,7 +8,7 @@ from kpi_extractor.identity.assist import Assisted, decide, identity_assist_enab
 from kpi_extractor.identity.decisions import request_sections
 from kpi_extractor.identity.passages import SourceText
 from kpi_extractor.identity.proposals import parse_proposal
-from kpi_extractor.identity.resolver import DECIDED, PROPOSED, UNRESOLVED, Question
+from kpi_extractor.identity.resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question
 from kpi_extractor.identity.statements import Line
 from kpi_extractor.identity.validation import REQUIREMENTS, VerifierAnswer, VerifierRequest, validate_v2
 from tests.identity.conftest import synthetic
@@ -19,20 +19,24 @@ OLD = synthetic("old", "The Widgets segment includes our widget hardware and rep
 NEW = synthetic("new", "Beginning this quarter, the Gadgets accessories business was folded into Widgets.",
                 "The Widgets segment includes our widget hardware, repair services and Gadgets accessories.",
                 "Widgets operating income was folded into the corporate review this quarter.",
-                "Segment information is now presented net of inter-segment sales.")
+                "Beginning this quarter, segment information is now presented net of inter-segment sales.")
 LATE = SourceText("late", b"<html><body><p>Widgets now also carries the Gadgets accessories business.</p></body></html>",
                   "https://example.test/late.htm", disclosed_at="2026-05-20")
 
 
-def dated(source: SourceText, day: str, role: str) -> SourceText:
+def dated(source: SourceText, day: str, role: str, reporting_period: dict | None = None) -> SourceText:
     """The SYNTHETIC document with its issuer, disclosure date and role (the context the safeguards need)."""
-    return SourceText(source.key, source.raw, source.url, disclosed_at=day, meta={"company_id": "co_fixture", "role": role})
+    return SourceText(source.key, source.raw, source.url, disclosed_at=day,
+                      meta={"company_id": "co_fixture", "role": role},
+                      reporting_period=reporting_period, fiscal_year_end="1231")
 
 
-OLD, NEW, LATE = dated(OLD, "2025-05-01", "old"), dated(NEW, "2026-05-01", "new"), dated(LATE, "2026-05-20", "new")
+OLD = dated(OLD, "2025-05-01", "old", {"fiscal_year": "2025", "fiscal_period": "Q1"})
+NEW = dated(NEW, "2026-05-01", "new", {"fiscal_year": "2026", "fiscal_period": "Q1"})
+LATE = dated(LATE, "2026-05-20", "new", {"fiscal_year": "2026", "fiscal_period": "Q1"})
 QUESTION = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"old": OLD, "new": NEW, "late": LATE},
                     ("new", "late"), ("old",), measure="revenue", period={"fiscal_year": "2026", "fiscal_period": "Q1"},
-                    subject_kind="metric", cutoff="2026-06-30")
+                    subject_kind="metric", cutoff="2026-06-30", fiscal_year_end="1231")
 FOLDED = "Beginning this quarter, the Gadgets accessories business was folded into Widgets."
 OLD_DEF = "The Widgets segment includes our widget hardware and repair services."
 NEW_DEF = "The Widgets segment includes our widget hardware, repair services and Gadgets accessories."
@@ -86,7 +90,7 @@ def test_reclassified_and_split_can_decide_when_definitions_are_established():
     assert report.requirements == {"split": "deterministic", "old_definition": "deterministic",
                                    "new_definition": "deterministic"}
     # A delta passage in the new document naming the old line satisfies old_definition (matching resolver._DELTA).
-    moved_text = "Widgets was previously included in our Legacy Hardware segment results."
+    moved_text = "Effective Q1 2026, Widgets was previously included in our Legacy Hardware segment results."
     moved_new = "Widgets includes our consumer and pro widget hardware."
     moved_doc = dated(synthetic("new", moved_text, moved_new), "2026-05-01", "new")
     q_move = Question("co_fixture", Line.of("Widgets"), Line.of("Widgets"), [], {"new": moved_doc}, ("new",), (),
@@ -117,9 +121,9 @@ def test_a_verified_requirement_on_an_authentic_bound_passage_decides_as_the_mod
 
 
 def test_the_model_conclusion_and_a_line_naming_quotation_are_not_proof():
-    # The verifier says no: nothing is decided however confident the proposal is.
+    # The verifier says no: escalates to CONFLICTING under v2.2 (P4-04 §3.3), never accepted.
     out, report = validate_v2(proposal(), QUESTION, Scripted({"scope_change": VerifierAnswer("no", "p0", FOLDED)}))
-    assert out.outcome == PROPOSED and "scope_change: the verifier finds it no" in " ".join(report.sufficiency)
+    assert out.outcome == CONFLICTING and "contradicted" in " ".join(report.contradictions)
     # "yes" with a span that is not the passage's words, or cites no authenticated passage: refused.
     for answer in (VerifierAnswer("yes", "p0", "Gadgets was transferred into Widgets."), VerifierAnswer("yes", "p9", FOLDED)):
         out, report = validate_v2(proposal(), QUESTION, Scripted({"scope_change": answer}))
@@ -154,7 +158,7 @@ def test_hard_negatives_win_over_a_verifier_yes():
 
 
 def test_a_passage_not_about_the_line_never_reaches_the_verifier_except_breakdown_wide_basis():
-    net = "Segment information is now presented net of inter-segment sales."
+    net = "Beginning this quarter, segment information is now presented net of inter-segment sales."
     verifier = Scripted({"scope_change": yes(net)})
     out, report = validate_v2(proposal(quotes=[("new", net, "relationship"), ("old", OLD_DEF, "old_definition"),
                                                ("new", NEW_DEF, "new_definition")]), QUESTION, verifier)

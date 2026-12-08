@@ -49,8 +49,8 @@ class Assisted:
 
 
 def decide(question: Question, proposer: IdentityProposer | None = None, verifier: SemanticVerifier | None = None,
-           cutoff: str | None = None, proposal_id: str | None = None) -> Assisted:
-    deterministic = resolve(question)
+           cutoff: str | None = None, proposal_id: str | None = None, *, strict: bool = False) -> Assisted:
+    deterministic = resolve(question, strict=strict)
     if deterministic.outcome in (DECIDED, ESTABLISHED) or proposer is None:
         return Assisted(deterministic, "deterministic")
     context = proposal_context(question)
@@ -64,7 +64,7 @@ def decide(question: Question, proposer: IdentityProposer | None = None, verifie
         proposal = parse_proposal(data)
     except (ValueError, TypeError, ProposalError) as error:
         return Assisted(deterministic, "deterministic_after_model", problems=[f"proposal refused: {error}"])
-    resolution, report = validate_v2(proposal, question, verifier, cutoff)
+    resolution, report = validate_v2(proposal, question, verifier, cutoff, strict=strict)
     if resolution.outcome == DECIDED:
         return Assisted(resolution, "model_assisted", proposal, report)
     return Assisted(deterministic, "deterministic_after_model", proposal, report, report.refused())

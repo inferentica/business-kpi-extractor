@@ -20,14 +20,33 @@ VERIFIER_SYSTEM = """You check one requirement against the passages given, and n
 concluded. Answer with one JSON object and nothing else:
 {"holds": "yes" | "no" | "not_stated", "passage_id": "<the id of the one passage that establishes it, or empty>",
  "span": "<the exact words of that passage that establish it, copied, or empty>"}
-Say "yes" only when the passage itself states what the requirement asks about the named line; "no" when a passage states
-the opposite; "not_stated" otherwise. Names, numbers, matching figures and general wording establish nothing."""
+Say "yes" only when the passage itself states what the requirement asks about the named line for the specified
+subject_kind, measure, and target_period; "no" when a passage states the opposite; "not_stated" otherwise.
+Names, numbers, matching figures, prior-year comparative notes, and general wording establish nothing."""
 
 
 def verifier_prompt(request: VerifierRequest) -> str:
-    lines = [f"Requirement: {request.question}", f"Old line names: {' / '.join(request.old_names) or '(none)'}",
-             f"New line names: {' / '.join(request.new_names) or '(none)'}", "Passages:"]
-    lines += [json.dumps({"id": p.id, "document": p.document, "text": p.text}, ensure_ascii=False) for p in request.passages]
+    lines = [
+        f"Requirement ({request.requirement}): {request.question}",
+        f"Old line names: {' / '.join(request.old_names) or '(none)'}",
+        f"New line names: {' / '.join(request.new_names) or '(none)'}",
+        f"Subject kind: {request.subject_kind or 'unspecified'}",
+        f"Measure: {request.measure_family or 'unspecified'}"
+        + (f" ({request.canonical_metric})" if request.canonical_metric else ""),
+        f"Target period: {request.target_period or 'unspecified'}",
+    ]
+    if request.observation_period:
+        lines.append(f"Observation period: {request.observation_period}")
+    lines.append("Passages:")
+    for p in request.passages:
+        row = {"id": p.id, "document": p.document, "text": p.text}
+        if p.source_role:
+            row["role"] = p.source_role
+        if p.disclosed_at:
+            row["disclosed_at"] = p.disclosed_at
+        if p.reporting_period:
+            row["reporting_period"] = p.reporting_period
+        lines.append(json.dumps(row, ensure_ascii=False))
     return "\n".join(lines)
 
 
