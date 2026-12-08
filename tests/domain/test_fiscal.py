@@ -72,6 +72,25 @@ def test_a_release_is_matched_to_the_companys_own_quarter_end():
     assert nominal_quarter_end_before(date(2026, 7, 16), "1231", own_ends=[date(2025, 6, 30), date(2026, 3, 31)]) == date(2026, 6, 30)
 
 
+def test_a_week_based_quarter_end_near_the_month_end_guess_moves_on_by_52_weeks():
+    from kpi_extractor.sources.sec import release_period
+
+    # Samsara (fiscal year end "0130") reported its third quarter of fiscal 2027 on December 3, 2026; the quarter ended
+    # Saturday October 31, 2026 (the release says so), 52 weeks after November 1, 2025. That end is two days from the
+    # month-end guess a year before (October 30, 2025), which once dropped it and dated the release October 30.
+    iot = [date(2025, 2, 1), date(2025, 5, 3), date(2025, 8, 2), date(2025, 11, 1), date(2026, 1, 31), date(2026, 5, 2),
+           date(2026, 8, 1)]
+    assert nominal_quarter_end_before(date(2026, 12, 3), "0130", own_ends=iot) == date(2026, 10, 31)
+    assert release_period(date(2026, 12, 3), "0130", tuple(iot)) == date(2026, 10, 31)
+    # Dollar General's Friday calendar ("0129"): its third quarter ended October 30, 2026, 52 weeks after October 31, 2025.
+    dg = [date(2025, 1, 31), date(2025, 5, 2), date(2025, 8, 1), date(2025, 10, 31), date(2026, 1, 30), date(2026, 5, 1),
+          date(2026, 7, 31)]
+    assert nominal_quarter_end_before(date(2026, 12, 3), "0129", own_ends=dg) == date(2026, 10, 30)
+    # A month-end calendar keeps its month ends: three quarters 90 to 92 days apart are not whole weeks.
+    month_end = [date(2025, 6, 30), date(2025, 9, 30), date(2025, 12, 31), date(2026, 3, 31)]
+    assert nominal_quarter_end_before(date(2026, 7, 16), "1231", own_ends=month_end) == date(2026, 6, 30)
+
+
 def test_report_period_ends_reads_the_filing_index():
     from types import SimpleNamespace
 
