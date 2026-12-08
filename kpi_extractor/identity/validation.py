@@ -34,6 +34,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from .continuity import (changed_conflicts as _changed_conflicts, subject_kind_of as _subject_kind_of,
+                         unchanged_applies_to_measure as _unchanged_applies_to_measure)
 from .contracts import (ELIGIBLE, INELIGIBLE, MEASURE_FAMILIES, SUBJECT_KINDS, UNKNOWN, TimestampValue,
                         disclosure_eligibility)
 from .passages import Passage, SourceText
@@ -42,9 +44,15 @@ from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, Propo
 from .resolver import CONFLICTING, DECIDED, ENTITY_CHANGES, PROPOSED, UNRESOLVED, Question, Resolution, _DELTA
 from .statements import (_GROUP, _OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
                          SPLIT, UNCHANGED, defines, kinds_of)
-from .temporal import effective_cutoff_of, eligible_sources, temporal_problem
+from .temporal import (effective_cutoff_of, eligible_sources, strict_context_problems, target_period_of,
+                       temporal_problem)
+from .verifier_contract import (AUTHORITY_TIERS, BOUNDED_VERIFIER, DETERMINISTIC_ONLY, OWNER_ONLY,
+                                STRONGER_EVIDENCE_REQUIRED, SemanticVerifier, VerifierAnswer, VerifierPassage,
+                                VerifierRequest, cardinality_and_subject_problems, format_period_label,
+                                opaque_document_map, requirement_authority, validate_verifier_answer,
+                                wrong_canonical_measure)
 
-VALIDATOR_VERSION = "identity-validation-v2.1"
+VALIDATOR_VERSION = "identity-validation-v2.2"
 _MEASURE_FAMILIES = frozenset(MEASURES)
 
 
@@ -107,34 +115,6 @@ REQUIREMENTS: dict[str, tuple[Requirement, ...]] = {
     "DISCONTINUED": (CHANGE_OF["DISCONTINUED"], OLD_DEFINITION),
 }
 _CONTINUITY = {"SAME", "RENAMED"}
-
-
-@dataclass(frozen=True)
-class VerifierPassage:
-    id: str
-    document: str
-    text: str
-
-
-@dataclass(frozen=True)
-class VerifierRequest:
-    """One requirement, the subject's names and the authenticated passages: nothing of the proposer's answer."""
-    requirement: str
-    question: str
-    old_names: tuple[str, ...]
-    new_names: tuple[str, ...]
-    passages: tuple[VerifierPassage, ...]
-
-
-@dataclass(frozen=True)
-class VerifierAnswer:
-    holds: str                 # "yes" | "no" | "not_stated"
-    passage_id: str = ""
-    span: str = ""             # the words of that passage that establish it, verbatim
-
-
-class SemanticVerifier(Protocol):
-    def verify(self, request: VerifierRequest) -> VerifierAnswer: ...
 
 
 @dataclass
@@ -263,12 +243,26 @@ def _bound(a: Authentic, requirement: Requirement, question: Question) -> bool:
     return requirement.breakdown_wide and bool(_GROUP.search(a.quote.text))
 
 
-def _irrelevant(a: Authentic, question: Question) -> str | None:
+def _measure_of(question: Question) -> str | None:
+    sc = question.subject_context
+    return question.measure or (sc.measure_family if sc else None)
+
+
+def _canonical_metric_of(question: Question) -> str | None:
+    sc = question.subject_context
+    return question.canonical_metric or (sc.canonical_metric if sc else None)
+
+
+def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> str | None:
     """Why a passage is no evidence about this line's reported figures (excluded, never support, never a conflict)."""
     text, purpose = a.quote.text, a.quote.purpose
-    if (other := _wrong_measure(text, question.measure)) is not None:
-        return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {question.measure.replace('_', ' ')}"
-    if (problem := temporal_problem(text, purpose, question, a.source, a.passage)) is not None:
+    measure = _measure_of(question)
+    canonical = _canonical_metric_of(question)
+    if (other := _wrong_measure(text, measure)) is not None:
+        return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {(measure or '').replace('_', ' ')}"
+    if (other_canon := wrong_canonical_measure(text, measure, canonical)) is not None:
+        return f"{purpose}: is about {other_canon.replace('_', ' ')}, not {(canonical or '').replace('_', ' ')}"
+    if (problem := temporal_problem(text, purpose, question, a.source, a.passage, strict=strict)) is not None:
         return problem
     if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
         return f"{purpose}: is about balance-sheet, tax or compensation items, not the line's reported figures"
@@ -343,6 +337,14 @@ def _deterministic(requirement: Requirement, a: Authentic, question: Question, p
                 return True
         elif usable is None and _same_definition(a.quote, proposal, question):
             return True
+        if not (a.kinds & requirement.kinds):
+            return False
+        if UNCHANGED in a.kinds and CORRECTION not in a.kinds:
+            return _unchanged_applies_to_measure(
+                a.quote.text, _measure_of(question), _canonical_metric_of(question),
+                subject_kind=_subject_kind_of(question),
+            )
+        return True
     return bool(a.kinds & requirement.kinds)
 
 
@@ -351,29 +353,43 @@ def _format(requirement: Requirement, question: Question) -> str:
                                   new=question.new.names[0] if question.new.names else "the new line")
 
 
-def _verified(answer: VerifierAnswer, candidates: dict[str, Authentic], requirement: Requirement,
-              question: Question) -> str | None:
-    """None when the verifier's answer establishes the requirement; otherwise why not. The span must be words of the
-    passage it names, and that passage must be bound to the subject; "no" and "not_stated" establish nothing."""
-    if answer.holds != "yes":
-        return f"the verifier finds it {answer.holds.replace('_', ' ')}"
-    a = candidates.get(answer.passage_id)
-    if a is None:
-        return "the verifier cites no authenticated passage"
-    span = " ".join(answer.span.split())
-    if len(span) < 12 or span not in " ".join(a.quote.text.split()):
-        return "the verifier's span is not words of the passage it cites"
-    if not _bound(a, requirement, question):
-        return "the verifier's passage is not about the line"
-    return None
+def _build_verifier_request(requirement: Requirement, question: Question,
+                            candidates: dict[str, Authentic], usable: list[Authentic]) -> VerifierRequest:
+    sc = question.subject_context
+    doc_map = opaque_document_map([a.quote.document for a in candidates.values()])
+    passages = tuple(
+        VerifierPassage(
+            id=pid, document=doc_map[a.quote.document], text=a.quote.text,
+            source_role=(a.source.meta or {}).get("role"), disclosed_at=a.source.disclosed_at,
+            reporting_period=format_period_label(a.source.reporting_period),
+        )
+        for pid, a in candidates.items()
+    )
+    old_def = next((a.quote.text for a in usable if a.source.key in question.old_sources and defines(a.quote.text, question.old)), None)
+    new_def = next((a.quote.text for a in usable if a.source.key in question.new_sources and defines(a.quote.text, question.new)), None)
+    canonical = _canonical_metric_of(question)
+    basis_ref = sc.basis_ref if sc else None
+    return VerifierRequest(
+        requirement=requirement.name, question=_format(requirement, question),
+        old_names=tuple(question.old.names), new_names=tuple(question.new.names), passages=passages,
+        subject_kind=_subject_kind_of(question), measure_family=_measure_of(question),
+        canonical_metric=canonical, old_canonical_metric=canonical, new_canonical_metric=canonical,
+        old_definition=old_def or (sc.definition_ref if sc else None),
+        new_definition=new_def or (sc.definition_ref if sc else None),
+        old_basis=basis_ref, new_basis=basis_ref, unit=sc.unit if sc else None,
+        target_period=format_period_label(target_period_of(question) or question.period),
+        observation_period=format_period_label(question.temporal.observation_period if question.temporal else None),
+        purpose=requirement.purposes[0], authority_tier=requirement_authority(requirement.name) or DETERMINISTIC_ONLY,
+    )
 
 
 def sufficiency(proposal: Proposal, question: Question, authentic: list[Authentic],
-                verifier: SemanticVerifier | None, report: Report) -> tuple[list[tuple[str, Passage]], bool]:
+                verifier: SemanticVerifier | None, report: Report, *,
+                strict: bool = False) -> tuple[list[tuple[str, Passage]], bool]:
     """Layer B: each requirement of the proposed type, met deterministically or by the verifier on bound passages."""
     usable: list[Authentic] = []
     for a in authentic:
-        if (why := _irrelevant(a, question)) is not None:          # no evidence either way: excluded
+        if (why := _irrelevant(a, question, strict=strict)) is not None:          # no evidence either way: excluded
             if "undated passage" in why and (contra := _contradiction(a, proposal.type, question)) is not None:
                 report.contradictions.append(contra)
             else:
@@ -389,33 +405,40 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
     quotes: list[tuple[str, Passage]] = []
     met_all = True
     for requirement in REQUIREMENTS[proposal.type]:
-        # The proposer's purpose labels are hints, not limits: every usable passage may meet a requirement ONLY if it
-        # also passes purpose-aware temporal validation for that requirement's canonical purpose (closing the
-        # quotation-purpose temporal bypass where an undated/prior-year quote is tagged as "definition"/"old_definition").
         req_purpose = requirement.purposes[0]
         offered = sorted(
             (a for a in usable
-             if temporal_problem(a.quote.text, req_purpose, question, a.source, a.passage) is None),
+             if temporal_problem(a.quote.text, req_purpose, question, a.source, a.passage, strict=strict) is None),
             key=lambda a: a.quote.purpose not in requirement.purposes,
         )
         how = next((("deterministic", a) for a in offered
                     if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal, usable)), None)
-        if how is None and verifier is not None and requirement.verifiable:
+        tier = requirement_authority(requirement.name)
+        if how is None and verifier is not None and requirement.verifiable and tier == BOUNDED_VERIFIER:
             bound = [a for a in offered if _bound(a, requirement, question)]
             if bound:
                 candidates = {f"p{a.index}": a for a in bound}
-                request = VerifierRequest(requirement.name, _format(requirement, question), tuple(question.old.names),
-                                          tuple(question.new.names),
-                                          tuple(VerifierPassage(pid, a.quote.document, a.quote.text)
-                                                for pid, a in candidates.items()))
+                request = _build_verifier_request(requirement, question, candidates, usable)
                 report.verifier_calls += 1
-                answer = verifier.verify(request)
-                why = _verified(answer, candidates, requirement, question)
-                report.verifier_answers.append({"requirement": requirement.name, "holds": answer.holds,
-                                                "passage": answer.passage_id, "span": answer.span[:400],
-                                                "accepted": why is None, "why": why})
-                if why is None:
+                try:
+                    answer = verifier.verify(request)
+                except Exception as exc:
+                    answer = VerifierAnswer("not_stated")
+                    status, why = "refused", f"verifier error: {exc}"
+                else:
+                    status, why = validate_verifier_answer(
+                        answer, request, candidates, lambda cand: _bound(cand, requirement, question), strict=strict
+                    )
+                report.verifier_answers.append({
+                    "requirement": requirement.name, "holds": str(getattr(answer, "holds", "invalid")),
+                    "passage": str(getattr(answer, "passage_id", "")), "span": str(getattr(answer, "span", ""))[:400],
+                    "accepted": status == "accepted", "why": why,
+                })
+                if status == "accepted":
                     how = ("verified", candidates[answer.passage_id])
+                elif status == "contradicted":
+                    report.contradictions.append(f"B: {requirement.name}: {why}")
+                    report.sufficiency.append(f"B: {requirement.name}: {why}")
                 else:
                     report.sufficiency.append(f"B: {requirement.name}: {why}")
         if how is None:
@@ -475,6 +498,7 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
         elif strict and status == UNKNOWN:
             problems.append(f"C: known_from {report.known_from!r} vs cutoff "
                             f"{getattr(effective_cutoff, 'raw', effective_cutoff)!r} eligibility is unknown")
+    problems.extend(cardinality_and_subject_problems(proposal, question, quotes))
     if question.registry is not None and question.new_series is not None:
         related = getattr(question.registry, "related_measures", None)
         if callable(related):
@@ -483,25 +507,35 @@ def consistency(proposal: Proposal, question: Question, quotes: list[tuple[str, 
 
 
 def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tuple[str, Passage]],
-                       cutoff: str | None = None) -> list[str]:
-    """Issuer statements in the question's cutoff-eligible documents against the proposal that it did not cite."""
-    from .continuity import subject_kind_of
-    from .resolver import _change_type, _statements
-    allowed = eligible_sources(question, cutoff)
+                       cutoff: str | None = None, *, strict: bool = False) -> list[str]:
+    """Issuer statements in the question's cutoff-eligible documents against the proposal that it did not cite.
+    For continuity proposals, also checks wider change cues and breakdown-wide statements in eligible sources (§8.7)."""
+    from .resolver import _change_type, _group_statement, _statements
+    allowed = eligible_sources(question, cutoff, strict=strict)
     cited = {passage.text for _, passage in quotes}
     continuity = proposal.type in _CONTINUITY
-    subject_kind = subject_kind_of(question)
-    against = []
-    for statement in _statements(question, cutoff=cutoff):
+    subject_kind = _subject_kind_of(question)
+    measure = _measure_of(question)
+    canonical_metric = _canonical_metric_of(question)
+    against: list[str] = []
+    for statement in _statements(question, cutoff=cutoff, strict=strict, purpose="conflict"):
         if statement.passage.source not in allowed:
             continue
         if any(statement.passage.text in c or c in statement.passage.text for c in cited):
             continue
-        changed = _change_type(statement, question.measure, subject_kind, question.canonical_metric)
+        changed = _change_type(statement, measure, subject_kind, canonical_metric)
         if continuity and changed is not None:
             against.append(f"the issuer states a {changed} of the line: {statement.passage.text[:200]}")
         elif not continuity and UNCHANGED in statement.kinds and not statement.changes and statement.old:
             against.append(f"the issuer states the line unchanged: {statement.passage.text[:200]}")
+    if continuity:
+        if (grp := _group_statement(question, cutoff=cutoff, strict=strict, purpose="conflict")) is not None and grp[1].passage.source in allowed:
+            if not any(grp[1].passage.text in c or c in grp[1].passage.text for c in cited):
+                against.append(f"the issuer states a breakdown-wide {grp[0]}: {grp[1].passage.text[:200]}")
+        for cue in _changed_conflicts(question, subject_kind, cutoff=cutoff, strict=strict):
+            if cue.source in allowed and not any(cue.text in c or c in cue.text for c in cited):
+                against.append(f"the issuer states a scope, basis, or measurement change: {cue.text[:200]}")
+                break
     return against
 
 
@@ -519,10 +553,7 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
         return Resolution(UNRESOLVED, rationale="the proposal abstains", **base), report
     authentic, report.authenticity = authenticate(proposal, question, cutoff, strict=strict)
     report.authentic = [a.index for a in authentic]
-    quotes, met = sufficiency(proposal, question, authentic, verifier, report)
-    # A material unresolved contradiction blocks the decision (it is not merely left out of the accepted quotations):
-    # a cited passage about the line that goes against the type, the proposal's own conflicting evidence for continuity,
-    # or an issuer statement against it in the question's documents that the proposal did not cite.
+    quotes, met = sufficiency(proposal, question, authentic, verifier, report, strict=strict)
     if report.contradictions:
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: conflicting passages about the line",
                           quotes=quotes, **{**base, "conflicting": base["conflicting"] + report.contradictions}), report
@@ -530,13 +561,17 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
         report.contradictions.append("continuity proposed beside its own conflicting evidence")
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: its own conflicting evidence",
                           quotes=quotes, **base), report
-    if quotes and (against := _omitted_conflicts(proposal, question, quotes, cutoff=cutoff)):
+    if (quotes or authentic) and (against := _omitted_conflicts(proposal, question, quotes, cutoff=cutoff, strict=strict)):
         report.contradictions += against
         return Resolution(CONFLICTING, proposed=proposal.type, rationale="proposal refused: conflicting issuer statements",
                           quotes=quotes, **{**base, "conflicting": base["conflicting"] + against}), report
     report.consistency = consistency(proposal, question, quotes, report, cutoff, strict=strict)
-    if strict and (unknown := [name for name, state in report.context.items() if state == "unknown"]):
-        report.consistency.append(f"C: context unknown ({', '.join(unknown)}): its safeguards cannot be applied")
+    if strict:
+        for problem in strict_context_problems(question, cutoff):
+            if problem not in report.consistency:
+                report.consistency.append(f"C: {problem}")
+        if (unknown := [name for name, state in report.context.items() if state == "unknown"]):
+            report.consistency.append(f"C: context unknown ({', '.join(unknown)}): its safeguards cannot be applied")
     missing = [name for name, how in report.requirements.items() if how.startswith("missing")]
     if not met or report.consistency:
         why = "; ".join([f"{name} not established" for name in missing] + report.consistency) or "not established"
@@ -553,7 +588,8 @@ def validate_v2(proposal: Proposal, question: Question, verifier: SemanticVerifi
     return decided, report
 
 
-__all__ = ["REQUIREMENTS", "Requirement", "SemanticVerifier", "VerifierAnswer", "VerifierPassage", "VerifierRequest",
+__all__ = ["AUTHORITY_TIERS", "BOUNDED_VERIFIER", "DETERMINISTIC_ONLY", "OWNER_ONLY", "STRONGER_EVIDENCE_REQUIRED",
+           "REQUIREMENTS", "Requirement", "SemanticVerifier", "VerifierAnswer", "VerifierPassage", "VerifierRequest",
            "Report", "authenticate", "sufficiency", "consistency", "context_of", "CONTEXT_CHECKS", "validate_v2",
            "VALIDATOR_VERSION"]
 

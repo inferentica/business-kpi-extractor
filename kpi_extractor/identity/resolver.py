@@ -145,9 +145,9 @@ class Resolution:
         return self.type in CONTINUOUS or {"old_definition", "new_definition"} <= purposes
 
 
-def _statements(question: Question, cutoff: str | None = None, *, strict: bool = False) -> list[Statement]:
-    """Statements of the cutoff-eligible documents that print the new figures, then elsewhere those that name both
-    lines (or a "formerly" footnote in a document whose table prints the new line), excluding wrong-period statements."""
+def _statements(question: Question, cutoff: str | None = None, *, strict: bool = False,
+                purpose: str = "relationship") -> list[Statement]:
+    """Statements of cutoff-eligible documents that print the new figures, or elsewhere naming both lines."""
     sources = eligible_sources(question, cutoff, strict=strict)
     has_target = strict or target_period_of(question) is not None
     found, seen = [], set()
@@ -158,7 +158,7 @@ def _statements(question: Question, cutoff: str | None = None, *, strict: bool =
         for statement in find_statements(source, question.old, question.new):
             if key not in question.new_sources and not statement.names_both and not _footnote_rename(statement, question):
                 continue
-            if has_target and temporal_problem(statement.passage.text, "relationship", question, source,
+            if has_target and temporal_problem(statement.passage.text, purpose, question, source,
                                                statement.passage, strict=strict) is not None:
                 continue
             identity = (normalize(statement.passage.text), statement.kinds)
@@ -266,16 +266,17 @@ def _definitions(question: Question, keys: tuple[str, ...], line: Line, *, purpo
     return found[0] if found else None
 
 
-def _group_statement(question: Question) -> tuple[str, Statement] | None:
+def _group_statement(question: Question, cutoff: str | None = None, *, strict: bool = False,
+                     purpose: str = "scope") -> tuple[str, Statement] | None:
     """A breakdown-wide change stated in a cutoff-eligible document that prints the new figures (proposed only)."""
-    sources = eligible_sources(question)
+    sources = eligible_sources(question, cutoff, strict=strict)
     has_target = target_period_of(question) is not None
     subject_kind = _subject_kind_of(question)
     for key in question.new_sources:
         if (source := sources.get(key)) is not None:
             for statement in find_group_statements(source, question.old, question.new):
-                if has_target and temporal_problem(statement.passage.text, "scope", question, source,
-                                                   statement.passage) is not None:
+                if has_target and temporal_problem(statement.passage.text, purpose, question, source,
+                                                   statement.passage, strict=strict) is not None:
                     continue
                 if not _statement_applies_to_measure(statement.passage.text, question.measure):
                     continue

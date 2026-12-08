@@ -14,7 +14,7 @@ _PRECEDENCE = ("SPLIT", "MERGED", "BASIS_CHANGE", "REDEFINED", "RECLASSIFIED")
 _ENTITY_PRECEDENCE = ("SPLIT", "MERGED", "RECLASSIFIED", "REDEFINED", "BASIS_CHANGE")
 _MEASURE_PATTERNS = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items() if pattern}
 _GENERAL_CONTINUITY = re.compile(
-    r"\b(?:composition|scope|operations?|business(?:es)?|activities|structure|definition|historical|"
+    r"\b(?:composition|constituents?|scope|operations?|business(?:es)?|activities|structure|definition|historical|"
     r"financial\s+results|segment\s+(?:results|information)|amounts?|name\s+change\s+only|"
     r"otherwise\s+(?:unchanged|the\s+same)|reporting\s+basis)\b",
     re.I,
@@ -87,26 +87,51 @@ _CANON_PROFIT_RE = {
     "adjusted_operating_income": re.compile(r"\badjusted\s+operating\s+(?:income|profit)\b", re.I),
 }
 _COMPOSITION_ONLY = re.compile(r"\b(?:composition|scope|businesses?|structure|activities|operations?)\b", re.I)
-_COMPOSITION_NARROW = re.compile(r"\b(?:composition|constituents?|segment\s+structure)\b", re.I)
-_METRIC_RESULTS_CONTINUITY = re.compile(
-    r"\b(?:basis|measurement|methodolog\w*|definition|historical|financial\s+results|"
-    r"segment\s+(?:results|information)|amounts?|name\s+change\s+only|"
+# Multi-dimensional economic continuity taxonomy (P4-04 §8.6):
+# Distinguishes entity/operational continuity from metric definition, measurement/allocation, reporting-basis,
+# and historical financial-result continuity without relying on a single literal phrase.
+_ENTITY_OPERATIONAL_DIM = re.compile(
+    r"\b(?:composition|constituents?|segment\s+structure|structure|scope|operations?|activities|business(?:es)?)\b",
+    re.I,
+)
+_METRIC_DEFINITION_DIM = re.compile(
+    r"\b(?:definition|defined|measurement|methodolog\w*|calculat\w*|formula|allocation|allocating|measure)\b",
+    re.I,
+)
+_REPORTING_BASIS_DIM = re.compile(
+    r"\b(?:reporting\s+basis|accounting\s+basis|basis\s+of\s+presentation|presentation\s+basis|gross|net\s+of)\b",
+    re.I,
+)
+_FINANCIAL_RESULTS_DIM = re.compile(
+    r"\b(?:historical|financial\s+results|segment\s+(?:results|information)|amounts?|name\s+change\s+only|"
     r"otherwise\s+(?:unchanged|the\s+same)|consolidated|financial\s+statements?)\b",
     re.I,
 )
 
 
-def is_composition_only_continuity(text: str, measure: str | None) -> bool:
-    """True when an UNCHANGED clause asserts only segment composition/structure continuity without
-    addressing measurement, reporting basis, definition, historical/financial results, or the measure."""
+def continuity_dimensions(clause: str, measure: str | None = None) -> set[str]:
+    """Classify which economic continuity dimensions an UNCHANGED clause actually establishes (P4-04 §8.6)."""
+    dims: set[str] = set()
+    if _ENTITY_OPERATIONAL_DIM.search(clause):
+        dims.add("entity_operational")
+    if _METRIC_DEFINITION_DIM.search(clause):
+        dims.add("metric_definition")
+    if _REPORTING_BASIS_DIM.search(clause):
+        dims.add("reporting_basis")
+    if _FINANCIAL_RESULTS_DIM.search(clause):
+        dims.add("financial_results")
     family = measure_family(measure)
+    if family and family in {name for name, pat in _MEASURE_PATTERNS.items() if pat.search(clause)}:
+        dims.add("target_measure")
+    return dims
+
+
+def is_composition_only_continuity(text: str, measure: str | None) -> bool:
+    """True when an UNCHANGED clause asserts only entity composition/scope/operational continuity without
+    addressing metric definition, measurement/allocation, reporting basis, historical financial results, or the measure."""
     for clause in _unchanged_clauses(text):
-        named = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
-        if family and family in named:
-            return False
-        if _METRIC_RESULTS_CONTINUITY.search(clause):
-            return False
-        if _COMPOSITION_NARROW.search(clause):
+        dims = continuity_dimensions(clause, measure)
+        if dims == {"entity_operational"}:
             return True
     return False
 
@@ -114,18 +139,17 @@ def is_composition_only_continuity(text: str, measure: str | None) -> bool:
 def unchanged_applies_to_measure(text: str, measure: str | None, canonical_metric: str | None = None, *,
                                  for_basis: bool = False, subject_kind: str | None = None) -> bool:
     """Whether an UNCHANGED clause in `text` applies to `measure` (not exclusively to a different measure or
-    different canonical profit metric, and not composition-only for a metric question)."""
+    different canonical profit metric, and not entity/operational-only for a metric question)."""
     family = measure_family(measure)
     canon = (canonical_metric or (measure if measure in CANONICAL_PROFIT_METRICS else None) or "").lower()
     metric_level = subject_kind != "entity" and (subject_kind == "metric" or bool(family))
     for clause in _unchanged_clauses(text):
         if _GENERAL_CONTINUITY.search(clause):
-            if for_basis and _COMPOSITION_ONLY.search(clause) and not re.search(r"\b(?:basis|measurement|results|amounts?|financial)\b", clause, re.I):
+            dims = continuity_dimensions(clause, measure)
+            if for_basis and dims == {"entity_operational"}:
                 continue
-            if metric_level and _COMPOSITION_NARROW.search(clause) and not _METRIC_RESULTS_CONTINUITY.search(clause):
-                named_in_clause = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
-                if not (family and family in named_in_clause):
-                    continue
+            if metric_level and dims == {"entity_operational"}:
+                continue
             return True
         named = {name for name, pattern in _MEASURE_PATTERNS.items() if pattern.search(clause)}
         if not named:
@@ -246,9 +270,10 @@ def _unaffected_for_line(text: str, names: tuple[str, ...]) -> bool:
     return False
 
 
-def changed_conflicts(question, subject_kind: str | None) -> list[Passage]:
+def changed_conflicts(question, subject_kind: str | None, cutoff: str | None = None, *,
+                      strict: bool = False) -> list[Passage]:
     """Wider scope/basis/measurement change cues naming a line that block accepting SAME or RENAMED."""
-    sources = eligible_sources(question)
+    sources = eligible_sources(question, cutoff, strict=strict)
     has_target = target_period_of(question) is not None
     all_names = tuple(question.old.names) + tuple(question.new.names)
     found: list[Passage] = []

@@ -20,14 +20,41 @@ VERIFIER_SYSTEM = """You check one requirement against the passages given, and n
 concluded. Answer with one JSON object and nothing else:
 {"holds": "yes" | "no" | "not_stated", "passage_id": "<the id of the one passage that establishes it, or empty>",
  "span": "<the exact words of that passage that establish it, copied, or empty>"}
-Say "yes" only when the passage itself states what the requirement asks about the named line; "no" when a passage states
-the opposite; "not_stated" otherwise. Names, numbers, matching figures and general wording establish nothing."""
+Say "yes" only when the passage itself states what the requirement asks about the named line for the specified
+subject_kind, measure, and target_period; "no" when a passage states the opposite; "not_stated" otherwise.
+Names, numbers, matching figures, prior-year comparative notes, and general wording establish nothing."""
 
 
 def verifier_prompt(request: VerifierRequest) -> str:
-    lines = [f"Requirement: {request.question}", f"Old line names: {' / '.join(request.old_names) or '(none)'}",
-             f"New line names: {' / '.join(request.new_names) or '(none)'}", "Passages:"]
-    lines += [json.dumps({"id": p.id, "document": p.document, "text": p.text}, ensure_ascii=False) for p in request.passages]
+    lines = [
+        f"Requirement ({request.requirement}): {request.question}",
+        f"Old line names: {' / '.join(request.old_names) or '(none)'}",
+        f"New line names: {' / '.join(request.new_names) or '(none)'}",
+        f"Subject kind: {request.subject_kind or 'unspecified'}",
+        f"Measure: {request.measure_family or 'unspecified'}"
+        + (f" ({request.canonical_metric})" if request.canonical_metric else ""),
+        f"Target period: {request.target_period or 'unspecified'}",
+    ]
+    if request.observation_period:
+        lines.append(f"Observation period: {request.observation_period}")
+    if request.old_definition:
+        lines.append(f"Old definition: {request.old_definition}")
+    if request.new_definition:
+        lines.append(f"New definition: {request.new_definition}")
+    if request.old_basis or request.new_basis:
+        lines.append(f"Reporting basis: old={request.old_basis or 'unspecified'}, new={request.new_basis or 'unspecified'}")
+    if request.unit:
+        lines.append(f"Unit: {request.unit}")
+    lines.append("Passages:")
+    for p in request.passages:
+        row = {"id": p.id, "document": p.document, "text": p.text}
+        if p.source_role:
+            row["role"] = p.source_role
+        if p.disclosed_at:
+            row["disclosed_at"] = p.disclosed_at
+        if p.reporting_period:
+            row["reporting_period"] = p.reporting_period
+        lines.append(json.dumps(row, ensure_ascii=False))
     return "\n".join(lines)
 
 
@@ -45,9 +72,10 @@ class ModelVerifier:
         try:
             data = json.loads(_strip_fences(content or ""))
             return VerifierAnswer(str(data.get("holds") or "not_stated"), str(data.get("passage_id") or ""),
-                                  str(data.get("span") or ""))
+                                  str(data.get("span") or ""),
+                                  requirement=str(data.get("requirement") or request.requirement))
         except (ValueError, AttributeError):
-            return VerifierAnswer("not_stated")
+            return VerifierAnswer("not_stated", requirement=request.requirement)
 
 
 def replay(recorded: dict, inputs: dict, sources: dict, validator: str = "v2", strict: bool = True) -> dict:
