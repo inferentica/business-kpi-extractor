@@ -412,10 +412,18 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
             listed, reports, self._owner_facts, self._owner_text), key=lambda ref: ref.filed)
         rejected = {(row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"])
                     for row in state.get("ownerRejected") or []}
+        owner_registry = None
+        if os.environ.get("QUOTIVA_OWNER_REGISTRY_REFRESH") == "1":
+            from .owner.registry_refresh import build_owner_registry_resolution
+            company_id = getattr(self._l5_book, "company_id", None)
+            if company_id is not None:
+                owner_registry, self._owner_registry_context = build_owner_registry_resolution(
+                    self.control, company_id, state["spec"], state.get("values") or [])
         refresh = OwnerRefresh(self.symbol, state["spec"], state.get("values") or [], self.filings, rejected=rejected,
                                facts=self._owner_facts, document=self._owner_document,
                                capture=self._owner_captured if self._l5_company else None,
-                               mappings=self._l5_book.mappings_of(self._l5_book.company_id) if self._l5_book else None)
+                               mappings=self._l5_book.mappings_of(self._l5_book.company_id) if self._l5_book else None,
+                               registry=owner_registry)
         fresh = [ref for ref in reports if ref.period_end and refresh._pending(ref)]
         plan = refresh.plan(reports, releases)
         for line in plan.log:
