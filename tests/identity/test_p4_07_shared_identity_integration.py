@@ -431,7 +431,8 @@ def test_unresolved_analytical_placement_holds_without_legacy_fallback():
     flow = RegistryFlow(FakeControl(), "co_test", env=DET_EVAL)
     res = flow.resolve_identity(item, publish=False)
     assert res["placement_held"] is True
-    assert any(c["kind"] == "analytical_placement" for c in res["review_candidates"])
+    assert any(c["kind"] == "reporting_change" and (c.get("summary") or {}).get("category") == "analytical_placement"
+               for c in res["review_candidates"])
     placement = res["request"]["relationships"][0]["decision"]["analytical_placement"]
     assert placement["status"] == "unresolved"
     assert placement["adopted_for_default"] is False
@@ -606,7 +607,8 @@ def test_b3_c2_durable_analytical_placement_candidate_even_when_established():
     )
     out = evaluate_identity_decision(item, gates=read_feature_gates(DET_EVAL), company_id="co_test", view=view)
     assert out.placement_held is True
-    assert any(c["kind"] == "analytical_placement" for c in out.request.get("candidates") or ())
+    assert any(c["kind"] == "reporting_change" and (c.get("summary") or {}).get("category") == "analytical_placement"
+               for c in out.request.get("candidates") or ())
     assert "observations" not in out.request
 
 
@@ -664,4 +666,4 @@ def test_b3_c1_runtime_establish_routes_through_shared_identity_and_persists_dis
         "new_frameworks": [{"filing": "0001-26", "group_key": "geography", "structure": "recast_2026"}],
     }, document_ref="doc:new")
     assert len(cands) == 2
-    assert {c["kind"] for c in cands} == {"discovery", "framework_discovery"}
+    assert {c["kind"] for c in cands} == {"new_member", "new_group"}

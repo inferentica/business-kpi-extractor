@@ -195,9 +195,9 @@ def evaluate_identity_decision(
         review_candidates.append(
             build.candidate(
                 company_id,
-                "analytical_placement",
+                "reporting_change",
                 sig,
-                summary={"reason": placement_reason, "legacy_fallback_blocked": True},
+                summary={"category": "analytical_placement", "reason": placement_reason, "legacy_fallback_blocked": True},
             )
         )
     # B3-C2 §5.4: even when outcome == ESTABLISHED (request_sections() == {}), durably persist review_candidates
@@ -437,27 +437,37 @@ def discover_self_expanding(
     }
 
 
+_DISCOVERY_KIND_MAP = {
+    "xbrl_member": "new_member",
+    "table_row": "new_table_metric",
+    "sentence_metric": "new_text_metric",
+}
+
+
 def durable_discovery_candidates(company_id: str, self_expanding: dict, *, document_ref: str | None = None) -> list[dict]:
-    """Turn self-expanding discoveries into durable `candidates` records (never auto-adopting native frameworks)."""
+    """Turn self-expanding discoveries into durable `candidates` records matching `registry.candidates.kind`
+    (never auto-adopting native frameworks)."""
     out: list[dict] = []
     for m in self_expanding.get("new_metrics") or ():
+        cand_kind = _DISCOVERY_KIND_MAP.get(str(m.get("kind") or ""), "new_member")
         out.append(
             build.candidate(
                 company_id,
-                "discovery",
+                cand_kind,
                 {"group_key": m["group_key"], "label": m["label"], "candidate_id": m["candidate_id"], "kind": m["kind"]},
                 document_ref=document_ref,
-                summary={"state": "candidate", "measure": m.get("measure"), "filing": m.get("filing")},
+                summary={"category": "discovery", "state": "candidate", "measure": m.get("measure"), "filing": m.get("filing")},
             )
         )
     for fw in self_expanding.get("new_frameworks") or ():
         out.append(
             build.candidate(
                 company_id,
-                "framework_discovery",
+                "new_group",
                 {"group_key": fw["group_key"], "structure": fw["structure"]},
                 document_ref=document_ref,
-                summary={"candidate_only": True, "equates_to_new_economic_identity": False, "filing": fw.get("filing")},
+                summary={"category": "framework_discovery", "candidate_only": True,
+                         "equates_to_new_economic_identity": False, "filing": fw.get("filing")},
             )
         )
     return out
