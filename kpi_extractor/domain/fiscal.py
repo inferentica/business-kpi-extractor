@@ -4,6 +4,8 @@ from __future__ import annotations
 import calendar
 from datetime import date, timedelta
 
+from .periods import parse_fiscal_year_parts
+
 # 52/53-week years end up to a week either side of the nominal fiscal year end.
 _YEAR_END_SLACK = timedelta(days=10)
 # Days from the previous fiscal year end to a quarter's end, for every calendar in use: 13-week and month-end quarters
@@ -34,17 +36,36 @@ def fiscal_year_end_for(period_end: date, fiscal_year_end: str) -> date:
     return end
 
 
-def fiscal_label(period_end: date, fiscal_year_end: str, *, annual: bool = False, year_offset: int = 0) -> tuple[str, str]:
-    """(fiscal year, "Q1".."Q4" or "FY").
+def is_transition_fiscal_year(label: str | int | None) -> bool:
+    """Whether a fiscal year label carries a transition/nonstandard suffix (e.g. '2026T')."""
+    year_num, suffix = parse_fiscal_year_parts(label)
+    return year_num is not None and bool(suffix)
+
+
+def fiscal_year_next(fiscal_year: str | int | None) -> str | None:
+    """The following standard fiscal year label ('2025' -> '2026'), or None for nonstandard/transition labels ('2026T')."""
+    year_num, suffix = parse_fiscal_year_parts(fiscal_year)
+    if year_num is None or suffix:
+        return None
+    return str(year_num + 1)
+
+
+def fiscal_label(period_end: date, fiscal_year_end: str, *, annual: bool = False, year_offset: int = 0,
+                 allow_nonstandard: bool = False, transition: bool = False) -> tuple[str, str]:
+    """(fiscal year, "Q1".."Q4", "FY", or nonstandard transition/stub label when allowed).
 
     Companies name their fiscal year differently (NVIDIA's FY2027 ends January 2027; Home Depot's fiscal 2025 ends
     February 2026), so year_offset carries the company's own convention, learned from its XBRL filings.
     """
     year_end = fiscal_year_end_for(period_end, fiscal_year_end)
     fiscal_year = str(year_end.year + year_offset)
+    if transition:
+        return f"{fiscal_year}T", ("FY" if annual else "STUB")
     at_year_end = abs((year_end - period_end).days) <= _YEAR_END_SLACK.days
     if annual:
         if not at_year_end:
+            if allow_nonstandard:
+                return f"{fiscal_year}T", "FY"
             raise FiscalCalendarError(f"{period_end} is not a fiscal year end ({fiscal_year_end})")
         return fiscal_year, "FY"
     if at_year_end:
@@ -52,6 +73,8 @@ def fiscal_label(period_end: date, fiscal_year_end: str, *, annual: bool = False
     days = (period_end - _nominal_year_end(year_end.year - 1, fiscal_year_end)).days
     quarter = next((name for name, (low, high) in _QUARTER_DAYS.items() if low <= days <= high), None)
     if quarter is None:
+        if allow_nonstandard:
+            return f"{fiscal_year}T", "STUB"
         raise FiscalCalendarError(f"{period_end} is not a fiscal quarter end ({fiscal_year_end})")
     return fiscal_year, quarter
 
@@ -104,9 +127,10 @@ def _week_based(own_ends) -> bool:
 def _offset_votes(samples: list[tuple[date, str, bool]], fiscal_year_end: str) -> dict[int, int]:
     votes: dict[int, int] = {}
     for period_end, reported_year, annual in samples:
-        if not reported_year or not reported_year.isdigit():
+        year_num, suffix = parse_fiscal_year_parts(reported_year)
+        if year_num is None or suffix:
             continue
-        offset = int(reported_year) - fiscal_year_end_for(period_end, fiscal_year_end).year
+        offset = year_num - fiscal_year_end_for(period_end, fiscal_year_end).year
         if offset in (-1, 0, 1):
             votes[offset] = votes.get(offset, 0) + (2 if annual else 1)  # a year's report names the year it closes
     return votes
@@ -119,7 +143,10 @@ def learn_year_offset(samples: list[tuple[date, str, bool]], fiscal_year_end: st
     if not votes:
         return 0
     best = max(votes.values())
-    order = [int(year) - fiscal_year_end_for(end, fiscal_year_end).year for end, year, _a in samples if year and year.isdigit()]
+    order = [year_num - fiscal_year_end_for(end, fiscal_year_end).year
+             for end, year, _a in samples
+             for year_num, suffix in (parse_fiscal_year_parts(year),)
+             if year_num is not None and not suffix]
     return next(offset for offset in order if votes.get(offset) == best)
 
 

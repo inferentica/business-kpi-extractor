@@ -1,0 +1,1070 @@
+{
+  "fixture_version": 1,
+  "manifest_version": "units@1",
+  "descriptor_cases": [
+    {
+      "id": "worked_01_quarterly_revenue_usd",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "$ in millions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_02_period_end_loans_usd",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "$M",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_03_average_loans_usd",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "$ in millions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_04_end_memberships_count",
+      "unit": "count",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "discrete_count",
+        "unit_code": "memberships",
+        "currency": null,
+        "printed_scale_exp": 3,
+        "normalization_factor": 1000,
+        "original_source_representation": "thousands of paid memberships",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_05_net_member_additions_count",
+      "unit": "count",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "discrete_count",
+        "unit_code": "memberships",
+        "currency": null,
+        "printed_scale_exp": 3,
+        "normalization_factor": 1000,
+        "original_source_representation": "thousands",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_06_arr_usd_per_year",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_year",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "issuer_specific", "code": "year" },
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "$M ARR",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_07_net_new_arr",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_year",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "issuer_specific", "code": "year" },
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "$M Net New ARR",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_08_rpo_usd",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 9,
+        "normalization_factor": 1000000000,
+        "original_source_representation": "$ in billions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_09_bookings_usd",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "$ in millions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_10_adtv_usd_per_trading_day",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_trading_day",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "issuer_specific", "code": "trading_day" },
+        "printed_scale_exp": 9,
+        "normalization_factor": 1000000000,
+        "original_source_representation": "$B per trading day",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_11_revenue_growth_percent",
+      "unit": "percent",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "percentage",
+        "unit_code": "percent",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "%",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_12_ebitda_margin_percent",
+      "unit": "percent",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "percentage",
+        "unit_code": "percent",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "%",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_13_occupancy_percent",
+      "unit": "percent",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "percentage",
+        "unit_code": "percent",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "%",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_14_mw_capacity",
+      "unit": "MW",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "physical_quantity",
+        "unit_code": "MW",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "MW",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_15_mwh_generation",
+      "unit": "MWh",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "physical_quantity",
+        "unit_code": "MWh",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "MWh",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_16_revenue_per_car",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_car",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "discrete_count", "code": "car" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$ per car",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "worked_17_fuel_cost_per_gallon",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_gallon",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "physical_quantity", "code": "gallon" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$ per gallon",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "valid_basis_points",
+      "unit": "bps",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "basis_points",
+        "unit_code": "bps",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "bps",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "valid_minor_iso4217_pln",
+      "unit": "currency",
+      "currency": "PLN",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "PLN",
+        "currency": "PLN",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "PLN millions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "valid_issuer_specific_petabytes_processed",
+      "unit": "petabytes_processed",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "issuer_specific",
+        "category": "issuer_specific",
+        "unit_code": "petabytes_processed",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "petabytes processed",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "valid_issuer_specific_wafer_starts",
+      "unit": "wafer_starts",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "issuer_specific",
+        "category": "issuer_specific",
+        "unit_code": "wafer_starts",
+        "currency": null,
+        "printed_scale_exp": 3,
+        "normalization_factor": 1000,
+        "original_source_representation": "thousands of 300mm wafer starts",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "invalid_unknown_unit_held",
+      "unit": "unknown",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "unknown",
+        "category": "unknown",
+        "unit_code": "unknown",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "unlabeled column",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "unknown"
+    },
+    {
+      "id": "invalid_monetary_missing_currency",
+      "unit": "currency",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
+    },
+    {
+      "id": "invalid_currency_mismatch_obs_vs_desc",
+      "unit": "currency",
+      "currency": "EUR",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "USD",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
+    },
+    {
+      "id": "invalid_non_iso_currency",
+      "unit": "currency",
+      "currency": "ZZZ",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "ZZZ",
+        "currency": "ZZZ",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "ZZZ",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "ISO 4217"
+    },
+    {
+      "id": "invalid_physical_with_currency",
+      "unit": "MW",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "physical_quantity",
+        "unit_code": "MW",
+        "currency": "USD",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "MW",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
+    },
+    {
+      "id": "invalid_per_unit_missing_denom",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_gallon",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$/gal",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "denominator"
+    },
+    {
+      "id": "invalid_issuer_slug_bad_chars",
+      "unit": "Bad Unit!",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "issuer_specific",
+        "category": "issuer_specific",
+        "unit_code": "Bad Unit!",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "Bad Unit!",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "slug"
+    },
+    {
+      "id": "invalid_lossless_scale_wrong_factor",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 6,
+        "normalization_factor": 999,
+        "original_source_representation": "$ in millions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "normalization_factor"
+    },
+    {
+      "id": "invalid_none_authority_nonzero_scale",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1,
+        "original_source_representation": "$",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "none"
+    },
+    {
+      "id": "invalid_monetary_issuer_specific_status",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "issuer_specific",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "USD",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "canonical"
+    },
+    {
+      "id": "invalid_issuer_specific_with_currency",
+      "unit": "wafer_starts",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "issuer_specific",
+        "category": "issuer_specific",
+        "unit_code": "wafer_starts",
+        "currency": "USD",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "wafer starts",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
+    },
+    {
+      "id": "invalid_per_unit_currency_code_mismatch",
+      "unit": "currency",
+      "currency": "USD",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "EUR_per_gallon",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "physical_quantity", "code": "gallon" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$/gal",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
+    },
+    {
+      "id": "invalid_obs_unit_usd_null_currency",
+      "unit": "USD",
+      "currency": null,
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "USD",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
+    }
+  ],
+  "arithmetic_cases": [
+    {
+      "id": "arith_same_usd_ok",
+      "a": { "category": "monetary_currency", "unit_code": "USD", "currency": "USD", "unit_status": "canonical" },
+      "b": { "category": "monetary_currency", "unit_code": "USD", "currency": "USD", "unit_status": "canonical" },
+      "expect_compatible": true
+    },
+    {
+      "id": "arith_usd_vs_eur_refused",
+      "a": { "category": "monetary_currency", "unit_code": "USD", "currency": "USD", "unit_status": "canonical" },
+      "b": { "category": "monetary_currency", "unit_code": "EUR", "currency": "EUR", "unit_status": "canonical" },
+      "expect_compatible": false
+    },
+    {
+      "id": "arith_mw_vs_mwh_refused",
+      "a": { "category": "physical_quantity", "unit_code": "MW", "currency": null, "unit_status": "canonical" },
+      "b": { "category": "physical_quantity", "unit_code": "MWh", "currency": null, "unit_status": "canonical" },
+      "expect_compatible": false
+    },
+    {
+      "id": "arith_percent_vs_bps_refused",
+      "a": { "category": "percentage", "unit_code": "percent", "currency": null, "unit_status": "canonical" },
+      "b": { "category": "basis_points", "unit_code": "bps", "currency": null, "unit_status": "canonical" },
+      "expect_compatible": false
+    },
+    {
+      "id": "arith_arr_vs_usd_refused",
+      "a": { "category": "per_unit_financial", "unit_code": "USD_per_year", "currency": "USD", "unit_status": "canonical" },
+      "b": { "category": "monetary_currency", "unit_code": "USD", "currency": "USD", "unit_status": "canonical" },
+      "expect_compatible": false
+    },
+    {
+      "id": "arith_mwh_plus_mwh_ok",
+      "a": { "category": "physical_quantity", "unit_code": "MWh", "currency": null, "unit_status": "canonical" },
+      "b": { "category": "physical_quantity", "unit_code": "MWh", "currency": null, "unit_status": "canonical" },
+      "expect_compatible": true
+    }
+  ],
+  "printed_value_cases": [
+    {
+      "id": "printed_fuel_inline_gal_usd",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "$3.45/gal",
+        "unit_text": "USD per gallon",
+        "scale_text": null
+      },
+      "value": "3.45",
+      "unit": "currency",
+      "currency": "USD",
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_gallon",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "physical_quantity", "code": "gallon" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$/gal",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_xbrl_compound_usd_per_gal",
+      "evidence": {
+        "kind": "xbrl",
+        "completeness": "reproducible",
+        "printed_text": "3.45",
+        "unit_text": "USD/gal",
+        "scale_text": null,
+        "locator": { "unit": "iso4217:USD/utr:gal" }
+      },
+      "value": "3.45",
+      "unit": "currency",
+      "currency": "USD",
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_gallon",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "physical_quantity", "code": "gallon" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "iso4217:USD/utr:gal",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_bps_inline_valid",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "125 bps",
+        "unit_text": "bps",
+        "scale_text": null
+      },
+      "value": "125",
+      "unit": "bps",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "basis_points",
+        "unit_code": "bps",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "bps",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_bps_rejects_percent_sign",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "1.25%",
+        "unit_text": "%",
+        "scale_text": null
+      },
+      "value": "1.25",
+      "unit": "bps",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "basis_points",
+        "unit_code": "bps",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "bps",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false
+    },
+    {
+      "id": "printed_mw_inline_not_millions",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "420 MW",
+        "unit_text": "MW",
+        "scale_text": null
+      },
+      "value": "420",
+      "unit": "MW",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "physical_quantity",
+        "unit_code": "MW",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "MW",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_mwh_inline_valid",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "1,250 MWh",
+        "unit_text": "MWh",
+        "scale_text": null
+      },
+      "value": "1250",
+      "unit": "MWh",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "physical_quantity",
+        "unit_code": "MWh",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "MWh",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_minor_currency_pln_valid",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "PLN 250",
+        "unit_text": "PLN",
+        "scale_text": "in millions"
+      },
+      "value": "250000000",
+      "unit": "currency",
+      "currency": "PLN",
+      "filing_currency": "PLN",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "PLN",
+        "currency": "PLN",
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "PLN millions",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_count_rejects_currency_mark",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "$500",
+        "unit_text": "USD",
+        "scale_text": null
+      },
+      "value": "500",
+      "unit": "count",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "discrete_count",
+        "unit_code": "memberships",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "memberships",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false
+    },
+    {
+      "id": "printed_neg_parens_inline_gal_usd",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "($3.45/gal)",
+        "unit_text": "USD per gallon",
+        "scale_text": null
+      },
+      "value": "-3.45",
+      "unit": "currency",
+      "currency": "USD",
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_gallon",
+        "currency": "USD",
+        "numerator": { "category": "monetary_currency", "code": "USD" },
+        "denominator": { "category": "physical_quantity", "code": "gallon" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "$/gal",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_neg_parens_bps",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "(125 bps)",
+        "unit_text": "bps",
+        "scale_text": null
+      },
+      "value": "-125",
+      "unit": "bps",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "basis_points",
+        "unit_code": "bps",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "bps",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_bps_missing_marker_refused",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "125",
+        "unit_text": null,
+        "scale_text": null
+      },
+      "value": "125",
+      "unit": "bps",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "basis_points",
+        "unit_code": "bps",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "bps",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false
+    },
+    {
+      "id": "printed_ratio_rejects_bps",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "1.5 bps",
+        "unit_text": "bps",
+        "scale_text": null
+      },
+      "value": "1.5",
+      "unit": "ratio",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "ratio_multiple",
+        "unit_code": "ratio",
+        "currency": null,
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "ratio",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false
+    },
+    {
+      "id": "printed_millions_of_mwh_scale6",
+      "evidence": {
+        "kind": "table",
+        "completeness": "reproducible",
+        "printed_text": "12.5",
+        "unit_text": "millions of MWh",
+        "scale_text": null
+      },
+      "value": "12500000",
+      "unit": "MWh",
+      "currency": null,
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "physical_quantity",
+        "unit_code": "MWh",
+        "currency": null,
+        "printed_scale_exp": 6,
+        "normalization_factor": 1000000,
+        "original_source_representation": "millions of MWh",
+        "conversion_authority": "lossless_decimal_scale",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": true
+    },
+    {
+      "id": "printed_xbrl_fx_rate_no_currency",
+      "evidence": {
+        "kind": "xbrl",
+        "completeness": "reproducible",
+        "printed_text": "1.08",
+        "unit_text": "USD/EUR",
+        "scale_text": null,
+        "locator": { "unit": "iso4217:USD/iso4217:EUR" }
+      },
+      "value": "1.08",
+      "unit": "currency",
+      "currency": "USD",
+      "filing_currency": "USD",
+      "unit_descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "monetary_currency",
+        "unit_code": "USD",
+        "currency": "USD",
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "iso4217:USD/iso4217:EUR",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false
+    }
+  ]
+}

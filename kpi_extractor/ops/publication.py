@@ -23,7 +23,9 @@ import re
 from dataclasses import dataclass
 
 from ..domain.derivation import exact, exact_text
+from ..domain.periods import CalendarRegime, FinancialPeriod, LegacyPeriodAttachment, is_standard_fiscal_label
 from ..domain.registered_documents import evidence_document_problem, registration_problem
+from ..domain.units import UnitDescriptor, unit_descriptor_problem
 from ..evidence import Evidence, evidence_problem, sha256_hex
 from ..evidence.printed import DEFER, printed_value_problem, reporting_currency
 
@@ -197,9 +199,10 @@ def publish_payload(request: dict) -> dict:
     return {"contract_version": request.get("contract_version", CONTRACT_VERSION), "request": request}
 
 
-# --- contract version 2 ----------------------------------------------------------------------------------------------
+# --- contract version 2 / 3 (FDT-S1 additive) ------------------------------------------------------------------------
 
 CONTRACT_VERSION_V2 = 2
+CONTRACT_VERSION_V3 = 3
 # Reasons the extractor may give, per event type (contracts 2.4). Migration reasons (legacy_baseline, legacy_resync) and
 # owner reasons (owner_removed) are never the extractor's.
 REASONS = {
@@ -228,10 +231,15 @@ class Observation:
     evidence: tuple[Evidence, ...]
     attributes: dict | None = None
     role: str | None = None           # "supporting": a calculation input, never served (contract v2 section 8.1); None: served
+    financial_period_id: str | None = None
+    unit_descriptor: UnitDescriptor | dict | None = None
+    period_classification: str | None = None
 
     @classmethod
     def from_row(cls, row: dict, *, company_id: str, definition_ref: str, basis_ref: str,
-                 evidence: tuple[Evidence, ...] | list[Evidence], role: str | None = None) -> "Observation":
+                 evidence: tuple[Evidence, ...] | list[Evidence], role: str | None = None,
+                 financial_period_id: str | None = None, unit_descriptor: UnitDescriptor | dict | None = None,
+                 period_classification: str | None = None) -> "Observation":
         """An observation from a v1 value row as `store` wrote it (or a supporting input's row); only a verified figure is
         published."""
         if row.get("validation_status") != "verified":
@@ -239,11 +247,15 @@ class Observation:
         attributes = {name: row[name] for name in _ATTRIBUTES if row.get(name) is not None}
         return cls(company_id, row["group_key"], row["kpi_key"], str(row["fiscal_year"]), row["fiscal_period"],
                    str(row["period_end"])[:10], row["value"], row["unit"], row.get("currency"), definition_ref, basis_ref,
-                   tuple(evidence), attributes or None, role)
+                   tuple(evidence), attributes or None, role,
+                   financial_period_id or row.get("financial_period_id"),
+                   unit_descriptor if unit_descriptor is not None else row.get("unit_descriptor"),
+                   period_classification or row.get("period_classification"))
 
     @property
     def slot(self) -> str:
-        parts = (self.company_id, self.group_key, self.kpi_key, self.fiscal_year, self.fiscal_period, self.basis_ref)
+        period_part = (self.financial_period_id,) if self.financial_period_id else (self.fiscal_year, self.fiscal_period)
+        parts = (self.company_id, self.group_key, self.kpi_key, *period_part, self.basis_ref)
         return "/".join(parts + (("supporting",) if self.role == "supporting" else ()))
 
 
@@ -266,8 +278,30 @@ class PublicationRequest:
         self._validity: list[dict] = []
         self._events: list[dict] = []
         self._public_keys: list[dict] = []
+        self._calendar_regimes: list[dict] = []
+        self._financial_periods: list[dict] = []
+        self._legacy_period_attachments: list[dict] = []
 
     # --- sections ---------------------------------------------------------------------------------------------------
+
+    def add_calendar_regime(self, regime: CalendarRegime | dict) -> str:
+        """Register an FDT-S1 issuer calendar regime (upgrades request to contract_version 3)."""
+        item = regime if isinstance(regime, CalendarRegime) else CalendarRegime.from_dict(regime)
+        payload = item.to_payload()
+        self._calendar_regimes.append(payload)
+        return payload["calendar_regime_id"]
+
+    def add_financial_period(self, period: FinancialPeriod | dict) -> str:
+        """Register an FDT-S1 issuer financial period (upgrades request to contract_version 3)."""
+        item = period if isinstance(period, FinancialPeriod) else FinancialPeriod.from_dict(period)
+        payload = item.to_payload()
+        self._financial_periods.append(payload)
+        return payload["financial_period_id"]
+
+    def add_legacy_period_attachment(self, attachment: LegacyPeriodAttachment | dict) -> None:
+        """Register an FDT-S1 legacy period attachment (upgrades request to contract_version 3)."""
+        item = attachment if isinstance(attachment, LegacyPeriodAttachment) else LegacyPeriodAttachment.from_dict(attachment)
+        self._legacy_period_attachments.append(item.to_payload())
 
     def register(self, document: dict, *, already_registered: bool = False) -> str:
         """A source document the evidence cites; `already_registered` for one the log holds (checked, not sent)."""
@@ -285,8 +319,15 @@ class PublicationRequest:
             raise PublicationBuildError("an observation carries at least one evidence record")
         if observation.role not in (None, "supporting"):
             raise PublicationBuildError(f"an observation's role is served (none) or supporting, not {observation.role}")
-        if observation.fiscal_period == "9M" and observation.role != "supporting":
+        if observation.fiscal_period == "9M" and observation.role != "supporting" and (
+            observation.financial_period_id is None or observation.period_classification == "standard_nine_months"
+        ):
             raise PublicationBuildError("fiscal period 9M is a supporting observation's only (contract v2 section 8.1)")
+        if not is_standard_fiscal_label(observation.fiscal_year, observation.fiscal_period) and not observation.financial_period_id:
+            raise PublicationBuildError("nonstandard fiscal period requires financial_period_id (contract_version 3)")
+        if observation.unit_descriptor is not None:
+            if problem := unit_descriptor_problem(observation.unit_descriptor, observation.unit, observation.currency):
+                raise PublicationBuildError(f"invalid unit_descriptor: {problem}")
         ref = f"o{len(self._observations) + 1}"
         self._observations.append((ref, observation))
         return ref
@@ -365,12 +406,17 @@ class PublicationRequest:
             evidence = [self._checked(item, observation.company_id, ref) for item in observation.evidence]
             if problem := self._printing_problem(evidence, observation):
                 raise PublicationBuildError(f"evidence for {ref}: {problem}")
+            unit_desc = (observation.unit_descriptor.to_dict()
+                         if isinstance(observation.unit_descriptor, UnitDescriptor)
+                         else dict(observation.unit_descriptor) if observation.unit_descriptor is not None else None)
             observations.append({
                 "ref": ref, "company_id": observation.company_id, "group_key": observation.group_key,
                 "kpi_key": observation.kpi_key, "fiscal_year": observation.fiscal_year,
                 "fiscal_period": observation.fiscal_period, "period_end": observation.period_end,
                 "value": exact_text(exact(observation.value)), "unit": observation.unit, "currency": observation.currency,
                 "definition_ref": observation.definition_ref, "basis_ref": observation.basis_ref,
+                **({"financial_period_id": observation.financial_period_id} if observation.financial_period_id else {}),
+                **({"unit_descriptor": unit_desc} if unit_desc is not None else {}),
                 **({"attributes": observation.attributes} if observation.attributes else {}),
                 **({"role": observation.role} if observation.role else {}),
                 "validity": "valid", "evidence": evidence})
@@ -378,13 +424,25 @@ class PublicationRequest:
                  for observation_id, item, continuity in self._evidence]
         for position, event in enumerate(self._events, 1):
             self._check_event(position, event, refs)
-        if not self._events and not added:
+        has_s1_sections = bool(self._calendar_regimes or self._financial_periods or self._legacy_period_attachments)
+        has_s1_obs = any(obs.financial_period_id is not None or obs.unit_descriptor is not None for _, obs in self._observations)
+        if not self._events and not added and not has_s1_sections:
             raise PublicationBuildError("the request publishes nothing and adds no evidence")
+        version = CONTRACT_VERSION_V3 if (has_s1_sections or has_s1_obs) else CONTRACT_VERSION_V2
+        if version == CONTRACT_VERSION_V3:
+            missing_fp = [ref for ref, obs in self._observations if not obs.financial_period_id]
+            if missing_fp:
+                raise PublicationBuildError(
+                    f"contract_version 3 observations require financial_period_id (missing on {', '.join(missing_fp)})"
+                )
         request = {
-            "contract_version": CONTRACT_VERSION_V2,
+            "contract_version": version,
             "operation_id": operation_id(*self._operation, self._signature(refs)),
             "actor": {"kind": "extractor", "ref": self._actor_ref},
             **({"source_documents": list(self._documents.values())} if self._documents else {}),
+            **({"calendar_regimes": self._calendar_regimes} if self._calendar_regimes else {}),
+            **({"financial_periods": self._financial_periods} if self._financial_periods else {}),
+            **({"legacy_period_attachments": self._legacy_period_attachments} if self._legacy_period_attachments else {}),
             **({"observations": observations} if observations else {}),
             **({"evidence": added} if added else {}),
             **({"validity": self._validity} if self._validity else {}),
@@ -407,7 +465,8 @@ class PublicationRequest:
         for payload in payloads:
             filing = self._reporting_currency(payload.get("accession"))
             if problem := printed_value_problem(payload, exact_text(exact(observation.value)), observation.unit,
-                                                observation.currency, filing):
+                                                observation.currency, filing,
+                                                unit_descriptor=observation.unit_descriptor):
                 return problem
         return None
 
@@ -474,4 +533,8 @@ class PublicationRequest:
                  for event in self._events]
         parts += [f"evidence:{observation_id}:{sha256_hex(json.dumps(item.payload(), sort_keys=True))}"
                   for observation_id, item, _ in self._evidence]
+        parts += [f"regime:{item['calendar_regime_id']}" for item in self._calendar_regimes]
+        parts += [f"period:{item['financial_period_id']}" for item in self._financial_periods]
+        parts += [f"attach:{item['company_id']}:{item['fiscal_year']}:{item['fiscal_period']}:{item['financial_period_id']}"
+                  for item in self._legacy_period_attachments]
         return "|".join(sorted(parts))

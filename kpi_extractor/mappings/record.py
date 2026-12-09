@@ -25,13 +25,14 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 
+from ..domain.units import unit_descriptor_problem
 from ..owner.sources import LineMapping, TableSource, TextSource, XbrlSource
 from .fingerprint import mapping_id_of, owner_mapping_ref
 
 SOURCE_KINDS = ("xbrl", "table", "text")
 STATES = ("candidate", "replay_validated", "test_active", "active", "incompatible", "retired")
 APPLYING = ("active", "test_active")
-PERIOD_SEMANTICS = ("quarter", "half", "nine_months", "year", "instant", "ytd")
+PERIOD_SEMANTICS = ("quarter", "half", "nine_months", "year", "instant", "ytd", "transition_stub", "custom_duration")
 SIDE_FILINGS = {"release": ("8-K",), "report": ("10-Q", "10-K"), "interim": ("6-K",)}
 # Locator fields the backend's checks need beside the owner source JSON; dropped again to rebuild the owner source.
 _EXTRA = ("side", "concept", "row_label", "pattern", "heading", "section_path")
@@ -118,6 +119,7 @@ class MappingRecord:
     state: str | None = None
     metric_id: str | None = None
     context: dict = field(default_factory=dict, compare=False)   # what the candidate was generated from (never hashed)
+    unit_descriptor: dict | None = None
 
     def __post_init__(self):
         if self.source_kind not in SOURCE_KINDS:
@@ -130,6 +132,9 @@ class MappingRecord:
             raise MappingError("a mapping names the filing types it reads")
         if self.locator.get("kind") != self.source_kind:
             raise MappingError("the locator's kind is not the mapping's source kind")
+        if self.unit_descriptor is not None:
+            if problem := unit_descriptor_problem(self.unit_descriptor):
+                raise MappingError(f"invalid unit_descriptor: {problem}")
         source_of(self.locator)   # the locator must be a readable owner source
 
     @property
@@ -147,7 +152,7 @@ class MappingRecord:
                "source_kind": self.source_kind, "locator": self.locator, "filing_types": list(self.filing_types),
                "period_semantics": self.period_semantics, "unit": self.unit, "version": self.version,
                "evidence_ids": list(self.evidence_ids)}
-        for name in ("scale", "effective_from", "effective_to", "owner_mapping_ref"):
+        for name in ("scale", "effective_from", "effective_to", "owner_mapping_ref", "unit_descriptor"):
             if getattr(self, name) is not None:
                 out[name] = getattr(self, name)
         return out
@@ -168,7 +173,8 @@ class MappingRecord:
         return cls(company_id, metric_key, item["group_key"], item["kpi_key"], item["definition_ref"], item["basis_ref"],
                    item["source_kind"], item["locator"], tuple(item["filing_types"]), item["period_semantics"], item["unit"],
                    item.get("scale"), item.get("effective_from"), item.get("effective_to"), item.get("version") or 1,
-                   item.get("owner_mapping_ref"), (), item.get("state"), item.get("metric_id"))
+                   item.get("owner_mapping_ref"), (), item.get("state"), item.get("metric_id"),
+                   unit_descriptor=item.get("unit_descriptor"))
 
     def view_item(self) -> dict:
         """This mapping as `registry.company_view` would list it (for an offline view)."""
@@ -176,6 +182,7 @@ class MappingRecord:
                 if k not in ("company_id", "metric_key", "evidence_ids")}, "scale": self.scale,
                 "effective_from": self.effective_from, "effective_to": self.effective_to,
                 "owner_mapping_ref": self.owner_mapping_ref,
+                **({"unit_descriptor": self.unit_descriptor} if self.unit_descriptor is not None else {}),
                 "origin": "owner_spec" if self.owner_mapping_ref else "candidate", "state": self.state}
 
 

@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from ..quality.checks import derived_gap
-from .derivation import less, total as added
+from .derivation import NON_ADDITIVE_UNITS, less, total as added
+from .fiscal import fiscal_year_next, is_transition_fiscal_year
+from .periods import is_standard_fiscal_label
+from .units import is_temporal_summable, unit_arithmetic_problem
 from ..readers.segment_income import GROUP_KEY as INCOME_GROUP
 
 QUARTERS = ("Q1", "Q2", "Q3")
@@ -15,6 +18,28 @@ def balancing(key: str) -> bool:
     return "elimination" in key or "hedg" in key or "gainsloss" in key or key in ("unallocated", "reconcilingitems", "corporate")
 
 
+def _is_summable_value(value: dict) -> bool:
+    """Whether a row is eligible for temporal summation/subtraction (S0-C4)."""
+    if value.get("unit") in NON_ADDITIVE_UNITS:
+        return False
+    if value.get("temporal_semantics") is not None or value.get("temporal_aggregation_rule") is not None:
+        return is_temporal_summable(value.get("temporal_semantics") or "period_flow",
+                                    value.get("temporal_aggregation_rule"))
+    return True
+
+
+def _sources_incompatible_reason(sources: list[dict], fiscal_year: str | None) -> str | None:
+    if fiscal_year and (is_transition_fiscal_year(fiscal_year) or not is_standard_fiscal_label(fiscal_year, "FY")):
+        return "nonstandard or transition fiscal year cannot use standard period derivation"
+    descs = [source.get("unit_descriptor") for source in sources if source.get("unit_descriptor") is not None]
+    if descs and (len(descs) != len(sources) or any(unit_arithmetic_problem(descs[0], d) for d in descs[1:])):
+        return "derived inputs have incompatible unit descriptors"
+    regimes = {source.get("calendar_regime_id") for source in sources if source.get("calendar_regime_id")}
+    if len(regimes) > 1:
+        return "derived inputs span incompatible calendar regimes"
+    return None
+
+
 def derive_periods(values: list[dict]) -> list[dict]:
     """Q4 = FY − Q1 − Q2 − Q3 where the year is reported on its own (10-Ks, annual reports); FY = Q1 + … + Q4 for breakdowns read
     from earnings releases. Only when every period lists the same KPIs, so a renamed segment never yields a bogus value."""
@@ -24,16 +49,21 @@ def derive_periods(values: list[dict]) -> list[dict]:
         # the report's full table) must neither block a derived quarter nor enter one.
         if value["group_kind"] != "revenue_breakdown" or value["validation_status"] != "verified":
             continue
+        if not _is_summable_value(value):
+            continue
         periods = by_group_year.setdefault((value["group_key"], value["fiscal_year"]), {})
         periods.setdefault(value["fiscal_period"], {})[value["kpi_key"]] = value
     derived: list[dict] = []
     for (group, year), periods in by_group_year.items():
+        if is_transition_fiscal_year(year) or not is_standard_fiscal_label(year, "FY"):
+            continue
         annual, quarters = periods.get("FY"), [periods.get(quarter) for quarter in QUARTERS]
         fourth = periods.get("Q4")
         if annual and all(quarters):
             quarters = [_align(annual, quarter) for quarter in quarters]
         if annual and _method(annual) in ("xbrl", "ai") and (fourth is None or _only_derived(fourth)):
-            following = by_group_year.get((group, str(int(year) + 1)), {})
+            next_year = fiscal_year_next(year)
+            following = by_group_year.get((group, next_year), {}) if next_year else {}
             # Every way the year's Q4 can be derived on one basis, most direct first; the first that holds up is used.
             # Broadcom's 10-K reclassified revenue its Q3 10-Q had counted, so its own nine months leave a negative
             # Q4, while next year's restated nine months do not.
@@ -106,6 +136,8 @@ def _combine(annual: dict | None, quarters: list[dict], target: str) -> list[dic
         verified = all(source["validation_status"] == "verified" for source in sources)
         notes = [] if verified else ["derived from values that need review"]
         rejected = False
+        if reason := _sources_incompatible_reason(sources, base.get("fiscal_year")):
+            verified, rejected, notes = False, True, [*notes, reason]
         if annual and value < 0 <= annual[key]["value"] and not balancing(key) and not _signed(annual[key]):
             verified, notes = False, [*notes, "derived Q4 is negative"]
         if annual and _later_basis(parts, annual[key]):
@@ -247,11 +279,14 @@ def _combine_year_to_date(annual: dict, nine: dict, nine_total: float, sources: 
         source = sources.get(key) or next(iter(sources.values()))  # a balancing row the nine months left implicit
         verified = year["validation_status"] == "verified" and source["validation_status"] == "verified"
         notes = [] if verified else ["derived from values that need review"]
+        rejected = False
+        if reason := _sources_incompatible_reason([year, source], year.get("fiscal_year")):
+            verified, rejected, notes = False, True, [*notes, reason]
         # Hedging or eliminations may turn either way, as may a segment's operating income.
         if value < 0 <= year["value"] and not balancing(key) and not _signed(year):
             verified, notes = False, [*notes, "derived Q4 is negative"]
         rows.append({**year, "fiscal_period": "Q4", "value": value, "method": "derived",
-                     "validation_status": "verified" if verified else "needs_review",
+                     "validation_status": "rejected" if rejected else "verified" if verified else "needs_review",
                      "reconciliation_error_pct": None, "notes": notes,
                      "locator": _kept(year, [year, source], "year less its first nine months")})
     annual_total = _total(annual)
