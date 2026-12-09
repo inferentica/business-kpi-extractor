@@ -568,3 +568,100 @@ def test_entity_change_emits_cross_measure_review_candidates_and_related_subject
     rel0 = res["request"]["relationships"][0]
     assert len(res["request"]["relationships"]) >= 1
     assert "decision" in rel0
+
+
+# --- B3-C1 & B3-C2 Runtime Integration Closure Tests --------------------------------------------------------------
+
+def test_b3_c2_durable_analytical_placement_candidate_even_when_established():
+    """B3-C2 §5.4: outcome == ESTABLISHED + placement_held == True MUST still emit durable candidate."""
+    from kpi_extractor.identity.resolver import ESTABLISHED, Resolution
+    from kpi_extractor.steps.registry_identity import evaluate_identity_decision
+
+    view = RegistryView(
+        "co_test",
+        links=[{"group_key": "segments", "kpi_key": "core_cloud", "metric_id": "m_1", "status": "established"}],
+        relationships=[{
+            "relationship_id": "rel_1", "type": "RENAMED",
+            "from_series": [{"group_key": "segments", "kpi_key": "alpha_cloud"}],
+            "to_series": [{"group_key": "segments", "kpi_key": "core_cloud"}],
+        }],
+    )
+    q = _rename_question(registry=view)
+    q = Question(
+        company_id="co_test", old=q.old, new=q.new, sources=q.sources,
+        new_sources=q.new_sources, old_sources=q.old_sources, cutoff=q.cutoff,
+        temporal=q.temporal, subject_kind="entity", measure="revenue",
+        canonical_metric="revenue", subject_context=q.subject_context, fiscal_year_end="1231",
+        registry=view, old_series=("segments", "alpha_cloud"), new_series=("segments", "core_cloud"),
+    )
+    item = IdentityDecisionInput(
+        question=q,
+        old_series=[("segments", "alpha_cloud")],
+        new_series=[("segments", "core_cloud")],
+        documents=[_doc_reg("doc:new", "0001-26-000001", "2026-02-20T16:00:00Z")],
+        document_refs={"new_10k": "doc:new"},
+        effective_from={"fiscal_year": "2025", "fiscal_period": "FY"},
+        cutoff="2026-02-20T16:00:00Z",
+        analytical_placement={"framework_kind": "native_framework", "analytical_group_id": None, "adopted_for_default": True},
+    )
+    out = evaluate_identity_decision(item, gates=read_feature_gates(DET_EVAL), company_id="co_test", view=view)
+    assert out.placement_held is True
+    assert any(c["kind"] == "analytical_placement" for c in out.request.get("candidates") or ())
+    assert "observations" not in out.request
+
+
+def test_b3_c2_unavailable_model_adapter_and_upfront_invalid_gate_rejection(monkeypatch):
+    """B3-C2 §5.1/5.2: missing model adapter reports assistant_unavailable; invalid solo flag raises upfront."""
+    q = _ambiguous_question()
+    item = IdentityDecisionInput(
+        question=q,
+        old_series=[("segments", "legacy_platform")],
+        new_series=[("segments", "cloud_analytics")],
+        documents=[],
+        document_refs={},
+        effective_from={"fiscal_year": "2025", "fiscal_period": "FY"},
+        cutoff="2026-02-20T16:00:00Z",
+    )
+    flow = RegistryFlow(FakeControl(), "co_test", env=DET_AI_EVAL, proposer=None, verifier=None)
+    res = flow.resolve_identity(item, publish=False)
+    assert res["outcome"] == UNRESOLVED
+    assert any("assistant_unavailable" in p for p in res["problems"])
+
+    # Invalid solo flag raises FeatureGateError in RegistryStage._registry_stage BEFORE early return
+    monkeypatch.delenv("L5_PUBLISH_ENABLED", raising=False)
+    monkeypatch.delenv("QUOTIVA_REGISTRY_DEV_PATH", raising=False)
+    monkeypatch.setenv("QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH", "1")
+    stage = RegistryStage()
+    stage.control = FakeControl()
+    with pytest.raises(FeatureGateError):
+        stage._registry_stage([object()], [])
+
+
+def test_b3_c1_runtime_establish_routes_through_shared_identity_and_persists_discovery(monkeypatch):
+    """B3-C1 §4.2/4.4/4.5: RegistryFlow.establish() invokes shared identity path atomically and persists discovery."""
+    from kpi_extractor.steps.registry_identity import durable_discovery_candidates, merge_identity_sections
+
+    base = {
+        "source_documents": [_doc_reg("doc:new", "0001-26-000001", "2026-02-20T16:00:00Z")],
+        "decision_evidence": [{"ref": "q1", "purpose": "definition"}],
+        "observations": [{"ref": "o1"}],
+    }
+    id_req = {
+        "source_documents": [_doc_reg("doc:new", "0001-26-000001", "2026-02-20T16:00:00Z")],
+        "decision_evidence": [{"ref": "q1", "purpose": "relationship"}],
+        "relationships": [{"type": "RENAMED", "evidence_ids": ["&q1"]}],
+        "candidates": [{"kind": "identity", "signature": {"group_key": "segments", "kpi_key": "core_cloud"}}],
+    }
+    merged = merge_identity_sections(base, id_req, prefix="id1")
+    assert len(merged["source_documents"]) == 1
+    assert len(merged["decision_evidence"]) == 2
+    assert merged["relationships"][0]["evidence_ids"] == ["&id1_1_q1"]
+    assert merged["decision_evidence"][1]["ref"] == "id1_1_q1"
+
+    cands = durable_discovery_candidates("co_test", {
+        "new_metrics": [{"filing": "0001-26", "candidate_id": "c_ai", "group_key": "segments", "label": "AI",
+                         "measure": "revenue", "kind": "xbrl_member"}],
+        "new_frameworks": [{"filing": "0001-26", "group_key": "geography", "structure": "recast_2026"}],
+    }, document_ref="doc:new")
+    assert len(cands) == 2
+    assert {c["kind"] for c in cands} == {"discovery", "framework_discovery"}

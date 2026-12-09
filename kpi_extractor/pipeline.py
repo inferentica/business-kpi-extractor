@@ -115,8 +115,10 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
     def __init__(self, control, symbol: str, quarters: int, force: bool, today: date | None = None, log=print,
                  wait_for_lock: bool = False, report_quarters: int | None = None, source: FilingSource | None = None,
                  retrace: bool = False, reread: str | None = None, lists_only: bool = False,
-                 draft_audit: bool | None = None):
+                 draft_audit: bool | None = None, identity_proposer=None, identity_verifier=None):
         self.control = control
+        self._identity_proposer = identity_proposer
+        self._identity_verifier = identity_verifier
         # A new company's first list gets one additions-only audit (steps/kpi_list.py, p4-draftaudit): off until the
         # held-out lists show precision holds; the lists suite turns it on to measure it, KPI_DRAFT_AUDIT=1 elsewhere.
         self.draft_audit = os.environ.get("KPI_DRAFT_AUDIT") == "1" if draft_audit is None else draft_audit

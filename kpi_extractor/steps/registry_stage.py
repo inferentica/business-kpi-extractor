@@ -8,10 +8,26 @@ from __future__ import annotations
 import os
 
 
+_ANY_CORE_GATE = (
+    "QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH",
+    "KPI_IDENTITY_ASSIST",
+    "QUOTIVA_OWNER_REGISTRY_REFRESH",
+    "QUOTIVA_AUTO_PROMOTE_MAPPINGS",
+)
+
+
 def stage_enabled(env=None) -> bool:
     """registry_flow.registry_flow_enabled, read without importing the flow: the development path AND publication."""
     environment = os.environ if env is None else env
     return environment.get("QUOTIVA_REGISTRY_DEV_PATH") == "1" and environment.get("L5_PUBLISH_ENABLED") in ("true", "1")
+
+
+def _validate_gates_if_any_set(env=None, *, no_ai: bool = False) -> None:
+    """B3-C2 §5.2: reject invalid Core feature-gate combinations before side effects while preserving zero-import V1."""
+    environment = os.environ if env is None else env
+    if any(str(environment.get(flag, "") or "").strip() in ("1", "true") for flag in _ANY_CORE_GATE):
+        from .feature_gates import read_feature_gates
+        read_feature_gates(environment, no_ai=no_ai)
 
 
 def _recorded_period(filing: dict | None):
@@ -50,6 +66,7 @@ class RegistryStage:
     owner mapping. Off, it does nothing at all (no import of the flow's readers, no call)."""
 
     def _registry_stage(self, reports: list, releases: list = (), *, no_ai: bool = False) -> list[dict]:
+        _validate_gates_if_any_set(no_ai=no_ai)
         if not stage_enabled():
             return []
         from ..domain.fiscal import fiscal_label
@@ -68,8 +85,10 @@ class RegistryStage:
         fye = self.profile.fiscal_year_end
         fiscal = lambda end, months: fiscal_label(end, fye, annual=months == 12)  # noqa: E731
         source = PipelineSource(self.source, self.archive)
+        proposer = None if no_ai else getattr(self, "_identity_proposer", None)
+        verifier = None if no_ai else getattr(self, "_identity_verifier", None)
         flow = RegistryFlow(self.control, company_id, log=self.log, job=f"registry:{self.symbol}", fiscal_year_end=fye,
-                            no_ai=no_ai)
+                            proposer=proposer, verifier=verifier, no_ai=no_ai)
         out, history = [], []
         all_docs = sorted([*(reports or ()), *(releases or ())], key=lambda r: (r.filed, r.accession))
         for ref in all_docs:
