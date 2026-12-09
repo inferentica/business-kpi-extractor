@@ -17,9 +17,11 @@ from kpi_extractor.sources.sec import (
     load_submission,
     period_of_report,
     periodic_reports,
+    require_direct_sec_allowed,
 )
 
 __all__ = [
     "PERIODIC_FORMS", "CompanyProfile", "FilingRef", "FiscalCalendarError", "company_profile", "configure_identity",
     "fiscal_label", "fiscal_year_end_for", "learn_year_offset", "load_submission", "period_of_report", "periodic_reports",
+    "require_direct_sec_allowed",
 ]
