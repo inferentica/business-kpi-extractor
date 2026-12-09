@@ -115,5 +115,7 @@ def _with_retries(read):
 
 def filing_for(accession: str):
     """A filing again by its accession, for a second look at its documents."""
+    from .edgar import require_direct_sec_allowed
+    require_direct_sec_allowed("statements.filing_for")
     from edgar import find
     return _with_retries(lambda: find(accession))

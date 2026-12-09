@@ -118,6 +118,13 @@ jobs:
     env:
       BUSINESS_KPI_WORKFLOW_URL: ${{ vars.BUSINESS_KPI_WORKFLOW_URL || 'https://uyctfctddoknjchvtmyy.supabase.co/functions/v1/business-kpi-workflow' }}
       SEC_USER_AGENT: TradeTracker admin@inferentica.com
+      QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
+      QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
+      QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
+      QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
+      SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       PYTHONUNBUFFERED: "1"
       # An evaluation reuses logged replies for prompts asked before; the weekly run and a run started with
       # fresh_answers ask again, so the model's own drift still shows.
@@ -211,6 +218,13 @@ jobs:
     env:
       BUSINESS_KPI_WORKFLOW_URL: ${{ vars.BUSINESS_KPI_WORKFLOW_URL || 'https://uyctfctddoknjchvtmyy.supabase.co/functions/v1/business-kpi-workflow' }}
       SEC_USER_AGENT: TradeTracker admin@inferentica.com
+      QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
+      QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
+      QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
+      QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
+      SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v6
@@ -272,11 +286,20 @@ jobs:
           KPI_AI_PROFILE: ${{ inputs.ai_profile || 'flash-high' }}
           GOLDEN: ${{ inputs.golden || 'evals/golden.json' }}
           BUSINESS_KPI_WORKFLOW_URL: ${{ vars.BUSINESS_KPI_WORKFLOW_URL || 'https://uyctfctddoknjchvtmyy.supabase.co/functions/v1/business-kpi-workflow' }}
+          QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
+          QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
+          QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
+          QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
+          SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         # The job's own OIDC request variables let the container sign in to the control plane as this workflow.
         run: |
           mkdir -p eval-results && chmod 777 eval-results
           docker run --rm -v "$PWD/eval-results:/app/eval-results" \
             -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e BUSINESS_KPI_WORKFLOW_URL \
+            -e QUOTIVA_SHARED_SEC_URL -e QUOTIVA_SHARED_SEC_GRANT_ID -e QUOTIVA_SEC_MODE -e QUOTIVA_DISABLE_DIRECT_SEC \
+            -e SEC_HISTORICAL_SECRET -e CF_ACCESS_CLIENT_ID -e CF_ACCESS_CLIENT_SECRET \
             -e KPI_EVAL_LISTS -e KPI_AI_PROFILE \
             extractor /usr/bin/time -v python -m kpi_extractor.evals.evaluate --quarters "$QUARTERS" --golden "$GOLDEN"
       - uses: actions/upload-artifact@v6

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import httpx
 from edgar import Company
+from edgar.entity.submissions import create_entity_from_submissions_json
 from edgar.settings import get_identity
 from edgar.sgml.sgml_parser import SECHTMLResponseError
 
@@ -29,6 +30,7 @@ from .cli import normalize_symbols
 from .control import ControlError, ControlPlane
 from ..sources import sec
 from ..sources.archive import Archive, exhibits_record, filing_folder, xbrl_parts
+from ..sources.shared_sec import require_direct_sec_allowed, shared_sec_client_from_env
 
 XBRL, EXHIBITS = "xbrl.json", "exhibits-2.json"
 _REPORT_FORMS = {"10-Q", "10-K", "10-KT", "10-QT", "20-F", "40-F"}
@@ -118,15 +120,23 @@ def _safe(error: object) -> str:
 
 
 def hold_submission(filing, pacer: Pacer, archive=None) -> None:
-    """Holds a filing's full submission: the archive's raw copy, else SEC's, read past edgartools' cache (which keeps
-    every download for good and would fill the runner's disk). An answer that does not name the filing is an error page
-    and is asked again: nothing is ever archived from it."""
+    """Holds a filing's full submission: the archive's raw copy, else Quotiva's shared SEC acquisition service when
+    configured, else SEC's (unless direct SEC is disabled), read past edgartools' cache (which keeps every download for
+    good and would fill the runner's disk). An answer that does not name the filing is an error page and is asked again:
+    nothing is ever archived from it."""
     if archive is not None and (text := archive.read_submission(filing.accession_no)):
         try:
             sec._hold_submission(filing, text)
             return
-        except Exception:  # noqa: BLE001 - a damaged copy: SEC's then
+        except Exception:  # noqa: BLE001 - a damaged copy: shared SEC or EDGAR then
             pass
+    if client := shared_sec_client_from_env():
+        text = client.fetch_submission_text(int(filing.cik), filing.accession_no)
+        if filing.accession_no not in text[:5_000]:
+            raise SECHTMLResponseError(f"Shared SEC answered no submission for {filing.accession_no}")
+        sec._hold_submission(filing, text)
+        return
+    require_direct_sec_allowed("archive_backfill.hold_submission")
 
     def download() -> None:
         pacer.wait()
@@ -168,7 +178,14 @@ def archive_parts(filing, parts: list[str], archive: Archive) -> dict:
 
 
 def edgar_filings(cik: int) -> tuple[str, dict]:
-    """A filer's name and every filing it has on SEC, by accession. Asked of SEC itself: an archived list may be old."""
+    """A filer's name and every filing it has on SEC, by accession. Uses Quotiva's shared SEC service when configured,
+    else asks SEC directly (unless direct SEC is disabled)."""
+    if client := shared_sec_client_from_env():
+        listing = client.fetch_submissions_json(cik)
+        company = create_entity_from_submissions_json(listing, entity_type="company")
+        return str(company.name), {filing.accession_no: filing for filing in company.get_filings()}
+    require_direct_sec_allowed("archive_backfill.edgar_filings")
+
     def read():
         company = Company(cik)
         return str(company.name), {filing.accession_no: filing for filing in company.get_filings()}

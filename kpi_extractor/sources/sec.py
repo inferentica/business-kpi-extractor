@@ -20,8 +20,14 @@ from edgar.sgml import FilingSGML
 from edgar.sgml.sgml_parser import SECHTMLResponseError
 from edgar.settings import get_identity
 
-from .archive import exhibits_from_record, exhibits_record, filing_folder, xbrl_from_parts, xbrl_parts
+from .archive import FILING_LIST_AGE, exhibits_from_record, exhibits_record, filing_folder, xbrl_from_parts, xbrl_parts
 from .base import CompanyProfile, FilingRef, SourceCompany
+from .shared_sec import (
+    SharedSecError,
+    require_direct_sec_allowed,
+    shared_sec_client_from_env,
+    shared_sec_configured,
+)
 from ..domain.fiscal import nominal_quarter_end_before
 
 PERIODIC_FORMS = ("10-Q", "10-K", "20-F", "40-F")
@@ -46,7 +52,7 @@ def configure_identity() -> None:
 def _temporary(error: Exception) -> bool:
     """A failure that trying again can cure: no answer, an error page, or a busy server. A rejected identity or a filing
     that does not exist would only fail again."""
-    if isinstance(error, IdentityError):
+    if isinstance(error, (IdentityError, SharedSecError)):
         return False
     return is_unreachable(error) or http_status(error) in _TEMPORARY_STATUS
 
@@ -95,7 +101,7 @@ def _hold_submission(filing, text: str) -> None:
 def load_submission(filing, archive=None) -> None:
     """Holds a filing's full submission on it. Its URL, attachments and documents are read from the submission, so reading
     those afterwards cannot fail. The archive's copy comes first (the filing feed's worker puts each new filing there),
-    then SEC."""
+    then Quotiva's shared SEC acquisition service when configured, else SEC (unless direct SEC is disabled)."""
     if getattr(filing, "_sgml", None) is not None:
         return
     if archive is not None:
@@ -104,8 +110,13 @@ def load_submission(filing, archive=None) -> None:
             try:
                 _hold_submission(filing, text)
                 return
-            except Exception:  # noqa: BLE001 - a damaged copy: SEC's then
+            except Exception:  # noqa: BLE001 - a damaged copy: shared SEC or EDGAR then
                 pass
+    if client := shared_sec_client_from_env():
+        text = client.fetch_submission_text(int(filing.cik), filing.accession_no)
+        _hold_submission(filing, text)
+        return
+    require_direct_sec_allowed("load_submission")
     _with_retries(lambda: _submission(filing), lambda: _read_submission_afresh(filing))
 
 
@@ -133,6 +144,7 @@ def period_of_report(filing, archive=None) -> str | None:
         return period
 
     def read() -> str | None:
+        require_direct_sec_allowed("period_of_report")
         response = httpx.get(filing.homepage_url, headers={"User-Agent": get_identity()}, timeout=_SUBMISSION_TIMEOUT,
                              follow_redirects=True)
         response.raise_for_status()
@@ -153,7 +165,41 @@ def _document_url(filing, known_urls: dict[str, str] | None, archive=None) -> st
     return filing.filing_url if hasattr(filing, "filing_url") else filing.url
 
 
-def company_profile(symbol: str) -> tuple[CompanyProfile, Company]:
+def _symbol_cik_from_env(symbol: str) -> int | None:
+    import json
+
+    raw = os.environ.get("QUOTIVA_SYMBOL_CIK_MAP", "").strip()
+    if not raw:
+        return None
+    try:
+        mapping = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(mapping, dict):
+        return None
+    val = mapping.get(symbol.upper()) or mapping.get(symbol)
+    try:
+        return int(val) if val is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def company_from_shared_sec(cik: int) -> Company | None:
+    """Resolve a Company via Shared SEC Acquisition when configured; returns None when unconfigured."""
+    client = shared_sec_client_from_env()
+    if client is None:
+        return None
+    listing = client.fetch_submissions_json(cik, max_age_seconds=FILING_LIST_AGE.total_seconds())
+    return create_entity_from_submissions_json(listing, entity_type="company")
+
+
+def company_profile(symbol: str, *, cik: int | None = None) -> tuple[CompanyProfile, Company]:
+    resolved_cik = cik if cik is not None else _symbol_cik_from_env(symbol)
+    if resolved_cik is not None:
+        entity = company_from_shared_sec(resolved_cik)
+        if entity is not None:
+            return profile_of(symbol, entity)
+    require_direct_sec_allowed("company_profile")
     return _with_retries(lambda: _company_profile(symbol))
 
 
@@ -170,30 +216,40 @@ def _company_profile(symbol: str) -> tuple[CompanyProfile, Company]:
 
 def archived_company(symbol: str, archive) -> tuple[CompanyProfile, Company] | None:
     """The company from the filing list Bedrock's worker keeps in the archive, so opening it asks SEC nothing (SEC
-    refuses many requests from shared cloud addresses). None, with the reason logged, when that list cannot stand in
-    for SEC's own; the company is then read from SEC."""
+    refuses many requests from shared cloud addresses). When that list cannot stand in for SEC's own, uses Quotiva's
+    shared SEC acquisition service if configured; otherwise returns None so the caller falls back to SEC."""
     listing, reason = archive.filing_list()
     if listing is None:
+        if shared_sec_configured():
+            archive.log(f"{symbol}: {reason}; refreshing filing list via shared SEC service")
+            return company_profile(symbol, cik=archive.cik)
         archive.log(f"{symbol}: {reason}; listing filings from SEC")
         return None
     try:
         company = create_entity_from_submissions_json(listing, entity_type="company")
         return profile_of(symbol, company)
-    except Exception as error:  # noqa: BLE001 - a list edgartools cannot read: SEC's instead
+    except Exception as error:  # noqa: BLE001 - a list edgartools cannot read: shared SEC or EDGAR instead
+        if shared_sec_configured():
+            archive.log(f"{symbol}: archived filing list unreadable ({str(error)[:200]}); refreshing via shared SEC service")
+            return company_profile(symbol, cik=archive.cik)
         archive.log(f"{symbol}: archived filing list unreadable ({str(error)[:200]}); listing filings from SEC")
         return None
 
 
 def earlier_filer(cik: int, archive=None):
     """A company's earlier filer (Exxon Mobil Corp before ExxonMobil Holdings took its ticker), from its filing list
-    in the archive, of any age (it has stopped filing as the company), else from SEC."""
+    in the archive, of any age (it has stopped filing as the company), else shared SEC or SEC."""
     if archive is not None:
         listing, _reason = archive.filing_list(max_age=None)
         if listing is not None:
             try:
                 return create_entity_from_submissions_json(listing, entity_type="company")
-            except Exception:  # noqa: BLE001 - a list edgartools cannot read: SEC's instead
+            except Exception:  # noqa: BLE001 - a list edgartools cannot read: shared SEC or EDGAR instead
                 pass
+    if client := shared_sec_client_from_env():
+        listing = client.fetch_submissions_json(cik)
+        return create_entity_from_submissions_json(listing, entity_type="company")
+    require_direct_sec_allowed("earlier_filer")
     return _with_retries(lambda: Company(cik))
 
 
