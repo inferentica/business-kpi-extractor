@@ -248,7 +248,11 @@ class RegistryFlow(MultiPeriod):
                              accession=document.accession, facts=document.inline_facts, document=document.parsed,
                              registration=document.registration, raw=document.raw)
             if got.status != "read":
-                report.refresh_held.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"], "reason": got.reason})
+                from ..mappings.lifecycle import classify_mapping_failure
+                clf = classify_mapping_failure("document_unreadable" if document.parsed is None else "value_mismatch",
+                                               origin=str(mapping.get("origin") or "extractor"), detail=str(got.reason or ""))
+                report.refresh_held.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"], "reason": got.reason,
+                                            "disposition": clf.disposition, "target_state": clf.target_state, "preserve_owner_spec": clf.preserve_owner_spec})
                 continue
             evidence = got.evidence or self._table_evidence(document, got.locator)
             by_series[series].append((mapping, got, evidence))
