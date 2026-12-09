@@ -165,10 +165,40 @@ def _document_url(filing, known_urls: dict[str, str] | None, archive=None) -> st
     return filing.filing_url if hasattr(filing, "filing_url") else filing.url
 
 
+def _symbol_cik_from_env(symbol: str) -> int | None:
+    import json
+
+    raw = os.environ.get("QUOTIVA_SYMBOL_CIK_MAP", "").strip()
+    if not raw:
+        return None
+    try:
+        mapping = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(mapping, dict):
+        return None
+    val = mapping.get(symbol.upper()) or mapping.get(symbol)
+    try:
+        return int(val) if val is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def company_from_shared_sec(cik: int) -> Company | None:
+    """Resolve a Company via Shared SEC Acquisition when configured; returns None when unconfigured."""
+    client = shared_sec_client_from_env()
+    if client is None:
+        return None
+    listing = client.fetch_submissions_json(cik, max_age_seconds=FILING_LIST_AGE.total_seconds())
+    return create_entity_from_submissions_json(listing, entity_type="company")
+
+
 def company_profile(symbol: str, *, cik: int | None = None) -> tuple[CompanyProfile, Company]:
-    if cik is not None and (client := shared_sec_client_from_env()):
-        listing = client.fetch_submissions_json(cik, max_age_seconds=FILING_LIST_AGE.total_seconds())
-        return profile_of(symbol, create_entity_from_submissions_json(listing, entity_type="company"))
+    resolved_cik = cik if cik is not None else _symbol_cik_from_env(symbol)
+    if resolved_cik is not None:
+        entity = company_from_shared_sec(resolved_cik)
+        if entity is not None:
+            return profile_of(symbol, entity)
     require_direct_sec_allowed("company_profile")
     return _with_retries(lambda: _company_profile(symbol))
 

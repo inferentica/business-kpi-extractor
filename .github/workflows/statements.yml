@@ -263,6 +263,13 @@ jobs:
       id-token: write
     env:
       SEC_USER_AGENT: TradeTracker admin@inferentica.com
+      QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
+      QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
+      QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
+      QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
+      SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v10.2.0
@@ -291,6 +298,13 @@ jobs:
     env:
       SEC_USER_AGENT: TradeTracker admin@inferentica.com
       STATEMENTS_ARCHIVE_CACHE: archive-cache
+      QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
+      QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
+      QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
+      QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
+      SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
+      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v10.2.0

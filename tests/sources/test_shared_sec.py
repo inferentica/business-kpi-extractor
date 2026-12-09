@@ -455,13 +455,14 @@ def test_archive_backfill_uses_r2_then_shared_sec_with_zero_direct_sec_bypass(mo
         archive_backfill.hold_submission(_filing(), pacer, _archive(monkeypatch, {}))
 
 
-# 9. Integrated workflow env wiring check
+# 9. Integrated workflow env wiring check (per-job verification)
 @pytest.mark.parametrize("workflow", ["extract.yml", "evaluate.yml", "statements.yml"])
 def test_integrated_workflows_wire_shared_sec_env_controls(workflow):
     path = Path(__file__).parents[2] / ".github" / "workflows" / workflow
     text = path.read_text()
-    assert isinstance(yaml.safe_load(text), dict)
-    for key in (
+    parsed = yaml.safe_load(text)
+    assert isinstance(parsed, dict)
+    required = (
         "QUOTIVA_SHARED_SEC_URL",
         "QUOTIVA_SHARED_SEC_GRANT_ID",
         "QUOTIVA_SEC_MODE",
@@ -469,5 +470,35 @@ def test_integrated_workflows_wire_shared_sec_env_controls(workflow):
         "SEC_HISTORICAL_SECRET",
         "CF_ACCESS_CLIENT_ID",
         "CF_ACCESS_CLIENT_SECRET",
-    ):
+    )
+    for key in required:
         assert key in text, f"{workflow} missing {key}"
+    if workflow == "statements.yml":
+        for job_name in ("read", "assist-pilot", "handcheck"):
+            job_env = parsed["jobs"][job_name].get("env", {})
+            for key in required:
+                assert key in job_env, f"statements.yml job {job_name} missing {key}"
+
+
+def test_statements_predecessors_and_symbol_cik_map_fail_closed(monkeypatch):
+    """Hydrogen E closure: predecessor_companies and symbol-only company_profile honor shared SEC & fail-closed guards."""
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parents[2] / "statements"))
+    from statement_extractor.sources.predecessors import predecessor_companies
+
+    monkeypatch.setenv("QUOTIVA_DISABLE_DIRECT_SEC", "1")
+    monkeypatch.delenv("QUOTIVA_SHARED_SEC_URL", raising=False)
+    with pytest.raises(DirectSecBlockedError):
+        predecessor_companies("EMBJ")
+
+    # Symbol-to-CIK env map resolves company_profile("DOV") without direct SEC when shared SEC returns an entity
+    from edgar.entity.submissions import create_entity_from_submissions_json
+
+    monkeypatch.setenv("QUOTIVA_SYMBOL_CIK_MAP", json.dumps({"DOV": CIK}))
+    listing, _ = _split_listing()
+    entity = create_entity_from_submissions_json(listing, entity_type="company")
+    monkeypatch.setattr("kpi_extractor.sources.sec.company_from_shared_sec", lambda c: entity if c == CIK else None)
+    profile, company = sec.company_profile("DOV")
+    assert profile.symbol == "DOV"
+    assert company is entity
