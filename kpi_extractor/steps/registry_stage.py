@@ -58,12 +58,31 @@ def accepted_at(ref) -> str:
     return str(ref.filed)[:10]
 
 
+def _load_registry_flow():
+    from .registry_flow import RegistryFlow, build_owner_registry_resolution
+    return RegistryFlow, build_owner_registry_resolution
+
+
 class RegistryStage:
     """The pipeline's step (a mixin of SymbolPipeline): after the run's V1 work and its L5 step, each periodic report
     and earnings release this run read goes through the registry flow — only when `registry_flow_enabled()` (never in
     production: it is off unless QUOTIVA_REGISTRY_DEV_PATH=1 and L5_PUBLISH_ENABLED are both set). Owner-built and
     automated companies alike: the flow reads the same registry contracts for both, and an automated reading needs no
     owner mapping. Off, it does nothing at all (no import of the flow's readers, no call)."""
+
+    def _owner_registry_resolution(self, spec: dict, values: list[dict], reports: list = (), releases: list = ()):
+        _validate_gates_if_any_set(no_ai=True)
+        if os.environ.get("QUOTIVA_OWNER_REGISTRY_REFRESH") != "1" or not stage_enabled():
+            return None, None
+        book = getattr(self, "_l5_book", None)
+        company_id = getattr(book, "company_id", None)
+        if company_id is None:
+            return None, None
+        _, build_owner_registry_resolution = _load_registry_flow()
+        fye = getattr(getattr(self, "profile", None), "fiscal_year_end", None)
+        return build_owner_registry_resolution(
+            self.control, company_id, spec, values, reports=reports, releases=releases, fiscal_year_end=fye,
+        )
 
     def _registry_stage(self, reports: list, releases: list = (), *, no_ai: bool = False) -> list[dict]:
         _validate_gates_if_any_set(no_ai=no_ai)
@@ -72,8 +91,8 @@ class RegistryStage:
         from ..domain.fiscal import fiscal_label
         from ..ops.control import ControlError
         from .feature_gates import read_feature_gates
-        from .registry_flow import RegistryFlow
         from ..sources.filing_bytes import FilingDocument, PipelineSource
+        RegistryFlow, _ = _load_registry_flow()
         read_feature_gates(no_ai=no_ai)
         book = getattr(self, "_l5_book", None)
         company_id = getattr(book, "company_id", None)
