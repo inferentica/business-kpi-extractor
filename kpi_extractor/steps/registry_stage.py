@@ -70,7 +70,8 @@ class RegistryStage:
     automated companies alike: the flow reads the same registry contracts for both, and an automated reading needs no
     owner mapping. Off, it does nothing at all (no import of the flow's readers, no call)."""
 
-    def _owner_registry_resolution(self, spec: dict, values: list[dict]):
+    def _owner_registry_resolution(self, spec: dict, values: list[dict], reports: list = (), releases: list = ()):
+        _validate_gates_if_any_set(no_ai=True)
         if os.environ.get("QUOTIVA_OWNER_REGISTRY_REFRESH") != "1" or not stage_enabled():
             return None, None
         book = getattr(self, "_l5_book", None)
@@ -78,7 +79,10 @@ class RegistryStage:
         if company_id is None:
             return None, None
         _, build_owner_registry_resolution = _load_registry_flow()
-        return build_owner_registry_resolution(self.control, company_id, spec, values)
+        fye = getattr(getattr(self, "profile", None), "fiscal_year_end", None)
+        return build_owner_registry_resolution(
+            self.control, company_id, spec, values, reports=reports, releases=releases, fiscal_year_end=fye,
+        )
 
     def _registry_stage(self, reports: list, releases: list = (), *, no_ai: bool = False) -> list[dict]:
         _validate_gates_if_any_set(no_ai=no_ai)

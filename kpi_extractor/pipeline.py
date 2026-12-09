@@ -413,7 +413,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         rejected = {(row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"])
                     for row in state.get("ownerRejected") or []}
         owner_registry, self._owner_registry_context = self._owner_registry_resolution(
-            state["spec"], state.get("values") or [])
+            state["spec"], state.get("values") or [], reports=reports, releases=releases)
         refresh = OwnerRefresh(self.symbol, state["spec"], state.get("values") or [], self.filings, rejected=rejected,
                                facts=self._owner_facts, document=self._owner_document,
                                capture=self._owner_captured if self._l5_company else None,
