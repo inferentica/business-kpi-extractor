@@ -75,7 +75,7 @@ def test_a_first_reports_year_ago_quarter_is_kept_when_it_adds_up():
     assert stored == []
 
 
-def test_the_prospectus_name_of_a_renamed_line_joins_its_earlier_quarters():
+def test_the_prospectus_name_of_a_renamed_line_is_noted_on_its_earlier_quarters():
     from kpi_extractor.pipeline import SymbolPipeline
 
     def row(key, label, quarter, value):
@@ -87,7 +87,9 @@ def test_the_prospectus_name_of_a_renamed_line_joins_its_earlier_quarters():
     stored = []
     pipeline.store.write = stored.extend
     pipeline.store.write(pipeline._join_prospectus_names({("segments", "ai"): "si"}))
-    assert [(v["kpi_key"], v["kpi_label"], v["validation_status"]) for v in stored] == [("si", "SI", "verified"), ("ai", "AI", "rejected")]
+    # A row matched as the prospectus table's remainder is no proof the line kept its scope: AI keeps its quarter.
+    assert [(v["kpi_key"], v["kpi_label"], v["validation_status"], v["notes"]) for v in stored] == [
+        ("ai", "AI", "verified", ["may continue as si (the prospectus's row matched to today's line)"])]
 
 
 def test_a_quarters_reading_gets_the_passages_naming_a_kpi_and_that_quarter():
@@ -155,4 +157,4 @@ def test_the_prospectus_gives_segment_income_and_joins_the_renamed_segments_quar
     stored = []
     pipeline.store.write = stored.extend
     pipeline.store.write(pipeline._join_prospectus_names({("segment_income", "ai"): "si"}))
-    assert [(v["kpi_key"], v["fiscal_period"], v["validation_status"]) for v in stored] == [("si", "Q2", "verified"), ("ai", "Q2", "rejected")]
+    assert [(v["kpi_key"], v["fiscal_period"], v["validation_status"]) for v in stored] == [("ai", "Q2", "verified")]

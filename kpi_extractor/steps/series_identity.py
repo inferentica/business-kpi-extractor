@@ -8,15 +8,24 @@ from ..domain.derive import balancing
 from ..sources.base import FilingRef
 from ..readers.segment_income import GROUP_KEY as INCOME_GROUP
 from ..quality.reasons import ANNUAL_REFILED, LABELS_CONTRADICTED, has, without
+from ..quality.series_links import held, link_note, proposed
 from ..xbrl.labels import without_footnote
 from .shared import (AI_GROUP_PREFIX, _ANNUAL_HEADER, _QUARTER_HEADER, _annual_header, _days, _same,
-                     _year_ago_cells)
+                     _year_ago_cells, value_key)
 
 def _quarter_column(value: dict) -> bool:
     """Whether a value was read from a column headed for three months, which no yearly total contradicts."""
     locator = value.get("locator") or {}
     header = str(locator.get("header") or "")
     return bool(_QUARTER_HEADER.search(header)) and not _ANNUAL_HEADER.search(header)
+
+
+_COMPARATIVES = "later filings' comparatives"
+
+
+def _without_mapping(notes: list[str] | None) -> list[str]:
+    """A row's notes without the hold and the mapping that later comparatives gave it."""
+    return [note for note in without(notes, "labels_contradicted") if not note.endswith(f"({_COMPARATIVES})")]
 
 
 def _restated_for(restated: dict, group: str, end: str) -> dict[str, float]:
@@ -103,9 +112,10 @@ class SeriesIdentity:
         return back
 
     def _join_custom_axes(self) -> list[dict]:
-        """A company's own early axis continued by a standard one (Nvidia's 2016–18 "Revenue by Major Market" became its
-        Revenue by Product): its periods join the standard group when most of its rows are rows of that group and every
-        period the two share holds the same figures. No AI involved."""
+        """A company's own early axis that a standard one may continue (Nvidia's 2016–18 "Revenue by Major Market" and
+        its Revenue by Product): most of its rows are rows of that group and every period the two share holds the same
+        figures. Shared keys and equal figures are no proof that the axis kept its scope, so the link is only noted on
+        the axis's rows (quality/series_links.py); both groups keep their own rows. No AI involved."""
         groups: dict[str, list[dict]] = {}
         for v in self.values.values():
             if v["method"] == "xbrl" and v["validation_status"] != "rejected":
@@ -126,22 +136,18 @@ class SeriesIdentity:
                    and not _same(theirs.get((v["fiscal_year"], v["fiscal_period"], v["kpi_key"]), float("nan")), float(v["value"]))
                    for v in rows):
                 continue  # a shared period read differently: two views after all
-            latest = max(standard[target], key=lambda v: v["period_end"])
-            for v in rows:
-                if (v["fiscal_year"], v["fiscal_period"]) not in both:
-                    moved.append({**v, "group_key": target, "group_label": latest["group_label"],
-                                  "group_order": latest["group_order"]})
-                moved.append({**v, "validation_status": "rejected", "notes": [f"continued as {target}"]})
+            moved += proposed(rows, target, "a custom axis with the standard group's rows and figures")
         return moved
 
     def _unify_series(self) -> list[dict]:
-        """One key per business across a company's whole XBRL history, so Q4 = year − quarters always lines up.
-        Two kinds of evidence link keys: the same XBRL element (a label change: "Dynamics" became "Dynamics products and
-        cloud services"), and a member whose restated prior-year figure equals, to the unit, what another key reported
-        for that year (a new element: Microsoft's "Xbox" restates FY2025 "Gaming"). Microsoft moved Search between two
-        elements and back, so neither alone suffices; together they link the whole history. A linked set that ever has
-        two of its keys in one period is two businesses after all and is left alone. The series takes its latest key,
-        so it carries the latest name."""
+        """Keys of a company's XBRL history that may be one business. Two signals suggest a link: the same XBRL element
+        (a label change: "Dynamics" became "Dynamics products and cloud services"), and a member whose restated
+        prior-year figure equals, to the unit, what another key reported for that year (Microsoft's "Xbox" restates
+        FY2025 "Gaming"). Neither shows that the line kept its scope, definition and basis (Meta's members were reused
+        across the Reality Labs breakout; Adobe's kept their keys through the Advertising Cloud transfer), and two
+        together show it no better. So every key keeps its rows, and the older keys' rows note the latest key they may
+        continue (quality/series_links.py). A linked set that ever has two of its keys in one period is two businesses
+        and is not noted. The linked keys never share a period, so no figure is counted twice."""
         rows = [v for v in self.values.values() if v["method"] == "xbrl" and v["validation_status"] != "rejected"]
         # A figure the owner rejected is not served, but it still says which series its key belongs to: Microsoft's
         # recast FY2025-26, the only quarters tying "Search advertising" to the element it moved to.
@@ -186,7 +192,7 @@ class SeriesIdentity:
         evidence: dict[tuple[str, str], list[dict]] = {}
         for v in rejected:
             evidence.setdefault(find((v["group_key"], v["kpi_key"])), []).append(v)
-        rekeyed = []
+        noted = []
         for root, members in components.items():
             keys = {v["kpi_key"] for v in members}
             latest = [*members, *evidence.get(root, [])]
@@ -196,26 +202,24 @@ class SeriesIdentity:
             periods = [(v["fiscal_year"], v["fiscal_period"]) for v in members]
             if len(periods) != len(set(periods)):
                 continue  # two of its keys in one period: different businesses after all
-            for v in members:
-                if v["kpi_key"] != canonical:
-                    rekeyed.append({**v, "kpi_key": canonical})
-                    rekeyed.append({**v, "validation_status": "rejected", "notes": [f"continued as {canonical}"]})
-        if rekeyed:
-            self.log(f"{self.symbol}: {len(rekeyed) // 2} XBRL values joined to their series")
-        return rekeyed
+            noted += proposed([v for v in members if v["kpi_key"] != canonical], canonical,
+                              "a shared XBRL member or an equal prior-year figure")
+        if noted:
+            self.log(f"{self.symbol}: {len(noted)} XBRL values may continue another key; kept on their own")
+        return noted
 
     def _merge_own_report_duplicates(self) -> list[dict]:
         """A quarter's figure held twice under two keys: once from a later report's year-ago column (the series' key) and
         once from the quarter's own report, the same number to the unit (Alphabet's Q2 2018 Network, 4,825, read again
-        from its own 10-Q as "Google Network Members' properties" beside the 2019 10-Q's "Google Network"). It is one
-        line: the own report's figure takes the series' key and stands in the year-ago figure's place, so the period no
-        longer holds two keys of one series and Q4 = year − quarters can be worked out. Only when exactly one figure on
-        each side has that value."""
+        from its own 10-Q as "Google Network Members' properties" beside the 2019 10-Q's "Google Network"). An equal
+        figure does not prove the two lines are one, and served side by side they may count it twice: the breakdown
+        period is held for review with the link noted (quality/series_links.py), every row keeping its key. Only when
+        exactly one figure on each side has that value."""
         by_period: dict[tuple[str, str, str], list[dict]] = {}
         for v in self.values.values():
             if v["method"] == "xbrl" and v["validation_status"] != "rejected" and v["fiscal_period"] != "FY":
                 by_period.setdefault((v["group_key"], v["fiscal_year"], v["fiscal_period"]), []).append(v)
-        merged = []
+        merged: dict[tuple, dict] = {}
         for period_rows in by_period.values():
             year_ago = [v for v in period_rows if (v.get("locator") or {}).get("year_ago")]
             own = [v for v in period_rows if not (v.get("locator") or {}).get("year_ago")]
@@ -228,18 +232,21 @@ class SeriesIdentity:
                 if len(twins) != 1 or sum(_same(float(o["value"]), value) for o in own) != 1:
                     continue
                 target = twins[0]
-                merged.append({**row, "kpi_key": target["kpi_key"], "kpi_label": target["kpi_label"]})
-                merged.append({**row, "validation_status": "rejected", "notes": [f"continued as {target['kpi_key']}"]})
+                current = [merged.get(value_key(v), v) for v in period_rows]
+                for out in held([merged.get(value_key(v), v) for v in (row, target)], current, target["kpi_key"],
+                                "the same figure as a later report's year-ago reading"):
+                    merged[value_key(out)] = out
         if merged:
-            self.log(f"{self.symbol}: {len(merged) // 2} figures from their own report merged with their year-ago reading")
-        return merged
+            self.log(f"{self.symbol}: {len(merged)} figures held: their own report's line equals another key's year-ago reading")
+        return list(merged.values())
 
     def _join_year_remainders(self) -> list[dict]:
         """A quarter's line that names no XBRL element (a split completed from its segment's own figure: Alphabet's Q1
         2018 "Google other revenues") is the one line its year lists that the quarter lacks: the year's report and other
         quarters list Google properties, Network, subscriptions, platforms and devices, and Other Bets, and Q1 2018 lacks
-        only the third. Without it the year's Q4 (the year less three quarters) cannot be worked out. Only a line found in
-        no other period of its year, with exactly one of the year's lines missing from its quarter."""
+        only the third. A line a layout lacks is no proof that the unnamed one is it, so the link is only noted on the
+        quarter's row (quality/series_links.py) and the year's Q4 waits for evidence. Only a line found in no other
+        period of its year, with exactly one of the year's lines missing from its quarter."""
         rows = [v for v in self.values.values() if v["method"] == "xbrl" and v["validation_status"] != "rejected"]
         by_year: dict[tuple[str, str], list[dict]] = {}
         for v in rows:
@@ -263,22 +270,25 @@ class SeriesIdentity:
                 missing = set.intersection(*others) - own
                 if len(missing) != 1 or own - set.union(*others) != {key}:
                     continue
-                target = missing.pop()
-                label = next(o["kpi_label"] for o in year_rows if o["kpi_key"] == target)
-                joined.append({**v, "kpi_key": target, "kpi_label": label})
-                joined.append({**v, "validation_status": "rejected", "notes": [f"continued as {target}"]})
+                joined += proposed([v], missing.pop(), "the one line its year lists that its quarter lacks")
         if joined:
-            self.log(f"{self.symbol}: {len(joined) // 2} XBRL lines joined to the line their year lists")
+            self.log(f"{self.symbol}: {len(joined)} XBRL lines may be the line their year lists; kept on their own")
         return joined
 
     def _adopt_restated_quarters(self) -> list[dict]:
         """A year's quarter that is missing or lacks a row of the year's own 10-K (Alphabet's 2019 10-Qs grouped Search
         and YouTube as "Google properties" and left "Google other" untagged in Q1) is taken from the following year's
         10-Q for the same quarter, which restates it on the year's layout: only when that restated quarter has exactly
-        the year's rows and adds up to the quarter's reported revenue. The year's Q4 then follows on one layout."""
+        the year's rows and adds up to the quarter's reported revenue. The year's Q4 then follows on one layout. A
+        quarter that has rows of its own keeps them: a restatement that adds up is no proof that the old layout's lines
+        are the new one's, so those rows only note it (quality/series_links.py) and the year's Q4 waits for evidence."""
         rows: dict[tuple[str, str, str], dict[str, dict]] = {}
         revenue: dict[tuple[str, str, str], tuple[float, str]] = {}
+        # Every period's own rows, held ones too: a restatement is never written over a row the period reported.
+        kept: dict[tuple[str, str, str], list[dict]] = {}
         for v in self.values.values():
+            if v["validation_status"] != "rejected" and not v["group_key"].startswith(AI_GROUP_PREFIX):
+                kept.setdefault((v["group_key"], v["fiscal_year"], v["fiscal_period"]), []).append(v)
             if v["method"] != "xbrl" or v["validation_status"] != "verified" or v["group_key"].startswith(AI_GROUP_PREFIX):
                 continue
             rows.setdefault((v["group_key"], v["fiscal_year"], v["fiscal_period"]), {})[v["kpi_key"]] = v
@@ -291,7 +301,7 @@ class SeriesIdentity:
         # year as the following 10-K restates it, when that restatement adds up to the revenue it restates.
         for (group, year, period), following in list(rows.items()):
             previous = str(int(year) - 1)
-            if period != "FY" or (group, previous, "FY") in rows or not any((group, previous, q) in rows for q in ("Q1", "Q2", "Q3")):
+            if period != "FY" or (group, previous, "FY") in kept or not any((group, previous, q) in rows for q in ("Q1", "Q2", "Q3")):
                 continue
             priors = {key: (row.get("locator") or {}).get("prior") for key, row in following.items()}
             restated_total = next((float(t) for row in following.values()
@@ -336,15 +346,17 @@ class SeriesIdentity:
                     reported = (restated_total, end)
                 if reported is None or abs(sum(priors.values()) - reported[0]) > abs(reported[0]) * 0.001:
                     continue
+                if own := kept.get((group, year, quarter)):
+                    changed += proposed(own, "the following year's restated layout",
+                                        "a later report's comparatives on the year's rows that add up")
+                    continue
                 note = "as restated in the following year's filing"
                 changed += [{**row, "fiscal_year": year, "fiscal_period": quarter, "period_end": reported[1],
                              "value": float(priors[key]), "reconciliation_error_pct": (sum(priors.values()) - reported[0]) / reported[0],
                              "locator": {"total": reported[0], "member": (row.get("locator") or {}).get("member"),
                                          "restated_by": row.get("source_accession")},
                              "notes": [note]} for key, row in following.items()]
-                changed += [{**row, "validation_status": "rejected", "notes": ["replaced by the following year's restated layout"]}
-                            for key, row in current.items() if key not in priors]
-        adopted = sum(1 for v in changed if v["validation_status"] == "verified")
+        adopted = sum(1 for v in changed if "as restated in the following year's filing" in v["notes"])
         if adopted:
             self.log(f"{self.symbol}: {adopted} quarterly values taken from the following year's restated layout")
         return changed
@@ -352,8 +364,9 @@ class SeriesIdentity:
     def _unify_release_series(self, releases: list[FilingRef]) -> list[dict]:
         """A line a release renamed (Alphabet's "Google other" became "Google subscriptions, platforms, and devices" in
         Q4 2023) is one series under its new name: the release's year-ago cell in the new line's row equals what the old
-        line reported a year earlier. Without it a year's quarters carry two names and the year cannot be added up. The
-        release comes from the filing archive; no AI involved."""
+        line reported a year earlier. An equal year-ago figure does not prove the line kept its scope, so the old line's
+        rows note the new key (quality/series_links.py) and keep their own. The release comes from the filing archive;
+        no AI involved."""
         by_accession = {ref.accession: ref for ref in releases}
         groups: dict[str, list[dict]] = {}
         for v in self.values.values():
@@ -385,26 +398,28 @@ class SeriesIdentity:
                                             if o["kpi_key"] == matches[0] and o["fiscal_year"] == v["fiscal_year"]
                                             and o["fiscal_period"] == v["fiscal_period"]):
                     continue  # no single predecessor, or the two lines share a period: different businesses
-                for v in rows:
-                    if v["kpi_key"] == matches[0]:
-                        moved.append({**v, "kpi_key": key, "kpi_label": opening["kpi_label"]})
-                        moved.append({**v, "validation_status": "rejected", "notes": [f"continued as {key}"]})
+                moved += proposed([v for v in rows if v["kpi_key"] == matches[0]], key,
+                                  "the release's year-ago cell equals its figure")
         if moved:
-            self.log(f"{self.symbol}: {len(moved) // 2} release values joined to their renamed series")
+            self.log(f"{self.symbol}: {len(moved)} release values may continue a renamed line; kept on their own")
         return moved
 
     def _fix_mislabelled_quarters(self):
         """A filer's XBRL can attach figures to the wrong members (AMD's 2023 and 2024 10-Qs tag Data Center's $2,337M as
         Client). A later filing's comparatives then contradict them: the same member restated with a value another member
-        of that quarter holds. The quarters of that year are relabelled with the one mapping that every later comparative
-        and the year's own 10-K allow (no member's Q4 revenue below zero); if the evidence allows none or several, the
-        mapping found for another group of the same filings (operating income takes revenue's) is used when it fits, else
-        they are flagged, so swapped names are never served. Years go newest first: a relabelled year's own comparatives
-        are the evidence for the year before (AMD's 2024 10-Qs restate 2023 with the same wrong tags): so its rows are handed
-        back year by year, each written before the next year is judged."""
+        of that quarter holds. The one mapping that every later comparative and the year's own 10-K allow (no member's Q4
+        revenue below zero) is found; if the evidence allows none or several, the mapping found for another group of the
+        same filings (operating income takes revenue's) is used when it fits. Equal figures under other members are no
+        proof of which line is which, so the quarters are never relabelled: they are held for review, each row noting the
+        key the mapping gives it (quality/series_links.py), and swapped names are never served. A year the mapping leaves
+        as it is goes back to verified. Years go newest first, each written before the next year is judged."""
         done: set[tuple[str, str]] = set()
+        # The relabelling each held year's mapping gives: the year before is judged against it (AMD's 2024 10-Qs restate
+        # 2023 with the same wrong tags), but it is never stored.
+        view: dict[tuple, dict] = {}
         for _round in range(6):
-            rows = [v for v in self.values.values() if v["method"] == "xbrl" and (
+            current = [view.get(value_key(v), v) for v in self.values.values()]
+            rows = [v for v in current if v["method"] == "xbrl" and (
                 v["validation_status"] == "verified" or has(v.get("notes"), "labels_contradicted"))]
             by_period: dict[tuple[str, str, str], dict[str, dict]] = {}
             for v in rows:
@@ -447,7 +462,7 @@ class SeriesIdentity:
             if len(fits) != 1:
                 # Another group of the same filings, already on its true names, says which segment each member is.
                 named: dict[tuple[str, str], str] = {}
-                for v in self.values.values():
+                for v in current:
                     member = (v.get("locator") or {}).get("member")
                     if v["group_key"] != group and member and v["method"] == "xbrl" and v["validation_status"] == "verified":
                         named[(v.get("source_accession") or "", member)] = v["kpi_key"]
@@ -463,22 +478,25 @@ class SeriesIdentity:
             if len(fits) == 1 and any(k != t for k, t in fits[0].items()):
                 for quarter in quarters:
                     for key, row in quarter.items():
-                        true = fits[0][key]
-                        label = next((q[true]["kpi_label"] for q in quarters if true in q), true)
-                        notes = without(row.get("notes"), "labels_contradicted")
-                        changes.append({**row, "kpi_key": true, "kpi_label": label, "validation_status": "verified",
-                                        "notes": [*notes, *([] if true == key else ["member labels corrected from later filings"])]})
+                        view[value_key(row)] = {**row, "kpi_key": fits[0][key], "validation_status": "verified",
+                                                "notes": _without_mapping(row.get("notes"))}
+                        notes = [*(row.get("notes") or []), *([] if has(row.get("notes"), "labels_contradicted") else [LABELS_CONTRADICTED])]
+                        if fits[0][key] != key and (note := link_note(fits[0][key], _COMPARATIVES)) not in notes:
+                            notes.append(note)
+                        if row.get("owner_decision") or (row["validation_status"] == "needs_review" and notes == (row.get("notes") or [])):
+                            continue
+                        changes.append({**row, "validation_status": "needs_review", "notes": notes})
             elif len(fits) == 1:
-                changes += [{**row, "validation_status": "verified", "notes": without(row.get("notes"), "labels_contradicted")}
+                changes += [{**row, "validation_status": "verified", "notes": _without_mapping(row.get("notes"))}
                             for quarter in quarters for row in quarter.values() if has(row.get("notes"), "labels_contradicted")]
             elif not any(all(_same(float(q[k]["value"]), x) for k, x in found.items()) for q, found in evidence):
                 changes += [{**row, "validation_status": "needs_review",
                              "notes": [*(row.get("notes") or []), *([] if has(row.get("notes"), "labels_contradicted")
                                                                     else [LABELS_CONTRADICTED])]}
-                            for quarter in quarters for row in quarter.values()]
+                            for quarter in quarters for row in quarter.values() if not row.get("owner_decision")]
             if changes:
                 yield changes
-                self.log(f"{self.symbol}: {len(changes)} XBRL values of {group} {year} relabelled or held from later filings' comparatives")
+                self.log(f"{self.symbol}: {len(changes)} XBRL values of {group} {year} held or cleared by later filings' comparatives")
 
     @staticmethod
     def _contradicted_years(by_period: dict, restated: dict) -> dict[tuple[str, str], list[dict]]:

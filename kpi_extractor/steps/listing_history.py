@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import date
 
 from ..ai import Spec
+from ..quality.series_links import proposed
 from ..domain.fiscal import fiscal_label
 from ..readers.prospectus import interim_quarters, prospectus_breakdowns, prospectus_segment_income, quarter_sections
 from ..readers.release_breakdowns import line_key
@@ -155,8 +156,10 @@ class ListingHistory:
         return records
 
     def _join_prospectus_names(self, renamed: dict[tuple[str, str], str]) -> list[dict]:
-        """A line renamed after listing is one series under today's name: the prospectus's row the line was matched to
-        (SpaceX's "AI", today "SI") names the reports' earlier key for it, when the two never share a quarter."""
+        """A line that may have been renamed after listing: the prospectus's row matched to today's line (SpaceX's "AI",
+        today "SI") names the reports' earlier key for it, and the two never share a quarter. A row matched as the
+        table's remainder is no proof that the line kept its scope, so the earlier key keeps its rows and they note
+        today's key (quality/series_links.py)."""
         records = []
         for (group, old), new in renamed.items():
             rows = [v for v in self.values.values() if v["group_key"] == group and v["validation_status"] != "rejected"]
@@ -165,12 +168,9 @@ class ListingHistory:
             if not before or not current or {(v["fiscal_year"], v["fiscal_period"]) for v in before} & {
                     (v["fiscal_year"], v["fiscal_period"]) for v in current}:
                 continue
-            for value in before:
-                records.append({**value, "kpi_key": new, "kpi_label": current[0]["kpi_label"],
-                                "notes": [*(value.get("notes") or []), f"named {value['kpi_label']} then"]})
-                records.append({**value, "validation_status": "rejected", "notes": [f"continued as {current[0]['kpi_label']}"]})
+            records += proposed(before, new, "the prospectus's row matched to today's line")
         if records:
-            self.log(f"{self.symbol}: {len(records) // 2} values joined to the line they were renamed to")
+            self.log(f"{self.symbol}: {len(records)} values may continue a line renamed after listing; kept on their own")
         return records
 
     def _read_prospectus_quarters(self, ref: FilingRef, releases: list[FilingRef], spec: Spec, version: int) -> None:
