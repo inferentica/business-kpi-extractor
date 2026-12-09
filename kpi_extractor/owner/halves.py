@@ -10,6 +10,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from ..domain.derivation import less, rounded
+from ..domain.fiscal import fiscal_year_next
 from ..sources.base import FilingRef
 from .periods import (_HALVES, _NEXT_HALF, _NEXT_YEAR, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period, Reading,
                       _Docs, _day, report_source)
@@ -69,10 +70,14 @@ class HalfYears:
             if abs(end - latest.end) <= _SAME_PERIOD:
                 period = Period(latest.fiscal_year, latest.fiscal_period, latest.end)
             elif _NEXT_HALF[0] <= days <= _NEXT_HALF[1]:
-                period = latest.following(end)
+                try:
+                    period = latest.following(end)
+                except ValueError:
+                    period = None
             elif docs.annual and latest.fiscal_period == "H2" and _NEXT_YEAR[0] <= days <= _NEXT_YEAR[1]:
                 # The year after the newest stored one with its H1 never stored: FY is read, H2 waits for the owner.
-                period = Period(str(int(latest.fiscal_year) + 1), "H2", end)
+                next_fy = fiscal_year_next(latest.fiscal_year)
+                period = Period(next_fy, "H2", end) if next_fy is not None else None
             else:
                 period = None
             if period is None or (docs.annual and period.fiscal_period != "H2"):

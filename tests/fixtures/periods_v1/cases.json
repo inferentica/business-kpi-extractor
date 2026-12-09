@@ -1,0 +1,627 @@
+{
+  "fixture_version": 1,
+  "periods": {
+    "std_2025_q1": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "Q1",
+      "period_classification": "standard_quarter",
+      "reporting_cadence": "quarter",
+      "reporting_context": "regular",
+      "period_start_date": "2025-01-01",
+      "period_end_date": "2025-03-31",
+      "origin": "native"
+    },
+    "std_2025_q2": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "Q2",
+      "period_classification": "standard_quarter",
+      "reporting_cadence": "quarter",
+      "reporting_context": "regular",
+      "period_start_date": "2025-04-01",
+      "period_end_date": "2025-06-30",
+      "origin": "native"
+    },
+    "std_2025_q3": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "Q3",
+      "period_classification": "standard_quarter",
+      "reporting_cadence": "quarter",
+      "reporting_context": "regular",
+      "period_start_date": "2025-07-01",
+      "period_end_date": "2025-09-30",
+      "origin": "native"
+    },
+    "std_2025_q4": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "Q4",
+      "period_classification": "standard_quarter",
+      "reporting_cadence": "quarter",
+      "reporting_context": "regular",
+      "period_start_date": "2025-10-01",
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "std_2025_h1": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "H1",
+      "period_classification": "standard_half",
+      "reporting_cadence": "half",
+      "reporting_context": "regular",
+      "period_start_date": "2025-01-01",
+      "period_end_date": "2025-06-30",
+      "origin": "native"
+    },
+    "std_2025_h2": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "H2",
+      "period_classification": "standard_half",
+      "reporting_cadence": "half",
+      "reporting_context": "regular",
+      "period_start_date": "2025-07-01",
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "std_2025_9m": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "9M",
+      "period_classification": "standard_nine_months",
+      "reporting_cadence": "nine_months",
+      "reporting_context": "regular",
+      "period_start_date": "2025-01-01",
+      "period_end_date": "2025-09-30",
+      "origin": "native"
+    },
+    "std_2025_fy": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "FY",
+      "period_classification": "standard_year",
+      "reporting_cadence": "fiscal_year",
+      "reporting_context": "regular",
+      "period_start_date": "2025-01-01",
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "std_2025_q4_instant": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "Q4",
+      "period_classification": "instant_point",
+      "reporting_cadence": "point_snapshot",
+      "reporting_context": "regular",
+      "period_start_date": null,
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "std_2024_fy": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2024",
+      "fiscal_period_code": "FY",
+      "period_classification": "standard_year",
+      "reporting_cadence": "fiscal_year",
+      "reporting_context": "regular",
+      "period_start_date": "2024-01-01",
+      "period_end_date": "2024-12-31",
+      "origin": "native"
+    },
+    "fdx_2025_fy": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": "cal_22222222222222222222222222222221",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "FY",
+      "period_classification": "standard_year",
+      "reporting_cadence": "fiscal_year",
+      "reporting_context": "regular",
+      "period_start_date": "2024-06-01",
+      "period_end_date": "2025-05-31",
+      "origin": "native"
+    },
+    "fdx_2026t_fy": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": "cal_22222222222222222222222222222222",
+      "fiscal_year_label": "2026T",
+      "fiscal_period_code": "FY",
+      "period_classification": "transition_period",
+      "reporting_cadence": "transition_year",
+      "reporting_context": "transition",
+      "period_start_date": "2025-06-01",
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "stub_45d": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": "cal_22222222222222222222222222222222",
+      "fiscal_year_label": "2026T",
+      "fiscal_period_code": "STUB1",
+      "period_classification": "stub_period",
+      "reporting_cadence": "stub_period",
+      "reporting_context": "transition",
+      "period_start_date": "2025-11-17",
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "wk53_fy": {
+      "company_id": "co_nvda",
+      "calendar_regime_id": "cal_33333333333333333333333333333333",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "FY",
+      "period_classification": "53_week_year",
+      "reporting_cadence": "fiscal_year",
+      "reporting_context": "regular",
+      "period_start_date": "2024-01-29",
+      "period_end_date": "2025-02-02",
+      "origin": "native"
+    },
+    "wk52_fy": {
+      "company_id": "co_nvda",
+      "calendar_regime_id": "cal_33333333333333333333333333333333",
+      "fiscal_year_label": "2024",
+      "fiscal_period_code": "FY",
+      "period_classification": "standard_year",
+      "reporting_cadence": "fiscal_year",
+      "reporting_context": "regular",
+      "period_start_date": "2023-01-30",
+      "period_end_date": "2024-01-28",
+      "origin": "native"
+    },
+    "pred_2026_q2": {
+      "company_id": "co_reorg",
+      "calendar_regime_id": "cal_44444444444444444444444444444444",
+      "fiscal_year_label": "2026",
+      "fiscal_period_code": "Q2",
+      "period_classification": "predecessor_period",
+      "reporting_cadence": "quarter",
+      "reporting_context": "predecessor",
+      "period_start_date": "2026-04-01",
+      "period_end_date": "2026-05-15",
+      "origin": "native"
+    },
+    "succ_2026_q2": {
+      "company_id": "co_reorg",
+      "calendar_regime_id": "cal_44444444444444444444444444444444",
+      "fiscal_year_label": "2026",
+      "fiscal_period_code": "Q2",
+      "period_classification": "successor_period",
+      "reporting_cadence": "quarter",
+      "reporting_context": "successor",
+      "period_start_date": "2026-05-16",
+      "period_end_date": "2026-06-30",
+      "origin": "native"
+    },
+    "legacy_2026_undated": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": null,
+      "fiscal_year_label": "2026",
+      "fiscal_period_code": "FY",
+      "period_classification": "legacy_unknown",
+      "reporting_cadence": "unknown",
+      "reporting_context": "legacy_unknown",
+      "period_start_date": null,
+      "period_end_date": null,
+      "origin": "legacy"
+    },
+    "legacy_2026t_undated": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": null,
+      "fiscal_year_label": "2026T",
+      "fiscal_period_code": "FY",
+      "period_classification": "legacy_unknown",
+      "reporting_cadence": "unknown",
+      "reporting_context": "legacy_unknown",
+      "period_start_date": null,
+      "period_end_date": null,
+      "origin": "legacy"
+    },
+    "legacy_2026_omitted_ctx": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": null,
+      "fiscal_year_label": "2026",
+      "fiscal_period_code": "FY",
+      "period_classification": "legacy_unknown",
+      "reporting_cadence": "unknown",
+      "period_start_date": null,
+      "period_end_date": null
+    },
+    "q_103d": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "Q1",
+      "period_classification": "standard_quarter",
+      "reporting_cadence": "quarter",
+      "reporting_context": "regular",
+      "period_start_date": "2025-01-01",
+      "period_end_date": "2025-04-13",
+      "origin": "native"
+    },
+    "h_172d": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "H1",
+      "period_classification": "standard_half",
+      "reporting_cadence": "half",
+      "reporting_context": "regular",
+      "period_start_date": "2025-01-01",
+      "period_end_date": "2025-06-21",
+      "origin": "native"
+    },
+    "fdx_2025t_214d": {
+      "company_id": "co_fdx",
+      "calendar_regime_id": "cal_22222222222222222222222222222222",
+      "fiscal_year_label": "2025T",
+      "fiscal_period_code": "FY",
+      "period_classification": "transition_period",
+      "reporting_cadence": "transition_year",
+      "reporting_context": "transition",
+      "period_start_date": "2024-06-01",
+      "period_end_date": "2024-12-31",
+      "origin": "native"
+    },
+    "dur_1d_dec31": {
+      "company_id": "co_std",
+      "calendar_regime_id": "cal_11111111111111111111111111111111",
+      "fiscal_year_label": "2025",
+      "fiscal_period_code": "D1",
+      "period_classification": "custom_duration",
+      "reporting_cadence": "custom_days",
+      "reporting_context": "regular",
+      "period_start_date": "2025-12-31",
+      "period_end_date": "2025-12-31",
+      "origin": "native"
+    },
+    "reg_2026_q2_same_reorg": {
+      "company_id": "co_reorg",
+      "calendar_regime_id": "cal_44444444444444444444444444444444",
+      "fiscal_year_label": "2026",
+      "fiscal_period_code": "Q2",
+      "period_classification": "standard_quarter",
+      "reporting_cadence": "quarter",
+      "reporting_context": "regular",
+      "period_start_date": "2026-04-01",
+      "period_end_date": "2026-05-15",
+      "origin": "native"
+    }
+  },
+  "calendar_regime_id_cases": [
+    {
+      "id": "cal_same_company_key",
+      "a": { "company_id": "co_std", "regime_key": "default_cal" },
+      "b": { "company_id": "co_std", "regime_key": "default_cal" },
+      "expect_same_id": true
+    },
+    {
+      "id": "cal_diff_key_same_company",
+      "a": { "company_id": "co_fdx", "regime_key": "may31_fy" },
+      "b": { "company_id": "co_fdx", "regime_key": "dec31_fy" },
+      "expect_same_id": false
+    },
+    {
+      "id": "cal_same_key_diff_company",
+      "a": { "company_id": "co_std", "regime_key": "default_cal" },
+      "b": { "company_id": "co_fdx", "regime_key": "default_cal" },
+      "expect_same_id": false
+    }
+  ],
+  "identity_cases": [
+    {
+      "id": "s0c2_label_refinement_same_fp_id",
+      "a": {
+        "company_id": "co_fdx",
+        "calendar_regime_id": "cal_22222222222222222222222222222222",
+        "fiscal_year_label": "2026T",
+        "fiscal_period_code": "FY",
+        "period_classification": "transition_period",
+        "reporting_context": "transition",
+        "period_start_date": "2025-06-01",
+        "period_end_date": "2025-12-31",
+        "origin": "native"
+      },
+      "b": {
+        "company_id": "co_fdx",
+        "calendar_regime_id": "cal_22222222222222222222222222222222",
+        "fiscal_year_label": "2025T",
+        "fiscal_period_code": "7M",
+        "period_classification": "stub_period",
+        "reporting_context": "transition",
+        "period_start_date": "2025-06-01",
+        "period_end_date": "2025-12-31",
+        "origin": "native"
+      },
+      "expect_same_id": true
+    },
+    {
+      "id": "s0c2_pred_vs_succ_same_dates_distinct_fp_id",
+      "a": {
+        "company_id": "co_reorg",
+        "calendar_regime_id": "cal_44444444444444444444444444444444",
+        "fiscal_year_label": "2026",
+        "fiscal_period_code": "Q2",
+        "period_classification": "predecessor_period",
+        "reporting_context": "predecessor",
+        "period_start_date": "2026-04-01",
+        "period_end_date": "2026-06-30",
+        "origin": "native"
+      },
+      "b": {
+        "company_id": "co_reorg",
+        "calendar_regime_id": "cal_44444444444444444444444444444444",
+        "fiscal_year_label": "2026",
+        "fiscal_period_code": "Q2",
+        "period_classification": "successor_period",
+        "reporting_context": "successor",
+        "period_start_date": "2026-04-01",
+        "period_end_date": "2026-06-30",
+        "origin": "native"
+      },
+      "expect_same_id": false
+    },
+    {
+      "id": "s0c2_instant_vs_duration_same_end_distinct_fp_id",
+      "a_ref": "std_2025_q4",
+      "b_ref": "std_2025_q4_instant",
+      "expect_same_id": false
+    },
+    {
+      "id": "s1_legacy_omitted_ctx_same_id",
+      "a_ref": "legacy_2026_omitted_ctx",
+      "b_ref": "legacy_2026_undated",
+      "expect_same_id": true
+    }
+  ],
+  "sort_order_cases": [
+    { "id": "sort_pred_before_regular_same_dates", "a": "pred_2026_q2", "b": "reg_2026_q2_same_reorg", "expect_order": "before" },
+    { "id": "sort_instant_before_q4", "a": "std_2025_q4_instant", "b": "std_2025_q4", "expect_order": "before" },
+    { "id": "sort_q4_before_fy", "a": "std_2025_q4", "b": "std_2025_fy", "expect_order": "before" },
+    { "id": "sort_dated_before_undated", "a": "std_2025_fy", "b": "legacy_2026_undated", "expect_order": "before" }
+  ],
+  "overlap_cases": [
+    { "id": "ov_fy_q4", "a": "std_2025_fy", "b": "std_2025_q4", "expect": "overlap" },
+    { "id": "ov_q1_q2", "a": "std_2025_q1", "b": "std_2025_q2", "expect": "disjoint" },
+    { "id": "ov_q4_9m_disjoint", "a": "std_2025_q4", "b": "std_2025_9m", "expect": "disjoint" },
+    { "id": "ov_h1_q2", "a": "std_2025_h1", "b": "std_2025_q2", "expect": "overlap" },
+    { "id": "ov_pred_succ_disjoint", "a": "pred_2026_q2", "b": "succ_2026_q2", "expect": "disjoint" },
+    { "id": "ov_instant_q4_overlap", "a": "std_2025_q4_instant", "b": "std_2025_q4", "expect": "overlap" },
+    { "id": "ov_undated_2026t_unknown", "a": "legacy_2026_undated", "b": "legacy_2026t_undated", "expect": "unknown" }
+  ],
+  "containment_cases": [
+    { "id": "ct_fy_contains_q4", "outer": "std_2025_fy", "inner": "std_2025_q4", "expect": "contains" },
+    { "id": "ct_q4_not_contains_fy", "outer": "std_2025_q4", "inner": "std_2025_fy", "expect": "not_contains" },
+    { "id": "ct_h1_contains_q2", "outer": "std_2025_h1", "inner": "std_2025_q2", "expect": "contains" },
+    { "id": "ct_9m_contains_q3", "outer": "std_2025_9m", "inner": "std_2025_q3", "expect": "contains" },
+    { "id": "ct_q3_not_contains_9m", "outer": "std_2025_q3", "inner": "std_2025_9m", "expect": "not_contains" },
+    { "id": "ct_instant_not_contains_1d_duration", "outer": "std_2025_q4_instant", "inner": "dur_1d_dec31", "expect": "not_contains" },
+    { "id": "ct_undated_unknown", "outer": "legacy_2026_undated", "inner": "legacy_2026t_undated", "expect": "unknown" }
+  ],
+  "equivalence_cases": [
+    { "id": "eq_same", "a": "std_2025_q4", "b": "std_2025_q4", "expect": true },
+    { "id": "eq_fy_vs_q4_false", "a": "std_2025_fy", "b": "std_2025_q4", "expect": false },
+    { "id": "eq_h1_vs_q2_false", "a": "std_2025_h1", "b": "std_2025_q2", "expect": false },
+    { "id": "eq_pred_vs_succ_false", "a": "pred_2026_q2", "b": "succ_2026_q2", "expect": false },
+    { "id": "eq_instant_vs_duration_false", "a": "std_2025_q4", "b": "std_2025_q4_instant", "expect": false }
+  ],
+  "comparability_cases": [
+    { "id": "cmp_std_fy_vs_fy", "a": "std_2025_fy", "b": "std_2024_fy", "purpose": "yoy", "expect": "comparable" },
+    { "id": "cmp_53wk_vs_52wk", "a": "wk53_fy", "b": "wk52_fy", "purpose": "yoy", "expect": "comparable" },
+    { "id": "cmp_fdx_214d_vs_365d_incomparable", "a": "fdx_2026t_fy", "b": "fdx_2025_fy", "purpose": "yoy", "expect": "incomparable" },
+    { "id": "cmp_stub_45d_vs_quarter_incomparable", "a": "stub_45d", "b": "std_2025_q4", "purpose": "qoq", "expect": "incomparable" },
+    { "id": "cmp_103d_quarter_comparable", "a": "q_103d", "b": "std_2025_q1", "purpose": "yoy", "expect": "comparable" },
+    { "id": "cmp_172d_half_comparable", "a": "h_172d", "b": "std_2025_h1", "purpose": "yoy", "expect": "comparable" },
+    { "id": "cmp_214d_vs_214d_transition_comparable", "a": "fdx_2026t_fy", "b": "fdx_2025t_214d", "purpose": "yoy", "expect": "comparable" },
+    { "id": "cmp_undated_unknown", "a": "legacy_2026_undated", "b": "fdx_2025_fy", "purpose": "yoy", "expect": "unknown" }
+  ],
+  "regime_cases": [
+    { "id": "reg_same_compatible", "a": "std_2025_q1", "b": "std_2025_q4", "expect": "compatible" },
+    { "id": "reg_fye_shift_incompatible", "a": "fdx_2025_fy", "b": "fdx_2026t_fy", "expect": "incompatible" },
+    { "id": "reg_pred_succ_incompatible", "a": "pred_2026_q2", "b": "succ_2026_q2", "expect": "incompatible" },
+    { "id": "reg_cross_company_incompatible", "a": "std_2025_fy", "b": "fdx_2025_fy", "expect": "incompatible" },
+    { "id": "reg_omitted_legacy_ctx_unknown", "a": "legacy_2026_omitted_ctx", "b": "fdx_2025_fy", "expect": "unknown" },
+    { "id": "reg_missing_unknown", "a": "legacy_2026_undated", "b": "fdx_2025_fy", "expect": "unknown" }
+  ],
+  "window_cases": [
+    { "id": "win_q1_to_q3_covers_9m_exact_full", "from": "std_2025_q1", "to": "std_2025_q3", "target": "std_2025_9m", "mode": "exact_full", "expect": true },
+    { "id": "win_q2_open_excludes_h1_exact_full", "from": "std_2025_q2", "to": null, "target": "std_2025_h1", "mode": "exact_full", "expect": false },
+    { "id": "win_q2_open_intersects_h1", "from": "std_2025_q2", "to": null, "target": "std_2025_h1", "mode": "intersects", "expect": true },
+    { "id": "win_q4_open_excludes_fy_exact_full", "from": "std_2025_q4", "to": null, "target": "std_2025_fy", "mode": "exact_full", "expect": false },
+    { "id": "win_fy_open_includes_q4_exact_full", "from": "std_2025_fy", "to": null, "target": "std_2025_q4", "mode": "exact_full", "expect": true },
+    { "id": "win_q4_only_excludes_9m_intersects", "from": "std_2025_q4", "to": "std_2025_q4", "target": "std_2025_9m", "mode": "intersects", "expect": false },
+    { "id": "win_2026t_self_exact_full", "from": "fdx_2026t_fy", "to": "fdx_2026t_fy", "target": "fdx_2026t_fy", "mode": "exact_full", "expect": true },
+    { "id": "win_undated_2026t_open_matches_self", "from": "legacy_2026t_undated", "to": null, "target": "legacy_2026t_undated", "mode": "exact_full", "expect": true }
+  ],
+  "derivation_cases": [
+    {
+      "id": "drv_additive_fy_from_q1_q4_ok",
+      "rule": "fy_from_quarters",
+      "target": "std_2025_fy",
+      "inputs": [
+        { "name": "Q1", "period": "std_2025_q1" },
+        { "name": "Q2", "period": "std_2025_q2" },
+        { "name": "Q3", "period": "std_2025_q3" },
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": true
+    },
+    {
+      "id": "drv_additive_overlapping_refused",
+      "rule": "fy_from_quarters",
+      "target": "std_2025_fy",
+      "inputs": [
+        { "name": "Q1", "period": "std_2025_q1" },
+        { "name": "Q2", "period": "std_2025_h1" },
+        { "name": "Q3", "period": "std_2025_q3" },
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_residual_q4_from_fy_less_9m_ok",
+      "rule": "q4_from_fy_less_9m",
+      "target": "std_2025_q4",
+      "inputs": [
+        { "name": "FY", "period": "std_2025_fy" },
+        { "name": "9M", "period": "std_2025_9m" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": true
+    },
+    {
+      "id": "drv_residual_h2_from_fy_less_h1_ok",
+      "rule": "h2_from_fy_less_h1",
+      "target": "std_2025_h2",
+      "inputs": [
+        { "name": "FY", "period": "std_2025_fy" },
+        { "name": "H1", "period": "std_2025_h1" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": true
+    },
+    {
+      "id": "drv_residual_wrong_target_interval_refused",
+      "rule": "q4_from_fy_less_9m",
+      "target": "std_2025_q3",
+      "inputs": [
+        { "name": "FY", "period": "std_2025_fy" },
+        { "name": "9M", "period": "std_2025_9m" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_snapshot_q4_from_fy_less_9m_refused",
+      "rule": "q4_from_fy_less_9m",
+      "target": "std_2025_q4",
+      "inputs": [
+        { "name": "FY", "period": "std_2025_fy" },
+        { "name": "9M", "period": "std_2025_9m" }
+      ],
+      "temporal_semantics": "point_in_time",
+      "temporal_aggregation_rule": "latest_snapshot",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_average_fy_from_quarters_refused",
+      "rule": "fy_from_quarters",
+      "target": "std_2025_fy",
+      "inputs": [
+        { "name": "Q1", "period": "std_2025_q1" },
+        { "name": "Q2", "period": "std_2025_q2" },
+        { "name": "Q3", "period": "std_2025_q3" },
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_average",
+      "temporal_aggregation_rule": "day_weighted_average",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_ratio_same_period_ok",
+      "rule": "ratio_from_components",
+      "target": "std_2025_q4",
+      "inputs": [
+        { "name": "NUM", "period": "std_2025_q4" },
+        { "name": "DEN", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "recompute_from_components",
+      "expect_valid": true
+    },
+    {
+      "id": "drv_yoy_growth_transition_refused",
+      "rule": "yoy_growth",
+      "target": "fdx_2026t_fy",
+      "inputs": [
+        { "name": "CURRENT", "period": "fdx_2026t_fy" },
+        { "name": "PRIOR", "period": "fdx_2025_fy" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "recompute_from_components",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_bridge_reconciled_sum_ok",
+      "rule": "bridge_reconciled_sum",
+      "target": "std_2025_fy",
+      "inputs": [
+        { "name": "Q1", "period": "std_2025_q1" },
+        { "name": "Q2", "period": "std_2025_q2" },
+        { "name": "Q3", "period": "std_2025_q3" },
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_change",
+      "temporal_aggregation_rule": "bridge_reconciled_sum_only",
+      "expect_valid": true
+    },
+    {
+      "id": "drv_bridge_reconciled_sum_wrong_semantics_refused",
+      "rule": "bridge_reconciled_sum",
+      "target": "std_2025_fy",
+      "inputs": [
+        { "name": "Q1", "period": "std_2025_q1" },
+        { "name": "Q2", "period": "std_2025_q2" },
+        { "name": "Q3", "period": "std_2025_q3" },
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_latest_snapshot_duration_to_instant_ok",
+      "rule": "latest_snapshot",
+      "target": "std_2025_q4_instant",
+      "inputs": [
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "point_in_time",
+      "temporal_aggregation_rule": "latest_snapshot",
+      "expect_valid": true
+    },
+    {
+      "id": "drv_residual_fy_less_q4_for_9m_refused",
+      "rule": "q4_from_fy_less_9m",
+      "target": "std_2025_9m",
+      "inputs": [
+        { "name": "FY", "period": "std_2025_fy" },
+        { "name": "Q4", "period": "std_2025_q4" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "sum_disjoint_flows",
+      "expect_valid": false
+    },
+    {
+      "id": "drv_yoy_growth_wrong_order_refused",
+      "rule": "yoy_growth",
+      "target": "std_2025_fy",
+      "inputs": [
+        { "name": "PRIOR", "period": "std_2024_fy" },
+        { "name": "CURRENT", "period": "std_2025_fy" }
+      ],
+      "temporal_semantics": "period_flow",
+      "temporal_aggregation_rule": "recompute_from_components",
+      "expect_valid": false
+    }
+  ]
+}

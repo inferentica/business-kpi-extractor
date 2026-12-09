@@ -46,6 +46,7 @@ from datetime import date
 from decimal import Decimal
 
 from ..domain.derivation import exact
+from ..domain.periods import inclusive_days, parse_fiscal_year_parts
 from ..registry.view import CONTINUOUS, SEPARATE, RegistryView, covers, period_rank
 
 
@@ -88,7 +89,8 @@ def _period_key(period) -> str | None:
 
 def period_fits(period: dict | None, row: dict) -> bool:
     """Whether an XBRL period is the observation's: an instant on its period end, or a duration ending on it whose
-    days fit its fiscal period (a quarter 80-100, a half 170-200, nine months 260-290, a year 350-380)."""
+    inclusive days fit its fiscal period (quarter 80-100, half 170-200, nine months 260-290, year 350-380), matching
+    PostgreSQL `xbrl_period_fits` (`end - start + 1`)."""
     end = str(row.get("period_end"))[:10]
     if not isinstance(period, dict):
         return False
@@ -96,8 +98,11 @@ def period_fits(period: dict | None, row: dict) -> bool:
         return str(period["instant"])[:10] == end
     if not (period.get("start") and period.get("end")) or str(period["end"])[:10] != end:
         return False
+    row_start = row.get("period_start_date")
+    if row_start and str(period["start"])[:10] == str(row_start)[:10]:
+        return True
     low, high = SPANS.get(row.get("fiscal_period"), (0, -1))
-    days = (date.fromisoformat(str(period["end"])[:10]) - date.fromisoformat(str(period["start"])[:10])).days
+    days = inclusive_days(date.fromisoformat(str(period["start"])[:10]), date.fromisoformat(str(period["end"])[:10]))
     return low <= days <= high
 
 
@@ -152,8 +157,12 @@ class Decision:
 _RANK = {"Q1": 1, "H1": 2, "Q2": 2, "Q3": 3, "Q4": 4, "H2": 4, "FY": 5}
 
 
-def _slot_key(company: str, group: str, kpi: str, year, period: str, basis: str) -> tuple:
-    return company, group, kpi, str(year), period, basis
+def _slot_period_key_of(item: dict) -> str:
+    return str(item.get("slot_period_key") or item.get("financial_period_id") or f"{item['fiscal_year']}:{item['fiscal_period']}")
+
+
+def _slot_key(company: str, group: str, kpi: str, slot_period_key: str, basis: str) -> tuple:
+    return company, group, kpi, str(slot_period_key), basis
 
 
 class SlotBook:
@@ -164,15 +173,26 @@ class SlotBook:
         answer = (answer or {}).get("result", answer or {})
         self.registry = dict(registry or {})
         self.slots: dict[tuple, dict] = {}
+        self._slots_by_fy_fp: dict[tuple, list[dict]] = {}
         for slot in answer.get("slots") or []:
-            self.slots[_slot_key(slot["company_id"], slot["group_key"], slot["kpi_key"], slot["fiscal_year"],
-                                 slot["fiscal_period"], slot["basis_ref"])] = dict(slot)
-        self.defaults = {(d["company_id"], d["group_key"], str(d["fiscal_year"]), d["fiscal_period"]): d["basis_ref"]
-                         for d in answer.get("basis_defaults") or []}
+            self._index_slot(dict(slot))
+        self.defaults: dict[tuple, str] = {}
+        for d in answer.get("basis_defaults") or []:
+            self.defaults[(d["company_id"], d["group_key"], _slot_period_key_of(d))] = d["basis_ref"]
         # The active owner spec's line fingerprints, computed by the backend: the only mapping_ref an owner record states.
         self.owner_mappings = {(m["company_id"], m["line"]): m["mapping_ref"] for m in answer.get("owner_mappings") or []}
         known = {key[0] for key in self.slots} | {key[0] for key in self.defaults}
         self.company_id = company_id or answer.get("company_id") or (next(iter(known)) if len(known) == 1 else None)
+
+    def _index_slot(self, stored: dict) -> None:
+        pkey = _slot_period_key_of(stored)
+        stored.setdefault("slot_period_key", pkey)
+        self.slots[_slot_key(stored["company_id"], stored["group_key"], stored["kpi_key"], pkey, stored["basis_ref"])] = stored
+        fy_fp_key = (stored["company_id"], stored["group_key"], stored["kpi_key"],
+                     str(stored["fiscal_year"]), stored["fiscal_period"], stored["basis_ref"])
+        bucket = self._slots_by_fy_fp.setdefault(fy_fp_key, [])
+        bucket[:] = [s for s in bucket if _slot_period_key_of(s) != pkey]
+        bucket.append(stored)
 
     def mappings_of(self, company: str | None) -> dict[str, str]:
         """{line: mapping_ref} of the company's active owner spec, as `l5_slots`' `owner_mappings` gives them."""
@@ -185,17 +205,29 @@ class SlotBook:
     # --- references -------------------------------------------------------------------------------------------------
 
     def _series(self, company: str, row: dict) -> list[dict]:
-        """The series' slots, latest period last."""
+        """The series' slots, latest period last (non-truncating fiscal year ordering)."""
         slots = [slot for key, slot in self.slots.items() if key[:3] == (company, row["group_key"], row["kpi_key"])]
-        return sorted(slots, key=lambda slot: (int(str(slot["fiscal_year"])[:4]) if str(slot["fiscal_year"])[:4].isdigit()
-                                               else 0, _RANK.get(slot["fiscal_period"], 0)))
+        def _key(slot: dict) -> tuple[int, str, int]:
+            year_num, suffix = parse_fiscal_year_parts(slot.get("fiscal_year"))
+            return (year_num or 0, suffix, _RANK.get(slot.get("fiscal_period") or "", 0))
+        return sorted(slots, key=_key)
 
     def basis_of(self, company: str, row: dict) -> str:
         year, period = str(row["fiscal_year"]), row["fiscal_period"]
-        if basis := self.defaults.get((company, row["group_key"], year, period)):
+        pkey = _slot_period_key_of(row)
+        if basis := self.defaults.get((company, row["group_key"], pkey)):
             return basis
-        served = [key[5] for key in self.slots if key[:5] == (company, row["group_key"], row["kpi_key"], year, period)]
-        if len(served) == 1:
+        if pkey != f"{year}:{period}":
+            if basis := self.defaults.get((company, row["group_key"], f"{year}:{period}")):
+                return basis
+        served = [key[4] for key in self.slots if key[:4] == (company, row["group_key"], row["kpi_key"], pkey)]
+        if not served and not (row.get("slot_period_key") or row.get("financial_period_id")):
+            served = [
+                slot["basis_ref"] for key, bucket in self._slots_by_fy_fp.items()
+                if key[:5] == (company, row["group_key"], row["kpi_key"], year, period)
+                for slot in bucket
+            ]
+        if len(set(served)) == 1:
             return served[0]
         series = self._series(company, row)
         return series[-1]["basis_ref"] if series else basis_ref_for(company, row["group_key"])
@@ -208,8 +240,16 @@ class SlotBook:
         return series[-1]["definition_ref"] if series else definition_ref_for(company, row["group_key"], row["kpi_key"])
 
     def head(self, company: str, row: dict, basis: str) -> dict | None:
-        return self.slots.get(_slot_key(company, row["group_key"], row["kpi_key"], row["fiscal_year"], row["fiscal_period"],
-                                        basis))
+        explicit_pkey = row.get("slot_period_key") or row.get("financial_period_id")
+        if explicit_pkey:
+            return self.slots.get(_slot_key(company, row["group_key"], row["kpi_key"], str(explicit_pkey), basis))
+        legacy_pkey = f"{row['fiscal_year']}:{row['fiscal_period']}"
+        if found := self.slots.get(_slot_key(company, row["group_key"], row["kpi_key"], legacy_pkey, basis)):
+            return found
+        matches = self._slots_by_fy_fp.get(
+            (company, row["group_key"], row["kpi_key"], str(row["fiscal_year"]), row["fiscal_period"], basis), []
+        )
+        return matches[0] if len(matches) == 1 else None
 
     def series_xbrl(self, company: str, row: dict) -> set[tuple[str, str]]:
         """The (concept, dimensions) of the series' earlier native reproducible XBRL evidence (`xbrl_identity`)."""
@@ -301,7 +341,7 @@ class SlotBook:
         if view is None:
             return None, ""
         from ..identity.resolver import cross_measure_hold    # identity reads the registry; slots only asks it
-        series, period = (row["group_key"], row["kpi_key"]), {"fiscal_year": str(row["fiscal_year"])[:4],
+        series, period = (row["group_key"], row["kpi_key"]), {"fiscal_year": str(row["fiscal_year"]),
                                                              "fiscal_period": row["fiscal_period"]}
         if held := cross_measure_hold(view, series, period):
             return None, held
@@ -358,12 +398,13 @@ class SlotBook:
                     and covers(other.get("effective_from"), other.get("effective_to"), period):
                 return f"changed basis: {other['basis_ref']} covers this period"
         served = [slot for slot in self._series(company, row) if slot.get("role") != "supporting"]
-        latest = period_rank({"fiscal_year": str(served[-1]["fiscal_year"])[:4], "fiscal_period": served[-1]["fiscal_period"]}) \
+        latest = period_rank({"fiscal_year": str(served[-1]["fiscal_year"]), "fiscal_period": served[-1]["fiscal_period"]}) \
             if served else None
+        target_rank = period_rank(period)
         for relationship in view.relationships_of(*series):
             start = period_rank(relationship.get("effective_from"))
-            if relationship["type"] in SEPARATE - {"NEW"} and start is not None and start <= period_rank(period) \
-                    and (latest is None or start > latest):
+            if relationship["type"] in SEPARATE - {"NEW"} and start is not None and target_rank is not None \
+                    and start <= target_rank and (latest is None or start > latest):
                 return f"the registry records a {relationship['type']} of the series from {relationship['effective_from']}"
         return ""
 
@@ -382,14 +423,19 @@ class SlotBook:
             xbrl = next(({"concept": e["locator"]["concept"], "dimensions": e["locator"].get("dimensions") or {},
                           "period": e["locator"].get("period")} for e in proven if e["kind"] == "xbrl"), None)
             mapped = sorted({e["mapping_ref"] for e in proven if e.get("mapping_ref")})
-            self.slots[_slot_key(observation["company_id"], observation["group_key"], observation["kpi_key"],
-                                 observation["fiscal_year"], observation["fiscal_period"], observation["basis_ref"])] = {
+            slot_entry = {
                 **{name: observation[name] for name in ("company_id", "group_key", "kpi_key", "fiscal_year",
                                                         "fiscal_period", "basis_ref", "unit", "currency", "definition_ref",
                                                         "value")},
+                **{name: observation[name] for name in ("financial_period_id", "unit_descriptor")
+                   if observation.get(name) is not None},
+                "slot_period_key": str(event.get("slot_period_key") or observation.get("financial_period_id")
+                                       or f"{observation['fiscal_year']}:{observation['fiscal_period']}"),
                 "head_event_id": event["event_id"], "head_type": event.get("type"),
                 "observation_id": event["observation_id"], "available_at": at[0], "available_precision": at[1],
-                "available_confidence": at[2], "available_zone": at[3], "role": observation.get("role"), "xbrl_identity": xbrl, "mapping_refs": mapped}
+                "available_confidence": at[2], "available_zone": at[3], "role": observation.get("role"), "xbrl_identity": xbrl, "mapping_refs": mapped,
+            }
+            self._index_slot(slot_entry)
 
 
 def _at_mapping(evidence, mapping: dict, row: dict) -> bool:

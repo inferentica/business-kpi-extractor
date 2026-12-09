@@ -36,13 +36,14 @@ from datetime import date
 from decimal import Decimal
 
 from ..documents.document import Document
+from ..domain.periods import parse_fiscal_year_parts
 from ..readers.text_evidence import block_text, printed_figures
 
 _SCALES = {"thousands": Decimal(10) ** 3, "millions": Decimal(10) ** 6, "billions": Decimal(10) ** 9}
 _RECAST = ("restated", "recast", "adjusted", "revised")
 _TITLE = r"As\s+(?:Restated|Reported|Previously\s+Reported|Recast|Adjusted|Revised)"
 _SCALE = r"\(\s*(?:[$€£¥]|[A-Z]{3})?\s*in\s+(?:thousands|millions|billions)\b[^()]{0,40}\)"
-_YEAR = r"(?:FY\s?)?(?:19|20)\d{2}\b|FY\d{2}\b"
+_YEAR = r"(?:FY\s?)?(?:19|20)\d{2}T?\b|FY\d{2}T?\b"
 _PERIOD = r"Q[1-4]\b|H[12]\b|Fiscal\s+Year\b|Full\s+Year\b|FY\b"
 _TOKEN = re.compile(rf"(?P<scale>{_SCALE})|(?P<year>{_YEAR})|(?P<period>{_PERIOD})", re.I)
 _HEADER = re.compile(rf"(?:(?P<title>{_TITLE})\s+)?(?P<body>(?:(?:{_SCALE}|{_YEAR}|{_PERIOD})\s*){{3,80}})", re.I)
@@ -56,16 +57,19 @@ _SPANS = ((re.compile(r"\bthree months\b|\bquarters? ended\b|\bthirteen weeks\b|
           (re.compile(r"\bsix months\b|\btwenty-six weeks\b|\bhalf[- ]year\b", re.I), 6),
           (re.compile(r"\bnine months\b", re.I), 9),
           (re.compile(r"\btwelve months\b|\byears? ended\b|\bfiscal years?\b|\bfull year\b|\bfifty-two weeks\b", re.I), 12))
-_LABEL_QUARTER = (re.compile(r"\bQ([1-4])\s*(?:FY\s?)?'?((?:19|20)?\d{2})\b", re.I),       # Q2 2020, Q1 FY26, Q3'24
-                  re.compile(r"\b((?:19|20)\d{2})\s*Q([1-4])\b", re.I),                     # 2026 Q1
-                  re.compile(r"\b([1-4])Q\s*'?((?:19|20)?\d{2})\b", re.I))                  # 1Q25
-_LABEL_HALF = re.compile(r"\bH([12])\s*(?:FY\s?)?((?:19|20)?\d{2})\b", re.I)
-_LABEL_YEAR = re.compile(r"\b(?:FY\s?|Fiscal\s+(?:Year\s+)?|Full\s+Year\s+)((?:19|20)?\d{2})\b", re.I)
+_LABEL_QUARTER = (re.compile(r"\bQ([1-4])\s*(?:FY\s?)?'?((?:19|20)?\d{2}T?)\b", re.I),     # Q2 2020, Q1 FY26, Q3'24, Q1 2026T
+                  re.compile(r"\b((?:19|20)\d{2}T?)\s*Q([1-4])\b", re.I),                   # 2026 Q1, 2026T Q1
+                  re.compile(r"\b([1-4])Q\s*'?((?:19|20)?\d{2}T?)\b", re.I))                # 1Q25, 1Q26T
+_LABEL_HALF = re.compile(r"\bH([12])\s*(?:FY\s?)?((?:19|20)?\d{2}T?)\b", re.I)
+_LABEL_YEAR = re.compile(r"\b(?:FY\s?|Fiscal\s+(?:Year\s+)?|Full\s+Year\s+)((?:19|20)?\d{2}T?)\b", re.I)
 
 
-def _year(text: str) -> int:
-    digits = re.sub(r"\D", "", text)
-    return int(digits) if len(digits) == 4 else 2000 + int(digits)
+def _year(text: str) -> int | str:
+    cleaned = text.strip()
+    transition = bool(re.search(r"\dT$", cleaned, re.I))
+    digits = re.sub(r"\D", "", cleaned)
+    year_num = int(digits) if len(digits) == 4 else 2000 + int(digits)
+    return f"{year_num}T" if transition else year_num
 
 
 def quarter_end(fiscal_year: int, quarter: int, fiscal_year_end: str) -> date:
@@ -82,7 +86,7 @@ class Column:
     with its span in months. `header` is the text it was read from."""
     index: int
     header: str
-    year: int | None = None
+    year: int | str | None = None
     label: str | None = None
     end: date | None = None
     months: int | None = None
@@ -95,12 +99,15 @@ class Column:
         if self.label is not None:
             if not fiscal_year_end:
                 return None
+            year_num, _ = parse_fiscal_year_parts(self.year)
+            if year_num is None:
+                return None
             if self.label == "FY":
-                return str(self.year), "FY", quarter_end(self.year, 4, fiscal_year_end), 12
+                return str(self.year), "FY", quarter_end(year_num, 4, fiscal_year_end), 12
             if self.label.startswith("H"):
                 quarter = 2 if self.label == "H1" else 4
-                return str(self.year), self.label, quarter_end(self.year, quarter, fiscal_year_end), 6
-            return str(self.year), self.label, quarter_end(self.year, int(self.label[1]), fiscal_year_end), 3
+                return str(self.year), self.label, quarter_end(year_num, quarter, fiscal_year_end), 6
+            return str(self.year), self.label, quarter_end(year_num, int(self.label[1]), fiscal_year_end), 3
         if self.months not in (3, 6, 12):
             return None
         months = 12 if self.months == 12 else 3

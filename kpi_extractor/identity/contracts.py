@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 
 from ..domain.fiscal import _YEAR_END_SLACK, _nominal_year_end, _own_end
+from ..domain.periods import FinancialPeriod, parse_fiscal_year_parts
 
 SUBJECT_KINDS = frozenset({"entity", "metric"})
 
@@ -54,7 +55,7 @@ CANONICAL_PROFIT_METRICS = frozenset({
 
 _DATE_ONLY = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _ISO_DATETIME = re.compile(r"^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$")
-_FY_PERIOD = re.compile(r"^(?:FY)?(\d{4})(?:[- ]?(Q[1-4]|FY|H[12]|9M))?$", re.I)
+_FY_PERIOD = re.compile(r"^(?:FY)?(\d{4}(?:T[0-9]*)?)(?:[- ]?(Q[1-4]|FY|H[12]|9M|STUB\d*))?$", re.I)
 
 
 @dataclass(frozen=True)
@@ -193,14 +194,16 @@ def _valid_fye(fye: str | None) -> str | None:
 @dataclass(frozen=True)
 class FiscalWindow:
     """A fiscal period with optional calendar bounds derived from verified issuer fiscal metadata (C3)."""
-    fiscal_year: int
-    fiscal_period: str                # "FY" | "Q1" | "Q2" | "Q3" | "Q4" | "H1" | "H2" | "9M"
+    fiscal_year: int | str
+    fiscal_period: str                # "FY" | "Q1" | "Q2" | "Q3" | "Q4" | "H1" | "H2" | "9M" | "STUB..."
     start_date: date | None = None
     end_date: date | None = None
     fiscal_year_end: str | None = None   # SEC "MMDD" e.g. "1231", "0831", "0331", "0131"
     year_offset: int = 0
     is_52_53_week: bool = False
     verified_calendar: bool = False
+    financial_period_id: str | None = None
+    reporting_context: str = "regular"
 
     def to_dict(self) -> dict:
         out: dict = {"fiscal_year": str(self.fiscal_year), "fiscal_period": self.fiscal_period}
@@ -216,7 +219,36 @@ class FiscalWindow:
             out["is_52_53_week"] = True
         if self.verified_calendar:
             out["verified_calendar"] = True
+        if self.financial_period_id:
+            out["financial_period_id"] = self.financial_period_id
+        if self.reporting_context != "regular":
+            out["reporting_context"] = self.reporting_context
         return out
+
+    def to_financial_period(self, company_id: str = "") -> FinancialPeriod:
+        """Convert this window to a `FinancialPeriod` for shared FDT-S1 interval operations."""
+        _, suffix = parse_fiscal_year_parts(self.fiscal_year)
+        if suffix or self.fiscal_period.startswith("STUB"):
+            classification = "stub_period" if self.fiscal_period.startswith("STUB") else "transition_period"
+            context = self.reporting_context if self.reporting_context != "regular" else "transition"
+        else:
+            classification = {
+                "Q1": "standard_quarter", "Q2": "standard_quarter", "Q3": "standard_quarter", "Q4": "standard_quarter",
+                "H1": "standard_half", "H2": "standard_half", "9M": "standard_nine_months", "FY": "standard_year",
+            }.get(self.fiscal_period, "legacy_unknown")
+            context = self.reporting_context
+        origin = "native" if (self.start_date is not None and self.end_date is not None) else "legacy"
+        return FinancialPeriod(
+            company_id=company_id,
+            fiscal_year_label=str(self.fiscal_year),
+            fiscal_period_code=self.fiscal_period,
+            period_classification=classification if origin == "native" else "legacy_unknown",
+            reporting_context=context if origin == "native" else "legacy_unknown",
+            period_start_date=self.start_date,
+            period_end_date=self.end_date,
+            origin=origin,
+            financial_period_id=self.financial_period_id,
+        )
 
     def contains_date(self, day: date) -> bool | None:
         """Whether `day` falls inside this fiscal window.
@@ -229,18 +261,27 @@ class FiscalWindow:
 
     def matches_period(self, other: "FiscalWindow") -> bool:
         """Exact fiscal-period equivalence (both fiscal_year and fiscal_period identical)."""
-        return self.fiscal_year == other.fiscal_year and self.fiscal_period == other.fiscal_period
+        return str(self.fiscal_year) == str(other.fiscal_year) and self.fiscal_period == other.fiscal_period
+
+
+def _parse_fy_value(raw_fy: object) -> int | str | None:
+    year_num, suffix = parse_fiscal_year_parts(raw_fy)  # type: ignore[arg-type]
+    if year_num is None:
+        return None
+    if not suffix:
+        return year_num
+    return f"{year_num}{suffix.upper()}"
 
 
 def fiscal_window_for(period: "FiscalWindow | dict | str | None", fiscal_year_end: str | None = None, *,
                       year_offset: int = 0, is_52_53_week: bool = False,
                       own_ends: tuple[date, ...] | list[date] = ()) -> FiscalWindow | None:
     """Build a `FiscalWindow` from a dict/string/window and verified issuer fiscal calendar (`MMDD`).
-    Never assumes `"1231"` when `fiscal_year_end` is unavailable."""
+    Never assumes `"1231"` when `fiscal_year_end` is unavailable. Preserves nonstandard fiscal years (e.g. `"2026T"`)."""
     if period is None:
         return None
     if isinstance(period, FiscalWindow):
-        if period.start_date is not None or not fiscal_year_end:
+        if period.start_date is not None or not fiscal_year_end or not isinstance(period.fiscal_year, int):
             return period
         return fiscal_window_for(period.to_dict(), fiscal_year_end,
                                  year_offset=period.year_offset or year_offset,
@@ -250,26 +291,30 @@ def fiscal_window_for(period: "FiscalWindow | dict | str | None", fiscal_year_en
         m = _FY_PERIOD.fullmatch(period.strip())
         if not m:
             return None
-        fy, fp = int(m[1]), (m[2] or "FY").upper()
+        fy = _parse_fy_value(m[1])
+        if fy is None:
+            return None
+        fp = (m[2] or "FY").upper()
         data: dict = {"fiscal_year": fy, "fiscal_period": fp}
     elif isinstance(period, dict):
         data = period
-        raw_fy = data.get("fiscal_year")
-        if raw_fy is None or not str(raw_fy).strip().isdigit():
+        fy = _parse_fy_value(data.get("fiscal_year") if "fiscal_year" in data else data.get("fiscal_year_label"))
+        if fy is None:
             return None
-        fy = int(str(raw_fy).strip())
-        fp = str(data.get("fiscal_period") or "FY").strip().upper()
+        fp = str(data.get("fiscal_period") or data.get("fiscal_period_code") or "FY").strip().upper()
     else:
         return None
 
     fye = _valid_fye(fiscal_year_end or data.get("fiscal_year_end"))
     offset = int(data.get("year_offset", year_offset) or 0)
     w52 = bool(data.get("is_52_53_week", is_52_53_week))
-    start = date.fromisoformat(data["start_date"]) if data.get("start_date") else None
-    end = date.fromisoformat(data["end_date"]) if data.get("end_date") else None
-    verified = bool(fye) or (start is not None and end is not None)
+    raw_start = data.get("start_date") or data.get("period_start_date")
+    raw_end = data.get("end_date") or data.get("period_end_date")
+    start = date.fromisoformat(str(raw_start)[:10]) if raw_start else None
+    end = date.fromisoformat(str(raw_end)[:10]) if raw_end else None
+    verified = (bool(fye) and isinstance(fy, int)) or (start is not None and end is not None)
 
-    if (start is None or end is None) and fye is not None:
+    if (start is None or end is None) and fye is not None and isinstance(fy, int):
         cal_end_year = fy - offset
         nom_fy_end = _nominal_year_end(cal_end_year, fye)
         nom_prev_end = _nominal_year_end(cal_end_year - 1, fye)
@@ -291,7 +336,8 @@ def fiscal_window_for(period: "FiscalWindow | dict | str | None", fiscal_year_en
         }
         if fp in bounds:
             start, end = start or bounds[fp][0], end or bounds[fp][1]
-    return FiscalWindow(fy, fp, start, end, fye, offset, w52, verified)
+    return FiscalWindow(fy, fp, start, end, fye, offset, w52, verified,
+                        data.get("financial_period_id"), str(data.get("reporting_context") or "regular"))
 
 
 def fiscal_period_of_date(day: date, fiscal_year_end: str | None, *, year_offset: int = 0,

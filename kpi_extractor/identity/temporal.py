@@ -12,6 +12,7 @@ from datetime import date
 from typing import TYPE_CHECKING
 
 from ..domain.fiscal import fiscal_label, nominal_quarter_end_before
+from ..domain.periods import parse_fiscal_year_parts, period_containment, period_overlap_state, window_applies_to_period
 from .contracts import (ELIGIBLE, INELIGIBLE, UNKNOWN, FiscalWindow, TimestampValue, disclosure_eligibility,
                         fiscal_period_of_date, fiscal_window_for)
 
@@ -284,10 +285,10 @@ def _extract_tier1(text: str, fye: str | None, offset: int, w52: bool, target: F
     if not non_bg and (_REL_QUARTER.search(text) or _REL_YEAR.search(text)):
         return None
     pool = [c for c in non_bg if c[0]] or non_bg or candidates
-    keys = {(c[2].fiscal_year, c[2].fiscal_period) for c in pool}
-    years = {c[2].fiscal_year for c in pool}
+    keys = {(str(c[2].fiscal_year), c[2].fiscal_period) for c in pool}
+    years = {str(c[2].fiscal_year) for c in pool}
     if len(years) > 1 or (len(keys) > 1 and any(k[1] in _QUARTERS for k in keys)):
-        return TemporalBinding(5, None, None, f"ambiguous: conflicting temporal references ({', '.join(map(str, sorted(years)))})", ambiguous=True)
+        return TemporalBinding(5, None, None, f"ambiguous: conflicting temporal references ({', '.join(sorted(years))})", ambiguous=True)
     _, _, win, d, why = pool[0]
     return TemporalBinding(1, win, d, why)
 
@@ -352,10 +353,15 @@ _SUBPERIODS = {
 
 
 def _periods_compatible(actual: FiscalWindow, target: FiscalWindow, *, purpose: str = "relationship") -> bool:
-    """Directional, purpose-aware period compatibility:
+    """Directional, purpose-aware period compatibility aligned with `domain/periods.py`:
     - For transition purposes, coarser evidence (FY/H1/H2/9M) CANNOT establish a more precise target (Q1..Q4).
     - For definition/continuity/recast purposes, an enclosing period (e.g. FY definition for Q1) is compatible."""
-    if actual.fiscal_year != target.fiscal_year:
+    if actual.start_date is not None and actual.end_date is not None and target.start_date is not None and target.end_date is not None:
+        fp_a, fp_t = actual.to_financial_period(), target.to_financial_period()
+        if purpose in TRANSITION_PURPOSES:
+            return period_containment(fp_t, fp_a) == "contains"
+        return period_containment(fp_a, fp_t) == "contains" or period_containment(fp_t, fp_a) == "contains"
+    if str(actual.fiscal_year) != str(target.fiscal_year):
         return False
     a, t = actual.fiscal_period, target.fiscal_period
     if a == t:
@@ -369,21 +375,45 @@ def _periods_compatible(actual: FiscalWindow, target: FiscalWindow, *, purpose: 
     return False
 
 
-def _cmp_key(win: FiscalWindow) -> tuple[int, int]:
-    return (win.fiscal_year, _PERIOD_RANK.get(win.fiscal_period, 0))
+def _cmp_key(win: FiscalWindow) -> tuple[int, str, int]:
+    year_num, suffix = parse_fiscal_year_parts(win.fiscal_year)
+    return (year_num if year_num is not None else 0, suffix, _PERIOD_RANK.get(win.fiscal_period, 0))
+
+
+def _prev_fiscal_year(fy: int | str) -> int | None:
+    year_num, suffix = parse_fiscal_year_parts(fy)
+    if year_num is None or suffix:
+        return None
+    return year_num - 1
 
 
 def _period_after(a: FiscalWindow, b: FiscalWindow) -> bool:
-    if a.fiscal_year != b.fiscal_year:
-        return a.fiscal_year > b.fiscal_year
+    if a.start_date is not None and a.end_date is not None and b.start_date is not None and b.end_date is not None:
+        if period_overlap_state(a.to_financial_period(), b.to_financial_period()) == "overlap":
+            return False
+        return a.start_date > b.end_date
+    ya, sa = parse_fiscal_year_parts(a.fiscal_year)
+    yb, sb = parse_fiscal_year_parts(b.fiscal_year)
+    if (ya, sa) != (yb, sb):
+        if sa or sb:
+            return False
+        return (ya or 0) > (yb or 0)
     if a.fiscal_period == "FY" or b.fiscal_period == "FY":
         return False
     return _PERIOD_RANK.get(a.fiscal_period, 0) > _PERIOD_RANK.get(b.fiscal_period, 0)
 
 
 def _period_before(a: FiscalWindow, b: FiscalWindow) -> bool:
-    if a.fiscal_year != b.fiscal_year:
-        return a.fiscal_year < b.fiscal_year
+    if a.start_date is not None and a.end_date is not None and b.start_date is not None and b.end_date is not None:
+        if period_overlap_state(a.to_financial_period(), b.to_financial_period()) == "overlap":
+            return False
+        return a.end_date < b.start_date
+    ya, sa = parse_fiscal_year_parts(a.fiscal_year)
+    yb, sb = parse_fiscal_year_parts(b.fiscal_year)
+    if (ya, sa) != (yb, sb):
+        if sa or sb:
+            return False
+        return (ya or 0) < (yb or 0)
     if a.fiscal_period == "FY" or b.fiscal_period == "FY":
         return False
     return _PERIOD_RANK.get(a.fiscal_period, 0) < _PERIOD_RANK.get(b.fiscal_period, 0)
@@ -410,9 +440,13 @@ def _recast_problem(binding: TemporalBinding, target: FiscalWindow | None, quest
     tc = question.temporal
     obs = tc.observation_period if tc else None
     if obs is not None and tc is not None:
-        if tc.recast_coverage_from and _cmp_key(obs) < _cmp_key(tc.recast_coverage_from):
+        if tc.recast_coverage_from and not window_applies_to_period(
+            tc.recast_coverage_from.to_financial_period(), None, obs.to_financial_period(), mode="exact_full"
+        ):
             return f"recast: observation period {obs.fiscal_year} {obs.fiscal_period} precedes recast coverage"
-        if tc.recast_coverage_to and _cmp_key(obs) > _cmp_key(tc.recast_coverage_to):
+        if tc.recast_coverage_to and not window_applies_to_period(
+            None, tc.recast_coverage_to.to_financial_period(), obs.to_financial_period(), mode="exact_full"
+        ):
             return f"recast: observation period {obs.fiscal_year} {obs.fiscal_period} exceeds recast coverage"
     if obs is not None and target is not None and _cmp_key(target) < _cmp_key(obs):
         return f"recast: transition period {target.fiscal_year} precedes observation period {obs.fiscal_year}"
@@ -452,8 +486,10 @@ def temporal_problem(text: str, purpose: str, question: Question, source: Source
             return f"old_definition: dates itself to {binding.period.fiscal_year}, after {target.fiscal_year}"
         fye, offset, w52, own_ends = _calendar_params(question, source)
         src_rp = _window(source.reporting_period, fye, offset, w52, own_ends) if source and source.reporting_period else None
-        if (src_rp is not None and _periods_compatible(binding.period, src_rp, purpose="old_definition")) or binding.period.fiscal_year in (
-            target.fiscal_year, target.fiscal_year - 1
+        prev_year = _prev_fiscal_year(target.fiscal_year)
+        if (src_rp is not None and _periods_compatible(binding.period, src_rp, purpose="old_definition")) or (
+            str(binding.period.fiscal_year) == str(target.fiscal_year)
+            or (prev_year is not None and binding.period.fiscal_year == prev_year)
         ):
             return None
         return f"old_definition: dates itself to {binding.period.fiscal_year}, incompatible with {target.fiscal_year}"
@@ -463,7 +499,7 @@ def temporal_problem(text: str, purpose: str, question: Question, source: Source
     return None
 
 
-def wrong_period_years(text: str, period: dict | FiscalWindow | None) -> list[int]:
+def wrong_period_years(text: str, period: dict | FiscalWindow | None) -> list[int | str]:
     """Years that conflict with `period` (exact fiscal year/quarter check, no ±1 tolerance)."""
     if (target := fiscal_window_for(period)) is None:
         return []
