@@ -1,16 +1,33 @@
-"""The pipeline's gated registry step (Quotiva V2 Phase 3 finalization §7.3): a mixin of SymbolPipeline whose only work,
-when both QUOTIVA_REGISTRY_DEV_PATH=1 and L5_PUBLISH_ENABLED are set (local development; never production), is to hand the
-run's periodic reports to the registry flow (steps/registry_flow.py). Off, it imports and calls nothing: the flow, the
-discovery readers and the mapping lane are loaded only once the gate is open."""
+"""The pipeline's gated registry step (Quotiva V2 Phase 3 finalization §7.3; Phase 4 P4-07): a mixin of SymbolPipeline
+whose only work, when both QUOTIVA_REGISTRY_DEV_PATH=1 and L5_PUBLISH_ENABLED are set (local development; never
+production), is to hand the run's periodic reports and earnings releases to the registry flow (steps/registry_flow.py).
+Off, it imports and calls nothing: the flow, the discovery readers and the mapping lane are loaded only once the gate
+is open."""
 from __future__ import annotations
 
 import os
+
+
+_ANY_CORE_GATE = (
+    "QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH",
+    "KPI_IDENTITY_ASSIST",
+    "QUOTIVA_OWNER_REGISTRY_REFRESH",
+    "QUOTIVA_AUTO_PROMOTE_MAPPINGS",
+)
 
 
 def stage_enabled(env=None) -> bool:
     """registry_flow.registry_flow_enabled, read without importing the flow: the development path AND publication."""
     environment = os.environ if env is None else env
     return environment.get("QUOTIVA_REGISTRY_DEV_PATH") == "1" and environment.get("L5_PUBLISH_ENABLED") in ("true", "1")
+
+
+def _validate_gates_if_any_set(env=None, *, no_ai: bool = False) -> None:
+    """B3-C2 §5.2: reject invalid Core feature-gate combinations before side effects while preserving zero-import V1."""
+    environment = os.environ if env is None else env
+    if any(str(environment.get(flag, "") or "").strip() in ("1", "true") for flag in _ANY_CORE_GATE):
+        from .feature_gates import read_feature_gates
+        read_feature_gates(environment, no_ai=no_ai)
 
 
 def _recorded_period(filing: dict | None):
@@ -42,19 +59,22 @@ def accepted_at(ref) -> str:
 
 
 class RegistryStage:
-    """The pipeline's step (a mixin of SymbolPipeline): after the run's V1 work and its L5 step, each periodic report this
-    run read goes through the registry flow — only when `registry_flow_enabled()` (never in production: it is off unless
-    QUOTIVA_REGISTRY_DEV_PATH=1 and L5_PUBLISH_ENABLED are both set). Owner-built and automated companies alike: the
-    flow reads the same registry contracts for both, and an automated reading needs no owner mapping. Off, it does
-    nothing at all (no import of the flow's readers, no call)."""
+    """The pipeline's step (a mixin of SymbolPipeline): after the run's V1 work and its L5 step, each periodic report
+    and earnings release this run read goes through the registry flow — only when `registry_flow_enabled()` (never in
+    production: it is off unless QUOTIVA_REGISTRY_DEV_PATH=1 and L5_PUBLISH_ENABLED are both set). Owner-built and
+    automated companies alike: the flow reads the same registry contracts for both, and an automated reading needs no
+    owner mapping. Off, it does nothing at all (no import of the flow's readers, no call)."""
 
-    def _registry_stage(self, reports: list) -> list[dict]:
+    def _registry_stage(self, reports: list, releases: list = (), *, no_ai: bool = False) -> list[dict]:
+        _validate_gates_if_any_set(no_ai=no_ai)
         if not stage_enabled():
             return []
         from ..domain.fiscal import fiscal_label
         from ..ops.control import ControlError
+        from .feature_gates import read_feature_gates
         from .registry_flow import RegistryFlow
         from ..sources.filing_bytes import FilingDocument, PipelineSource
+        read_feature_gates(no_ai=no_ai)
         book = getattr(self, "_l5_book", None)
         company_id = getattr(book, "company_id", None)
         if company_id is None:
@@ -65,17 +85,22 @@ class RegistryStage:
         fye = self.profile.fiscal_year_end
         fiscal = lambda end, months: fiscal_label(end, fye, annual=months == 12)  # noqa: E731
         source = PipelineSource(self.source, self.archive)
-        flow = RegistryFlow(self.control, company_id, log=self.log, job=f"registry:{self.symbol}", fiscal_year_end=fye)
+        proposer = None if no_ai else getattr(self, "_identity_proposer", None)
+        verifier = None if no_ai else getattr(self, "_identity_verifier", None)
+        flow = RegistryFlow(self.control, company_id, log=self.log, job=f"registry:{self.symbol}", fiscal_year_end=fye,
+                            proposer=proposer, verifier=verifier, no_ai=no_ai)
         out, history = [], []
-        for ref in sorted(reports, key=lambda r: r.filed):
-            # The automated path's report refs carry no period (the XBRL reading recorded it on the filing); the owner
-            # path's carry the filing's own period of report.
+        all_docs = sorted([*(reports or ()), *(releases or ())], key=lambda r: (r.filed, r.accession))
+        for ref in all_docs:
+            # The automated path's report refs carry no period (the XBRL reading records it on the filing); the owner
+            # path's and release refs carry the filing's own period of report.
             period_end = ref.period_end or _recorded_period(self.filings.get(ref.accession)) or _reported_period(ref)
             if period_end is None or not ref.source_url:
                 self.log(f"{self.symbol}: registry flow {ref.accession}: no period or document, not read")
                 continue
             name = ref.source_url.rsplit("/", 1)[-1]
-            document = FilingDocument(source, company_id, str(self.profile.cik), ref.accession, name, ref.form, ref.form,
+            doc_kind = "earnings_release" if getattr(ref, "role", "") == "earnings_release" else ref.form
+            document = FilingDocument(source, company_id, str(self.profile.cik), ref.accession, name, ref.form, doc_kind,
                                       period_end, accepted_at(ref), fiscal, self.archive, source_ref=ref)
             try:
                 out.append(flow.process(document, history=history[-1:]).record())

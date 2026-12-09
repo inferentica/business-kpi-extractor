@@ -51,8 +51,17 @@ from ..ops.publication import operation_id, publish_payload
 from ..ops.slots import SlotBook
 from ..registry.requests import Quote
 from ..registry.view import RegistryView
+from .feature_gates import read_feature_gates
 from .publish import EvidencedReading, outcomes_of, publish_enabled, publish_readings
 from .registry_backfill import MultiPeriod
+from .registry_identity import (
+    IdentityDecisionInput,
+    build_runtime_identity_inputs,
+    discover_self_expanding,
+    durable_discovery_candidates,
+    evaluate_identity_decision,
+    merge_identity_sections,
+)
 
 PATH = "registry_mapping"
 _MONTHS = {"quarter": 3, "year": 12, "half": 6, "nine_months": 9}
@@ -93,6 +102,9 @@ class FlowReport:
     backfilled: list[dict] = field(default_factory=list)         # newly disclosed periods of a known series
     problems: list[str] = field(default_factory=list)
     reevaluated: list[str] = field(default_factory=list)
+    identity_decisions: list[dict] = field(default_factory=list)
+    self_expanding: dict = field(default_factory=dict)
+    placement_holds: list[dict] = field(default_factory=list)
     model_calls: int = 0
     control_calls: list[str] = field(default_factory=list)
 
@@ -105,12 +117,14 @@ class RegistryFlow(MultiPeriod):
     `currency` the company's reporting currency."""
 
     def __init__(self, control, company_id: str, *, currency: str = "USD", log=print, env=None, job: str = "registry",
-                 fiscal_year_end: str | None = None):
+                 fiscal_year_end: str | None = None, proposer=None, verifier=None, no_ai: bool = False):
         if not registry_flow_enabled(env):
             raise RegistryPathDisabled(f"the registry flow is a local development path: set {DEV_FLAG}=1 and "
                                        "L5_PUBLISH_ENABLED")
+        self.gates = read_feature_gates(env, no_ai=no_ai)
         self.control, self.company_id, self.currency, self.log, self.job = control, company_id, currency, log, job
         self.fiscal_year_end = fiscal_year_end
+        self.proposer, self.verifier = proposer, verifier
 
     # --- 2. the registry, from the backend ---------------------------------------------------------------------------
     def load(self) -> tuple[RegistryView, SlotBook]:
@@ -150,12 +164,60 @@ class RegistryFlow(MultiPeriod):
                 report.publications.append({"what": "refresh", "status": result.get("status"), "outcome": answer.get("outcome"),
                                             "events": len(answer.get("events") or []), "reason": result.get("reason")})
         # 5-12. Identity, establishment, backfill, publication and mapping persistence of what discovery found.
+        refreshed_series = {tuple(item["series"].split(".", 1)) for item in report.refreshed if "." in item.get("series", "")}
+        report.self_expanding = discover_self_expanding(view, outcome, document=document, refreshed_series=refreshed_series)
         if outcome.discoveries:
             self.establish(view, book, document, outcome, history, companions, year, period, report)
         report.reevaluated = [d.candidate_id for d in reevaluate(view, outcome.discoveries)]
         report.control_calls = list(getattr(self.control, "calls", []))[calls_before:]
         report.model_calls = sum(1 for call in report.control_calls if call in ("ai", "ocr"))
         return report
+
+    def resolve_identity(self, item: IdentityDecisionInput, *, view: RegistryView | None = None,
+                         proposal_id: str | None = None, strict: bool = True, publish: bool = True) -> dict:
+        """Shared identity decision path (P4-07): source/temporal context -> decide() -> validation v2.2 ->
+        explicit authority -> request_sections() -> optional L5 publication."""
+        active_view = view if view is not None else self.load()[0]
+        outcome = evaluate_identity_decision(
+            item,
+            gates=self.gates,
+            company_id=self.company_id,
+            view=active_view,
+            proposer=self.proposer,
+            verifier=self.verifier,
+            proposal_id=proposal_id,
+            strict=strict,
+        )
+        publication: dict | None = None
+        if publish and outcome.request and any(
+            outcome.request.get(k) for k in ("relationships", "candidates", "series_links")
+        ):
+            request = dict(outcome.request)
+            request["operation_id"] = operation_id(
+                self.control.run_id or "",
+                f"{self.job}:identity",
+                item.effective_from.get("fiscal_year", "") if item.effective_from else "",
+                json.dumps(request, sort_keys=True, default=str),
+            )
+            try:
+                answer = self.control.call("publish", **publish_payload(request))
+                result = answer.get("result") or {}
+                publication = {"status": "sent", "outcome": result.get("outcome"), "result": result}
+            except ControlError as error:
+                publication = {"status": "refused", "reason": str(error)[:600]}
+        return {
+            "outcome": outcome.assisted.resolution.outcome,
+            "type": outcome.assisted.resolution.type,
+            "path": outcome.assisted.path,
+            "effective_cutoff": outcome.effective_cutoff,
+            "authority_held": outcome.authority_held,
+            "placement_held": outcome.placement_held,
+            "request": outcome.request,
+            "review_candidates": outcome.review_candidates,
+            "problems": outcome.problems,
+            "publication": publication,
+            "assisted": outcome.assisted,
+        }
 
     # --- 3. refresh -----------------------------------------------------------------------------------------------------
     def refresh(self, view: RegistryView, document, year, period, held_lines: dict, report: FlowReport) -> list:
@@ -245,16 +307,39 @@ class RegistryFlow(MultiPeriod):
         requests = []
         for structure, discoveries in sorted(by_structure.items()):
             establisher = Establisher(company, view, known, currency=self.currency, basis_of=basis_of)
-            relationships, extra_quotes, extra_documents = self._relationships(establisher, discoveries, known, statements,
-                                                                               quotes, document, history, effective)
+            cand_rels, extra_quotes, extra_documents = self._relationships(establisher, discoveries, known, statements,
+                                                                           quotes, document, history, effective)
+            # B3-C1: route candidate relationships through the single shared identity decision & authority path
+            # (never letting _relationships() bypass strict decide() or QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH).
+            identity_inputs = build_runtime_identity_inputs(
+                company, view, cand_rels, document, history, companions,
+                effective_from=effective, fiscal_year_end=self.fiscal_year_end, basis_of=basis_of,
+            )
+            identity_outcomes = [
+                evaluate_identity_decision(
+                    item, gates=self.gates, company_id=company, view=view,
+                    proposer=self.proposer, verifier=self.verifier, strict=True,
+                )
+                for item in identity_inputs
+            ]
+            for id_out in identity_outcomes:
+                report.identity_decisions.append({
+                    "outcome": id_out.assisted.resolution.outcome,
+                    "type": id_out.assisted.resolution.type,
+                    "path": id_out.assisted.path,
+                    "authority_held": id_out.authority_held,
+                    "placement_held": id_out.placement_held,
+                    "problems": list(id_out.problems),
+                })
+                if id_out.placement_held:
+                    report.placement_holds.append({"problems": list(id_out.problems)})
             result = establisher.establish(discoveries, run_id=self.control.run_id or "", job=f"{self.job}:discover",
                                            filing=document.accession, documents=documents + extra_documents,
                                            quotes=[q for q in quotes if q.reopened] + extra_quotes,
-                                           definition_quotes=definition_quotes, relationships=relationships,
+                                           definition_quotes=definition_quotes, relationships=[],
                                            filing_currencies={document.accession: self.currency}, structure=structure,
                                            effective_from=effective)
             report.problems += result.problems
-            report.relationships += [{"type": r["type"], "from": r["from_series"], "to": r["to_series"]} for r in relationships]
             for plan in result.plans:
                 d = plan.discovery
                 report.discovered.append({"kind": d.kind, "label": d.label, "group": d.group_key, "state": plan.state,
@@ -262,16 +347,34 @@ class RegistryFlow(MultiPeriod):
                                           "measure": d.measure, "candidate_id": d.candidate_id,
                                           "readings": [{"fiscal_year": r.fiscal_year, "fiscal_period": r.fiscal_period,
                                                         "value": str(r.value)} for r in d.readings]})
-            if result.request is None:
+            request = dict(result.request) if result.request is not None else {}
+            for idx, id_out in enumerate(identity_outcomes, start=1):
+                if id_out.request:
+                    request = merge_identity_sections(request, id_out.request, prefix=f"id{idx}")
+                    report.relationships += [
+                        {"type": r["type"], "from": r.get("from_series") or [], "to": r.get("to_series") or []}
+                        for r in id_out.request.get("relationships") or ()
+                    ]
+            if not request:
                 continue
-            request = dict(result.request)
-            mappings = self._candidate_mappings(result, document, report)
+            mappings = self._candidate_mappings(result, document, report) if result.request is not None else []
             if mappings:
                 request["source_mappings"] = [record.section() for record in mappings]
             requests.append(request)
+        # B3-C1 §4.5: persist durable discovery candidates even when existing mappings refreshed cleanly.
+        doc_ref = getattr(getattr(document, "registration", None), "document_ref", None)
+        disc_cands = durable_discovery_candidates(company, report.self_expanding, document_ref=doc_ref)
+        if disc_cands:
+            if requests:
+                requests[0]["candidates"] = list(requests[0].get("candidates") or []) + disc_cands
+            else:
+                cand_req: dict = {"candidates": disc_cands}
+                if getattr(document, "registration", None) is not None:
+                    cand_req["source_documents"] = [document.registration.payload()]
+                requests.append(cand_req)
         for request in requests:
             self._continuity(request, book, report)
-            if not any(request.get(name) for name in ("observations", "candidates", "metrics", "source_mappings")):
+            if not any(request.get(name) for name in ("observations", "candidates", "metrics", "source_mappings", "relationships")):
                 continue
             request["operation_id"] = operation_id(self.control.run_id or "", self.job, document.accession,
                                                    json.dumps(request, sort_keys=True, default=str))

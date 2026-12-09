@@ -96,20 +96,23 @@ def _context(subject: SubjectRelationship) -> dict:
 def request_sections(resolution: Resolution, company_id: str, old_series: list[tuple[str, str]],
                      new_series: list[tuple[str, str]], documents: list[dict], document_refs: dict[str, str],
                      effective_from: dict | None = None, metric_key: str | None = None, known_from: str | None = None,
-                     subject_refs: dict[str, dict] | None = None) -> dict:
+                     subject_refs: dict[str, dict] | None = None, context: dict | None = None,
+                     analytical_placement: dict | None = None) -> dict:
     """The registry sections for one resolution (with `source_documents` and `decision_evidence`): the question's own
     relationship first, then the relationships of the transition's other subjects the caller names (`subject_refs`)."""
     if resolution.outcome == ESTABLISHED:
         return {}          # the registry already carries the identity: nothing new is decided
     quotes = quotes_of(resolution, company_id, document_refs)
     tokens = [q.token for q in quotes]
-    others, other_quotes, context = subject_sections(resolution, company_id, document_refs, subject_refs or {},
-                                                     effective_from, known_from, start=len(resolution.quotes) + 1)
+    others, other_quotes, other_context = subject_sections(resolution, company_id, document_refs, subject_refs or {},
+                                                           effective_from, known_from, start=len(resolution.quotes) + 1)
     decision = {"method": resolution.method, "rationale": resolution.rationale}
     if resolution.subject:
         decision["subject"] = dict(resolution.subject)
-    if context:
-        decision["subjects"] = context
+    if other_context:
+        decision["subjects"] = other_context
+    if analytical_placement:
+        decision["analytical_placement"] = dict(analytical_placement)
     for name in ("conflicting", "missing", "questions"):
         if getattr(resolution, name):
             decision[name] = list(getattr(resolution, name))
@@ -120,13 +123,14 @@ def request_sections(resolution: Resolution, company_id: str, old_series: list[t
         type_ = resolution.type
         record = build.relationship(company_id, type_, [] if type_ == "NEW" else old_series,
                                     [] if type_ == "DISCONTINUED" else new_series, tokens, effective_from=effective_from,
-                                    decided_by=resolution.decided_by or build.DECIDER, decision=decision)
+                                    decided_by=resolution.decided_by or build.DECIDER, decision=decision,
+                                    context=context)
         if known_from:
             record["known_from"] = known_from
         request["relationships"] = [record] + others
     else:
         record = build.relationship(company_id, "UNCERTAIN", old_series, new_series, tokens, effective_from=effective_from,
-                                    decision=decision)
+                                    decision=decision, context=context)
         request["relationships"] = [record] + others
         signature = {"group_key": new_series[0][0], "kpi_key": new_series[0][1],
                      "predecessors": [{"group_key": g, "kpi_key": k} for g, k in old_series]}
