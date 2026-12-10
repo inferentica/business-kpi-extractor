@@ -184,3 +184,10 @@ def test_a_leap_day_period_moves_to_the_28th():
     table = Table("T", "", [["", "Three months ended", ""], ["", "2028", "2027"], ["Revenue", "10", "9"]])
     table.period_end = date(2028, 2, 29)
     assert [days for days, _, _ in _columns(table).values()] == [[date(2028, 2, 29)], [date(2027, 2, 28)]]
+
+
+def test_a_cell_the_owner_reader_found_records_its_printed_text():
+    revenue = TableSource(anchor="electric sales and deliveries", row="Residential/Religious", column_header="Revenues in Millions", scale=1e6)
+    found = resolve_table(_doc(CE_SALES), revenue, date(2026, 9, 30), "quarter")
+    assert found.status == ONE
+    assert found.locator["value_text"] == "$1,806" and found.locator["row_label"] == "Residential/Religious"
