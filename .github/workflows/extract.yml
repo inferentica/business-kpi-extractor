@@ -1,4 +1,6 @@
 name: Extract
+# Named after Quotiva's run id so a run that ends before it reports in (a failed test gate) can still be found.
+run-name: Extract ${{ inputs.run_id }}
 
 # Started by TradeTracker's Supabase project: a daily cron for every tracked company, and the Refresh button for one.
 # The runner signs in to the control plane with GitHub OIDC; it holds no secrets.
