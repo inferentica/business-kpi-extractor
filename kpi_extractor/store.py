@@ -9,6 +9,7 @@ from datetime import date
 from types import MappingProxyType
 
 from .ai import KpiSpec
+from .quality.checks import parts_over_total
 from .quality.reasons import REREAD_NOTE, SCALE_BY_ROUNDING, has, without
 from .quality.stated import stated_in_filing
 from .sources import accepts_url
@@ -78,6 +79,9 @@ class CompanyStore:
         self.owner_rejected: list[dict] = []
         # Each listed KPI's reported periods (group key, KPI key) -> (since, until): a figure outside them is not kept.
         self.windows: dict[tuple[str, str], tuple[str | None, str | None]] = {}
+        # Each listed breakdown (group key) -> (its total line's key, {(group key, KPI key): parent}): a new figure whose
+        # period's served lines then overshoot their total is held (`_hold_overlaps`).
+        self.breakdowns: dict[str, tuple[str | None, dict[tuple[str, str], str]]] = {}
         self._loaded: dict[tuple, MappingProxyType] = {}
         # What the control plane holds for each row, as last loaded or sent; and, while held, the rows written since.
         self._remote: dict[tuple, MappingProxyType] = {}
@@ -312,9 +316,50 @@ class CompanyStore:
         since, until = window
         return KpiSpec.model_construct(since=since, until=until).reported_at(value["period_end"])
 
+    def _hold_overlaps(self, values: list[dict]) -> list[dict]:
+        """New breakdown figures that would be served beside lines of another basis are held, whichever step wrote them
+        (a release's reading, a year-ago column, a learned table layout, a list audit's new key): the period's served lines
+        with them would overshoot the total they were read against (quality/checks.py `parts_over_total`). Adobe's Q4
+        FY2026 release printed its customer groups on the old basis and on the next year's; the five lines stored together
+        made the table twice its total (2026-12-10). Figures already served and the owner's are left as they are."""
+        def period(v):
+            return (v.get("group_key"), v.get("fiscal_year"), v.get("fiscal_period"))
+        new = {value_key(v): v for v in values if v.get("validation_status") == "verified" and v.get("value") is not None
+               and v.get("group_kind") == "revenue_breakdown" and v.get("group_key") in self.breakdowns
+               and not v.get("owner_decision") and not (self._values.get(value_key(v)) or {}).get("owner_decision")}
+        touched = {period(v) for v in new.values()}
+        if not touched:
+            return values
+        rows: dict[tuple, dict] = {}
+        for v in [*self._values.values(), *values]:
+            if period(v) in touched:
+                rows.setdefault(period(v), {})[value_key(v)] = v
+        held: dict[tuple, dict] = {}
+        for key, by_key in rows.items():
+            served = [v for v in by_key.values() if v.get("validation_status") == "verified" and v.get("value") is not None]
+            total_key, parents = self.breakdowns[key[0]]
+            mine = [v for v in served if value_key(v) in new]
+            totals = {float(t) for v in mine if isinstance(t := (v.get("locator") or {}).get("total"), (int, float)) and t}
+            totals = totals or {float(v["value"]) for v in served if v.get("kpi_key") == total_key}
+            for total in sorted(totals):
+                # The lines read against this total (or against none): a line's stored total can be its parent's, a
+                # subtotal (JPMorgan's noninterest revenue lines), whose lines are not this total's parts.
+                under = [v for v in served if not isinstance(t := (v.get("locator") or {}).get("total"), (int, float))
+                         or abs(t - total) <= 0.01 * abs(total)]
+                if (error := parts_over_total(under, total, parents, total_key)) is not None:
+                    note = f"parts differ from the total by {error:.1%}"
+                    held.update({value_key(v): {**v, "validation_status": "needs_review",
+                                                "notes": [*(v.get("notes") or []), note]} for v in mine})
+                    break
+        if held:
+            self.log(f"{self.symbol}: {len(held)} new breakdown figures held: with the lines already served their "
+                     "period overshoots its total")
+        return [held.get(value_key(v), v) for v in values]
+
     def _send(self, *, filings: list[dict] | None = None, values: list | None = None) -> None:
         # Stored rows are read-only, so a step may hand one back as it is: it goes out as a plain record.
         values = list({value_key(value): dict(value) for value in values or []}.values())  # one row per key per write
+        values = self._hold_overlaps(values)
         # The owner's mark is the control plane's to keep: it clears it itself when a row may change.
         values = [{key: item for key, item in value.items() if key != "owner_decision"} for value in values]
         # A note once: a check that settles a part each run, which the whole breakdown then holds back, added its note

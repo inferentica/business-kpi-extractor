@@ -22,12 +22,8 @@ from edgar.settings import get_identity
 
 from .archive import FILING_LIST_AGE, exhibits_from_record, exhibits_record, filing_folder, xbrl_from_parts, xbrl_parts
 from .base import CompanyProfile, FilingRef, SourceCompany
-from .shared_sec import (
-    SharedSecError,
-    require_direct_sec_allowed,
-    shared_sec_client_from_env,
-    shared_sec_configured,
-)
+from .nonroutine import recast_filings
+from .shared_sec import SharedSecError, require_direct_sec_allowed, shared_sec_client_from_env, shared_sec_configured
 from ..domain.fiscal import nominal_quarter_end_before
 
 PERIODIC_FORMS = ("10-Q", "10-K", "20-F", "40-F")
@@ -550,6 +546,11 @@ class SecSource:
     def earnings_releases(self, company: SourceCompany, since: date, archive=None, passed: list[FilingRef] | None = None,
                           known_urls: dict[str, str] | None = None) -> list[FilingRef]:
         return earnings_releases(company.handle, company.profile, since, archive, passed, known_urls)
+
+    def recast_disclosures(self, company: SourceCompany, since: date, archive=None) -> list[FilingRef]:
+        """8-K Item 7.01/8.01 filings since `since` whose exhibits recast reported history (sources/nonroutine.py)."""
+        listed = _with_retries(lambda: company.handle.get_filings(form="8-K", filing_date=f"{since.isoformat()}:"))
+        return recast_filings(listed, lambda filing: _archived_exhibits(filing, archive), exhibit_html)
 
     def prospectus(self, company: SourceCompany, first_report: date | None) -> FilingRef | None:
         return ipo_prospectus(company.handle, first_report)
