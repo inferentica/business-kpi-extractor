@@ -70,6 +70,9 @@ SCALE_BY_ROUNDING = "its scale as the filing states it rounded:"
 EXPLAINED_UNPROVEN = "its change was explained by the AI; its filing does not state it"
 UNNAMED_XBRL = "it equals no XBRL line that names it"
 SIZE_HOLD_LIFTED = "held only for how far it moved or its size, which holds no figure now"
+# A figure a step would continue under its series' key while the owner's decision keeps it under the old one: both rows
+# served would count it twice (Nvidia's Other Americas, 2026-12-10), so the new one waits for the owner.
+OWNER_KEPT_KEY = "the owner keeps this figure under another key in this period:"
 
 _REASONS = (
     # The figure's own holds.
@@ -96,6 +99,7 @@ _REASONS = (
     Reason("explained_unproven", HOLD, EXPLAINED_UNPROVEN),
     Reason("unnamed_xbrl", HOLD, UNNAMED_XBRL),
     Reason("labels_contradicted", HOLD, LABELS_CONTRADICTED),
+    Reason("owner_kept_key", HOLD, OWNER_KEPT_KEY, "start"),
     # Holds a row has from its group.
     Reason("parts_differ", GROUP, "parts differ from the total by", "start"),
     Reason("lines_differ", GROUP, "lines differ from ", "start"),

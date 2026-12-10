@@ -11,7 +11,7 @@ from ..readers.release_breakdowns import line_key
 from ..sources.base import FilingRef
 from ..readers.segment_income import GROUP_KEY as INCOME_GROUP
 from ..store import FilingReading
-from .shared import AI_GROUP_PREFIX, _DONE
+from .shared import AI_GROUP_PREFIX, _DONE, continued
 
 _PROSPECTUS_READER = "prospectus reader 2"  # 2: segment income too
 
@@ -46,7 +46,34 @@ class ListingHistory:
 
     def _year_ago_quarters(self) -> list[dict]:
         """A company's first reports give each breakdown's year-ago quarter (SpaceX's Q2 2026 10-Q, Q2 2025): kept when
-        every line has one and they add up to the year-ago total, for a quarter the company never reported."""
+        every line has one and they add up to the year-ago total, for a quarter the company never reported.
+
+        A year none of whose quarters is held is opened only whole: with the year-ago quarter of every quarter the year
+        after holds. A quarter's year-ago column is optional metadata (a hand-filled quarter does not carry it), so one
+        quarter alone of a year the company reported in full was only the edge of the history read, not its first
+        reports: Nvidia's FY2016 Q1 came back beside a FY2017 whose Q2 and Q3 were filled by hand, leaving a year with
+        three quarters missing (2026-12-10)."""
+        records = self._year_ago_candidates()
+        held_quarters = {(v["group_key"], v["fiscal_year"]) for v in self.values.values()
+                         if v["validation_status"] != "rejected" and v["fiscal_period"] != "FY"}
+        reported: dict[tuple[str, str], set[str]] = {}
+        for v in self.values.values():
+            if v["method"] == "xbrl" and v["validation_status"] == "verified" and v["fiscal_period"] in ("Q1", "Q2", "Q3"):
+                reported.setdefault((v["group_key"], v["fiscal_year"]), set()).add(v["fiscal_period"])
+        found: dict[tuple[str, str], set[str]] = {}
+        for record in records:
+            found.setdefault((record["group_key"], record["fiscal_year"]), set()).add(record["fiscal_period"])
+        partial = {(group, year) for (group, year), periods in found.items() if (group, year) not in held_quarters
+                   and not reported.get((group, str(int(year) + 1)), set()) <= periods}
+        if partial:
+            self.log(f"{self.symbol}: year-ago quarters not added for {sorted(partial)}: the years after hold quarters "
+                     "without them, so the year would be partial")
+        records = [r for r in records if r["fiscal_period"] == "FY" or (r["group_key"], r["fiscal_year"]) not in partial]
+        if records:
+            self.log(f"{self.symbol}: {len(records)} year-ago values from the first reports' comparatives")
+        return records
+
+    def _year_ago_candidates(self) -> list[dict]:
         records: list[dict] = []
         by_quarter: dict[tuple[str, str, str], list[dict]] = {}
         for value in self.values.values():
@@ -70,8 +97,6 @@ class ListingHistory:
                                 "notes": [f"the year-ago figure in the report for {period} {year}"],
                                 "locator": {"total": total, "member": (line.get("locator") or {}).get("member"), "year_ago": True,
                                             **({"line": True} if (line.get("locator") or {}).get("line") else {})}})
-        if records:
-            self.log(f"{self.symbol}: {len(records)} year-ago values from the first reports' comparatives")
         return records
 
     def _read_prospectus_breakdowns(self, ref: FilingRef) -> tuple[FilingReading | None, dict[tuple[str, str], str]]:
@@ -166,9 +191,9 @@ class ListingHistory:
                     (v["fiscal_year"], v["fiscal_period"]) for v in current}:
                 continue
             for value in before:
-                records.append({**value, "kpi_key": new, "kpi_label": current[0]["kpi_label"],
-                                "notes": [*(value.get("notes") or []), f"named {value['kpi_label']} then"]})
-                records.append({**value, "validation_status": "rejected", "notes": [f"continued as {current[0]['kpi_label']}"]})
+                records += continued(value, {**value, "kpi_key": new, "kpi_label": current[0]["kpi_label"],
+                                             "notes": [*(value.get("notes") or []), f"named {value['kpi_label']} then"]},
+                                     current[0]["kpi_label"])
         if records:
             self.log(f"{self.symbol}: {len(records) // 2} values joined to the line they were renamed to")
         return records
