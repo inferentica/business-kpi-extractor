@@ -514,7 +514,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 near = min(dates, key=lambda day: abs((day - end).days), default=None)
                 cells.append((round(amount * source.scale * source.sign, 2), {
                     "table": table.id, "row": row, "col": col, "row_label": row_label(table.rows[row][0]),
-                    "header": header[:200], "context": clean(table.context[-120:]),
+                    "header": header[:200], "context": clean(table.context[-120:]), **table.printed(row, col),
                     **({"column_date": near.isoformat()} if near else {})}))
     if scales and not cells:
         return Found(NONE, reason=f"the table now declares a scale of {sorted(scales)[0]:g}, the mapping {source.scale:g}",

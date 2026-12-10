@@ -80,6 +80,12 @@ class Table:
             return self.rows[row][col] or None
         return None
 
+    def printed(self, row: int, col: int) -> dict:
+        """What a reading's locator records of the cell it read: its text as printed (`value_text`, as a quoted reading's
+        is), so a link to the filing can find the figure; empty when the cell has no text."""
+        text = clean(self.cell(row, col) or "")[:80]
+        return {"value_text": text} if text else {}
+
     def declared_scale(self) -> float | None:
         """The multiplier a table's header or caption declares for its amounts (rules.scale.table_scale_words)."""
         from ..rules.scale import table_scale_words
