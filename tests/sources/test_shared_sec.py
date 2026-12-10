@@ -502,3 +502,119 @@ def test_statements_predecessors_and_symbol_cik_map_fail_closed(monkeypatch):
     profile, company = sec.company_profile("DOV")
     assert profile.symbol == "DOV"
     assert company is entity
+
+
+# 10. Production-shaped runs: the Extract workflow's shared-only SEC routing, described explicitly (offline, dummy values)
+def _production_env(monkeypatch):
+    monkeypatch.setenv("QUOTIVA_SHARED_SEC_URL", "https://shared-sec.invalid")
+    monkeypatch.setenv("QUOTIVA_SHARED_SEC_GRANT_ID", "grant-dummy")
+    monkeypatch.setenv("QUOTIVA_SEC_MODE", "shared_only")
+    monkeypatch.setenv("QUOTIVA_DISABLE_DIRECT_SEC", "1")
+    monkeypatch.setenv("SEC_HISTORICAL_SECRET", "secret-dummy")
+    monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "cf-id-dummy")
+    monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "cf-secret-dummy")
+
+
+def test_client_is_built_from_the_workflow_environment(monkeypatch):
+    _production_env(monkeypatch)
+    config = shared_sec.shared_sec_client_from_env().config
+    assert (config.base_url, config.grant_id, config.secret) == ("https://shared-sec.invalid", "grant-dummy", "secret-dummy")
+    assert (config.caller, config.purpose) == ("core", "extractor")
+    assert (config.cf_access_client_id, config.cf_access_client_secret) == ("cf-id-dummy", "cf-secret-dummy")
+    assert config.auth_headers()["CF-Access-Client-Id"] == "cf-id-dummy"
+    assert "secret-dummy" not in repr(config)
+
+
+def test_no_client_without_a_shared_sec_url(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.delenv("QUOTIVA_SHARED_SEC_URL")
+    assert shared_sec.shared_sec_client_from_env() is None
+
+
+@pytest.mark.parametrize("missing,message", [
+    ("QUOTIVA_SHARED_SEC_GRANT_ID", "GRANT_ID"), ("SEC_HISTORICAL_SECRET", "SEC_HISTORICAL_SECRET"),
+])
+def test_incomplete_shared_config_fails_at_init_not_at_first_request(monkeypatch, missing, message):
+    _production_env(monkeypatch)
+    monkeypatch.setenv(missing, "  ")
+    with pytest.raises(SharedSecAccessError, match=message):
+        shared_sec.shared_sec_client_from_env()
+    monkeypatch.delenv(missing)
+    with pytest.raises(SharedSecAccessError, match=message):
+        shared_sec.shared_sec_client_from_env()
+
+
+def test_half_set_cloudflare_access_fails_at_init(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.delenv("CF_ACCESS_CLIENT_SECRET")
+    with pytest.raises(SharedSecAccessError, match="CF_ACCESS"):
+        shared_sec.shared_sec_client_from_env()
+
+
+@pytest.mark.parametrize("env", [
+    {"QUOTIVA_DISABLE_DIRECT_SEC": "1"}, {"QUOTIVA_SEC_MODE": "shared_only"},
+    {"QUOTIVA_SHARED_SEC_URL": "https://shared-sec.invalid"},
+])
+def test_direct_sec_is_blocked_by_each_routing_setting(env):
+    with pytest.raises(DirectSecBlockedError):
+        shared_sec.require_direct_sec_allowed("test", env=env)
+    assert shared_sec.require_direct_sec_allowed("test", env={}) is None
+
+
+def test_unreachable_shared_service_is_an_error_and_never_falls_back_to_direct_sec(monkeypatch):
+    _production_env(monkeypatch)
+    filing = _filing()
+    _forbid_direct_sec(monkeypatch, filing)
+
+    def unreachable(*args, **kwargs):
+        raise shared_sec.httpx.ConnectError("no route")
+
+    monkeypatch.setattr(shared_sec.httpx, "request", unreachable)
+    with pytest.raises(SharedSecUnavailableError):
+        archive_backfill.hold_submission(filing, archive_backfill.Pacer(100, sleep=lambda *_: None), _archive(monkeypatch, {}))
+    assert filing._sgml is None
+
+
+class _BareFiling:
+    """A filing as the archive backfill's tests and other callers build it: accession and form, no CIK."""
+
+    def __init__(self):
+        self.accession_no, self.form, self._sgml = ACCESSION, "10-K", None
+
+
+def test_hold_submission_takes_the_filer_cik_from_its_caller(monkeypatch):
+    _production_env(monkeypatch)
+    sent = []
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        sent.append(req)
+        return _acquire_ok(SUBMISSION.encode(), "k") if req.method == "POST" else _object_response(SUBMISSION.encode(), "k")
+
+    monkeypatch.setattr(shared_sec, "_default_transport", transport)
+    held = []
+    monkeypatch.setattr(sec, "_hold_submission", lambda filing, text: held.append(text))
+    archive_backfill.hold_submission(_BareFiling(), archive_backfill.Pacer(100, sleep=lambda *_: None), cik=CIK)
+    assert json.loads(sent[0].body)["cik"] == str(CIK) and f"cik={CIK}" in sent[1].url and held == [SUBMISSION]
+
+
+def test_hold_submission_without_any_cik_is_a_clear_error_and_asks_no_one(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.setattr(shared_sec, "_default_transport", lambda req: pytest.fail("No request without a filer"))
+    with pytest.raises(SharedSecError, match="CIK"):
+        archive_backfill.hold_submission(_BareFiling(), archive_backfill.Pacer(100, sleep=lambda *_: None))
+
+
+def test_a_shared_answer_that_does_not_name_the_accession_is_rejected_and_nothing_is_held(monkeypatch):
+    _production_env(monkeypatch)
+    page = b"<html>Request Rate Threshold Exceeded</html>"
+    monkeypatch.setattr(
+        shared_sec, "_default_transport",
+        lambda req: _acquire_ok(page, "k") if req.method == "POST" else _object_response(page, "k"),
+    )
+    held = []
+    monkeypatch.setattr(sec, "_hold_submission", lambda filing, text: held.append(text))
+    filing = _filing()
+    _forbid_direct_sec(monkeypatch, filing)
+    with pytest.raises(archive_backfill.SECHTMLResponseError):
+        archive_backfill.hold_submission(filing, archive_backfill.Pacer(100, sleep=lambda *_: None))
+    assert held == [] and filing._sgml is None
