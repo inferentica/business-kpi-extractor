@@ -8,21 +8,20 @@ that already exist; every existing period stays as the owner left it. So, for ea
   differently becomes a hand-reading entry. A line with no figure in it yet is filled by code like any new period, but
   only when its figure is verified (one figure, its table tied); a held one goes to the hand pass instead (owner,
   2026-12-01: a release read by hand must not keep its report's figures out, Walmart's and Rubrik's Q3 FY2027).
-- Each line is read only from its stored source (owner/sources.py), by code; no AI is ever called. A line without a
-  source, or one only a person can read (a figure in prose), goes to the hand-reading queue.
-- A figure is verified only when its source gives exactly one figure and its breakdown adds up to its total; otherwise it
-  is held with the reason. A basis change (a new member, a mapped line missing from a breakdown, parts that no longer
-  add up, the table gone or rescaled) builds nothing for that table: it goes to the hand pass. A release total that holds
-  rows no line stores ties with them added (owner/remainder.py); one of them missing or ambiguous is such a change.
+- Each line is read only from its stored source (owner/sources.py), by code, never by AI; a line without a source, or
+  one only a person can read (a figure in prose), goes to the hand-reading queue.
+- A figure is verified only when its source gives one figure and its breakdown adds up to its total; else it is held
+  with the reason. A basis change (a new member, a breakdown line missing, parts no longer adding up, the table gone or
+  rescaled, a year-ago column restating a stored figure: owner/restated.py) builds nothing for that table: it goes to
+  the hand pass. A release total holding rows no line stores ties with them added (owner/remainder.py); one missing is a change.
 - A line missing from the filing is flagged, never marked N/A. Only the newest period's release figures may be replaced,
   by its 10-Q/10-K where the two differ, with a note.
 - A 10-K adds the year's FY rows and Q4 = FY less the Q3 report's nine months; a balance (backlog) is read at year end.
 - A foreign filer's interim 6-K report is its quarter's report (a line's `interim` source, else its `report`), and
   its Q3 one gives Q4's nine months. A line read only from a report waits for it only where one will come (a 10-Q
   after its 8-K, a 20-F after the fourth quarter's 6-K, a filer's interim 6-K report); otherwise it is read by hand.
-- A half-year line (its stored sub-annual rows are H1/H2: BHP) is never read for a quarter. Its half-year report (a 6-K
-  without XBRL) queues H1 by hand; its annual report adds FY from the line's source and H2 = FY less the stored H1, or,
-  with no H1 stored, queues H2 by hand.
+- A half-year line (stored sub-annual rows H1/H2: BHP) is never read for a quarter. Its half-year report (a 6-K without
+  XBRL) queues H1 by hand; its annual report adds FY from its source and H2 = FY less the stored H1 (none: H2 by hand).
 - Each figure is checked against its line before it stands (owner/validate.py): a stored source whose row is a per-share
   figure or share count, of another unit, named for another line, read at a scale the table does not state, or giving a
   dash, is held with the reason; so is a line reading the very cell another line reads in the same filing (SNOW's two
@@ -47,6 +46,7 @@ from .year_rows import YearRows
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
                       Reading, _Docs, _day, differs, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
+from .restated import RestatedComparatives
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, OwnerSources, TableSource, TextSource, XbrlSource, parse_sources
 from .text_source import enabled_text, read_text, text_hand_reason, text_problems, text_readings
@@ -89,7 +89,7 @@ class OwnerLine:
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, ReadEvidence):
+class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, PrintedFourths, YearRows, ReadEvidence):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
@@ -456,7 +456,7 @@ class OwnerRefresh(HalfYears, Reprints, GroupTotals, PrintedFourths, YearRows, R
         if breakdown:
             basis += [f"{key} is missing from the filing ({missing[key][0]})" for key in members
                       if key in missing and not missing[key][1]]
-        if basis:
+        if basis := basis + self._restated(period, members, chosen, duration):  # a restated year-ago column
             if not readonly or any(key not in existing for key in members):
                 hand(group, "", "basis", f"basis change, nothing built for {group} in {period.label}: " + "; ".join(basis))
             return
