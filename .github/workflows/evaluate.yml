@@ -218,13 +218,6 @@ jobs:
     env:
       BUSINESS_KPI_WORKFLOW_URL: ${{ vars.BUSINESS_KPI_WORKFLOW_URL || 'https://uyctfctddoknjchvtmyy.supabase.co/functions/v1/business-kpi-workflow' }}
       SEC_USER_AGENT: TradeTracker admin@inferentica.com
-      QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
-      QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
-      QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
-      QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
-      SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
-      CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-      CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v6
@@ -240,6 +233,14 @@ jobs:
       - name: Report or archive the filings owner-built companies cite
         # Inputs reach the command as environment variables, never as interpolated shell text.
         env:
+          # SEC routing and its secrets belong to this step only: the test gate above runs without them.
+          QUOTIVA_SHARED_SEC_URL: ${{ vars.QUOTIVA_SHARED_SEC_URL }}
+          QUOTIVA_SHARED_SEC_GRANT_ID: ${{ vars.QUOTIVA_SHARED_SEC_GRANT_ID }}
+          QUOTIVA_SEC_MODE: ${{ vars.QUOTIVA_SEC_MODE }}
+          QUOTIVA_DISABLE_DIRECT_SEC: ${{ vars.QUOTIVA_DISABLE_DIRECT_SEC }}
+          SEC_HISTORICAL_SECRET: ${{ secrets.SEC_HISTORICAL_SECRET }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           SYMBOLS: ${{ inputs.symbols }}
           WRITE: ${{ inputs.archive_write && '--write' || '' }}
         run: python -m kpi_extractor.ops.archive_backfill --symbols "$SYMBOLS" $WRITE
