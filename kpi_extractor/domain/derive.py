@@ -15,9 +15,15 @@ def balancing(key: str) -> bool:
     return "elimination" in key or "hedg" in key or "gainsloss" in key or key in ("unallocated", "reconcilingitems", "corporate")
 
 
-def derive_periods(values: list[dict]) -> list[dict]:
+def derive_periods(values: list[dict], set_aside: list[dict] = ()) -> list[dict]:
     """Q4 = FY − Q1 − Q2 − Q3 where the year is reported on its own (10-Ks, annual reports); FY = Q1 + … + Q4 for breakdowns read
-    from earnings releases. Only when every period lists the same KPIs, so a renamed segment never yields a bogus value."""
+    from earnings releases. Only when every period lists the same KPIs, so a renamed segment never yields a bogus value.
+    `set_aside`: rows the owner rejected for their own period, each with the accession it was read from (see
+    _set_aside_nine)."""
+    aside: dict[tuple[str, str], dict[str, dict]] = {}
+    for row in set_aside:
+        if row.get("method") == "xbrl" and row.get("fiscal_period") == "Q3" and row.get("source_accession"):
+            aside.setdefault((row["group_key"], row["fiscal_year"]), {})[row["kpi_key"]] = row
     by_group_year: dict[tuple[str, str], dict[str, dict[str, dict]]] = {}
     for value in values:
         # Only verified figures feed the arithmetic: a flagged partial reading (TSMC's release naming a few nodes beside
@@ -44,6 +50,9 @@ def derive_periods(values: list[dict]) -> list[dict]:
                 ways.append(lambda own=own: _combine_year_to_date(annual, *own))
             if restated_nine:
                 ways.append(lambda nine=restated_nine: _combine_year_to_date(annual, *nine))
+            if not own and not restated_nine and (kept := _set_aside_nine(annual, periods.get("Q3"),
+                                                                          aside.get((group, str(int(year) + 1))))):
+                ways.append(lambda nine=kept: _combine_year_to_date(annual, *nine))
             # Quarters from next year's reports (their year-ago columns) less the year as next year's 10-K restates it:
             # one basis throughout (Bank of America's 2018, read from its 2019 filings' comparatives).
             first = next(iter(annual))
@@ -89,7 +98,9 @@ def _kept(row: dict, inputs: list[dict] | None = None, how: str | None = None) -
     if inputs:
         kept["derived_as"] = how
         kept["derived_from"] = [{"period": f"{source.get('fiscal_year')} {source.get('fiscal_period')}",
-                                 "method": source.get("method"), "accession": source.get("source_accession")}
+                                 "method": source.get("method"), "accession": source.get("source_accession"),
+                                 # An input row the owner rejected for its own period: only its prior-year column is used.
+                                 **({"own_period_rejected": True} if source.get("own_period_rejected") else {})}
                                 for source in inputs]
     return kept or None
 
@@ -194,8 +205,35 @@ def _nine_months(annual: dict, third: dict | None, next_third: dict | None) -> t
         if total is not None and len(missing) == 1 and set(values) | set(missing) == set(annual):
             values = {**values, missing[0]: less(float(total), list(values.values()))}  # what the other rows leave over
         if total is not None and set(values) == set(annual):
-            return values, float(total), rows
+            return values, _same_scope(rows, values, float(total)), rows
     return None
+
+
+def _same_scope(rows: dict, nine: dict, total: float) -> float:
+    """The nine months' total on the group's own scope. Segment income is the business segments alone, its total their
+    own sum (readers/segment_income.py, since 2026-11-22), so its nine months add up the same way. A reading stored before
+    then kept the consolidated figure beside them (Nvidia's Q3 FY2018 10-Q: 2,137 against segments of 2,548), so FY less
+    the nine months failed to reconcile for that alone and Q4 flipped to the year less its rounded quarters (GPU 1,165,
+    then 1,166 on 2026-12-10)."""
+    if next(iter(rows.values())).get("group_key") == INCOME_GROUP and set(nine) == set(rows):
+        return sum(float(value) for value in nine.values())
+    return total
+
+
+def _set_aside_nine(annual: dict, third: dict | None, rejected: dict[str, dict] | None) -> tuple[dict, float, dict] | None:
+    """The year's nine months from next year's Q3 report when the owner rejected that report's rows for their own period
+    (Broadcom's four FY2018 segments, rejected when the 2019 recast became FY2018's stored basis): the report's prior-year
+    nine-month column is still the issuer's printed figure for this year, on this year's basis, so a Q4 worked out from it
+    stands (FY2017's was withdrawn as "inputs no longer available", 2026-12-10). Only when the same report's prior-year
+    quarter column is this year's stored Q3, line for line: the rejection was of the later period, not of the reading."""
+    if not rejected or not third or set(rejected) != set(third):
+        return None
+    if any(not isinstance(prior := (row.get("locator") or {}).get("prior"), (int, float))
+           or abs(float(prior) - float(third[key]["value"])) > max(abs(float(third[key]["value"])) * 1e-6, 0.5)
+           for key, row in rejected.items()):
+        return None
+    sources = {key: {**row, "validation_status": "verified", "own_period_rejected": True} for key, row in rejected.items()}
+    return _nine_months(annual, None, sources)
 
 
 def _later_year(annual: dict, next_year: dict | None) -> dict | None:

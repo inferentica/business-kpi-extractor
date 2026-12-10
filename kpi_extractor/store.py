@@ -155,6 +155,15 @@ class CompanyStore:
                 # A group not read this run keeps its rows (flagged, and so not served): they are why it is not read.
                 and value["group_key"].removeprefix(AI_GROUP_PREFIX) not in (unread_groups or set())
             ]
+            # A figure the filing gives rounded where the stored one is exact (Adobe's Q4 FY2025 customer group: the
+            # release's "$1.72 billion" beside 1,718 from the 10-K's year less its quarters) keeps the exact one: written
+            # here and refined again later in the run, each run left 1,718 → 1,720 → 1,718 in its history.
+            # (A figure fitted to its series' scale is left to reread_disagreements, which takes the filing's scale.)
+            kept = {value_key(value): value for value in earlier
+                    if value["validation_status"] == "verified" and not has(value.get("notes"), "rescaled")}
+            records = [record for record in records if not (
+                (stored := kept.get(value_key(record))) and record["validation_status"] != "rejected"
+                and rounding_of(record["value"], stored["value"]))]
         records = cell_copies(records, self.windows)
         filing = self._filing_record(reading, sum(1 for record in records if record["validation_status"] != "rejected"))
         self._send(filings=[filing], values=records)

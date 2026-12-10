@@ -125,3 +125,46 @@ def test_a_figure_held_for_anything_besides_its_size_keeps_its_hold():
     group = [value("a", 60.0, period="Q2", end="2024-06-30", notes=["changed 3.5x in a quarter"]),
              value("b", 30.0, period="Q2", end="2024-06-30", notes=["parts differ from the total by 5.0%"])]
     assert run([settled, shared, decided, *group])._outdated_flags() == []
+
+
+def test_a_derived_q4_is_not_withdrawn_when_the_owner_rejects_next_years_rows_on_a_new_basis():
+    # Broadcom, run of 2026-12-10: FY2017 Q4 was worked out from the Q3 FY2018 10-Q's prior-year nine months. The owner
+    # rejected those Q3 FY2018 rows at the 2019 recast, and the run withdrew the four Q4s as "inputs no longer
+    # available". The control plane sends a rejected row's place without its filing: the stored report of that period
+    # names it.
+    keys = ("enterprisestorage", "industrialandother", "wiredinfrastructure", "wirelesscommunications")
+
+    def row(key, period, amount, end, filing, locator, method="xbrl", decision=None, year="2017"):
+        return {"group_key": "segments", "kpi_key": key, "kpi_label": key, "group_label": "Segments",
+                "group_kind": "revenue_breakdown", "unit": "currency", "method": method, "validation_status": "verified",
+                "notes": [], "value": amount, "fiscal_year": year, "fiscal_period": period, "period_end": end,
+                "source_accession": filing, "locator": locator, **({"owner_decision": decision} if decision else {})}
+    year = [row(k, "FY", v, "2017-10-29", "K18", {"total": 17_636, "year_ago": True}) for k, v in zip(keys, (2_799, 884, 8_549, 5_404))]
+    third = [row(k, "Q3", v, "2017-07-30", "Q318", {"total": 4_463, "year_ago": True}) for k, v in zip(keys, (735, 237, 2_208, 1_283))]
+    rejected = [{"group_key": "segments", "kpi_key": k, "fiscal_year": "2018", "fiscal_period": "Q3", "period_end": "2018-08-05",
+                 "method": "xbrl", "locator": {"prior": p, "prior_ytd": n, "prior_ytd_total": 12_792, "total": 5_063}}
+                for k, p, n in zip(keys, (735, 237, 2_208, 1_283), (2_154, 627, 6_403, 3_608))]
+    # As the control plane lists them: no role; the results 8-K for the same quarter beside the 10-Q.
+    filings = [{"accession": "Q318", "status": "processed", "period_end": "2018-08-05"},
+               {"accession": "R318", "status": "skipped", "period_end": "2018-08-05"},
+               {"accession": "K18", "status": "processed", "period_end": "2018-11-04"}]
+    derived_from = [{"period": "2017 FY", "method": "xbrl", "accession": "K18"},
+                    {"period": "2018 Q3", "method": "xbrl", "accession": "Q318", "own_period_rejected": True}]
+    stored_q4 = [row(k, "Q4", v, "2017-10-29", "K18", {"total": 4_844, "derived_as": "year less its first nine months",
+                                                       "derived_from": derived_from}, method="derived")
+                 for k, v in zip(keys, (645, 257, 2_146, 1_796))]
+
+    pipeline = run([])
+    pipeline.store.load(year + third + stored_q4, filings, rejected)
+    changed = pipeline._derive()
+    assert [(v["kpi_key"], v["validation_status"]) for v in changed if v["fiscal_period"] == "Q4"] == []  # kept as stored
+
+    # A Q4 the owner decided is never withdrawn, even when nothing derives it now (no rejected rows sent).
+    owned = [{**v, "owner_decision": "corrected"} for v in stored_q4]
+    pipeline = run([])
+    pipeline.store.load(year + third + owned, filings, [])
+    assert pipeline._derive() == []
+    # Without the owner's decision, a Q4 nothing derives is withdrawn, as before.
+    pipeline = run([])
+    pipeline.store.load(year + third + stored_q4, filings, [])
+    assert {(v["validation_status"], v["notes"][0]) for v in pipeline._derive()} == {("rejected", "inputs no longer available")}

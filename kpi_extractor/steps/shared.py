@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from ..ai import Spec
 from ..sources.archive import filing_folder
 from ..quality.checks import _days, _same, _significant  # noqa: F401 - used here and by the steps
-from ..quality.reasons import has, is_
+from ..quality.reasons import OWNER_KEPT_KEY, has, is_
 from ..quality.stated import _names
 from ..documents.document import Document, clean, parse_number
 from ..readers.extract import column_header
@@ -29,6 +29,19 @@ _XBRL_READER = "xbrl reader 50"  # 50: a split tagged alone beats one completed 
 
 def value_key(value: dict) -> tuple[str, str, str, str]:
     return value["group_key"], value["kpi_key"], value["fiscal_year"], value["fiscal_period"]
+
+
+def continued(row: dict, moved: dict, name: str) -> list[dict]:
+    """A stored row continued as another line (its series' key, a renamed line, another group): `moved`, and the old
+    row rejected "continued as" `name`. A row the owner decided cannot be rejected by a run (the store keeps it), so
+    writing its continuation served the figure twice in one period (Nvidia's FY2017 Other Americas, locked by the owner,
+    beside Other: geography summed to 7,396 against revenue of 6,910). The continuation is then held for the owner,
+    naming the line the owner's row keeps, and the owner's row stands."""
+    moved = {key: item for key, item in moved.items() if key != "owner_decision"}
+    if row.get("owner_decision") and row.get("validation_status") != "rejected":
+        return [{**moved, "validation_status": "needs_review",
+                 "notes": [*(moved.get("notes") or []), f"{OWNER_KEPT_KEY} {row['group_key']}.{row['kpi_key']}"]}]
+    return [moved, {**row, "validation_status": "rejected", "notes": [f"continued as {name}"]}]
 
 
 def _later_place(value: dict, known: dict | None) -> bool:

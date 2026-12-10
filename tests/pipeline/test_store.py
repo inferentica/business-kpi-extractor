@@ -378,3 +378,20 @@ def test_a_re_read_picks_the_reports_of_quarters_a_slides_shares_stand_in_for():
             _row("china", accession="report", value=8.1e10, unit="currency"), _row("q1", accession="other")]
     rows[3]["fiscal_period"] = "Q1"
     assert picked_filings("chart-share-quarters", dict(enumerate(rows))) == {"report"}
+
+
+def test_a_re_read_giving_a_stored_exact_figure_rounded_keeps_it_without_a_new_version():
+    # Adobe's Q4 FY2025 customer group, run of 2026-12-10: the release read again gave "$1.72 billion" for the 1,718 the
+    # 10-K's year less its quarters had made exact; the reading was stored and refined again later in the run, leaving
+    # 1,718 → 1,720 → 1,718 in the figure's history. The exact figure stays, and nothing about it is sent.
+    control = Control()
+    store = _store(control)
+    exact = _row("bpc", value=1_718e6, notes=["the 10-K's exact year less its three quarters; the release gave $1.72 billion"])
+    store.load([exact], [{"accession": "f1", "status": "processed"}])
+    store.record(FilingReading(_ref(), "processed", records=[_row("bpc", value=1_720e6), _row("cmp", value=4_250e6)]))
+    assert store.values[("kpi_x", "bpc", "2026", "Q2")]["value"] == 1_718e6
+    sent = [row for operation, payload in control.calls for row in payload.get("values", [])]
+    assert [(row["kpi_key"], row["value"]) for row in sent] == [("cmp", 4_250e6)]
+    # A reading that differs by more than its rounding is a new reading, as before.
+    store.record(FilingReading(_ref(), "processed", records=[_row("bpc", value=1_800e6)]))
+    assert store.values[("kpi_x", "bpc", "2026", "Q2")]["value"] == 1_800e6
