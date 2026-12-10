@@ -498,7 +498,7 @@ def test_statements_predecessors_and_symbol_cik_map_fail_closed(monkeypatch):
     monkeypatch.setenv("QUOTIVA_SYMBOL_CIK_MAP", json.dumps({"DOV": CIK}))
     listing, _ = _split_listing()
     entity = create_entity_from_submissions_json(listing, entity_type="company")
-    monkeypatch.setattr("kpi_extractor.sources.sec.company_from_shared_sec", lambda c: entity if c == CIK else None)
+    monkeypatch.setattr("kpi_extractor.sources.sec.company_from_shared_sec", lambda c, *_: entity if c == CIK else None)
     profile, company = sec.company_profile("DOV")
     assert profile.symbol == "DOV"
     assert company is entity
@@ -618,3 +618,68 @@ def test_a_shared_answer_that_does_not_name_the_accession_is_rejected_and_nothin
     with pytest.raises(archive_backfill.SECHTMLResponseError):
         archive_backfill.hold_submission(filing, archive_backfill.Pacer(100, sleep=lambda *_: None))
     assert held == [] and filing._sgml is None
+
+
+# 11. Older submissions pages wholly before the covered years are never asked for (TSMC 2026-12-10), and an
+# integrity refusal names the Worker's reason and object.
+def test_an_older_page_before_the_covered_years_is_not_requested(monkeypatch):
+    _enable_shared_env(monkeypatch)
+    listing, _ = _split_listing()
+    listing["filings"]["files"] = [{"name": PAGE, "filingCount": 3, "filingFrom": "1998-02-11", "filingTo": "2013-12-31"}]
+    listing_bytes = json.dumps(listing).encode()
+    kinds: list[str] = []
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        if req.method == "POST":
+            kind = json.loads(req.body.decode())["resource"]["kind"]
+            kinds.append(kind)
+            assert kind == "submissions", "an older page before the covered years was requested"
+            return _acquire_ok(listing_bytes, LIST_KEY)
+        return _object_response(listing_bytes, LIST_KEY)
+
+    client = shared_sec.shared_sec_client_from_env(transport=transport, sleep=lambda _: None)
+    data = client.fetch_submissions_json(CIK, older_pages_from=sec.METRICS_OLDER_PAGES_FROM)
+    assert kinds == ["submissions"] and data["filings"]["files"] == []
+
+
+def test_without_a_floor_every_older_page_is_still_read(monkeypatch):
+    """Statements read from 2009: callers that give no floor keep every page, however old."""
+    _enable_shared_env(monkeypatch)
+    listing, page = _split_listing()
+    listing["filings"]["files"][0]["filingTo"] = "2010-06-30"
+    listing_bytes, page_bytes = json.dumps(listing).encode(), json.dumps(page).encode()
+    kinds: list[str] = []
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        if req.method == "POST":
+            kind = json.loads(req.body.decode())["resource"]["kind"]
+            kinds.append(kind)
+            return _acquire_ok(page_bytes if kind == "submissions_page" else listing_bytes,
+                               PAGE_KEY if kind == "submissions_page" else LIST_KEY)
+        if "kind=submissions_page" in req.url:
+            return _object_response(page_bytes, PAGE_KEY)
+        return _object_response(listing_bytes, LIST_KEY)
+
+    client = shared_sec.shared_sec_client_from_env(transport=transport, sleep=lambda _: None)
+    data = client.fetch_submissions_json(CIK)
+    assert kinds == ["submissions", "submissions_page"]
+    assert len(data["filings"]["recent"]["accessionNumber"]) == len(LISTING["filings"]["recent"]["accessionNumber"])
+
+
+def test_an_integrity_refusal_names_the_reason_and_object(monkeypatch):
+    _enable_shared_env(monkeypatch)
+    listing, _ = _split_listing()
+    listing_bytes = json.dumps(listing).encode()
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        if req.method == "POST" and json.loads(req.body.decode())["resource"]["kind"] == "submissions_page":
+            return _json_response(409, {"error": "invalid_cached_artifact", "reason": "missing_or_malformed_hash_metadata",
+                                        "r2_key": PAGE_KEY})
+        if req.method == "POST":
+            return _acquire_ok(listing_bytes, LIST_KEY)
+        return _object_response(listing_bytes, LIST_KEY)
+
+    client = shared_sec.shared_sec_client_from_env(transport=transport, sleep=lambda _: None)
+    with pytest.raises(shared_sec.SharedSecIntegrityError, match="missing_or_malformed_hash_metadata") as raised:
+        client.fetch_submissions_json(CIK)
+    assert PAGE_KEY in str(raised.value)

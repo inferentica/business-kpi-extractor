@@ -329,7 +329,9 @@ class SharedSecClient:
                 continue
 
             if resp.status == 409 and error_code in ("invalid_cached_artifact", "canonical_content_conflict"):
-                raise SharedSecIntegrityError(f"Shared SEC cached artifact conflict/invalid ({error_code})")
+                where = " ".join(str(part) for part in (parsed.get("reason"), parsed.get("r2_key")) if part)
+                raise SharedSecIntegrityError(
+                    f"Shared SEC cached artifact conflict/invalid ({error_code}{': ' + where if where else ''})")
             if resp.status in (401, 403, 429):
                 raise SharedSecAccessError(f"Shared SEC acquisition refused (HTTP {resp.status}: {error_code or 'denied'})")
             if resp.status == 503:
@@ -417,7 +419,10 @@ class SharedSecClient:
         *,
         include_older_pages: bool = True,
         max_age_seconds: float | None = None,
+        older_pages_from: str | None = None,
     ) -> dict[str, Any]:
+        """A company's SEC filing list with its older pages folded in. `older_pages_from` (YYYY-MM-DD) leaves out
+        older pages that end before that day: a caller that never reads such filings need not acquire them."""
         cik_10 = f"{int(cik):010d}"
         outcome = self.acquire(cik, {"kind": "submissions"}, max_age_seconds=max_age_seconds)
         plain = self.fetch_object(
@@ -446,6 +451,8 @@ class SharedSecClient:
             match = _SUBMISSIONS_PAGE_RE.fullmatch(page_name)
             if not match or match.group(1) != cik_10:
                 continue
+            if older_pages_from and str(entry.get("filingTo") or "9999") < older_pages_from:
+                continue  # wholly before the years the caller reads
             page_outcome = self.acquire(cik, {"kind": "submissions_page", "page": page_name})
             page_plain = self.fetch_object(
                 cik,
