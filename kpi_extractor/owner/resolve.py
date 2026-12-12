@@ -9,6 +9,7 @@ from datetime import date
 
 from ..documents.document import Document, Table, clean, parse_number
 from ..xbrl.labels import _axis_name, local_name
+from .fiscal_headers import fiscal_label, header_label  # noqa: F401 - fiscal_label for owner/refresh.py
 from .sources import TableSource, XbrlSource
 
 ONE, NONE, MANY = "one", "none", "many"
@@ -409,9 +410,15 @@ def _in_year(period: date, year: int) -> date:
 
 
 def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None,
-                  row: int | None = None) -> list[int]:
+                  row: int | None = None, label: tuple[str, str] | None = None) -> list[int]:
     columns = _columns(table, row)
     dated = {col: info for col, info in columns.items() if any(abs((day - end).days) <= 6 for day in info[0])}
+    if not dated and label and not any(info[0] for info in columns.values()):
+        # Headers that name a fiscal quarter and no date ("Q2 FY27", owner/fiscal_headers.py): the column naming the
+        # period's own label, its span as the label says.
+        span = "fy" if label[1] == "FY" else "quarter"
+        dated = {col: ([end], span, info[2]) for col, info in columns.items() if header_label(info[2]) == label}
+        columns = {**columns, **dated}
     if instant:
         # A balance is the same at its date whatever span the column names: a year-to-date column holds it too (Dollar
         # General's Store Activity table prints only 39-week columns, its ending store count among them).
@@ -489,7 +496,7 @@ def _rows(table: Table, source: TableSource) -> list[int]:
 
 
 def resolve_table(document: Document | None, source: TableSource, end: date, duration: str,
-                  table_id: str | None = None) -> Found:
+                  table_id: str | None = None, label: tuple[str, str] | None = None) -> Found:
     """The source's one figure for the period; `table_id` searches that table alone (a total's remainder rows)."""
     locator = {"anchor": source.anchor, "row_pattern": source.row,
                **({"section": source.section} if source.section else {}),
@@ -508,7 +515,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
         declared = table.declared_scale() or document.default_scale()
         for row in rows:
             columns = ([source.column] if source.column is not None
-                       else _pick_columns(table, end, duration, source.instant, source.column_header, row))
+                       else _pick_columns(table, end, duration, source.instant, source.column_header, row, label))
             if not columns:
                 without_column += 1
                 continue
