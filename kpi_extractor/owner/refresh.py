@@ -44,7 +44,7 @@ from .printed_fourth import PrintedFourths
 from .read_evidence import ReadEvidence
 from .year_rows import YearRows
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
-                      Reading, _Docs, _day, differs, differs_from_printed, is_interim, period_kind, report_source, table_read)
+                      Reading, _Docs, _day, derived_inputs, differs, differs_from_printed, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
 from .restated import RestatedComparatives
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
@@ -358,8 +358,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             # of its own to show (a held row reads its first candidate).
             return Reading(Found(NONE, reason=f"Q4 not derived: {bad.reason}", basis=bad.basis), "derived", docs.report, where)
         value = rounded(less(year.found.value, [nine.found.value]), 2)  # FY - 9M (domain/derivation.py)
-        return Reading(Found(ONE, value, locator={"fy": year.found.value, "nine_months": nine.found.value,
-                                                  "fy_source": year.found.locator, "nine_months_source": nine.found.locator}),
+        return Reading(Found(ONE, value, locator={"fy": year.found.value, "nine_months": nine.found.value, "fy_source": year.found.locator,
+                                                  "nine_months_source": nine.found.locator, "derived_from": derived_inputs(period.fiscal_year, year, nine, docs)}),
                        "derived", docs.report, where, year.scale, inputs=(("FY", year), ("9M", nine)))
 
     # --- settling a period ------------------------------------------------------------------------------------------

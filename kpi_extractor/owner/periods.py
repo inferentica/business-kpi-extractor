@@ -191,3 +191,12 @@ def differs_from_printed(reading: float, stored: dict) -> bool:
     """A reading that differs from a stored printed figure by more than the figure's own rounding: an exact 10-K figure
     ($92,452,000 as the year less nine months) is no other figure than the release's printed 92.4 ($ millions)."""
     return differs(reading, float(stored["value"])) and abs(reading - float(stored["value"])) > printed_step(stored)
+
+
+def derived_inputs(fiscal_year: str, year: "Reading", nine: "Reading", docs: "_Docs") -> list[dict]:
+    """What a Q4 worked out as the year less nine months came from, each input with its filing, as domain/derive.py's
+    worked-out rows record it: Review links them and the hand-build checks find the nine months' 10-Q (CIEN's Q4 2026
+    rows named only their XBRL concepts)."""
+    return [{"period": f"{fiscal_year} {label}", "method": "table" if reading.source.__class__.__name__ == "TableSource" else "xbrl",
+             "accession": ref.accession, "filing": ref.accession, "form": ref.form}
+            for label, reading, ref in (("FY", year, docs.report), ("9M", nine, docs.nine_months))]
