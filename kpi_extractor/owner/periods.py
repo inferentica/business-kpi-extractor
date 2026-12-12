@@ -165,3 +165,29 @@ def report_source(mapping: LineMapping, ref: FilingRef | None):
 
 def differs(a: float, b: float) -> bool:
     return abs(a - b) > max(1.0, 1e-4 * max(abs(a), abs(b)))
+
+
+_PRINTED_FIGURE = re.compile(r"\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?")
+
+
+def printed_step(row: dict) -> float:
+    """What a stored figure's printed text is rounded to, in the stored unit: Ciena's release prints 92.4 for
+    $92,400,000, a step of $100,000. Read from the locator's printed cell (`value_text`), else the figures of its quoted
+    row, whichever printed figure scales to the stored value by a power of ten; 1 when none does."""
+    value = abs(float(row.get("value") or 0))
+    locator = row.get("locator") or {}
+    if not value or not isinstance(locator, dict):
+        return 1.0
+    for text in (locator.get("value_text"), locator.get("quote")):
+        for match in _PRINTED_FIGURE.finditer(str(text or "")):
+            printed = float(match.group(1).replace(",", "") + (f".{match.group(2)}" if match.group(2) else ""))
+            for scale in (1.0, 1e3, 1e6, 1e9):
+                if printed and abs(printed * scale - value) < 1e-6 * value:
+                    return scale * 10 ** -len(match.group(2) or "")
+    return 1.0
+
+
+def differs_from_printed(reading: float, stored: dict) -> bool:
+    """A reading that differs from a stored printed figure by more than the figure's own rounding: an exact 10-K figure
+    ($92,452,000 as the year less nine months) is no other figure than the release's printed 92.4 ($ millions)."""
+    return differs(reading, float(stored["value"])) and abs(reading - float(stored["value"])) > printed_step(stored)

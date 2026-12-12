@@ -15,8 +15,8 @@ from datetime import date
 from ..documents.document import Document, clean
 from .refresh import OwnerLine, _day, period_kind
 from ..rules.scale import _PER_UNIT_KPI, _row_scale
-from .resolve import (MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration, _first_data_row, _percent,
-                      _SCALE_LABEL, _text, resolve_table, resolve_xbrl, row_label)
+from .resolve import (_INVISIBLE, MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration,
+                      _first_data_row, _percent, _SCALE_LABEL, _text, resolve_table, resolve_xbrl, row_label)
 from .remainder import less_remainder
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
 from .validate import cell_of, check, kind_problems, source_problems, stated_scales, tolerance
@@ -167,7 +167,8 @@ _CAPTION_HINT = re.compile(
 
 def _anchors(table, document: Document) -> list[str]:
     """Words before or atop a table that could name it: its own closest caption first, rejecting contact footers."""
-    context = clean(table.context[-240:])
+    # Zero-width spaces print nothing and are no part of a caption (Kroger's 10-Q puts them between its headings).
+    context = clean(_INVISIBLE.sub(" ", table.context[-240:]))
     phrases = [clean(part) for part in re.split(r"[.;:()\n]|\s{2,}|(?<=[a-z])\s(?=[A-Z]{2,}\b)", context)]
     # A sentence caption names its table before the period it covers: "CECONY’s electric sales and deliveries for the
     # three months ended September 30, 2026 compared with the 2025 period were" is that table in every quarter's report.

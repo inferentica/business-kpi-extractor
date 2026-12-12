@@ -44,7 +44,7 @@ from .printed_fourth import PrintedFourths
 from .read_evidence import ReadEvidence
 from .year_rows import YearRows
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
-                      Reading, _Docs, _day, differs, is_interim, period_kind, report_source, table_read)
+                      Reading, _Docs, _day, differs, differs_from_printed, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
 from .restated import RestatedComparatives
 from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
@@ -519,7 +519,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                     line_held = (f"held: the release gives {others[0].found.value:,.0f}, the report "
                                  f"{reading.found.value:,.0f}, and no total ties either")
             if stored is not None and (readonly or stored.get("owner_decision")):
-                if reading.found.status == ONE and differs(reading.found.value, float(stored["value"])):
+                if reading.found.status == ONE and differs_from_printed(reading.found.value, stored):
                     hand(line.group, line.kpi, "differs", f"{reading.where} gives {reading.found.value:,.0f}; the "
                          f"owner-decided figure is {float(stored['value']):,.0f}", reading.ref)
                 continue
