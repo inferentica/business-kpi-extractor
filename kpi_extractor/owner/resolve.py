@@ -431,12 +431,23 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
     return picked[:1] if instant else picked
 
 
+# An anchor's escaped spaces, one or more in a row, with the invisible characters among them.
+_ANCHOR_GAP = re.compile(r"(?:\\ |\s|[​-‍⁠﻿])+")
+
+
+def anchor_pattern(anchor: str) -> re.Pattern:
+    """An anchor as it is matched: the characters that print nothing are no part of its words, and a run of spaces is
+    one. Kroger's 10-Q put zero-width spaces between "RESULTS OF OPERATIONS" and "Sales", which a stored anchor kept;
+    the next 10-Q's page number then stood between them and no table was found (Q3 2026)."""
+    return re.compile(_ANCHOR_GAP.sub(r"\\ ", anchor).strip().removeprefix("\\ ").removesuffix("\\ ").strip(), re.I)
+
+
 def _anchored(document: Document, anchor: str) -> list[Table]:
-    pattern = re.compile(anchor, re.I)
+    pattern = anchor_pattern(anchor)
     tables = []
     for table in document.tables.values():
         header = " ".join(" ".join(row) for row in table.rows[:_first_data_row(table)])
-        if pattern.search(clean(table.context[-400:])) or pattern.search(clean(header)):
+        if pattern.search(clean(_INVISIBLE.sub(" ", table.context[-400:]))) or pattern.search(clean(_INVISIBLE.sub(" ", header))):
             tables.append(table)
     return tables
 
