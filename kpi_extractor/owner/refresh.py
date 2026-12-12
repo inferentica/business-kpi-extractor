@@ -47,7 +47,7 @@ from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, Han
                       Reading, _Docs, _day, derived_inputs, differs, differs_from_printed, is_interim, period_kind, report_source, table_read)
 from .replaced import Reprints
 from .restated import RestatedComparatives
-from .resolve import MANY, NONE, ONE, Fact, Found, new_members, resolve_table, resolve_xbrl
+from .resolve import MANY, NONE, ONE, Fact, Found, fiscal_label, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, OwnerSources, TableSource, TextSource, XbrlSource, parse_sources
 from .text_source import enabled_text, read_text, text_hand_reason, text_problems, text_readings
 from .totals import GroupTotals, mismatch, tied
@@ -312,7 +312,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                      else resolve_xbrl(facts, source, end, duration))
             where = f"{ref.form} {ref.accession} XBRL {'/'.join(source.concepts)} [{', '.join(source.members.values()) or 'no dimension'}]"
             return Reading(found, origin, ref, where, float(found.locator.get("precision") or 1.0), source)
-        found = resolve_table(self._doc_of(ref), source, end, duration)
+        found = resolve_table(self._doc_of(ref), source, end, duration, label=fiscal_label(end, duration, self.values))
         where = (f"{ref.form} {ref.accession}, table under {source.anchor!r}, row "
                  f"{found.locator.get('row_label') or source.row!r}, column {found.locator.get('header') or '?'!r}")
         return Reading(found, origin, ref, where, source.scale, source)
