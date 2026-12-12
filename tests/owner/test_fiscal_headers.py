@@ -37,6 +37,8 @@ def test_the_label_comes_from_the_stored_calendar_or_the_year_after_it():
     assert fiscal_label(date(2026, 7, 31), "quarter", STORED) == ("2027", "Q1")
     assert fiscal_label(date(2026, 10, 30), "quarter", STORED) == ("2027", "Q2")
     assert fiscal_label(date(2027, 4, 30), "fy", STORED) == ("2027", "FY")
+    # At 10-K time the year's FY row is not stored yet, its Q4 (from the release) is: the year's label still comes.
+    assert fiscal_label(date(2026, 4, 24), "fy", [STORED[0]]) == ("2026", "FY")
     assert fiscal_label(date(2026, 10, 30), "ytd", STORED) is None and fiscal_label(date(2026, 10, 30), "quarter", []) is None
 
 

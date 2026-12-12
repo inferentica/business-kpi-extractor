@@ -37,11 +37,12 @@ def fiscal_label(end: date, duration: str, values: list[dict]) -> tuple[str, str
     """The fiscal label of the period ending `end` (`duration` "quarter" or "fy"), from the stored rows' calendar."""
     if duration not in ("quarter", "fy"):
         return None
-    wanted = ("FY",) if duration == "fy" else ("Q1", "Q2", "Q3", "Q4")
+    # A year ends with its fourth quarter: at 10-K time only the Q4 row (from the release) may be stored.
+    wanted = ("FY", "Q4") if duration == "fy" else ("Q1", "Q2", "Q3", "Q4")
     for row in values:
         stored = _day(row.get("period_end"))
         if stored and row.get("fiscal_period") in wanted and abs((stored - end).days) <= _DAYS:
-            return str(row["fiscal_year"]), row["fiscal_period"]
+            return str(row["fiscal_year"]), "FY" if duration == "fy" else row["fiscal_period"]
     # A period after the newest stored year: its place in the following year, counted in quarters of ~13 weeks.
     years = [(_day(row.get("period_end")), str(row["fiscal_year"])) for row in values
              if row.get("fiscal_period") in ("Q4", "FY") and _day(row.get("period_end"))]
