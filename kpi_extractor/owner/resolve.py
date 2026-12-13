@@ -409,6 +409,9 @@ def _in_year(period: date, year: int) -> date:
         return period.replace(year=year, day=28)
 
 
+_FOURTH = re.compile(r"\bfourth\b|\bq4\b|\b4q\b", re.I)
+
+
 def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None,
                   row: int | None = None, label: tuple[str, str] | None = None) -> list[int]:
     columns = _columns(table, row)
@@ -425,6 +428,10 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
         picked = sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter", "ytd"))
     else:
         wanted = sorted(col for col, info in dated.items() if info[1] == duration)
+        if not wanted and duration == "fy" and any(_FOURTH.search(info[2]) for info in dated.values()):
+            # A year-to-date column beside the fourth quarter's, ending on the same day, is the year: Steel Dynamics'
+            # Q4 release heads its year "Year to Date" beside "Fourth Quarter". Beside any other quarter it is not.
+            wanted = sorted(col for col, info in dated.items() if info[1] == "ytd")
         if wanted:
             picked = wanted
         elif dated and all(info[1] is None for info in columns.values()):
