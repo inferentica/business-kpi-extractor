@@ -63,3 +63,17 @@ def test_dated_headers_keep_precedence_over_a_label():
     found = resolve_table(Document(source_url="x", tables={"T1": dated}), SOURCE, date(2026, 10, 30), "quarter",
                           label=("2026", "Q2"))
     assert found.value == 1_917_000_000
+
+
+def test_a_year_to_date_column_ending_on_the_years_end_is_the_year():
+    # Steel Dynamics' Q4 2025 release, supplemental information: "Fourth Quarter" and "Year to Date" over 2025 | 2024.
+    table = Table("A_T4", "SUPPLEMENTAL INFORMATION", [
+        ["", "Fourth Quarter", "", "Year to Date", ""],
+        ["", "2025", "2024", "2025", "2024"],
+        ["Steel", "$ 3,051,553", "$ 2,909,064", "$ 13,071,281", "$ 13,153,066"],
+    ])
+    table.period_end = date(2025, 12, 31)
+    source = TableSource(anchor=r"SUPPLEMENTAL\ INFORMATION", row="Steel", scale=1_000)
+    document = Document(source_url="x", tables={"A_T4": table})
+    assert resolve_table(document, source, date(2025, 12, 31), "fy").value == 13_071_281_000
+    assert resolve_table(document, source, date(2025, 12, 31), "quarter").value == 3_051_553_000
