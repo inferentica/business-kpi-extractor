@@ -481,25 +481,32 @@ def _heading_row(row: list[str]) -> bool:
 
 def _rows(table: Table, source: TableSource) -> list[int]:
     pattern = re.compile(source.row, re.I)
-    start, stop = 0, len(table.rows)
+    spans = [(0, len(table.rows))]
     if source.section:
         section = re.compile(source.section, re.I)
-        opening = next((index for index, row in enumerate(table.rows) if row and section.fullmatch(row_label(row[0]))), None)
-        if opening is None:
-            return []
-        start, stop, seen = opening + 1, len(table.rows), False
-        # Up to the next heading once the section has figures. A heading is a labelled row with nothing in its other
-        # cells: with a colon even a row of cells that are not amounts counts ("Operating income:"); without one the
-        # issuer still moves to a new block ("Gross profit (loss)" after "Earnings (Loss) from operations", Martin
-        # Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither. A heading before the
-        # first figure is the section's own ("Net revenue:").
-        for index in range(start, len(table.rows)):
-            row = table.rows[index]
-            if row and seen and _heading_row(row):
-                stop = index
-                break
-            seen = seen or bool(row) and any(_amount(cell) is not None for cell in row[1:])
-    return [index for index in range(start, stop) if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
+        openings = [index for index, row in enumerate(table.rows) if row and section.fullmatch(row_label(row[0]))]
+        # A label can open a section and also be a line of its own: HEICO's release table prints "Net sales" as the
+        # statement's first line and again as the heading of its segment information ("Net sales:" over Flight Support
+        # Group). The first heading row (a label with no figure) is the section's opening; the first match when none is.
+        headings = [index for index in openings if _heading_row(table.rows[index])]
+        spans = [_section_span(table, opening) for opening in (headings or openings)[:1]]
+    return [index for start, stop in spans for index in range(start, stop)
+            if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
+
+
+def _section_span(table: Table, opening: int) -> tuple[int, int]:
+    """The rows of the section a heading opens: up to the next heading once the section has figures. A heading is a
+    labelled row with nothing in its other cells: with a colon even a row of cells that are not amounts counts
+    ("Operating income:"); without one the issuer still moves to a new block ("Gross profit (loss)" after "Earnings
+    (Loss) from operations", Martin Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither.
+    A heading before the first figure is the section's own ("Net revenue:")."""
+    start, seen = opening + 1, False
+    for index in range(start, len(table.rows)):
+        row = table.rows[index]
+        if row and seen and _heading_row(row):
+            return start, index
+        seen = seen or bool(row) and any(_amount(cell) is not None for cell in row[1:])
+    return start, len(table.rows)
 
 
 def resolve_table(document: Document | None, source: TableSource, end: date, duration: str,
