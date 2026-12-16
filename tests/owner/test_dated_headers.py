@@ -191,3 +191,12 @@ def test_a_cell_the_owner_reader_found_records_its_printed_text():
     found = resolve_table(_doc(CE_SALES), revenue, date(2026, 9, 30), "quarter")
     assert found.status == ONE
     assert found.locator["value_text"] == "$1,806" and found.locator["row_label"] == "Residential/Religious"
+
+
+def test_a_singular_month_period_header_names_its_duration():
+    # Flex's 10-Q MD&A (Q2 fiscal 2027): "Three-Month Periods Ended" and "Six-Month Periods Ended", singular "Month".
+    from kpi_extractor.owner.resolve import _duration
+    assert _duration("Three-Month Periods Ended September 26, 2026") == "quarter"
+    assert _duration("Six-Month Periods Ended September 26, 2026") == "ytd"
+    assert _duration("Twelve-Month Period Ended March 31, 2026") == "fy"
+    assert _duration("Fifty-two-week Period") is None or _duration("Fifty-two-week Period") == "fy"
