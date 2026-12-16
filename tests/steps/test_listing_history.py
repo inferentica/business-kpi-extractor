@@ -51,3 +51,13 @@ def test_the_owners_history_is_never_written_over():
     history = [row(k, p, 1.0, year="2016", locator={"total": 2.0, "member": "m", "year_ago": True}, decision="corrected")
                for p in ("Q1", "Q2", "Q3") for k in ("china", "taiwan")]
     assert run(first_quarter() + history) == []
+
+
+def test_a_year_ago_quarter_never_leaves_a_missing_quarter_inside_the_history():
+    # Oracle 2026-12-15: FY2015 Q3 was held, Q1 FY2016's report gave Q1 FY2015 back, but no report gave Q2 FY2015 (its
+    # year-ago column is in a report on another basis): Q1 would leave Q2 missing between Q1 and Q3.
+    earlier = [row(k, "Q3", v, year="2016", locator={"total": 2.0, "year_ago": True}) for k, v in (("china", 1.0), ("taiwan", 1.0))]
+    assert run(first_quarter() + earlier) == []
+    # With Q2 FY2016 held too, Q1 extends the history without a hole and comes back.
+    q2 = [row(k, "Q2", v, year="2016", locator={"total": 2.0, "year_ago": True}) for k, v in (("china", 1.0), ("taiwan", 1.0))]
+    assert sorted((v["fiscal_year"], v["fiscal_period"]) for v in run(first_quarter() + earlier + q2)) == [("2016", "Q1"), ("2016", "Q1")]

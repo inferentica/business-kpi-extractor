@@ -124,3 +124,27 @@ def test_a_blank_spacer_row_and_a_percent_row_do_not_end_a_section():
     rows = [['', '2026'], ['Revenues', ''], ['East', '10'], ['', ''], ['Growth', '5%'], ['Specialties', '—'], ['West', '4'], ['Costs', ''], ['West', '9']]
     table = Table("T0", "", rows)
     assert _rows(table, TableSource(anchor="x", section="Revenues", row="West")) == [6]
+
+
+def test_a_section_opens_at_its_heading_when_its_label_is_also_a_line():
+    # HEICO's Q4 fiscal 2026 release: "Net sales" is the statement's first line and the heading of its segment information.
+    from datetime import date as _date
+    from kpi_extractor.documents.document import Document as _Document, Table as _Table
+    from kpi_extractor.owner.resolve import resolve_table as _resolve
+    from kpi_extractor.owner.sources import TableSource as _Source
+    table = _Table("T0", "HEICO CORPORATION Condensed Consolidated Statements of Operations", [
+        ["", "Three Months Ended October 31,", "", ""], ["", "2026", "", "2025"],
+        ["Net sales", "$1,459,144", "", "$1,209,411"], ["Cost of sales", "862,207", "", "731,102"],
+        ["Operating income", "376,949", "", "279,022"],
+        ["Operating segment and corporate and other information:", "", "", ""],
+        ["Net sales:", "", "", ""], ["Flight Support Group", "$952,806", "", "$834,372"],
+        ["Electronic Technologies Group", "520,953", "", "384,775"], ["Intersegment sales", "(14,615)", "", "(9,736)"],
+        ["", "$1,459,144", "", "$1,209,411"],
+        ["Operating income:", "", "", ""], ["Flight Support Group", "$237,269", "", "$200,973"],
+    ])
+    document = _Document(source_url="x", tables={"T0": table})
+    source = _Source(anchor=r"Condensed\ Consolidated\ Statements\ of\ Operations", row=r"Flight\ Support\ Group",
+                     section=r"Net\ sales:?", scale=1_000)
+    assert _resolve(document, source, _date(2026, 10, 31), "quarter").value == 952_806_000
+    income = _Source(anchor=source.anchor, row=source.row, section=r"Operating\ income:?", scale=1_000)
+    assert _resolve(document, income, _date(2026, 10, 31), "quarter").value == 237_269_000

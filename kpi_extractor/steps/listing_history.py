@@ -69,9 +69,44 @@ class ListingHistory:
             self.log(f"{self.symbol}: year-ago quarters not added for {sorted(partial)}: the years after hold quarters "
                      "without them, so the year would be partial")
         records = [r for r in records if r["fiscal_period"] == "FY" or (r["group_key"], r["fiscal_year"]) not in partial]
+        records = self._without_gaps(records)
         if records:
             self.log(f"{self.symbol}: {len(records)} year-ago values from the first reports' comparatives")
         return records
+
+    def _without_gaps(self, records: list[dict]) -> list[dict]:
+        """In a year that already holds quarters, a year-ago quarter comes back only when it leaves no quarter missing
+        between it and them (quarters coming back in the same run count). Oracle's Q1 FY2015 came back from its Q1
+        FY2016 report beside a held Q3 FY2015, while Q2 FY2016's report, whose year-ago column gives Q2 FY2015, was on
+        another basis: Q2 FY2015 was left missing inside the history (2026-12-15). A year not yet open is the partial
+        check's (above): a recent listing's first year opens with the quarters its first reports give."""
+        order = {"Q1": 1, "Q2": 2, "Q3": 3, "Q4": 4}
+        held: dict[tuple[str, str], set[int]] = {}
+        for v in self.values.values():
+            if v["validation_status"] != "rejected" and v["fiscal_period"] in order:
+                held.setdefault((v["group_key"], str(v["fiscal_year"])), set()).add(order[v["fiscal_period"]])
+        kept = list(records)
+        while True:
+            have = {key: set(quarters) for key, quarters in held.items()}
+            for r in kept:
+                if r["fiscal_period"] in order:
+                    have.setdefault((r["group_key"], str(r["fiscal_year"])), set()).add(order[r["fiscal_period"]])
+            gapped = []
+            for r in kept:
+                key = (r["group_key"], str(r["fiscal_year"]))
+                if r["fiscal_period"] not in order or not held.get(key):
+                    continue
+                at, quarters = order[r["fiscal_period"]], held[key]
+                between = range(at + 1, min(q for q in quarters if q > at)) if any(q > at for q in quarters) else \
+                    range(max(quarters) + 1, at)
+                if any(q not in have[key] for q in between):
+                    gapped.append(r)
+            if not gapped:
+                break
+            self.log(f"{self.symbol}: year-ago quarters not added, they would leave a missing quarter inside the year: "
+                     f"{sorted({(r['group_key'], r['fiscal_year'], r['fiscal_period']) for r in gapped})}")
+            kept = [r for r in kept if r not in gapped]
+        return kept
 
     def _year_ago_candidates(self) -> list[dict]:
         records: list[dict] = []
