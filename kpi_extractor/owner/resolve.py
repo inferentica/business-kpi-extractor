@@ -163,9 +163,9 @@ _MONTHS = {name: index + 1 for index, name in enumerate(
 _DATE = re.compile(r"\b(?P<month>[A-Za-z]{3,9})\.? ?(?P<day>\d{1,2})(?:, ?| )(?P<year>(?:19|20)\d{2})\b"
                    r"|\b(?P<m>\d{1,2})/(?P<d>\d{1,2})/(?P<y>(?:19|20)?\d{2})\b")
 _YEAR_ONLY = re.compile(r"\s*(19|20)\d{2}\s*")
-_YTD = re.compile(r"\b(six|nine|26|39|twenty-six|thirty-nine)[- ](months|weeks)\b|year[- ]to[- ]date|\bytd\b", re.I)
-_QUARTER = re.compile(r"\b(three|13|thirteen|fourteen|14)[- ](months|weeks)\b|\bquarter\b|\bq[1-4]\b", re.I)
-_YEAR = re.compile(r"\b(twelve|12|52|53|fifty-two|fifty-three)[- ](months|weeks)\b|\b(fiscal )?years? ended\b|\bfull[- ]year\b|\bfy\b", re.I)
+_YTD = re.compile(r"\b(six|nine|26|39|twenty-six|thirty-nine)[- ](months?|weeks?)\b|year[- ]to[- ]date|\bytd\b", re.I)
+_QUARTER = re.compile(r"\b(three|13|thirteen|fourteen|14)[- ](months?|weeks?)\b|\bquarter\b|\bq[1-4]\b", re.I)
+_YEAR = re.compile(r"\b(twelve|12|52|53|fifty-two|fifty-three)[- ](months?|weeks?)\b|\b(fiscal )?years? ended\b|\bfull[- ]year\b|\bfy\b", re.I)
 
 
 # Characters a cell can hold that print nothing: Nebius's empty cells are zero-width spaces, which made them headers.
