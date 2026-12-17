@@ -237,6 +237,11 @@ class LineMapping(_Strict):
     # The owner's check that a source whose row (or fact) shares no word with the line is still the line's (MSTR's
     # "Crypto Asset Number Of Units Sale" for Bitcoins Sold): clears owner/validate.py's name check, never its others.
     named: str | None = None
+    # The owner's note that the issuer re-bases the line's year-ago figure every period by its definition (FactSet's organic
+    # ASV and organic revenues leave out the last twelve months' acquisitions, dispositions and currency, so each release
+    # prints last year's figure anew): a year-ago column that differs from the stored first print is then no restatement
+    # (owner/restated.py). Left out of the stored JSON when none.
+    rebased: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class GroupMapping(_Strict):

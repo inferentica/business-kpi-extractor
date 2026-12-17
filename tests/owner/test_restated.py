@@ -61,3 +61,17 @@ def test_rounding_at_the_printed_scale_is_the_same_figure():
     assert not restated(1_665_400_000.0, 1_665_000_000.0, 1_000_000.0)  # millions printed: within half a million
     assert restated(1_699_000_000.0, 1_665_000_000.0, 1_000_000.0)
     assert not restated(850.0, 850.0, 1.0) and restated(851.5, 850.0, 1.0)
+
+
+def test_a_rebased_line_is_not_a_restatement():
+    # An organic measure's year-ago figure is computed anew each period (FactSet's organic ASV and organic revenues, Q1
+    # FY2027 release): with the owner's `rebased` note on the lines, a different year-ago column continues them.
+    import copy
+    sources = copy.deepcopy(SOURCES)
+    for key in ("segments.alpha", "segments.beta"):
+        sources["lines"][key]["rebased"] = "organic: the year-ago figure leaves out the last twelve months' acquisitions"
+    spec = {"model": "owner", "version": 3, "sources": sources}
+    refresh = OwnerRefresh("FAKE", spec, _stored() + YEAR_AGO, {}, facts=lambda ref: _facts(900.0), document=lambda ref: None)
+    plan = refresh.plan([_report()], [])
+    assert _keys(plan.rows) == [("segments", "alpha", "2026", "Q3"), ("segments", "beta", "2026", "Q3")]
+    assert not [h for h in plan.hand if h.kind == "basis"]
