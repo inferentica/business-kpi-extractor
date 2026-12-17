@@ -11,7 +11,8 @@ kind "basis"). The stored figures stay as they are; nothing is overwritten.
 
 Only a line read from a table or an XBRL fact is compared, from the very source its new figure was read from, at the
 stored row's own period end. A year-ago column the source does not give (no fact, no column) proves nothing and is not
-a restatement. Figures within rounding of each other (half the printed scale) are the same figure.
+a restatement. Figures within rounding of each other (half the printed scale) are the same figure. A line the owner marked `rebased`
+(an organic measure, whose year-ago figure the issuer computes anew each period) is not compared.
 """
 from __future__ import annotations
 
@@ -40,6 +41,9 @@ class RestatedComparatives:
             if (reading is None or reading.ref is None or reading.origin not in ("report", "release")
                     or not isinstance(reading.source, (XbrlSource, TableSource))):
                 continue
+            mapping = self.sources.line(line.group, line.kpi)
+            if mapping is not None and mapping.rebased:
+                continue  # its year-ago figure is re-based every period by the measure's definition, never a restatement
             stored = next((row for row in self.values if row["group_key"] == line.group and row["kpi_key"] == line.kpi
                            and str(row["fiscal_year"]) == ago_year and row["fiscal_period"] == period.fiscal_period
                            and row.get("value") is not None and row.get("period_end")), None)

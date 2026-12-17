@@ -163,6 +163,12 @@ _MONTHS = {name: index + 1 for index, name in enumerate(
 _DATE = re.compile(r"\b(?P<month>[A-Za-z]{3,9})\.? ?(?P<day>\d{1,2})(?:, ?| )(?P<year>(?:19|20)\d{2})\b"
                    r"|\b(?P<m>\d{1,2})/(?P<d>\d{1,2})/(?P<y>(?:19|20)?\d{2})\b")
 _YEAR_ONLY = re.compile(r"\s*(19|20)\d{2}\s*")
+# A balance column's date as a header prints it: "As of May 31, 2026", "At August 31, 2026" (FactSet's organic ASV table).
+_AS_OF = re.compile(r"(?:as\s+(?:of|at)|at)\s+", re.I)
+
+
+def _date_cell(cell: str) -> bool:
+    return bool(_DATE.fullmatch(_AS_OF.sub("", cell, count=1) if _AS_OF.match(cell) else cell))
 _YTD = re.compile(r"\b(six|nine|26|39|twenty-six|thirty-nine)[- ](months?|weeks?)\b|year[- ]to[- ]date|\bytd\b", re.I)
 _QUARTER = re.compile(r"\b(three|13|thirteen|fourteen|14)[- ](months?|weeks?)\b|\bquarter\b|\bq[1-4]\b", re.I)
 _YEAR = re.compile(r"\b(twelve|12|52|53|fifty-two|fifty-three)[- ](months?|weeks?)\b|\b(fiscal )?years? ended\b|\bfull[- ]year\b|\bfy\b", re.I)
@@ -276,9 +282,9 @@ def _dated_header_row(row: list[str]) -> bool:
     if not (_SCALE_LABEL.fullmatch(label) or _SCALE_EXCEPT_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
         return False
     figures = [_text(cell) for cell in row[1:] if re.search(r"\d", _text(cell))]
-    return bool(figures) and all(_DATE.fullmatch(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
+    return bool(figures) and all(_date_cell(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
                                  for cell in figures) \
-        and any(_DATE.fullmatch(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
+        and any(_date_cell(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
 
 
 def _years_row(row: list[str]) -> bool:
@@ -294,7 +300,7 @@ def _scale_dates_row(row: list[str]) -> bool:
     31,2025" (Levi's release highlights), whose days of the month would otherwise read as its first figures."""
     cells = [_text(cell) for cell in row[1:] if _text(cell)]
     return bool(row) and bool(_SCALE_LABEL.fullmatch(_text(row[0]))) and bool(cells) \
-        and all(_DATE.fullmatch(cell) for cell in cells)
+        and all(_date_cell(cell) for cell in cells)
 
 
 def _misaligned_from(header: list[list[str]], width: int) -> int:
