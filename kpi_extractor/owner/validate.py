@@ -548,6 +548,19 @@ def shared_cells(readings: dict) -> dict[str, str]:
     return shared
 
 
+def same_period_rows(values: list[dict], line, other) -> tuple[dict, dict]:
+    """Two lines' stored figures for the newest period both store, else their newest rows: HEICO's eliminations, one cell
+    in three tables, held FY 2026 when one line's Q4 was compared with another's Q3 (2026-12-17)."""
+    def stored(target):
+        return {(str(v["fiscal_year"]), v["fiscal_period"]): v for v in values if v.get("owner_decision")
+                and v["group_key"] == target.group and v["kpi_key"] == target.kpi and v.get("value") is not None}
+    mine, theirs = stored(line), stored(other)
+    if not (common := [key for key in mine if key in theirs]):
+        return line.template, other.template
+    newest = max(common, key=lambda key: str(mine[key].get("period_end") or ""))
+    return mine[newest], theirs[newest]
+
+
 def shared_sources(lines: dict) -> list[tuple[str, str]]:
     """Pairs of lines whose stored sources are the same cell or fact (on the same side): one is not its line's, or both
     are one figure stored twice."""
