@@ -41,6 +41,8 @@ class RestatedComparatives:
             if (reading is None or reading.ref is None or reading.origin not in ("report", "release")
                     or not isinstance(reading.source, (XbrlSource, TableSource))):
                 continue
+            if isinstance(reading.source, TableSource) and reading.source.column is not None:
+                continue  # a fixed column holds this period's figure only: it has no year-ago figure to compare (NKE's growth)
             mapping = self.sources.line(line.group, line.kpi)
             if mapping is not None and mapping.rebased:
                 continue  # its year-ago figure is re-based every period by the measure's definition, never a restatement
