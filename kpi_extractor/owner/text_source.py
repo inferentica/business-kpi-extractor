@@ -207,7 +207,8 @@ def text_readings(mapping, docs, side: str, read) -> list:
     """The line's sentence reading in this period's filings, as the refresh reads any source: `read(source, ref, origin)`.
     `side` "release" gives a release sentence (read before the report's figure); "report" a report's (or interim
     report's), read last as the filing of record. An annual report's sentence gives the year, not the fourth quarter:
-    none is taken from it, and the line goes to the hand queue."""
+    none is taken from it, and the line goes to the hand queue; a balance line's gives its year-end figure, the fourth
+    quarter's, and is read."""
     from .periods import Reading, is_interim
     text = enabled_text(mapping)
     if text is None or (text.document == "release") != (side == "release"):
@@ -216,7 +217,9 @@ def text_readings(mapping, docs, side: str, read) -> list:
         return [read(text, docs.release, "release")] if docs.release is not None else []
     if docs.report is None or (text.document == "interim" and not is_interim(docs.report)):
         return []
-    if docs.annual:
+    if docs.annual and not getattr(mapping, "balance", False):
+        # A balance's sentence in the annual report is its year-end figure, the fourth quarter's (HEICO's backlog, "As of
+        # October 31, 2026, the Company had $3,049.0 million of remaining performance obligations"): read like a 10-Q's.
         return [Reading(Found(NONE, reason="the annual report's sentence gives the year, not the fourth quarter"),
                         "report", docs.report, f"{docs.report.form} {docs.report.accession}", 1.0, text)]
     return [read(text, docs.report, "report")]

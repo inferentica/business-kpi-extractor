@@ -51,7 +51,7 @@ from .resolve import MANY, NONE, ONE, Fact, Found, fiscal_label, new_members, re
 from .sources import LineMapping, OwnerSources, TableSource, TextSource, XbrlSource, parse_sources
 from .text_source import enabled_text, read_text, text_hand_reason, text_problems, text_readings
 from .totals import GroupTotals, mismatch, tied
-from .validate import check, shared_cells
+from .validate import check, same_period_rows, shared_cells
 
 OWNER_MODEL = "owner"
 CODE_NOTE = "read by code from the owner's line sources (no AI)"
@@ -442,7 +442,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                                   mapping.named)):
                 held[key] = f"held: the line's stored source fails its check ({'; '.join(problems)})"
         for key, other in shared_cells({key: r for key, r in chosen.items() if r.origin != "derived"}).items():
-            mine, theirs = lines[key].template, lines[other].template
+            mine, theirs = same_period_rows(self.values, lines[key], lines[other])
             if key not in held and differs(float(mine.get("value") or 0), float(theirs.get("value") or 0)):
                 held[key] = (f"held: {key} and {other} read the same cell ({chosen[key].where}), and their stored figures "
                              "differ: one source is not its line's")
