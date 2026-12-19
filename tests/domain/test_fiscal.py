@@ -197,3 +197,12 @@ def test_a_report_whose_index_page_fails_leaves_only_its_own_period_unknown():
 
     company = SimpleNamespace(get_filings=lambda **_: [Broken(), Listed()])
     assert report_period_ends(company, date(2026, 1, 1)) == (date(2026, 9, 30),)
+
+
+def test_a_53_week_year_moves_the_next_quarters_on_by_their_own_length():
+    # Darden (fiscal year end "0531"): fiscal 2026 had 53 weeks, so its first quarter of fiscal 2027 ended August 30,
+    # 2026, 53 weeks after August 24, 2025, and its second quarter November 29, 2026, 13 weeks later (the release's
+    # restaurant table is dated 11/29/26). 52 weeks after November 23, 2025 would be November 22, a week short.
+    dri = [date(2025, 2, 23), date(2025, 5, 25), date(2025, 8, 24), date(2025, 11, 23), date(2026, 2, 22),
+           date(2026, 5, 31), date(2026, 8, 30)]
+    assert nominal_quarter_end_before(date(2026, 12, 18), "0531", own_ends=dri) == date(2026, 11, 29)
