@@ -254,6 +254,9 @@ class GroupMapping(_Strict):
     # (owner/remainder.py). Left out of the stored JSON when empty.
     release_remainder: list[TableSource] = Field(default_factory=list, exclude_if=lambda value: not value)
     report_total: TotalSource | None = None
+    # Facts the report total holds that no line stores (Micron's corporate costs, CorporateNonSegmentMember, in its
+    # operating income): the lines plus these are the report total. Read only to tie the lines, never stored.
+    report_remainder: list[XbrlSource] = Field(default_factory=list, exclude_if=lambda value: not value)
     # The total in a foreign filer's interim 6-K report, where it differs from `report_total` (as a line's `interim`).
     interim_total: TotalSource | None = None
     # Members of the lines' axes the filing may tag beside them that are not lines (eliminations, a subtotal): never
