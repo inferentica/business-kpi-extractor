@@ -25,7 +25,7 @@ import re
 from ..documents.document import Document, Table, TextBlock, clean
 from ..rules.scale import _TABLE_SCALE, _body_scale, _column_scale, _row_scale, _row_scale_words
 from ..rules.table import _heading, _nearest_heading
-from .measure import PER_SHARE, SHARE_COUNT, concept_problem
+from .measure import PER_SHARE, SHARE_COUNT, UNIT_SCALES, concept_problem, xbrl_unit_problem
 from .remainder import remainder_problems
 from .resolve import _DASH, _first_data_row, row_label
 from .sources import TableSource, XbrlSource
@@ -385,14 +385,6 @@ def tolerance(cell: str | None, scale: float, stored: float) -> float:
     return max(0.5 * _step(cell) * scale, _rounding(stored), 1e-9 * abs(stored))
 
 
-# Unit words that state a scale: production in billions of cubic feet, millions of barrels of oil equivalent.
-_UNIT_SCALES = [
-    (re.compile(r"\b(?:bcf[ed]?|bcfe/?d|bbtu(?:/d)?|billion cubic feet)\b", re.I), 1e9),
-    (re.compile(r"\b(?:mmboe(?:/?d)?|mmbbls?(?:/?d)?|mmcf[ed]?(?:/?d)?|mmcfe/?d|mmbtu|mmtons?|million (?:tons|tonnes|barrels|"
-                r"units|ounces|cubic feet))\b", re.I), 1e6),
-    (re.compile(r"\b(?:mboe[d]?(?:/?d)?|mbbls?(?:/?d)?|mbd|mbpd|mcf[ed]?(?:/?d)?|mbtu|kbbl|kboe|kbd|thousand (?:tons|tonnes|"
-                r"barrels|units|ounces))\b|\b000s?\b|\(000\)", re.I), 1e3),
-]
 _SCALE_TEXT = re.compile(r"\b(?:in\s+|amounts?\s+in\s+|\$\s*in\s+|\(\s*)?(?P<word>thousands|millions|billions)\b", re.I)
 _SCALE_WORD = {"thousands": 1e3, "millions": 1e6, "billions": 1e9}
 _SCALE_WORDS_OF = {"thousand": 1e3, "million": 1e6, "billion": 1e9, "mn": 1e6, "mm": 1e6, "bn": 1e9}
@@ -444,9 +436,11 @@ def stated_scales(document: Document | None, table: Table, index: int, col: int)
     # A unit column beside the figures ("MBOED", "MMCFD": Chevron's selected operating data).
     units = " ".join(cell for cell in row[1:] if cell and not re.search(r"\d", cell))
     for text in (label, header, units):
-        for pattern, scale in _UNIT_SCALES:
+        for pattern, scale in UNIT_SCALES:
             if pattern.search(text):
                 scales.add(scale)
+    if "¢" in (table.cell(index, col) or ""):
+        scales.add(0.01)
     for match in _SCALE_TEXT.finditer(f"{clean(table.context[-200:])} {header}"):
         scales.add(_SCALE_WORD[match.group("word").lower()])
     return scales
@@ -503,6 +497,9 @@ def check(line: dict, source, found=None, document: Document | None = None, name
     if found is not None and getattr(found, "status", None) == "one" and found.value == 0 \
             and _nonzero(line):
         problems.append("it gives a dash or zero, which proves nothing")
+    if isinstance(source, XbrlSource) and found is not None and getattr(found, "fact", None) is not None:
+        if problem := xbrl_unit_problem(line, getattr(found.fact, "unit", None)):
+            problems.append(problem)
     if located is None:
         return problems
     table, index, col, cell = located

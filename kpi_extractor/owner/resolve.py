@@ -100,6 +100,18 @@ def _members(fact: Fact, ignore: set[str]) -> dict[str, str]:
     return {axis: member for axis, member in fact.dims if member not in ignore and axis not in ignore}
 
 
+def _round_value(value: float, scale: float = 1.0) -> float:
+    """Preserve precision for sub-dollar unit metrics and cents-scaled readings (e.g. 17.72 cents -> 0.1772, 30.5 cents
+    -> 0.305) while keeping 2 decimal places for ordinary amounts."""
+    if scale < 1.0 or (value != 0 and abs(value) < 1.0):
+        return round(value, 6 if abs(value) < 0.01 else 4)
+    return round(value, 2)
+
+
+def _fmt_value(value: float) -> str:
+    return f"{value:,.4g}" if 0 < abs(value) < 1.0 else f"{value:,.0f}"
+
+
 def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str) -> Found:
     concepts, ignore = set(source.concepts), set(source.ignore)
     matched = [fact for fact in facts if fact.concept in concepts and _covers(fact, end, duration, source.instant)
@@ -110,8 +122,9 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
     if len({fact.value for fact in matched}) > 1 and (bare := [f for f in matched if dict(f.dims) == source.members]):
         matched = bare
     # A fraction-tagged percent is scaled before it is rounded: 0.619 x 100 is 61.9, where 0.619 rounded is 0.62.
-    values = sorted({round(fact.value * source.scale, 2) for fact in matched})
-    ordered = list(dict.fromkeys(round(source.sign * fact.value * source.scale, 2) for fact in matched))
+    # Sub-dollar unit metrics and cents-scaled facts keep up to 4 decimals (6 below $0.01).
+    values = sorted({_round_value(fact.value * source.scale, source.scale) for fact in matched})
+    ordered = list(dict.fromkeys(_round_value(source.sign * fact.value * source.scale, source.scale) for fact in matched))
     locator = {"concepts": source.concepts, "members": source.members, "duration": "instant" if source.instant else duration,
                **({"scale": source.scale} if source.scale != 1.0 else {})}
     if not values:
@@ -119,9 +132,9 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
                                   f"({locator['duration']} to {end.isoformat()})", locator=locator)
     if len(values) > 1:
         return Found(MANY, reason=f"{len(values)} different {'/'.join(source.concepts)} facts for "
-                                  f"{_member_text(source.members)}: {', '.join(f'{v:,.0f}' for v in values[:4])}", locator=locator,
+                                  f"{_member_text(source.members)}: {', '.join(_fmt_value(v) for v in values[:4])}", locator=locator,
                      candidates=ordered)
-    fact = next(fact for fact in matched if round(fact.value * source.scale, 2) == values[0])
+    fact = next(fact for fact in matched if _round_value(fact.value * source.scale, source.scale) == values[0])
     return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "precision": fact.precision,
                                                          "start": fact.start.isoformat() if fact.start else None}, fact=fact)
 
@@ -550,7 +563,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                     continue
                 dates, _, header = _columns(table, row).get(col, ([], None, ""))
                 near = min(dates, key=lambda day: abs((day - end).days), default=None)
-                cells.append((round(amount * source.scale * source.sign, 2), {
+                cells.append((_round_value(amount * source.scale * source.sign, source.scale), {
                     "table": table.id, "row": row, "col": col, "row_label": row_label(table.rows[row][0]),
                     "header": header[:200], "context": clean(table.context[-120:]), **table.printed(row, col),
                     **({"column_date": near.isoformat()} if near else {})}))
@@ -563,7 +576,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                else f"no row {source.row!r} under {source.anchor!r}")
         return Found(NONE, reason=why, locator=locator, basis=bool(without_column))
     if len(values) > 1:
-        return Found(MANY, reason=f"{len(values)} different cells match: {', '.join(f'{v:,.0f}' for v in values[:4])}",
+        return Found(MANY, reason=f"{len(values)} different cells match: {', '.join(_fmt_value(v) for v in values[:4])}",
                      locator={**locator, "cells": [where for _, where in cells[:4]]},
                      candidates=list(dict.fromkeys(value for value, _ in cells)))
     value, where = next(cell for cell in cells if cell[0] == values[0])

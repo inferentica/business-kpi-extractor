@@ -164,7 +164,10 @@ def report_source(mapping: LineMapping, ref: FilingRef | None):
 
 
 def differs(a: float, b: float) -> bool:
-    return abs(a - b) > max(1.0, 1e-4 * max(abs(a), abs(b)))
+    magnitude = max(abs(a), abs(b))
+    if magnitude < 1.0 or (min(abs(a), abs(b)) == 0 and magnitude <= 1.0):
+        return abs(a - b) > 1e-4 * magnitude
+    return abs(a - b) > max(1.0, 1e-4 * magnitude)
 
 
 _PRINTED_FIGURE = re.compile(r"\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?")
@@ -172,19 +175,22 @@ _PRINTED_FIGURE = re.compile(r"\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?")
 
 def printed_step(row: dict) -> float:
     """What a stored figure's printed text is rounded to, in the stored unit: Ciena's release prints 92.4 for
-    $92,400,000, a step of $100,000. Read from the locator's printed cell (`value_text`), else the figures of its quoted
-    row, whichever printed figure scales to the stored value by a power of ten; 1 when none does."""
+    $92,400,000, a step of $100,000; a cents cell prints 17.72 for $0.1772, a step of $0.0001. Read from the locator's
+    printed cell (`value_text`), else the figures of its quoted row, whichever printed figure scales to the stored value
+    by a power of ten; 1 for ordinary amounts (>= 1) or 0 for sub-dollar/zero values when none does."""
     value = abs(float(row.get("value") or 0))
     locator = row.get("locator") or {}
+    fallback = 1.0 if value >= 1.0 else 0.0
     if not value or not isinstance(locator, dict):
-        return 1.0
+        return fallback
+    scales = (1.0, 0.01) if value < 1.0 else (1.0, 1e3, 1e6, 1e9)
     for text in (locator.get("value_text"), locator.get("quote")):
         for match in _PRINTED_FIGURE.finditer(str(text or "")):
             printed = float(match.group(1).replace(",", "") + (f".{match.group(2)}" if match.group(2) else ""))
-            for scale in (1.0, 1e3, 1e6, 1e9):
+            for scale in scales:
                 if printed and abs(printed * scale - value) < 1e-6 * value:
                     return scale * 10 ** -len(match.group(2) or "")
-    return 1.0
+    return fallback
 
 
 def differs_from_printed(reading: float, stored: dict) -> bool:
