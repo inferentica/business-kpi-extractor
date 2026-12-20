@@ -23,7 +23,12 @@ from .sources import TableSource, XbrlSource
 
 def restated(reading_value: float, stored: float, scale: float) -> bool:
     """Whether a year-ago figure and the stored one differ by more than rounding at the printed scale."""
-    return abs(reading_value - stored) > max(1.0, 1e-4 * max(abs(reading_value), abs(stored)), 0.51 * (scale or 1.0))
+    magnitude = max(abs(reading_value), abs(stored))
+    scale_value = scale or 1.0
+    if magnitude < 1.0 or (min(abs(reading_value), abs(stored)) == 0 and magnitude <= 1.0):
+        rounding = 0.51 * scale_value if scale_value > 1.0 else 0.0
+        return abs(reading_value - stored) > max(1e-4 * magnitude, rounding)
+    return abs(reading_value - stored) > max(1.0, 1e-4 * magnitude, 0.51 * scale_value)
 
 
 class RestatedComparatives:

@@ -15,9 +15,10 @@ SHARE_COUNT = re.compile(r"\bweighted[- ]average\b[^()]*\bshares?\b|\bshares?\s+
                          r"bought back)\b|\b(?:number of|diluted|basic|common|ordinary)\s+shares?\b|\bshare count\b"
                          r"|\bshares?\s+(?:for|in)\s+(?:basic|diluted)\b", re.I)
 
-# A concept that is no measure of a part's size: costs, taxes (a cost's name wins: CostOfRevenue is no revenue).
+# A concept that is no measure of a part's size: costs, taxes, OCI/hedge reclassifications (a cost's name wins: CostOfRevenue is no revenue).
 _NOT_A_MEASURE = re.compile(r"^(?:CostOf|IncomeTax|Tax)|Expenses?$|Costs?$|Cost[A-Z]|Payments?To|Proceeds|Assets?$|Liabilit"
-                            r"|Deferred|Receivable|Payable|Allowance|Depreciation|Amortization|Remediation|Expenditure", re.I)
+                            r"|Deferred|Receivable|Payable|Allowance|Depreciation|Amortization|Remediation|Expenditure"
+                            r"|OtherComprehensiveIncome|ComprehensiveIncome|CashFlowHedge|Reclassification", re.I)
 # What a part's size is measured as: revenue, income, earnings, a share or ratio.
 _MEASURE = re.compile(r"Revenue|Sales|Income|Profit|Earnings|Ebit|Margin|Percent|Ratio|Rate|Growth|Volume|Units|Quantity"
                       r"|Customers|Count|Number|Subscribers|Members|Backlog|Bookings", re.I)
@@ -40,3 +41,53 @@ def concept_problem(line: dict, source) -> str | None:
     if _MEASURE.search(names) and not _NOT_A_MEASURE.search(names):
         return None
     return f"its fact {' / '.join(source.concepts)} is not the measure of the line {label!r}"
+
+
+# Explicit cents unit declarations: "(cents)", "(in cents)", "(cents/W)", "(cents per watt)", "in cents", "cents/W", "¢".
+CENTS_UNIT = re.compile(
+    r"(?:\(\s*(?:in\s+)?cents?(?:\s*(?:per\s+|/\s*)[^()]*)?\s*\)"
+    r"|\bin\s+cents\b"
+    r"|\bcents?\s*/\s*[a-z]+"
+    r"|\bcents?\s+per\s+[a-z]+"
+    r"|¢)",
+    re.I,
+)
+# Unit words that state a scale: production in billions of cubic feet, millions of barrels of oil equivalent, or cents.
+UNIT_SCALES = [
+    (re.compile(r"\b(?:bcf[ed]?|bcfe/?d|bbtu(?:/d)?|billion cubic feet)\b", re.I), 1e9),
+    (re.compile(r"\b(?:mmboe(?:/?d)?|mmbbls?(?:/?d)?|mmcf[ed]?(?:/?d)?|mmcfe/?d|mmbtu|mmtons?|million (?:tons|tonnes|barrels|"
+                r"units|ounces|cubic feet))\b", re.I), 1e6),
+    (re.compile(r"\b(?:mboe[d]?(?:/?d)?|mbbls?(?:/?d)?|mbd|mbpd|mcf[ed]?(?:/?d)?|mbtu|kbbl|kboe|kbd|thousand (?:tons|tonnes|"
+                r"barrels|units|ounces))\b|\b000s?\b|\(000\)", re.I), 1e3),
+    (CENTS_UNIT, 0.01),
+]
+_MONEY_UNITS = frozenset({"usd", "eur", "gbp", "jpy"})
+
+
+def xbrl_unit_problem(line: dict, fact_unit: str | None) -> str | None:
+    """Whether an XBRL fact's `unit_ref` is incompatible with the line's stored unit."""
+    unit = (fact_unit or "").lower()
+    if not unit:
+        return None
+    line_unit = (line.get("unit") or "currency").lower()
+    if line_unit == "currency" and unit in ("shares", "pure"):
+        return f"a money line read from a {unit} fact"
+    if line_unit == "count" and unit in _MONEY_UNITS:
+        return f"a count line read from a {unit} fact"
+    if line_unit == "percent" and unit in (_MONEY_UNITS | {"shares"}):
+        return f"a percent line read from a {unit} fact"
+    return None
+
+
+def cents_stated(table, index: int, col: int) -> bool:
+    """Whether the row label, its column header, its unit column, or the cell itself explicitly states cents."""
+    from ..rules.table import _heading
+    from .resolve import _first_data_row
+    row = table.rows[index] if 0 <= index < len(table.rows) else []
+    label = " ".join(row[:1])
+    first = _first_data_row(table)
+    header = " ".join(_heading(cells, col) for cells in table.rows[:first] if col < len(cells))
+    header += " " + " ".join(cells[0] for cells in table.rows[:min(first, index)] if cells)
+    units = " ".join(cell for cell in row[1:] if cell and not re.search(r"\d", cell))
+    cell = table.cell(index, col) or ""
+    return any(CENTS_UNIT.search(text) for text in (label, header, units, cell))
