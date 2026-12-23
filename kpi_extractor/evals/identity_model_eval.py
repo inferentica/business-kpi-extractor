@@ -45,6 +45,7 @@ from typing import Callable, Protocol
 from ..ai.calls import _strip_fences
 from ..identity.proposals import ProposalError, parse_proposal, proposal_context, validate
 from ..identity.resolver import DECIDED, ESTABLISHED, Question, Resolution, resolve
+from .anonymize import DocumentAnonymizer, assert_no_filename_leaks
 from .identity_resolve import holdout_inputs, load_sources, question_of
 from .identity_verifier import (VERIFIER_SYSTEM, Ledger, ModelVerifier, apply_validator, finish, replay,  # noqa: F401
                                 summarize, verifier_prompt)
@@ -364,13 +365,17 @@ def strict(resolution: Resolution) -> str:
 
 
 def run_case(case_id: str, question: Question, mode: str, client: Client | None, run_id: str,
-             context_limit: int = 6000, validator: str = "v1", verify: bool = False, strict_context: bool = True) -> CaseResult:
+             context_limit: int = 6000, validator: str = "v1", verify: bool = False, strict_context: bool = True,
+             anonymize: bool = True) -> CaseResult:
     resolution = resolve(question)
     result = CaseResult(case_id, strict(resolution), resolution.outcome, final=strict(resolution))
     if mode == "A" or (mode == "B" and result.deterministic != "UNCERTAIN") or client is None:
         return result
     context = proposal_context(question, limit=context_limit)
-    user = user_prompt(question, context)
+    anon = DocumentAnonymizer(question.sources.keys()) if anonymize else None
+    user = user_prompt(question, anon.anonymize_context(context) if anon is not None else context)
+    if anon is not None:
+        assert_no_filename_leaks(user, anon.real_documents)
     result.context_items, result.prompt_tokens = len(context), estimate_tokens(SYSTEM) + estimate_tokens(user)
     if not context:                 # nothing names either line: a model has nothing to read (no call)
         result.call = {"status": "not_sent_no_context"}
@@ -383,16 +388,16 @@ def run_case(case_id: str, question: Question, mode: str, client: Client | None,
         data = json.loads(_strip_fences(content))
         if not isinstance(data, dict):
             raise ProposalError("a proposal is a JSON object")
-        # Identity and provenance are ours, never the model's: a live answer is recorded under this run's id.
+        if anon is not None:
+            data = anon.restore_proposal(data)
         data.update({"proposal_id": f"{run_id}:{case_id}", "provenance": "recorded"})
         proposal = parse_proposal(data)
     except (ValueError, ProposalError) as error:
         result.parse_error = str(error)[:300]
         return result
-    result.proposed = proposal.type
-    result.proposal = dataclasses.asdict(proposal)
-    apply_validator(result, proposal, question, validator, ModelVerifier(client, case_id) if verify and client else None,
-                    strict_context)
+    result.proposed, result.proposal = proposal.type, dataclasses.asdict(proposal)
+    verifier = ModelVerifier(client, case_id, anonymizer=anon) if verify and client else None
+    apply_validator(result, proposal, question, validator, verifier, strict_context)
     return finish(result, mode)
 
 
