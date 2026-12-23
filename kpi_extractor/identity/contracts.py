@@ -26,8 +26,9 @@ ELIGIBLE = "eligible"
 INELIGIBLE = "ineligible"
 UNKNOWN = "unknown"
 
-# Canonical measure families (OD-6): coarse classification buckets for routing and cross-measure guards — never an
-# economic identity. `other_kpi` intentionally carries NO catch-all regex so it can never bypass strict validation.
+# Canonical measure families (OD-6 + FDT-S2 fdt.v1.0.0): coarse classification buckets for routing and cross-measure
+# guards — never an economic identity. Legacy keys stay ordered first so existing `_wrong_measure()` diagnostics preserve
+# exact wording; `other_kpi` and `unclassified` carry NO catch-all regex so they can never bypass strict validation.
 MEASURES: dict[str, str] = {
     "revenue": r"\b(?:revenues?|net sales|sales|turnover)\b",
     "operating_income": r"\b(?:operating (?:income|profit|loss)|segment (?:profit|income|operating income)|"
@@ -40,7 +41,30 @@ MEASURES: dict[str, str] = {
     "units": r"\b(?:units? sold|deliveries|shipments?|vehicles? delivered|bookings?|orders?|stores?|rooms?|"
              r"passengers?)\b",
     "other_kpi": "",
+    # Additional FDT-S2 fdt.v1.0.0 canonical families:
+    "profitability": r"\b(?:operating (?:income|profit|loss)|segment (?:profit|income|operating income)|"
+                     r"(?:adjusted )?EBITD?A|net income|gross profit|profit or loss)\b",
+    "cost_expense": r"\b(?:cost of (?:revenue|sales|goods sold)|operating expenses?|selling,? general|"
+                    r"research and development|R&D|SG&A|capex|capital expenditures?|interest expense|depreciation|"
+                    r"stock-based compensation|share-based compensation)\b",
+    "financial_position": r"\b(?:assets|total assets|loans?|deposits?|total liabilities|equity|goodwill|intangibles?|"
+                          r"remaining performance obligation|RPO|backlog|deferred revenue|debt)\b",
+    "client_assets_and_flows": r"\b(?:assets under management|AUM|client assets|assets under custody|AUC|"
+                               r"assets under administration|AUA|net new assets|net inflows?|net outflows?|advisory assets)\b",
+    "cash_flow_and_capital": r"\b(?:free cash flows?|operating cash flows?|cash flows? (?:from|used in) operating|"
+                             r"cash provided by operating|FCF|dividends?|repurchases?|buybacks?)\b",
+    "business_volume": r"\b(?:bookings?|orders?|gross bookings?|payments? volume|processed transactions?|"
+                       r"TPV|GMV|deliveries|shipments?|vehicles? delivered|unit sales|units? sold|passengers?)\b",
+    "operating_scale_and_activity": r"\b(?:users|subscribers|customers|accounts|DAUs?|MAUs?|memberships?|stores?|"
+                                    r"rooms?|vessels?|advisors?|employees?|locations?|MW|MWh|occupancy)\b",
+    "market_benchmark": r"\b(?:market share|index|benchmark|LIBOR|SOFR|fed funds|spot price)\b",
+    "unclassified": "",
 }
+FDT_V1_MEASURE_FAMILIES = frozenset({
+    "revenue", "profitability", "cost_expense", "financial_position",
+    "client_assets_and_flows", "cash_flow_and_capital", "business_volume",
+    "operating_scale_and_activity", "market_benchmark",
+})
 MEASURE_FAMILIES = frozenset(MEASURES)
 
 # Distinct canonical metric definitions within the `operating_income` family (OD-6).
@@ -412,8 +436,8 @@ class SubjectContext:
     def valid_measure(self) -> bool:
         if not self.measure_family or self.measure_family not in MEASURE_FAMILIES:
             return False
-        if self.measure_family == "other_kpi":
-            return bool(self.canonical_metric and self.canonical_metric.strip())
+        if self.measure_family in ("other_kpi", "unclassified"):
+            return bool((self.canonical_metric and self.canonical_metric.strip()) or self.definition_ref)
         return True
 
 
@@ -425,17 +449,19 @@ def measure_family_compatible(left: SubjectContext, right: SubjectContext) -> bo
         return None
     if left.measure_family != right.measure_family:
         return False
-    if left.measure_family == "other_kpi":
+    if left.measure_family in ("other_kpi", "unclassified"):
         return None
     return True
 
 
 def measures_economically_compatible(left: SubjectContext, right: SubjectContext) -> bool | None:
-    """Strict economic compatibility across measure family, canonical metric, unit, definition, and reporting basis (C4, F2).
+    """Strict economic compatibility across exact issuer meaning (`canonical_metric`, `definition_ref`, `unit`,
+    `basis_ref`) decoupled from closed measure-family labels (C4, F2, FDT-S2).
     - Entity-level questions do not require metric units: mixed entity vs metric -> False; two pure entity contexts
       without metric measures -> None (entity identity is not established by metric measure compatibility).
-    - Different measure families -> False.
-    - Same family, different canonical metrics (e.g. gross_margin vs operating_margin) -> False.
+    - Different known measure families (neither `unclassified` nor `other_kpi`) -> False.
+    - Same family (including `profitability` or `unclassified`), different canonical metrics (e.g. `adjusted_ebitda`
+      vs `operating_income`) -> False.
     - Incompatible unit, definition_ref, or basis_ref -> False.
     - Missing measure_family, canonical_metric, unit, definition_ref, or basis_ref -> None (unresolved;
       never returns True when any economically material metric field is missing)."""
@@ -448,7 +474,8 @@ def measures_economically_compatible(left: SubjectContext, right: SubjectContext
         return None
     if left.measure_family not in MEASURE_FAMILIES or right.measure_family not in MEASURE_FAMILIES:
         return None
-    if left.measure_family != right.measure_family:
+    open_family = left.measure_family in ("unclassified", "other_kpi") or right.measure_family in ("unclassified", "other_kpi")
+    if not open_family and left.measure_family != right.measure_family:
         return False
     if not left.canonical_metric or not right.canonical_metric:
         return None

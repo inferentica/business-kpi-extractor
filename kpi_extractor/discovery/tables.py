@@ -27,6 +27,7 @@ from decimal import Decimal
 
 from ..documents.document import Document, Table, parse_number
 from ..documents.table_structure import is_figure
+from ..domain.units import UnitDescriptor
 from ..readers.table_evidence import table_evidence
 from .equivalence import scope_words, total_scope
 from .model import Discovery, Known, Reading, normalized, slug
@@ -35,11 +36,21 @@ _MONTHS = {name: index + 1 for index, name in enumerate(
     ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"])}
 _MONTH_DAY = re.compile(r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\b", re.I)
 _YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
-_SPANS = ((re.compile(r"\bthree months\b|\bquarter ended\b|\bthirteen weeks\b", re.I), 3),
-          (re.compile(r"\bsix months\b|\btwenty-six weeks\b", re.I), 6), (re.compile(r"\bnine months\b", re.I), 9),
-          (re.compile(r"\btwelve months\b|\byears? ended\b|\bfiscal year\b|\bfifty-two weeks\b", re.I), 12))
+_SPANS = ((re.compile(r"\bthree months\b|\bquarter ended\b|\b(?:thirteen|fourteen|13|14)[- ]weeks?\b", re.I), 3),
+          (re.compile(r"\bsix months\b|\b(?:twenty-six|26)[- ]weeks?\b|\bhalf year\b", re.I), 6),
+          (re.compile(r"\bnine months\b|\b(?:thirty-nine|39)[- ]weeks?\b", re.I), 9),
+          (re.compile(r"\btwelve months\b|\byears? ended\b|\bfiscal year\b|\b(?:fifty-two|fifty-three|52|53)[- ]weeks?\b", re.I), 12),
+          (re.compile(r"\b(?:stub|transition)\s+period\b", re.I), -1))
+_INSTANT_CUE = re.compile(r"\b(?:as of|at|balance(?:s)? as of|ended)\b", re.I)
 _TOTAL = re.compile(r"^total\b", re.I)
 _REVENUE_TOTAL = re.compile(r"^(?!.*\b(?:costs?|expenses?)\b).*\b(revenues?|sales)\b", re.I)
+_BOILERPLATE_HEADING = re.compile(
+    r"\b(?:table of contents|signatures?|index to|exhibits?|executive compensation|director compensation|"
+    r"stock option|restricted stock units?|shareholder vote|proxy statement|legal proceedings|"
+    r"forward-looking|risk factors?)\b", re.I)
+_BPS_RE = re.compile(r"^\(?([+-]?\d[\d,]*(?:\.\d+)?)\)?\s*(?:bps|basis points?)\.?$", re.I)
+_RATIO_RE = re.compile(r"^\(?([+-]?\d[\d,]*(?:\.\d+)?)\)?\s*x$", re.I)
+_CUR_SYM_MAP = {"$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY"}
 
 
 @dataclass(frozen=True)
@@ -47,42 +58,50 @@ class Column:
     index: int
     end: date
     months: int
+    instant: bool = False
 
 
-def column_periods(table: Table) -> list[Column]:
+def column_periods(table: Table, *, include_instants: bool = False) -> list[Column]:
     """The columns whose header levels name one period: a month and day with a year (in one level or across them) and a
-    span ("Three Months Ended", "Year Ended"). A column headed by a year alone takes the month, day and span of the
-    heading to its left that spans it as printed ("Three Months Ended June 30," over "2026 | 2025"). A column whose
-    header names no year ("$ Change", "% Change") has none."""
+    span ("Three Months Ended", "Year Ended", "53 Weeks"), or — when `include_instants=True` — instant snapshot headers
+    ("As of September 30, 2026" or standalone dated balance headers)."""
     structure = table.structure()
     first = structure.header_rows
     if first >= len(table.rows):
         return []
     out, left = [], None
-    # A heading printed in the label column over the year columns ("Year Ended June 30," | 2026 | 2025 | 2024).
     stub = " ".join(row[0] for row in table.rows[:first] if row and row[0])
     stub_day = _MONTH_DAY.search(stub)
     stub_span = next((span for pattern, span in _SPANS if pattern.search(stub)), None)
+    stub_instant = bool(stub_day and stub_span is None and _INSTANT_CUE.search(stub))
     for col in range(1, max(len(row) for row in table.rows)):
         header = " ".join(structure.cell(first, col).column_header) if col < len(table.rows[first]) else ""
         day, years = _MONTH_DAY.search(header), _YEAR.findall(header)
         months = next((span for pattern, span in _SPANS if pattern.search(header)), None)
-        if years and not day and months is None and left is None and stub_day and stub_span:
-            day, months = stub_day, stub_span
-        if day and months:
-            left = (day, months)
+        is_inst = False
+        if years and not day and months is None and left is None and stub_day:
+            if stub_span is not None:
+                day, months = stub_day, stub_span
+            elif include_instants and stub_instant:
+                day, months, is_inst = stub_day, 0, True
+        if day and months is not None:
+            left = (day, months, False)
+        elif include_instants and day and years and months is None:
+            months, is_inst = 0, True
+            left = (day, 0, True)
         elif years and not day and months is None and left is not None:
-            day, months = left
+            day, months, is_inst = left
         else:
             left = None if not header.strip() or not years else left
         if not day or len(set(years)) != 1 or months is None:
             continue
+        if is_inst and not include_instants:
+            continue
         try:
-            column = Column(col, date(int(years[0]), _MONTHS[day.group(1).lower()], int(day.group(2))), months)
+            column = Column(col, date(int(years[0]), _MONTHS[day.group(1).lower()], int(day.group(2))), months, is_inst)
         except ValueError:
             continue
-        # A period headed twice is an amount and its share beside it ("$ 46,063 | 48 %"): the amount comes first.
-        if not any((c.end, c.months) == (column.end, column.months) for c in out):
+        if not any((c.end, c.months, c.instant) == (column.end, column.months, column.instant) for c in out):
             out.append(column)
     return out
 
@@ -92,6 +111,43 @@ def _amount(cell: str, scale: float) -> Decimal | None:
     if parsed is None or parsed.percent:
         return None
     return Decimal(str(parsed.value)) * Decimal(str(scale))
+
+
+def _typed_cell(cell: str, scale: float, operating: bool = False) -> tuple[Decimal, str, str | None, dict] | None:
+    """Parse any numeric cell preserving `%`, `bps`, `x` ratios, currencies, and counts with typed `unit_descriptor`."""
+    raw = (cell or "").strip()
+    if not raw:
+        return None
+    if m := _BPS_RE.match(raw):
+        val = Decimal(m.group(1).replace(",", ""))
+        if raw.startswith("(") and raw.endswith(")"):
+            val = -val
+        return val, "bps", None, UnitDescriptor("canonical", "basis_points", "bps",
+                                                original_source_representation=raw).to_dict()
+    if m := _RATIO_RE.match(raw):
+        val = Decimal(m.group(1).replace(",", ""))
+        if raw.startswith("(") and raw.endswith(")"):
+            val = -val
+        return val, "ratio", None, UnitDescriptor("canonical", "ratio_multiple", "ratio",
+                                                  original_source_representation=raw).to_dict()
+    parsed = parse_number(raw)
+    if parsed is None:
+        return None
+    if parsed.percent:
+        return Decimal(str(parsed.value)), "percent", None, UnitDescriptor(
+            "canonical", "percentage", "percent", original_source_representation=raw).to_dict()
+    sym = next((s for s in _CUR_SYM_MAP if s in raw), None)
+    if sym and not operating:
+        cur = _CUR_SYM_MAP[sym]
+        return (Decimal(str(parsed.value)) * Decimal(str(scale)), "currency", cur,
+                UnitDescriptor("canonical", "monetary_currency", cur, currency=cur,
+                               original_source_representation=raw).to_dict())
+    val = Decimal(str(parsed.value)) * (Decimal(1) if operating else Decimal(str(scale)))
+    if operating:
+        return val, "count", None, UnitDescriptor("canonical", "discrete_count", "count",
+                                                  original_source_representation=raw).to_dict()
+    return val, "unknown", None, UnitDescriptor("unknown", "unknown", "unknown",
+                                                original_source_representation=raw).to_dict()
 
 
 @dataclass
@@ -134,19 +190,29 @@ def _heading(cells: list[str]) -> str:
     return "" if text.lstrip().startswith("(") else text
 
 
-def blocks(table: Table) -> list[Block]:
-    """The breakdown blocks of a table (see the module's rule), in table order. In an operating-statistics section
-    (payers, subscribers, an average per payer) a "Total" row closes the block without the sum (averages do not add)."""
-    columns = [c for c in column_periods(table) if c.months in (3, 12)]
+def blocks(table: Table, *, open_discovery: bool = False, max_rows: int = 40) -> list[Block]:
+    """The breakdown blocks of a table. In strict mode (`open_discovery=False`), requires `months in (3, 12)` and an
+    exact-sum Total (or operating section). In `open_discovery=True` mode, also captures dated instant/6M/9M/stub
+    blocks and generic labelled numeric tables outside boilerplate/TOC/compensation sections."""
+    columns = column_periods(table, include_instants=open_discovery)
+    if not open_discovery:
+        columns = [c for c in columns if c.months in (3, 12)]
     if not columns:
+        return []
+    if open_discovery and _BOILERPLATE_HEADING.search(f"{table.heading or ''} {table.context[-200:]}"):
         return []
     structure, current = table.structure(), columns[0]
     out, section, members = [], "", []
     for row in range(structure.header_rows, len(table.rows)):
         cells = table.rows[row]
         label = cells[0] if cells else ""
-        if not (current.index < len(cells) and is_figure(cells[current.index])):
+        has_num = current.index < len(cells) and (
+            is_figure(cells[current.index]) or (open_discovery and _typed_cell(cells[current.index], 1.0) is not None)
+        )
+        if not has_num:
             if (heading := _heading(cells)) or not members:
+                if open_discovery and len(members) >= 2 and len(members) <= max_rows:
+                    out.append(Block(table, section, list(members), members[-1], columns))
                 section, members = heading or section, []
             continue
         if _TOTAL.match(label) and members:
@@ -155,11 +221,13 @@ def blocks(table: Table) -> list[Block]:
             labels = [table.rows[m][0] if table.rows[m] else "" for m in members]
             additive = total is not None and all(v is not None for v in values) and \
                 sum(Decimal(str(v.value)) for v in values) == Decimal(str(total.value))
-            if (additive or _OPERATING.search(section)) and not any(_TOTAL.match(text) for text in labels):
+            if (additive or _OPERATING.search(section) or open_discovery) and not any(_TOTAL.match(text) for text in labels):
                 out.append(Block(table, section, list(members), row, columns))
             members = []
             continue
         members.append(row)
+    if open_discovery and len(members) >= 2 and len(members) <= max_rows:
+        out.append(Block(table, section, list(members), members[-1], columns))
     return out
 
 
@@ -168,12 +236,11 @@ class TableDiscovery:
     `raw` are the document's registration and bytes, so each cell's evidence is reopened."""
 
     def __init__(self, company_id: str, known: Known, fiscal, source=None, raw: bytes | None = None, documents=(),
-                 known_values: dict | None = None):
+                 known_values: dict | None = None, *, open_discovery: bool = False):
         self.company_id, self.known, self.fiscal = company_id, known, fiscal
-        # The known lines' figures this filing tags for its own period (the refresh's): a block is a known group's table
-        # only if the known rows it prints carry those figures.
         self.known_values = known_values or {}
         self.source, self.raw, self.documents = source, raw, tuple(documents)
+        self.open_discovery = open_discovery
 
     def _group_of(self, block: Block, scope: list[str] = ()) -> str | None:
         """The known group whose section this is and whose known labels it prints (most of them; a tie goes to the group
@@ -213,28 +280,35 @@ class TableDiscovery:
     def discover(self, document: Document) -> tuple[list[Discovery], dict[tuple[str, str], list[Reading]]]:
         """(discoveries, carried): carried holds the known lines' table readings this document gives (the refresh's)."""
         self._document = document
+        self._reopened_doc = None
+        if self.source is not None and self.raw is not None and self.source.matches(self.raw):
+            from ..documents.document import parse_document
+            try:
+                self._reopened_doc = parse_document(self.raw, document.source_url)
+            except (ValueError, TypeError):
+                self._reopened_doc = None
         found: dict[tuple, Discovery] = {}
         carried: dict[tuple[str, str], list[Reading]] = {}
         ended: dict[str, tuple[set, set, Block]] = {}
         for table in document.tables.values():
-            for block in blocks(table):
+            for block in blocks(table, open_discovery=self.open_discovery):
                 scope, total = block_scope(block), total_scope(block.label(block.total))
                 group = self._group_of(block, scope)
                 known = self.known.labelled(group) if group else {}
                 operating = bool(_OPERATING.search(block.section))
-                if group is None and not operating and not _REVENUE_TOTAL.search(block.label(block.total)):
+                is_revenue = bool(_REVENUE_TOTAL.search(block.label(block.total)))
+                if not self.open_discovery and group is None and not operating and not is_revenue:
                     continue
-                # An operating-statistics block's total is a figure of its own (total payers), kept visible too.
-                for row in block.rows + ([block.total] if operating else []):
+                target_rows = block.rows + ([block.total] if operating and block.total not in block.rows else [])
+                for row in target_rows:
                     label = block.label(row)
                     line = known.get(normalized(label))
                     readings = self._readings(block, row, operating)
+                    if not readings:
+                        continue
                     if line is not None:
                         carried.setdefault((line.group_key, line.kpi_key), []).extend(readings)
                         continue
-                    # The block's scope is part of what the row is (§5.2): its total row and the scope and basis words
-                    # over it. A row printed under another total or other scope words is another candidate, and a new
-                    # table's rows form a group only with the rows of blocks of the same section, total and scope.
                     key = group or ("table:" + slug(block.section or table.context[-80:]) + "~" + slug(total)
                                     + ("~" + "_".join(scope) if scope else ""))
                     signature = {"source": "table", "group": key, "section": normalized(block.section), "row": normalized(label),
@@ -244,12 +318,34 @@ class TableDiscovery:
                     mark = (key, signature["section"], signature["row"], total, tuple(scope))
                     discovery = found.get(mark)
                     if discovery is None:
+                        if operating:
+                            meas = "operating_statistic"
+                            ent = self._entity(group)
+                            cls_status, uncls_reason = "classified", None
+                        elif group is not None:
+                            meas = self._measure(group)
+                            ent = self._entity(group)
+                            cls_status = "classified" if meas else "unclassified"
+                            uncls_reason = None if meas else "unmapped_table_measure"
+                        elif is_revenue:
+                            meas = self._measure(group) or "revenue"
+                            ent = self._entity(group)
+                            cls_status = "classified" if meas else "unclassified"
+                            uncls_reason = None if meas else "unmapped_table_measure"
+                        else:
+                            meas = None
+                            ent = None
+                            cls_status, uncls_reason = "unclassified", "unmapped_table_measure"
+                        first_r = readings[0]
                         discovery = found[mark] = Discovery(
                             "new_table_metric", self.company_id, signature, re.sub(r"\(\w\)$", "", label).strip(), key,
-                            "operating_statistic" if operating else self._measure(group), self._entity(group),
-                            self.source.document_ref if self.source else None,
-                            detail={"table": table.id, "section": block.section, "total_row": block.label(block.total)})
-                        if operating:
+                            meas, ent, self.source.document_ref if self.source else None,
+                            detail={"table": table.id, "section": block.section, "total_row": block.label(block.total)},
+                            unit=first_r.unit if self.open_discovery else None,
+                            unit_descriptor=first_r.unit_descriptor if self.open_discovery else None,
+                            classification_status=cls_status if self.open_discovery else None,
+                            unclassified_reason=uncls_reason if self.open_discovery else None)
+                        if operating and not self.open_discovery:
                             discovery.status = "unsupported"
                             discovery.reasons.append("an operating statistic (a count or an average, not a currency amount): "
                                                      "it needs its own definition before it can be established")
@@ -271,35 +367,70 @@ class TableDiscovery:
                                          detail={"ended": gone, "added": added, "section": block.section}))
         return list(found.values()) + changes, carried
 
-    def _measure(self, group: str | None) -> str:
-        from .xbrl import measure_of
+    def _measure(self, group: str | None) -> str | None:
+        from .xbrl import REVENUE, measure_of
         lines = [line for line in self.known.groups().get(group or "", []) if line.concepts]
-        return measure_of(lines[0].concepts[0]) if lines else "revenue"
+        if lines:
+            concept = lines[0].concepts[0]
+            known_profit = {concept} if (not self.open_discovery and concept not in REVENUE) else ()
+            return measure_of(concept, profit_concepts=known_profit)
+        return None if self.open_discovery else "revenue"
 
-    def _entity(self, group: str | None) -> str:
+    def _entity(self, group: str | None) -> str | None:
         from .xbrl import ENTITY_KINDS
         lines = [line for line in self.known.groups().get(group or "", []) if line.members]
         axes = [axis for axis, _ in lines[0].members] if lines else []
-        return next((ENTITY_KINDS[axis] for axis in axes if axis in ENTITY_KINDS), "business")
+        found = next((ENTITY_KINDS[axis] for axis in axes if axis in ENTITY_KINDS), None)
+        return found if found is not None else (None if self.open_discovery else "business")
 
     def _readings(self, block: Block, row: int, operating: bool = False) -> list[Reading]:
-        """Each period column's figure. An operating statistic is read as printed: the table's amount scale ("In
-        thousands, except RPP") is not applied to a count or an average until its definition says how."""
+        """Each period column's figure. In `open_discovery=True` mode, preserves percentages (`%`), `bps`, and ratios
+        (`x`) with typed `unit_descriptor`, plus instant/`6M`/`9M`/stub periods."""
         table, out = block.table, []
         scale = 1.0 if operating else (table.declared_scale() or 1.0)
         for column in block.columns:
             cell = table.cell(row, column.index)
-            if cell is None or not is_figure(cell):
+            if cell is None:
                 continue
-            value = _amount(cell, scale)
-            if value is None:
-                continue
-            evidence = table_evidence(self._document, table.id, row, column.index, self.source, self.raw) \
+            if self.open_discovery:
+                typed = _typed_cell(cell, scale, operating)
+                if typed is None:
+                    continue
+                value, unit, currency, unit_desc = typed
+            else:
+                if not is_figure(cell):
+                    continue
+                value = _amount(cell, scale)
+                if value is None:
+                    continue
+                unit, currency, unit_desc = None, None, None
+            evidence = table_evidence(self._document, table.id, row, column.index, self.source, self.raw,
+                                      _reopened_doc=getattr(self, "_reopened_doc", None)) \
                 if self.source is not None else None
-            year, period = self.fiscal(column.end, column.months)
-            out.append(Reading(year, period, column.end.isoformat(), _whole(value), (evidence,) if evidence else (),
-                               self.documents, "current" if column == block.current else "comparative",
-                               self.source.disclosed_at if self.source else None))
+            if column.instant:
+                try:
+                    year, period = self.fiscal(column.end, 0)
+                except TypeError:
+                    year, period = self.fiscal(column.end, 3)
+                pcls = "instant_point"
+            elif column.months == 6:
+                year, _ = self.fiscal(column.end, 6)
+                period, pcls = "H1", "standard_half"
+            elif column.months == 9:
+                year, _ = self.fiscal(column.end, 9)
+                period, pcls = "9M", "standard_nine_months"
+            elif column.months == -1:
+                year, _ = self.fiscal(column.end, 3)
+                period, pcls = "STUB", "stub_period"
+            else:
+                year, period = self.fiscal(column.end, column.months)
+                pcls = "standard_year" if column.months == 12 else "standard_quarter"
+            out.append(Reading(
+                year, period, column.end.isoformat(), _whole(value), (evidence,) if evidence else (),
+                self.documents, "current" if column == block.current else "comparative",
+                self.source.disclosed_at if self.source else None,
+                unit=unit, unit_descriptor=unit_desc, currency=currency,
+                period_classification=pcls if self.open_discovery else None))
         return out
 
 

@@ -30,7 +30,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from ..ops.publication import Observation, PublicationRequest
-from ..registry.requests import DECIDER, Quote, candidate, entity, link, metric, relationship, stable_uuid, with_quotes
+from ..registry.requests import (DECIDER, Quote, candidate, classification_assertion, entity, entity_annotation, link,
+                                 metric, relationship, stable_uuid, with_quotes)
 from ..registry.view import RegistryView
 from .equivalence import proof
 from .model import (Discovery, Known, Reading, context_digest, definition_terms, entity_key_of, metric_key_of, normalized,
@@ -81,9 +82,10 @@ def kpi_prefix(known: Known, group_key: str) -> str:
 
 class Establisher:
     def __init__(self, company_id: str, view: RegistryView, known: Known, *, decided_by: str = DECIDER,
-                 currency: str = "USD", basis_of=None):
+                 currency: str = "USD", basis_of=None, source_anchored_keys: bool = False):
         self.company_id, self.view, self.known, self.decided_by, self.currency = company_id, view, known, decided_by, currency
         self.basis_of = basis_of or (lambda group, structure: f"basis:{company_id}:{group}:{structure}")
+        self.source_anchored_keys = source_anchored_keys
 
     # --- planning ---------------------------------------------------------------------------------------------------
     def series_for(self, discovery: Discovery) -> tuple[str, str]:
@@ -185,17 +187,12 @@ class Establisher:
                                    "decision is needed, never continuity on the candidate ID")
             return Plan(discovery, "historical", target, metric_id=known["metric_id"],
                         reason="the candidate is established and its mapping still applies: its periods continue that metric")
-        metric_key = metric_key_of(discovery, series)
+        metric_key = metric_key_of(discovery, series, source_anchored=self.source_anchored_keys)
         if (linked := self.view.metric_of(*series, period)) is not None or (linked := self.view.metric_of(*series)) is not None:
-            if linked == content_id(self.company_id, "met", "metric", metric_key) and \
-                    self.definition_change(discovery, series, linked, period) is None:
-                # The same registry identity (its content address is this discovery's context) with its definition and
-                # basis still applying: another disclosure of it — evidence added, no new identity.
+            if self.definition_change(discovery, series, linked, period) is None:
+                # Resolve existing identity by live series_links + definition/basis check (never metric_key hash equality).
                 return Plan(discovery, "historical", series, metric_id=linked,
-                            reason="its metric key is the established identity of the series and its definition and basis "
-                                   "apply: another disclosure of that metric")
-            # Another view of a line whose series is already linked (a tagged member beside the table row the metric was
-            # established from): no new identity, and no continuity taken from the key or the label either.
+                            reason="its series is linked and its definition and basis apply: another disclosure of that metric")
             return Plan(discovery, "held", series, identities=[linked],
                         reason=f"the series it would take is linked to {linked}: continuity needs issuer evidence; a "
                                "missing mapping is not a missing identity")
@@ -206,7 +203,8 @@ class Establisher:
                         reason="a registry name equals its label: a possible existing identity, held for issuer evidence")
         if not any(e.completeness == "reproducible" for r in discovery.readings for e in r.evidence):
             return Plan(discovery, "held", series, reason="no reproducible printing of its figures")
-        return Plan(discovery, "established", series, metric_key=metric_key, entity_key=entity_key_of(discovery))
+        return Plan(discovery, "established", series, metric_key=metric_key,
+                    entity_key=entity_key_of(discovery, source_anchored=self.source_anchored_keys))
 
     def definition_change(self, discovery: Discovery, series: tuple[str, str], metric_id: str,
                           period: dict | None) -> str | None:
@@ -303,12 +301,14 @@ class Establisher:
             definition_ref = f"def:{self.company_id}:{group}:{kpi}:1"
             if plan.entity_key not in seen_entities and not self._entity_known(plan.entity_key):
                 seen_entities.add(plan.entity_key)
-                entities.append(entity(self.company_id, plan.entity_key, d.entity_kind or "business", [quote.token],
-                                       description=d.label))
-            metrics.append(metric(self.company_id, plan.metric_key, plan.entity_key, d.measure,
-                                  _MEASURE_TYPE.get(d.measure, "currency"), [quote.token], description=f"{d.label} {d.measure}"))
+                entities.append(entity(self.company_id, plan.entity_key, d.entity_scope_code or d.entity_kind or "unclassified",
+                                       [quote.token], description=d.label))
+            eff_measure = d.measure or "unclassified"
+            eff_unit_type = _MEASURE_TYPE.get(eff_measure) or d.unit or "unclassified"
+            metrics.append(metric(self.company_id, plan.metric_key, plan.entity_key, eff_measure,
+                                  eff_unit_type, [quote.token], description=f"{d.label} {eff_measure}"))
             definitions.append({"definition_ref": definition_ref, "company_id": self.company_id, "group_key": group,
-                                "kpi_key": kpi, "version": 1, "description": f"{d.label}: {d.measure.replace('_', ' ')} as printed",
+                                "kpi_key": kpi, "version": 1, "description": f"{d.label}: {eff_measure.replace('_', ' ')} as printed",
                                 "metric_key": plan.metric_key, "evidence_ids": [quote.token],
                                 "terms": definition_terms(d),
                                 **({"effective_from": effective_from} if effective_from else {})})
@@ -369,9 +369,14 @@ class Establisher:
         for (year, period), reading in sorted(readings.items(), key=lambda item: (item[1].period_end if item[1] else "")):
             if reading is None or not any(e.completeness == "reproducible" for e in reading.evidence):
                 continue
+            eff_unit = reading.unit or d.unit or _MEASURE_TYPE.get(d.measure or "", "currency")
+            eff_currency = (reading.currency or self.currency) if eff_unit == "currency" else reading.currency
             row = {"group_key": group, "kpi_key": kpi, "fiscal_year": year, "fiscal_period": period,
-                   "period_end": reading.period_end, "value": _exact(reading.value), "unit": "currency",
-                   "currency": self.currency, "validation_status": "verified", "group_label": group, "kpi_label": d.label}
+                   "period_end": reading.period_end, "value": _exact(reading.value), "unit": eff_unit,
+                   "currency": eff_currency, "validation_status": "verified", "group_label": group, "kpi_label": d.label,
+                   **({"unit_descriptor": reading.unit_descriptor} if reading.unit_descriptor else {}),
+                   **({"financial_period_id": reading.financial_period_id} if reading.financial_period_id else {}),
+                   **({"period_classification": reading.period_classification} if reading.period_classification else {})}
             for document in reading.documents:
                 request.register(document)
             evidence = tuple(sorted(reading.evidence, key=lambda e: (e.source_published_at or "9999")))
@@ -402,11 +407,12 @@ class Establisher:
             locator, kind = {"quote_words": d.detail.get("quote", "")[:200], "metric": d.label}, "text"
         current = next((r for r in d.readings if r.role == "current"), d.readings[0] if d.readings else None)
         annual = current is not None and current.fiscal_period == "FY"
+        eff_unit = (current.unit if current else None) or d.unit or _MEASURE_TYPE.get(d.measure or "", "currency")
         return {"company_id": self.company_id, "metric_key": plan.metric_key, "group_key": group, "kpi_key": kpi,
                 "definition_ref": definition_ref, "basis_ref": basis_ref, "source_kind": kind, "locator": locator,
                 "filing_types": ["10-K"] if annual else ["10-Q", "10-K"], "period_semantics": "year" if annual else "quarter",
-                "unit": "currency", **({"effective_from": {"fiscal_year": current.fiscal_year,
-                                                         "fiscal_period": current.fiscal_period}} if current else {}),
+                "unit": eff_unit, **({"effective_from": {"fiscal_year": current.fiscal_year,
+                                                          "fiscal_period": current.fiscal_period}} if current else {}),
                 "evidence_ids": [quote.token], "state": "candidate"}
 
 
@@ -456,26 +462,89 @@ def link_id_for(company_id: str, group: str, kpi: str, metric_key: str) -> str:
     return stable_uuid(company_id, "link", group, kpi, metric_key, "established", "None")
 
 
-def printing_quote(discovery: Discovery, company_id: str, purpose: str = "definition") -> Quote | None:
-    """The quotation of a discovery's own printing — its row label in the table that prints its current figure, or its
-    sentence — from the first reproducible table or text record of its current reading (None without one)."""
+def establish_candidates(company_id: str, discoveries: list[Discovery], *, run_id: str, job: str, filing: str,
+                         documents: list[dict], quotes: list[Quote] = (),
+                         candidate_quotes: dict[str, Quote | list[Quote]] | None = None) -> dict:
+    """Phase A pre-classification candidate durability (FDT-S2, AR04/AR05): builds an idempotent candidate-only
+    publication request (`allow_registry_only=True`) with zero observations/events."""
+    req = PublicationRequest(run_id=run_id, job=job, filing=filing)
+    for doc in documents:
+        req.register(doc)
+    extra = [q for val in (candidate_quotes or {}).values() for q in (val if isinstance(val, (list, tuple)) else [val])]
+    seen = {q.ref: q for q in (*quotes, *extra)}
+    for q in seen.values():
+        req.add_decision_evidence(q.item())
+    for idx, d in enumerate(discoveries, 1):
+        ref = f"c{idx}"
+        mapped = (candidate_quotes or {}).get(d.candidate_id)
+        d_quotes = list(mapped) if isinstance(mapped, (list, tuple)) else ([mapped] if mapped else [])
+        print_ref = f"q_print_{d.candidate_id[5:17]}"
+        if print_ref in seen and all(q.ref != print_ref for q in d_quotes):
+            d_quotes.append(seen[print_ref])
+        ev_ids = [q.token for q in d_quotes]
+        req.add_candidate(candidate(company_id, d.kind, d.signature, d.document_ref, d.summary(), ref, ev_ids or None))
+        item: dict = {"candidate": ref, "state": d.status if d.status in ("open", "held", "unsupported") else "open"}
+        if ev_ids:
+            item["evidence_ids"] = ev_ids
+        if d.reasons or d.unclassified_reason:
+            item["reason"] = ("; ".join(d.reasons) if d.reasons else d.unclassified_reason)[:500]
+        req.add_candidate_state(item)
+    return req.build(allow_registry_only=True)
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_qname(value: object) -> bool:
+    if not isinstance(value, str) or ":" not in value or any(ch.isspace() for ch in value):
+        return False
+    prefix, local = value.split(":", 1)
+    return bool(prefix and local)
+
+
+def printing_quote(discovery: Discovery, company_id: str, purpose: str = "definition", *,
+                   allow_xbrl_page: bool = True) -> Quote | None:
+    """Reproducible quotation of a discovery's printing across table, text, xbrl, and page evidence (AR06).
+    Only emits locators satisfying Backend SQL `registry.decision_locator_problem()`."""
     current = sorted(discovery.readings, key=lambda r: r.role != "current")
-    for reading in current:
-        for evidence in reading.evidence:
-            payload = evidence.payload()
-            if payload.get("completeness") != "reproducible" or payload.get("kind") not in ("table", "text"):
-                continue
-            locator = payload["locator"]
-            if payload["kind"] == "table":
-                quote = locator["row_label"]
-                where = {"table_index": locator["table_index"], "row_label": locator["row_label"],
-                         "row_index": locator["row_index"], "column_header": locator.get("column_header")}
-            else:
-                quote = locator["quote"]
-                where = {"block_index": locator["block_index"], "block_sha256": locator["block_sha256"]}
-            return Quote(ref=f"q_print_{discovery.candidate_id[5:17]}", company_id=company_id, purpose=purpose,
-                         document_ref=payload["document_ref"], quote=quote, kind=payload["kind"], locator=where,
-                         reopened=True, reader="discovery-printing")
+    for kinds in (("table", "text"), ("xbrl", "page") if allow_xbrl_page else ()):
+        for reading in current:
+            for evidence in reading.evidence:
+                payload = evidence.payload()
+                kind, loc = payload.get("kind"), payload.get("locator")
+                if payload.get("completeness") != "reproducible" or kind not in kinds or not isinstance(loc, dict):
+                    continue
+                if kind == "table":
+                    ti, ri, rl = loc.get("table_index"), loc.get("row_index"), loc.get("row_label")
+                    if not (_is_int(ti) and _is_int(ri) and isinstance(rl, str) and rl.strip()):
+                        continue
+                    quote, where = rl, {"table_index": ti, "row_label": rl, "row_index": ri, "column_header": loc.get("column_header")}
+                elif kind == "text":
+                    bi, sha, qt = loc.get("block_index"), loc.get("block_sha256"), loc.get("quote")
+                    if not (_is_int(bi) and isinstance(sha, str) and len(sha) == 64 and isinstance(qt, str) and qt.strip()):
+                        continue
+                    quote, where = qt, {"block_index": bi, "block_sha256": sha}
+                elif kind == "xbrl":
+                    concept, dims, members, ctx = loc.get("concept"), loc.get("dimensions"), loc.get("members"), loc.get("context_ref")
+                    has_d, has_m, has_c = isinstance(dims, dict), isinstance(members, dict), isinstance(ctx, str) and bool(ctx.strip())
+                    if not _is_qname(concept) or not (has_d or has_m or has_c):
+                        continue
+                    printed = payload.get("printed_text") or str(reading.value)
+                    quote = f"{discovery.label}: {printed}"
+                    where = {"concept": concept, "printed_text": printed, **({"dimensions": dims} if has_d else {}),
+                             **({"members": members} if has_m else {}), **({"context_ref": ctx} if has_c else {})}
+                else:
+                    page, bbox = (loc.get("page") if loc.get("page") is not None else loc.get("page_number")), loc.get("bbox")
+                    if not _is_int(page) or page < 1 or not bbox:
+                        continue
+                    printed = payload.get("printed_text") or str(reading.value)
+                    quote, where = f"{discovery.label}: {printed}", {"page": page, "bbox": bbox, "printed_text": printed}
+                if not isinstance(quote, str) or not quote.strip():
+                    continue
+                return Quote(ref=f"q_print_{discovery.candidate_id[5:17]}", company_id=company_id, purpose=purpose,
+                             document_ref=payload["document_ref"], quote=quote, kind=kind, locator=where,
+                             reopened=True, reader="discovery-printing")
     return None
 
 

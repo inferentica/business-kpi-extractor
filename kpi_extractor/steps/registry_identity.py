@@ -297,9 +297,10 @@ def build_runtime_identity_inputs(
             continue
         old_label = (rel.get("decision") or {}).get("old_label") or (old_series[0][1] if old_series else "")
         new_label = (rel.get("decision") or {}).get("new_label") or (new_series[0][1] if new_series else "")
-        measure = (rel.get("decision") or {}).get("measure") or "revenue"
-        subject_kind = (rel.get("decision") or {}).get("subject_kind") or "entity"
-        sc = SubjectContext(subject_kind=subject_kind, measure_family=measure, canonical_metric=measure)
+        decision = rel.get("decision") or {}
+        measure = decision.get("measure")
+        subject_kind = decision.get("subject_kind")
+        sc = SubjectContext(subject_kind=subject_kind, measure_family=measure, canonical_metric=decision.get("canonical_metric") or measure)
         q = Question(
             company_id=company_id,
             old=Line.of(old_label or "unknown_old"),
@@ -312,7 +313,7 @@ def build_runtime_identity_inputs(
             new_series=new_series[0] if len(new_series) == 1 else None,
             period=effective_from,
             measure=measure,
-            canonical_metric=measure,
+            canonical_metric=sc.canonical_metric,
             subject_kind=subject_kind,
             cutoff=cutoff,
             temporal=temporal,

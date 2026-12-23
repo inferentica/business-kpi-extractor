@@ -99,6 +99,12 @@ class Filing:
         from .equivalence import inline_cells
         return inline_cells(self.raw, self.registration.document_ref)
 
+    @cached_property
+    def _inline_doc(self):
+        """Parsed Inline XBRL document cached once per filing so per-fact reopening is O(1) instead of O(bytes)."""
+        from ..xbrl.evidence import _open
+        return _open(self.raw)
+
     def fact_evidence(self, fact: Fact):
         """XBRL evidence for a fact: located in the inline document by its frame row and confirmed there, reopened in the
         registered bytes."""
@@ -106,10 +112,10 @@ class Filing:
         if fact.row is None:
             return (), ()
         candidate = fact_from_frame_row(fact.row)
-        confirmed = confirm_in_document(candidate, self.raw) if candidate else None
+        confirmed = confirm_in_document(candidate, self.raw, _document=self._inline_doc) if candidate else None
         if confirmed is None:
             return (), ()
-        return (xbrl_evidence(confirmed, self.registration, self.raw),), (self.registration.payload(),)
+        return (xbrl_evidence(confirmed, self.registration, self.raw, _document=self._inline_doc),), (self.registration.payload(),)
 
 
 @dataclass
@@ -141,25 +147,51 @@ def refresh_known(known: Known, facts: list[Fact], end: date, duration: str, hel
     return read, missing
 
 
-def process_filing(filing: Filing, known: Known, *, tables: bool = True, sentences: bool = True) -> FilingOutcome:
+def _consolidating_cells(filing: Filing) -> set:
+    """Positive inline/locator proof for reconciling facts (`ConsolidationItemsAxis` beyond OperatingSegmentsMember)."""
+    from .xbrl import CONSOLIDATING_AXES
+    cells = filing.inline_cells
+    if not cells:
+        return set()
+    out = set()
+    for fact in filing.facts:
+        dims = {a: m for a, m in fact.dims}
+        if not (set(dims) & CONSOLIDATING_AXES):
+            continue
+        if not any(m != "OperatingSegmentsMember" for a, m in dims.items() if a in CONSOLIDATING_AXES):
+            continue
+        evs, _ = filing.fact_evidence(fact)
+        for ev in evs:
+            loc = ev.payload().get("locator") or {}
+            concept = str(loc.get("concept") or "").split(":")[-1]
+            for cell in cells.get((concept, loc.get("context_ref"), loc.get("unit_ref")), ()):
+                out.add(cell)
+    return out
+
+
+def process_filing(filing: Filing, known: Known, *, tables: bool = True, sentences: bool = True,
+                   open_discovery: bool = False) -> FilingOutcome:
     """Refresh and discovery over one filing, independently: the refresh reads the known lines; discovery reads XBRL,
-    tables and sentences whatever the refresh found."""
+    tables and sentences whatever the refresh found. Equal numbers never hold a row as consolidating; only positive
+    inline/locator proof does."""
+    from .equivalence import _table_cells
     outcome = FilingOutcome()
     duration = "fy" if filing.form.upper().startswith(("10-K", "20-F", "40-F")) else "quarter"
-    # Discovery (it never looks at the refresh's result).
     if filing.facts:
-        outcome.xbrl = XbrlDiscovery(filing.company_id, known, filing.label, filing.fiscal, filing.fact_evidence).discover(
+        outcome.xbrl = XbrlDiscovery(filing.company_id, known, filing.label, filing.fiscal, filing.fact_evidence,
+                                     open_discovery=open_discovery).discover(
             filing.facts, filing.period_end, duration, filing.registration.document_ref)
         outcome.discoveries += outcome.xbrl.discoveries
         locate_printings(outcome.xbrl.discoveries, filing)
     if tables:
         values = refresh_known(known, filing.facts, filing.period_end, duration)[0] if filing.facts else {}
         found, _carried = TableDiscovery(filing.company_id, known, filing.fiscal, filing.registration, filing.raw,
-                                         (filing.registration.payload(),), values).discover(filing.parsed)
-        reconciling = outcome.xbrl.consolidating if outcome.xbrl else set()
+                                         (filing.registration.payload(),), values,
+                                         open_discovery=open_discovery).discover(filing.parsed)
+        cons_cells = _consolidating_cells(filing) if (outcome.xbrl and outcome.xbrl.consolidating) else set()
         for discovery in found:
             current = next((r for r in discovery.readings if r.role == "current"), None)
-            if discovery.kind == "new_table_metric" and current and (current.period_end, current.value) in reconciling:
+            if discovery.kind == "new_table_metric" and current and cons_cells and (_table_cells(current) & cons_cells):
                 discovery.status = "held"
                 discovery.reasons.append("its cell is tagged as a consolidation item (corporate, eliminations): a "
                                          "reconciling line, not a line of the breakdown")
@@ -169,7 +201,8 @@ def process_filing(filing: Filing, known: Known, *, tables: bool = True, sentenc
     if sentences:
         outcome.statements = reorganization_statements(filing.parsed)
         outcome.discoveries += metric_sentences(filing.parsed, filing.company_id, filing.fiscal, source=filing.registration,
-                                                raw=filing.raw, documents=(filing.registration.payload(),))
+                                                raw=filing.raw, documents=(filing.registration.payload(),),
+                                                include_static=open_discovery)
     # The refresh of the known lines (held only where discovery found the member's own label changed).
     outcome.refreshed, outcome.not_refreshed = refresh_known(known, filing.facts, filing.period_end, duration,
                                                              outcome.xbrl.held if outcome.xbrl else {})
@@ -191,6 +224,8 @@ def attach_printings(discoveries: list[Discovery], filing: Filing) -> None:
     inline element sits in (`Reading.located`), whatever the row is labelled. A table row whose label, period and figure
     only agree with the fact is not its printing and is never attached."""
     from ..readers.table_evidence import table_evidence
+    url = getattr(filing, "url", None) or getattr(filing.parsed, "source_url", "")
+    reopened = parse_document(filing.raw, url)
     for discovery in discoveries:
         if discovery.kind != "new_member":
             continue
@@ -199,7 +234,8 @@ def attach_printings(discoveries: list[Discovery], filing: Filing) -> None:
                 if cell.document_ref != filing.registration.document_ref or cell.table not in filing.parsed.tables:
                     continue
                 try:
-                    record = table_evidence(filing.parsed, cell.table, cell.row, cell.col, filing.registration, filing.raw)
+                    record = table_evidence(filing.parsed, cell.table, cell.row, cell.col, filing.registration, filing.raw,
+                                            _reopened_doc=reopened)
                 except ValueError:
                     continue
                 if record.completeness == "reproducible" and record not in reading.evidence:
