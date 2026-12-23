@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from ..documents.document import Document
+from ..domain.units import parse_xbrl_unit
 from ..owner.derive import Evidence, _resolves, table_candidates, xbrl_candidates
 from ..owner.resolve import ONE, Fact, _covers, resolve_table, resolve_xbrl
 from ..owner.sources import TableSource, TextProvenance, TextSource, XbrlSource
@@ -103,13 +104,14 @@ class CandidateResult:
 
 def _currency_problem(fact: Fact, row: dict) -> str | None:
     unit = (fact.unit or "").lower()
+    fact_cur, _, _ = parse_xbrl_unit(fact.unit)
     if (row.get("unit") or "currency") == "currency":
-        if unit.startswith("iso4217:"):
-            if row.get("currency") and unit.split(":")[1].upper() != row["currency"].upper():
-                return f"the fact is in {unit.split(':')[1].upper()}, the line in {row['currency']}"
+        if fact_cur is not None:
+            if row.get("currency") and fact_cur != row["currency"].upper():
+                return f"the fact is in {fact_cur}, the line in {row['currency']}"
             return None
         return f"the fact's unit {fact.unit!r} is no currency"
-    if unit.startswith("iso4217:"):
+    if fact_cur is not None or unit.startswith("iso4217:"):
         return f"a {row.get('unit')} line read from a money fact ({fact.unit})"
     return None
 

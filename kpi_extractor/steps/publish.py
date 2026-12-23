@@ -237,8 +237,18 @@ class Batch:
         """The reading's observation (documents registered), with no event yet; returns its ref."""
         for document in getattr(reading, "documents", ()):
             self.request.register(document)
+        row = reading.row
+        # A contract-v2 observation without financial_period_id cannot carry an auto-inferred legacy-scalar
+        # unit_descriptor (S0-C3 requires contract_version 3 + financial_period_id whenever unit_descriptor is sent).
+        # Preserve non-scalar S1 unit descriptors (per_unit_financial, physical_quantity, etc.) so build() fails fast
+        # rather than silently dropping S1-only unit semantics.
+        unit_desc = row.get("unit_descriptor")
+        if unit_desc is not None and not row.get("financial_period_id"):
+            cat = unit_desc.get("category") if isinstance(unit_desc, dict) else getattr(unit_desc, "category", None)
+            if cat in ("monetary_currency", "percentage", "discrete_count", "ratio_multiple"):
+                row = {k: v for k, v in row.items() if k != "unit_descriptor"}
         ref = self.request.observe(Observation.from_row(
-            reading.row, company_id=self.company,
+            row, company_id=self.company,
             definition_ref=getattr(reading, "definition_ref", None) or decision.definition_ref,
             basis_ref=getattr(reading, "basis_ref", None) or decision.basis_ref, evidence=evidence, role=role))
         first = self._first(evidence)

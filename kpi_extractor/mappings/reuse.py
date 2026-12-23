@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from ..documents.document import Document
+from ..domain.units import parse_xbrl_unit, xbrl_unit_to_descriptor
 from ..owner.resolve import ONE, Fact, resolve_table, resolve_xbrl
 from ..owner.sources import TableSource, XbrlSource
 from ..owner.text_source import read_text, text_problems
@@ -56,7 +57,8 @@ def read_later(view: RegistryView, mapping: dict, template: dict, *, fiscal_year
     source = record.owner_source()
     duration = _DURATION[record.period_semantics]
     row = {**template, "fiscal_year": fiscal_year, "fiscal_period": fiscal_period, "period_end": period_end.isoformat(),
-           "source_accession": accession, "validation_status": "verified"}
+           "source_accession": accession, "validation_status": "verified",
+           **({"unit_descriptor": record.unit_descriptor} if record.unit_descriptor is not None else {})}
     if isinstance(source, XbrlSource):
         got = resolve_xbrl(facts or [], source, period_end, duration)
         problems = check(row | {"value": None}, source, got) if got.status == ONE else []
@@ -75,8 +77,12 @@ def read_later(view: RegistryView, mapping: dict, template: dict, *, fiscal_year
     evidence: tuple = ()
     if isinstance(source, XbrlSource) and got.fact is not None and isinstance(got.fact.row, dict) \
             and (fact := got.fact.row.get("xbrl_fact")) is not None:
-        if template.get("currency") and fact.unit != f"iso4217:{template['currency']}":
-            return LaterReading("held", f"the fact is in {fact.unit}, the series in {template['currency']}")
+        if template.get("currency"):
+            fact_cur, _, _ = parse_xbrl_unit(fact.unit)
+            if fact_cur != template["currency"].upper():
+                return LaterReading("held", f"the fact is in {fact.unit}, the series in {template['currency']}")
+        if "unit_descriptor" not in row and (inferred := xbrl_unit_to_descriptor(fact.unit)) is not None:
+            row["unit_descriptor"] = inferred.to_dict()
         evidence = (xbrl_evidence(fact, registration, raw),)
     value = int(got.value) if float(got.value).is_integer() else got.value
     return LaterReading("read", "", got.value, row | {"value": value}, evidence,

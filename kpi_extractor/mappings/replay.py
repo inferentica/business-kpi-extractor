@@ -29,7 +29,8 @@ from ..owner.text_source import read_text
 from .record import MappingRecord
 
 CODE_VERSION = "mappings-replay@1"
-_DURATION = {"year": "fy", "half": "half", "ytd": "ytd", "nine_months": "ytd", "quarter": "quarter", "instant": "quarter"}
+_DURATION = {"year": "fy", "half": "half", "ytd": "ytd", "nine_months": "ytd", "quarter": "quarter",
+             "instant": "quarter", "transition_stub": "transition_stub", "custom_duration": "custom_duration"}
 
 
 class ReplayRefused(ValueError):
@@ -148,14 +149,19 @@ def _compare(record: MappingRecord, case: ReplayCase, read: dict | None, expecte
     if expected is None:
         return ["no independent expectation was recorded for this case"]
     problems = []
+    if record.unit_descriptor is not None:
+        desc_cur = record.unit_descriptor.get("currency")
+        rec_unit = "currency" if desc_cur else record.unit
+        rec_cur = desc_cur
+    else:
+        rec_unit = record.unit if record.unit in ("count", "percent") else "currency"
+        rec_cur = record.unit if record.unit not in ("count", "percent", "amount") else None
     for name, mine, theirs in (("metric", record.metric_key, expected.metric_key), ("series", record.line,
                                f"{expected.group_key}.{expected.kpi_key}"), ("definition", record.definition_ref,
                                expected.definition_ref), ("basis", record.basis_ref, expected.basis_ref),
                                ("period", (case.fiscal_year, case.fiscal_period, case.period_end.isoformat()),
                                 (expected.fiscal_year, expected.fiscal_period, expected.period_end)),
-                               ("unit", record.unit if record.unit in ("count", "percent") else "currency",
-                                expected.unit), ("currency", record.unit if record.unit not in ("count", "percent", "amount")
-                                                 else None, expected.currency)):
+                               ("unit", rec_unit, expected.unit), ("currency", rec_cur, expected.currency)):
         if mine != theirs:
             problems.append(f"{name} {mine!r} is not the expected {theirs!r}")
     if not read or read.get("status") != ONE:

@@ -13,18 +13,29 @@ import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from ..domain.units import ISO_4217_CODES, parse_xbrl_unit, unit_descriptor_problem
+
 _SPACES = re.compile(r"[ \t\n\r\f\v    ]")
 _DASH = re.compile(r"^[-–—−]$")
 _MARKS = re.compile(r"(US|NT|CA|AU|HK|CN|C|A|R|S)?[$¥]")
 _SIGNS = re.compile(r"[€£₩]")
-_CODES = "USD|EUR|GBP|JPY|CNY|KRW|TWD|BRL|CAD|AUD|HKD|SGD|CHF|SEK|NOK|DKK|INR|MXN|ZAR|ILS|NZD|RMB"
-_CODES_IN_NUMBER = re.compile(f"({_CODES})")
-_ISO = re.compile(f"(?<![A-Za-z0-9_])({_CODES})(?![A-Za-z0-9_])")
+_CODES = "|".join(sorted(ISO_4217_CODES | {"RMB"}))
+_ISO = re.compile(rf"(?<![A-Za-z0-9_])({_CODES})(?![A-Za-z0-9_])")
+_EDGE_ISO = re.compile(rf"^(?:{_CODES})|(?:{_CODES})$")
+_SLASH_UNIT_SUFFIX = re.compile(
+    r"/(?:gallons?|gal|cars?|shares?|bbl|boe|mwh|kwh|mcf|user|subscriber|night|sqft|unit|ton|oz|day|trading_day|month|year)$",
+    re.I,
+)
+_TRAILING_UNIT_SUFFIX = re.compile(r"(?:MW|kW|GW|MWh|kWh|GWh|TWh|Wh|MMcf|Bcf|Mcf|MMBtu|bbl|boe|gal|sqft|sqm)$")
+_TRAILING_BPS_SUFFIX = re.compile(r"bps$", re.I)
+_PHYSICAL_TOKENS = re.compile(r"\b(?:TWh|GWh|MWh|kWh|Wh|GW|MW|kW|MMBtu|MMcf|Bcf|Mcf|bbl|boe|gal|m3|sqm|sqft|km|kg)\b")
 _US = re.compile(r"^([0-9]{1,3}(,[0-9]{3})+(\.[0-9]+)?|[0-9]+(\.[0-9]+)?)$")
 _EU = re.compile(r"^[0-9]{1,3}(\.[0-9]{3})+(,[0-9]+)?$")
 _WORDS = re.compile(r"'000s?|[a-z]+")
 _SCALES = {"thousand": 3, "thousands": 3, "k": 3, "'000": 3, "'000s": 3, "million": 6, "millions": 6, "mn": 6, "mm": 6,
            "m": 6, "billion": 9, "billions": 9, "bn": 9, "b": 9}
+_EXPLICIT_SCALES = {"thousand": 3, "thousands": 3, "'000": 3, "'000s": 3, "million": 6, "millions": 6, "mn": 6, "mm": 6,
+                    "billion": 9, "billions": 9, "bn": 9}
 SYMBOLS = (("US$", "USD"), ("NT$", "TWD"), ("CA$", "CAD"), ("AU$", "AUD"), ("HK$", "HKD"), ("CN¥", "CNY"), ("R$", "BRL"),
            ("C$", "CAD"), ("A$", "AUD"), ("S$", "SGD"), ("€", "EUR"), ("£", "GBP"), ("₩", "KRW"))
 # Currency words (whole words, case aside), read before symbols and codes; a bare "dollar(s)" or "yen" is a bare sign.
@@ -51,13 +62,21 @@ class PrintedNumber:
 
 def printed_number(text: str | None) -> PrintedNumber | None:
     """The number a printed text shows, or None for a dash or a text that is no number."""
-    s = _SPACES.sub("", str(text or ""))
-    if _DASH.match(s):
+    raw = str(text or "").strip()
+    if _DASH.match(_SPACES.sub("", raw)):
         return None
-    s = _CODES_IN_NUMBER.sub("", _SIGNS.sub("", _MARKS.sub("", re.sub(r"u\.s\.\$", "", s, flags=re.I))))
     negative = percent = False
+    if raw.startswith("(") and raw.endswith(")"):
+        negative, raw = True, raw[1:-1].strip()
+    raw = _ISO.sub(" ", raw)
+    raw = _SIGNS.sub("", _MARKS.sub("", re.sub(r"u\.s\.\$", "", raw, flags=re.I)))
+    s = _SPACES.sub("", raw)
     if re.match(r"^\(.*\)$", s):
         negative, s = True, s[1:-1]
+    s = _EDGE_ISO.sub("", s)
+    s = _SLASH_UNIT_SUFFIX.sub("", s)
+    s = _TRAILING_BPS_SUFFIX.sub("", s)
+    s = _TRAILING_UNIT_SUFFIX.sub("", s)
     if s.endswith("%"):
         percent, s = True, s[:-1]
     if s[:1] in ("-", "−"):
@@ -76,13 +95,19 @@ def printed_number(text: str | None) -> PrintedNumber | None:
     return PrintedNumber(-number if negative else number, decimals, percent)
 
 
-def printed_scale(e: dict) -> int | None:
+def printed_scale(e: dict, unit_descriptor: dict | None = None) -> int | None:
     """The power of ten a non-percent number is printed in; None when the words name two scales."""
     if e.get("kind") == "xbrl":
         scale = ((e.get("locator") or {}).get("ix") or {}).get("scale")
         return int(scale) if isinstance(scale, str) and re.fullmatch(r"-?[0-9]+", scale) else 0
-    words = f"{e.get('scale_text') or ''} {e.get('unit_text') or ''}".lower()
-    found = {_SCALES[w] for w in _WORDS.findall(words) if w in _SCALES}
+    scale_part = str(e.get("scale_text") or "")
+    unit_part = _PHYSICAL_TOKENS.sub(" ", str(e.get("unit_text") or ""))
+    is_physical = isinstance(unit_descriptor, dict) and unit_descriptor.get("category") in (
+        "physical_quantity", "compound_physical"
+    )
+    found: set[int] = {_SCALES[w] for w in _WORDS.findall(scale_part.lower()) if w in _SCALES}
+    unit_table = _EXPLICIT_SCALES if is_physical else _SCALES
+    found |= {unit_table[w] for w in _WORDS.findall(unit_part.lower()) if w in unit_table}
     if len(found) > 1:
         return None
     return found.pop() if found else 0
@@ -93,7 +118,8 @@ def printed_currencies(e: dict, filing_currency=None, currency: str | None = Non
     With `DEFER`, a bare sign that can be `currency` counts as it (the backend decides it), any other is unresolved."""
     if e.get("kind") == "xbrl":
         unit = str((e.get("locator") or {}).get("unit") or "")
-        return ({unit[8:]} if re.fullmatch(r"iso4217:[A-Z]{3}", unit) else set()), False
+        code, _, _ = parse_xbrl_unit(unit)
+        return ({code} if code else set()), False
     found: set = set()
     unresolved = False
     work = f"{e.get('printed_text') or ''} {e.get('unit_text') or ''} {e.get('scale_text') or ''}"
@@ -137,12 +163,18 @@ def reporting_currency(filing_currency: str | None, issuer_currencies=()) -> str
     return known.pop() if len(known) == 1 else None
 
 
-def printed_value_problem(e: dict, value, unit: str, currency: str | None = None, filing_currency=None) -> str | None:
-    """None when the record's printed text denotes the observation's value, unit and currency (sections 5 and 8.3);
-    otherwise the backend's refusal."""
+def printed_value_problem(e: dict, value, unit: str, currency: str | None = None, filing_currency=None,
+                          unit_descriptor=None) -> str | None:
+    """None when the record's printed text denotes the observation's value, unit and currency (sections 5 and 8.3,
+    extended for FDT-S1 typed `unit_descriptor`); otherwise the backend's refusal."""
     kind = e.get("kind")
     if kind not in KINDS or value is None:
         return None
+    desc = None
+    if unit_descriptor is not None:
+        if problem := unit_descriptor_problem(unit_descriptor, unit, currency):
+            return problem
+        desc = unit_descriptor.to_dict() if hasattr(unit_descriptor, "to_dict") else dict(unit_descriptor)
     try:
         target = Decimal(str(value))
     except InvalidOperation:
@@ -158,6 +190,7 @@ def printed_value_problem(e: dict, value, unit: str, currency: str | None = None
     found, unresolved = printed_currencies(e, filing_currency, currency)
     pct = printed.percent or "%" in words or re.search(r"(^|[^a-z])per ?cent", words) is not None
     bps = re.search(r"(^|[^a-z])bps([^a-z]|$)", words) is not None or re.search(r"basis points?", words) is not None
+    cat = desc.get("category") if desc is not None else None
     if currency:
         if pct or bps:
             return f"evidence {kind} prints {printed_text} which is not a {currency} amount"
@@ -166,12 +199,23 @@ def printed_value_problem(e: dict, value, unit: str, currency: str | None = None
     else:
         if found or unresolved:
             return f"evidence {kind} prints {printed_text} which is a currency amount, not {unit}"
-        if (unit == "percent" and (bps or not pct)) or (unit == "ratio" and pct) or \
-                (unit not in ("percent", "ratio") and (pct or bps)):
+        if cat == "basis_points" or unit == "bps":
+            if pct or not bps:
+                return f"evidence {kind} prints {printed_text} which is not a {unit} figure"
+        elif cat == "percentage" or unit == "percent":
+            if bps or not pct:
+                return f"evidence {kind} prints {printed_text} which is not a {unit} figure"
+        elif cat == "ratio_multiple":
+            if pct or bps:
+                return f"evidence {kind} prints {printed_text} which is not a {unit} figure"
+        elif unit == "ratio":
+            if pct:
+                return f"evidence {kind} prints {printed_text} which is not a {unit} figure"
+        elif pct or bps:
             return f"evidence {kind} prints {printed_text} which is not a {unit} figure"
     exponent = 0
     if not pct and not bps:
-        scale = printed_scale(e)
+        scale = printed_scale(e, unit_descriptor=desc)
         if scale is None:
             return refusal
         exponent = scale

@@ -6,6 +6,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 
+from ..domain.fiscal import fiscal_year_next
 from ..sources.base import FilingRef
 from .resolve import Found
 from .sources import LineMapping, TableSource
@@ -82,10 +83,18 @@ class Period:
         if self.fiscal_period in _HALVES:
             if self.fiscal_period == "H1":
                 return Period(self.fiscal_year, "H2", end)
-            return Period(str(int(self.fiscal_year) + 1), "H1", end)
+            next_fy = fiscal_year_next(self.fiscal_year)
+            if next_fy is None:
+                raise ValueError(f"cannot advance nonstandard fiscal year {self.fiscal_year!r}")
+            return Period(next_fy, "H1", end)
+        if self.fiscal_period not in _QUARTERS:
+            raise ValueError(f"cannot advance nonstandard fiscal period {self.fiscal_period!r}")
         index = _QUARTERS.index(self.fiscal_period)
         if index == 3:
-            return Period(str(int(self.fiscal_year) + 1), "Q1", end)
+            next_fy = fiscal_year_next(self.fiscal_year)
+            if next_fy is None:
+                raise ValueError(f"cannot advance nonstandard fiscal year {self.fiscal_year!r}")
+            return Period(next_fy, "Q1", end)
         return Period(self.fiscal_year, _QUARTERS[index + 1], end)
 
 @dataclass

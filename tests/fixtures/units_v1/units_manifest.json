@@ -1,0 +1,100 @@
+{
+  "manifest_version": "units@1",
+  "schema_version": 1,
+  "standards": {
+    "xbrl_oim": { "version": "1.0", "status": "REC", "date": "2023-04-19" },
+    "xbrl_utr": { "version": "1.0", "status": "REC", "date": "2013-11-18" },
+    "iso_4217": { "version": "2015", "maintenance_agency": "SIX" },
+    "iso_8601": { "version": "2019", "parts": ["8601-1:2019", "8601-2:2019"] },
+    "si_bipm": { "edition": "9th", "year": 2019 }
+  },
+  "categories": [
+    "monetary_currency",
+    "percentage",
+    "basis_points",
+    "ratio_multiple",
+    "discrete_count",
+    "physical_quantity",
+    "compound_physical",
+    "per_unit_financial",
+    "issuer_specific",
+    "unknown"
+  ],
+  "unit_statuses": ["canonical", "issuer_specific", "unknown"],
+  "conversion_authorities": ["none", "lossless_decimal_scale", "issuer_disclosed_factor"],
+  "iso_4217_codes": [
+    "AED","AFN","ALL","AMD","ANG","AOA","ARS","AUD","AWG","AZN",
+    "BAM","BBD","BDT","BGN","BHD","BIF","BMD","BND","BOB","BRL","BSD","BTN","BWP","BYN","BZD",
+    "CAD","CDF","CHF","CLP","CNY","COP","CRC","CUP","CVE","CZK",
+    "DJF","DKK","DOP","DZD","EGP","ERN","ETB","EUR","FJD","FKP",
+    "GBP","GEL","GHS","GIP","GMD","GNF","GTQ","GYD",
+    "HKD","HNL","HTG","HUF","IDR","ILS","INR","IQD","IRR","ISK",
+    "JMD","JOD","JPY","KES","KGS","KHR","KMF","KPW","KRW","KWD","KYD","KZT",
+    "LAK","LBP","LKR","LRD","LSL","LYD",
+    "MAD","MDL","MGA","MKD","MMK","MNT","MOP","MRU","MUR","MVR","MWK","MXN","MYR","MZN",
+    "NAD","NGN","NIO","NOK","NPR","NZD","OMR",
+    "PAB","PEN","PGK","PHP","PKR","PLN","PYG","QAR","RON","RSD","RUB","RWF",
+    "SAR","SBD","SCR","SDG","SEK","SGD","SHP","SLE","SOS","SRD","SSP","STN","SYP","SZL",
+    "THB","TJS","TMT","TND","TOP","TRY","TTD","TWD","TZS",
+    "UAH","UGX","USD","UYU","UZS","VED","VES","VND","VUV","WST",
+    "XAF","XCD","XDR","XOF","XPF","YER","ZAR","ZMW","ZWL"
+  ],
+  "canonical_units": {
+    "percentage": ["percent"],
+    "basis_points": ["bps"],
+    "ratio_multiple": ["ratio", "multiple", "times"],
+    "discrete_count": [
+      "count", "shares", "memberships", "subscribers", "users", "customers",
+      "accounts", "stores", "locations", "employees", "advisors", "nights",
+      "rooms", "aircraft", "vehicles", "cars", "carloads", "contracts",
+      "transactions", "orders", "shipments", "units", "properties", "vessels"
+    ],
+    "physical_quantity": [
+      "W", "kW", "MW", "GW",
+      "Wh", "kWh", "MWh", "GWh", "TWh",
+      "gal", "gallon", "bbl", "boe", "Mcf", "MMcf", "Bcf", "MMBtu", "therm",
+      "kg", "t", "tonne", "lb", "oz", "toz",
+      "m", "km", "mi", "ft", "sqft", "sqm", "acre", "hectare",
+      "L", "m3", "TB", "PB", "byte"
+    ],
+    "compound_physical": [
+      "contracts_per_trading_day", "barrels_per_day", "boe_per_day",
+      "Mcf_per_day", "MWh_per_day", "rpm", "asm", "passenger_miles",
+      "seat_miles", "ton_miles", "miles_per_gallon"
+    ],
+    "per_unit_financial": [
+      "USD_per_share", "USD_per_year", "USD_per_month", "USD_per_day",
+      "USD_per_trading_day", "USD_per_car", "USD_per_gallon", "USD_per_bbl",
+      "USD_per_boe", "USD_per_MWh", "USD_per_kWh", "USD_per_Mcf",
+      "USD_per_user", "USD_per_subscriber", "USD_per_night", "USD_per_sqft",
+      "USD_per_unit", "USD_per_ton", "USD_per_oz"
+    ]
+  },
+  "xbrl_utr_map": {
+    "xbrli:pure": { "category": "ratio_multiple", "unit_code": "ratio" },
+    "xbrli:shares": { "category": "discrete_count", "unit_code": "shares" },
+    "utr:MW": { "category": "physical_quantity", "unit_code": "MW" },
+    "utr:MWh": { "category": "physical_quantity", "unit_code": "MWh" },
+    "utr:kW": { "category": "physical_quantity", "unit_code": "kW" },
+    "utr:kWh": { "category": "physical_quantity", "unit_code": "kWh" },
+    "utr:GW": { "category": "physical_quantity", "unit_code": "GW" },
+    "utr:GWh": { "category": "physical_quantity", "unit_code": "GWh" },
+    "utr:gal": { "category": "physical_quantity", "unit_code": "gallon" },
+    "utr:bbl": { "category": "physical_quantity", "unit_code": "bbl" },
+    "utr:boe": { "category": "physical_quantity", "unit_code": "boe" },
+    "utr:Mcf": { "category": "physical_quantity", "unit_code": "Mcf" },
+    "utr:MMBtu": { "category": "physical_quantity", "unit_code": "MMBtu" },
+    "utr:sqft": { "category": "physical_quantity", "unit_code": "sqft" },
+    "utr:sqm": { "category": "physical_quantity", "unit_code": "sqm" },
+    "utr:oz": { "category": "physical_quantity", "unit_code": "oz" },
+    "utr:T": { "category": "physical_quantity", "unit_code": "tonne" }
+  },
+  "incompatible_dimension_pairs": [
+    ["MW", "MWh"],
+    ["kW", "kWh"],
+    ["GW", "GWh"],
+    ["percent", "bps"],
+    ["bbl", "Mcf"],
+    ["USD_per_year", "USD"]
+  ]
+}

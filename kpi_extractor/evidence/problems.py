@@ -24,7 +24,10 @@ REQUIRED = {
 }
 OPTIONAL = {"xbrl": ("entity", "fact_id", "ix"), "table": ("spans", "unit_scope"), "text": (),
             "page": ("page", "image", "agreement"), "derivation": ()}
-RULES = ("q4_from_fy_less_q1_q3", "q4_from_fy_less_9m", "h2_from_fy_less_h1", "fy_from_quarters", "share_of_total", "remainder")
+RULES = ("q4_from_fy_less_q1_q3", "q4_from_fy_less_9m", "h2_from_fy_less_h1", "fy_from_quarters", "share_of_total",
+         "remainder", "h1_from_q1_q2", "h2_from_q3_q4", "ttm_from_quarters", "ratio_from_components", "yoy_growth",
+         "qoq_growth", "day_weighted_average", "trading_day_weighted_average", "denominator_weighted_average",
+         "latest_snapshot", "bridge_reconciled_sum")
 
 
 def _is_int(value) -> bool:

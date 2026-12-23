@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from ..domain.periods import parse_fiscal_year_parts, window_applies_to_period
+
 CONTINUOUS = frozenset({"SAME", "RENAMED"})
 SEPARATE = frozenset({"BASIS_CHANGE", "REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "NEW", "DISCONTINUED"})
 TYPES = CONTINUOUS | SEPARATE | {"UNCERTAIN"}
@@ -12,16 +14,19 @@ TYPES = CONTINUOUS | SEPARATE | {"UNCERTAIN"}
 _RANK = {"Q1": 1, "H1": 2, "Q2": 2, "Q3": 3, "9M": 3, "Q4": 4, "H2": 4, "FY": 4}
 
 
-def period_rank(period: dict | None) -> tuple[int, int] | None:
-    """The backend's publication.period_rank: (fiscal year, 1–4)."""
+def period_rank(period: dict | None) -> tuple[int, str, int] | None:
+    """Non-truncating fiscal period sort tuple: `(year, suffix, 1-4)` (never silently truncates `'2026T'` -> `2026`)."""
     if not period:
         return None
-    return int(str(period["fiscal_year"])[:4]), _RANK.get(period["fiscal_period"], 4)
+    year_num, suffix = parse_fiscal_year_parts(period.get("fiscal_year"))
+    if year_num is None:
+        return None
+    return year_num, suffix, _RANK.get(period.get("fiscal_period") or "", 4)
 
 
 def covers(start: dict | None, end: dict | None, period: dict) -> bool:
-    rank = period_rank(period)
-    return (start is None or period_rank(start) <= rank) and (end is None or rank <= period_rank(end))
+    """Financial applicability window (`window_applies_to_period(..., mode='exact_full')`)."""
+    return window_applies_to_period(start, end, period, mode="exact_full")
 
 
 @dataclass
@@ -131,7 +136,7 @@ class RegistryView:
         if not (semantics == "quarter" and fiscal_period in ("Q1", "Q2", "Q3", "Q4")
                 or semantics == "half" and fiscal_period in ("H1", "H2")
                 or semantics == "nine_months" and fiscal_period == "9M" or semantics == "year" and fiscal_period == "FY"
-                or semantics in ("instant", "ytd")):
+                or semantics in ("instant", "ytd", "transition_stub", "custom_duration")):
             return f"a {semantics} mapping does not read {fiscal_period}"
         if not covers(mapping.get("effective_from"), mapping.get("effective_to"), period):
             return "outside the mapping's effective periods"
