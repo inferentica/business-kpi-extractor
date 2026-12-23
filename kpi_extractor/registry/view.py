@@ -42,12 +42,20 @@ class RegistryView:
     mappings: list[dict] = field(default_factory=list)
     candidates: list[dict] = field(default_factory=list)
     unresolved: dict = field(default_factory=dict)
+    analytical_groups: list[dict] = field(default_factory=list)
+    entity_annotations: list[dict] = field(default_factory=list)
+    entity_hierarchy_edges: list[dict] = field(default_factory=list)
+    analytical_group_constraints: list[dict] = field(default_factory=list)
+    framework_parents: list[dict] = field(default_factory=list)
+    classification_assertions: list[dict] = field(default_factory=list)
 
     @classmethod
     def of(cls, company: dict) -> "RegistryView":
-        return cls(company["company_id"], **{key: company.get(key) or ([] if key != "unresolved" else {})
-                                             for key in ("entities", "metrics", "names", "links", "relationships",
-                                                         "definitions", "bases", "mappings", "candidates", "unresolved")})
+        list_keys = ("entities", "metrics", "names", "links", "relationships", "definitions", "bases", "mappings",
+                     "candidates", "analytical_groups", "entity_annotations", "entity_hierarchy_edges",
+                     "analytical_group_constraints", "framework_parents", "classification_assertions")
+        return cls(company["company_id"], **{key: company.get(key) or [] for key in list_keys},
+                   unresolved=company.get("unresolved") or {})
 
     @classmethod
     def from_answer(cls, answer: dict | None) -> dict[str, "RegistryView"]:
@@ -61,6 +69,51 @@ class RegistryView:
 
     def entity(self, entity_id: str | None) -> dict | None:
         return next((e for e in self.entities if e["entity_id"] == entity_id), None) if entity_id else None
+
+    def analytical_group(self, ag_id: str) -> dict | None:
+        return next((g for g in self.analytical_groups if g.get("analytical_group_id") == ag_id), None)
+
+    @staticmethod
+    def _latest_live(items: list[dict], id_key: str, supersedes_key: str, period: dict | None) -> dict | None:
+        reversed_ids = {item["reverses"] for item in items if item.get("reverses")}
+        superseded_ids = {
+            item[supersedes_key]
+            for item in items
+            if item.get("reverses") is None
+            and item.get(id_key) not in reversed_ids
+            and item.get(supersedes_key)
+        }
+        retired = reversed_ids | superseded_ids
+        live = [
+            (idx, item)
+            for idx, item in enumerate(items)
+            if item.get("reverses") is None
+            and item.get(id_key) not in retired
+            and (period is None or covers(item.get("effective_from"), item.get("effective_to"), period))
+        ]
+        if not live:
+            return None
+        return max(live, key=lambda pair: (pair[1].get("feed_seq") or 0, pair[1].get("seq") or 0, pair[0]))[1]
+
+    def entity_parent_of(self, entity_id: str, period: dict | None = None) -> str | None:
+        """Latest live parent entity from `entity_hierarchy_edges` (for `period`), falling back to `entities.parent_entity_id`."""
+        matching = [e for e in self.entity_hierarchy_edges if e.get("child_entity_id") == entity_id]
+        edge = self._latest_live(matching, "edge_id", "supersedes_edge_id", period)
+        if edge is not None:
+            return edge.get("parent_entity_id")
+        ent = self.entity(entity_id)
+        return ent.get("parent_entity_id") if ent else None
+
+    def group_constraint_of(self, ag_id: str, period: dict | None = None) -> dict | None:
+        """Latest live constraint from `analytical_group_constraints` (for `period`), falling back to `analytical_groups`."""
+        matching = [c for c in self.analytical_group_constraints if c.get("analytical_group_id") == ag_id]
+        constraint = self._latest_live(matching, "constraint_id", "supersedes_constraint_id", period)
+        return constraint if constraint is not None else self.analytical_group(ag_id)
+
+    def framework_parent_of(self, basis_ref: str, period: dict | None = None) -> dict | None:
+        """Latest live `framework_parents` entry for `basis_ref` (and optional `period`)."""
+        matching = [p for p in self.framework_parents if p.get("basis_ref") == basis_ref]
+        return self._latest_live(matching, "record_id", "supersedes_record_id", period)
 
     def links_of(self, group_key: str, kpi_key: str, period: dict | None = None) -> list[dict]:
         """The series' live links (for the period when given), established ones first."""

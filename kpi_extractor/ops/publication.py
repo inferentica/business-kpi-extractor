@@ -28,7 +28,7 @@ from ..domain.registered_documents import evidence_document_problem, registratio
 from ..domain.units import UnitDescriptor, unit_descriptor_problem
 from ..evidence import Evidence, evidence_problem, sha256_hex
 from ..evidence.printed import DEFER, printed_value_problem, reporting_currency
-from ..registry.requests import validate_s2_section_item
+from ..registry.requests import S2_S3_KEYS, S2_S3_SECTION_SPECS, assemble_extra_sections, section_signature_parts, validate_s2_s3_item
 
 CONTRACT_VERSION = 1
 # The presentation columns of the stored value that travel as the observation's attributes.
@@ -282,10 +282,7 @@ class PublicationRequest:
         self._calendar_regimes: list[dict] = []
         self._financial_periods: list[dict] = []
         self._legacy_period_attachments: list[dict] = []
-        self._taxonomy_versions: list[dict] = []
-        self._taxonomy_version_states: list[dict] = []
-        self._classification_assertions: list[dict] = []
-        self._entity_annotations: list[dict] = []
+        self._s2_s3: dict[str, list[dict]] = {key: [] for key in S2_S3_KEYS}
         self._candidates: list[dict] = []
         self._candidate_states: list[dict] = []
         self._decision_evidence: list[dict] = []
@@ -315,25 +312,31 @@ class PublicationRequest:
             raise PublicationBuildError("legacy_period_attachment requires a valid UUID attachment_id")
         self._legacy_period_attachments.append(payload)
 
+    def _add_s2_s3(self, key: str, item: dict) -> str:
+        item_id, payload = validate_s2_s3_item(key, item)
+        self._s2_s3[key].append(payload)
+        return item_id
+
     def add_taxonomy_version(self, item: dict) -> str:
-        payload = validate_s2_section_item("taxonomy_version", item)
-        self._taxonomy_versions.append(payload)
-        return payload["taxonomy_version"]
+        return self._add_s2_s3("taxonomy_versions", item)
 
     def add_taxonomy_version_state(self, item: dict) -> str:
-        payload = validate_s2_section_item("taxonomy_version_state", item)
-        self._taxonomy_version_states.append(payload)
-        return payload["record_id"]
+        return self._add_s2_s3("taxonomy_version_states", item)
 
     def add_classification_assertion(self, item: dict) -> str:
-        payload = validate_s2_section_item("classification_assertion", item)
-        self._classification_assertions.append(payload)
-        return payload["assertion_id"]
+        return self._add_s2_s3("classification_assertions", item)
 
     def add_entity_annotation(self, item: dict) -> str:
-        payload = validate_s2_section_item("entity_annotation", item)
-        self._entity_annotations.append(payload)
-        return payload["annotation_id"]
+        return self._add_s2_s3("entity_annotations", item)
+
+    def add_entity_hierarchy_edge(self, item: dict) -> str:
+        return self._add_s2_s3("entity_hierarchy_edges", item)
+
+    def add_analytical_group_constraint(self, item: dict) -> str:
+        return self._add_s2_s3("analytical_group_constraints", item)
+
+    def add_framework_parent(self, item: dict) -> str:
+        return self._add_s2_s3("framework_parents", item)
 
     def add_candidate(self, item: dict) -> None:
         self._candidates.append(dict(item))
@@ -465,32 +468,23 @@ class PublicationRequest:
                  for observation_id, item, continuity in self._evidence]
         for position, event in enumerate(self._events, 1):
             self._check_event(position, event, refs)
-        has_s1_sections = bool(self._calendar_regimes or self._financial_periods or self._legacy_period_attachments)
-        has_s2_sections = bool(self._taxonomy_versions or self._taxonomy_version_states
-                               or self._classification_assertions or self._entity_annotations)
-        has_registry_only = allow_registry_only and bool(
-            self._documents or self._candidates or self._candidate_states or self._decision_evidence or has_s2_sections
-        )
         has_s1_obs = any(obs.financial_period_id is not None or obs.unit_descriptor is not None for _, obs in self._observations)
-        if not self._events and not added and not has_s1_sections and not has_s2_sections and not has_registry_only:
-            raise PublicationBuildError("the request publishes nothing and adds no evidence")
-        version = CONTRACT_VERSION_V3 if (has_s1_sections or has_s1_obs or has_s2_sections) else CONTRACT_VERSION_V2
+        try:
+            version, extra_sections = assemble_extra_sections(
+                list(self._documents.values()), self._decision_evidence,
+                self._calendar_regimes, self._financial_periods, self._legacy_period_attachments,
+                self._s2_s3, self._candidates, self._candidate_states,
+                observations, added, self._validity, self._public_keys, self._events,
+                has_s1_obs=has_s1_obs, allow_registry_only=allow_registry_only,
+            )
+        except ValueError as exc:
+            raise PublicationBuildError(str(exc)) from exc
         if version == CONTRACT_VERSION_V3:
             missing_fp = [ref for ref, obs in self._observations if not obs.financial_period_id]
             if missing_fp:
                 raise PublicationBuildError(
                     f"contract_version 3 observations require financial_period_id (missing on {', '.join(missing_fp)})"
                 )
-        extra_sections = {k: v for k, v in (
-            ("source_documents", list(self._documents.values())), ("decision_evidence", self._decision_evidence),
-            ("calendar_regimes", self._calendar_regimes), ("financial_periods", self._financial_periods),
-            ("legacy_period_attachments", self._legacy_period_attachments), ("taxonomy_versions", self._taxonomy_versions),
-            ("taxonomy_version_states", self._taxonomy_version_states),
-            ("classification_assertions", self._classification_assertions), ("entity_annotations", self._entity_annotations),
-            ("candidates", self._candidates), ("candidate_states", self._candidate_states),
-            ("observations", observations), ("evidence", added), ("validity", self._validity),
-            ("public_keys", self._public_keys), ("events", self._events),
-        ) if v}
         return {
             "contract_version": version,
             "operation_id": operation_id(*self._operation, self._signature(refs)),
@@ -580,12 +574,12 @@ class PublicationRequest:
                  for event in self._events]
         parts += [f"evidence:{observation_id}:{sha256_hex(json.dumps(item.payload(), sort_keys=True))}"
                   for observation_id, item, _ in self._evidence]
-        for tag, items in (("regime", self._calendar_regimes), ("period", self._financial_periods),
-                           ("attach", self._legacy_period_attachments), ("taxv", self._taxonomy_versions),
-                           ("taxs", self._taxonomy_version_states), ("cls", self._classification_assertions),
-                           ("eann", self._entity_annotations), ("cand", self._candidates),
-                           ("cstate", self._candidate_states), ("dev", self._decision_evidence)):
-            parts += [f"{tag}:{sha256_hex(json.dumps(item, sort_keys=True))}" for item in items]
+        parts += section_signature_parts((
+            ("regime", self._calendar_regimes), ("period", self._financial_periods),
+            ("attach", self._legacy_period_attachments),
+            *((tag, self._s2_s3[key]) for key, tag, _, _, _ in S2_S3_SECTION_SPECS),
+            ("cand", self._candidates), ("cstate", self._candidate_states), ("dev", self._decision_evidence),
+        ))
         if not parts and self._documents:
             parts += [f"doc:{ref}" for ref in sorted(self._documents)]
         return "|".join(sorted(parts))
