@@ -639,6 +639,27 @@
       },
       "expect_valid": false,
       "expect_problem_contains": "currency"
+    },
+    {
+      "id": "invalid_per_unit_financial_eur_with_usd_code",
+      "unit": "currency",
+      "currency": "EUR",
+      "descriptor": {
+        "schema_version": 1,
+        "unit_status": "canonical",
+        "category": "per_unit_financial",
+        "unit_code": "USD_per_gallon",
+        "currency": "EUR",
+        "numerator": { "category": "monetary_currency", "code": "EUR" },
+        "denominator": { "category": "physical_quantity", "code": "gallon" },
+        "printed_scale_exp": 0,
+        "normalization_factor": 1,
+        "original_source_representation": "EUR/gal",
+        "conversion_authority": "none",
+        "manifest_version": "units@1"
+      },
+      "expect_valid": false,
+      "expect_problem_contains": "currency"
     }
   ],
   "arithmetic_cases": [

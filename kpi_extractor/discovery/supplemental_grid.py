@@ -257,7 +257,7 @@ def _column_of(index: int, header: str, stub: str) -> Column | None:
     if match := _LABEL_HALF.search(header):
         return Column(index, header, _year(match.group(2)), f"H{match.group(1)}")
     day = _MONTH.search(header) or _MONTH.search(stub)
-    years = set(re.findall(r"\b((?:19|20)\d{2})\b", header))
+    years = set(re.findall(r"\b((?:19|20)\d{2})T?\b", header))
     span = _span(header) or _span(stub)
     if day and len(years) == 1 and span:
         try:

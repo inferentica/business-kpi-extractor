@@ -442,7 +442,8 @@ def test_publication_v3_and_v2_compatibility():
                             nominal_fye_mmdd="1231")
     fp = FinancialPeriod.from_dict(PERIODS["fdx_2026t_fy"])
     att = LegacyPeriodAttachment(company_id="co_fdx", fiscal_year="2026T", fiscal_period="FY",
-                                 financial_period_id=fp.period_id)
+                                 financial_period_id=fp.period_id,
+                                 attachment_id="00000000-0000-4000-8000-000000000001")
     desc = UNITS_CASES["descriptor_cases"][0]["descriptor"]
 
     req = pub.PublicationRequest(run_id="r1", job="j1", filing=reg["accession"],
@@ -785,4 +786,58 @@ def test_s1_r10_derive_and_mappings_reuse_compound_xbrl():
     assert got.status == "read" and got.value == 3.45
     assert got.row["unit_descriptor"]["category"] == "per_unit_financial"
     assert got.row["unit_descriptor"]["unit_code"] == "USD_per_gallon"
+
+
+def test_fdt_s1_reviewer_regressions():
+    """Regressions for independent FDT-S1 review findings across period_ops, units, and PublicationRequest."""
+    # 1. Empty company_id must NEVER be regime-compatible with a non-empty company_id (SQL/TS parity).
+    p_empty = FinancialPeriod(
+        "", "2026", "Q1", "standard_quarter", "quarter", "regular",
+        date(2026, 1, 1), date(2026, 3, 31), "cal_a",
+    )
+    p_real = FinancialPeriod(
+        "co_1", "2026", "Q1", "standard_quarter", "quarter", "regular",
+        date(2026, 1, 1), date(2026, 3, 31), "cal_a",
+    )
+    assert regime_compatibility(p_empty, p_real) == "incompatible"
+
+    # 2. Canonical per_unit_financial code currency must match descriptor currency (EUR + USD_per_share refused).
+    bad_eur = {
+        "schema_version": 1, "unit_status": "canonical", "category": "per_unit_financial",
+        "unit_code": "USD_per_share", "currency": "EUR",
+        "numerator": {"category": "monetary_currency", "code": "EUR"},
+        "denominator": {"category": "count_items", "code": "share"},
+        "printed_scale_exp": 0, "normalization_factor": 1,
+        "original_source_representation": "EUR/sh", "conversion_authority": "none", "manifest_version": "units@1",
+    }
+    assert unit_descriptor_problem(bad_eur, "currency", "EUR") is not None
+
+    # 3. PublicationRequest requires valid UUID attachment_id and produces distinct operation_ids for distinct attachments.
+    from kpi_extractor.ops.publication import PublicationBuildError, PublicationRequest
+    from kpi_extractor.domain.periods import LegacyPeriodAttachment
+
+    req_bad = PublicationRequest(run_id="r1", job="j1", filing="f1")
+    with pytest.raises(PublicationBuildError, match="attachment_id"):
+        req_bad.add_legacy_period_attachment(LegacyPeriodAttachment(
+            company_id="co_1", fiscal_year="2025", fiscal_period="FY",
+            financial_period_id="fp_leg_" + "1" * 32, scope_kind="company_wide",
+            attachment_status="structural",
+        ))
+
+    r1 = PublicationRequest(run_id="r1", job="j1", filing="f1")
+    r1.add_legacy_period_attachment(LegacyPeriodAttachment(
+        company_id="co_1", fiscal_year="2025", fiscal_period="FY",
+        financial_period_id="fp_leg_" + "1" * 32, scope_kind="qualified",
+        attachment_status="structural", group_key="seg1",
+        attachment_id="11111111-1111-4111-8111-111111111111",
+    ))
+    r2 = PublicationRequest(run_id="r1", job="j1", filing="f1")
+    r2.add_legacy_period_attachment(LegacyPeriodAttachment(
+        company_id="co_1", fiscal_year="2025", fiscal_period="FY",
+        financial_period_id="fp_leg_" + "1" * 32, scope_kind="qualified",
+        attachment_status="structural", group_key="seg2",
+        attachment_id="22222222-2222-4222-8222-222222222222",
+    ))
+    assert r1.build()["operation_id"] != r2.build()["operation_id"]
+
 

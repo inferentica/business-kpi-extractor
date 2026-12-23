@@ -301,7 +301,11 @@ class PublicationRequest:
     def add_legacy_period_attachment(self, attachment: LegacyPeriodAttachment | dict) -> None:
         """Register an FDT-S1 legacy period attachment (upgrades request to contract_version 3)."""
         item = attachment if isinstance(attachment, LegacyPeriodAttachment) else LegacyPeriodAttachment.from_dict(attachment)
-        self._legacy_period_attachments.append(item.to_payload())
+        payload = item.to_payload()
+        att_id = payload.get("attachment_id")
+        if not isinstance(att_id, str) or not _UUID.match(att_id):
+            raise PublicationBuildError("legacy_period_attachment requires a valid UUID attachment_id")
+        self._legacy_period_attachments.append(payload)
 
     def register(self, document: dict, *, already_registered: bool = False) -> str:
         """A source document the evidence cites; `already_registered` for one the log holds (checked, not sent)."""
@@ -533,8 +537,7 @@ class PublicationRequest:
                  for event in self._events]
         parts += [f"evidence:{observation_id}:{sha256_hex(json.dumps(item.payload(), sort_keys=True))}"
                   for observation_id, item, _ in self._evidence]
-        parts += [f"regime:{item['calendar_regime_id']}" for item in self._calendar_regimes]
-        parts += [f"period:{item['financial_period_id']}" for item in self._financial_periods]
-        parts += [f"attach:{item['company_id']}:{item['fiscal_year']}:{item['fiscal_period']}:{item['financial_period_id']}"
-                  for item in self._legacy_period_attachments]
+        parts += [f"regime:{sha256_hex(json.dumps(item, sort_keys=True))}" for item in self._calendar_regimes]
+        parts += [f"period:{sha256_hex(json.dumps(item, sort_keys=True))}" for item in self._financial_periods]
+        parts += [f"attach:{sha256_hex(json.dumps(item, sort_keys=True))}" for item in self._legacy_period_attachments]
         return "|".join(sorted(parts))

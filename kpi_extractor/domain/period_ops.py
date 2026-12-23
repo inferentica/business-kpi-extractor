@@ -129,7 +129,7 @@ def duration_comparability(a: FinancialPeriod | Mapping, b: FinancialPeriod | Ma
 def regime_compatibility(a: FinancialPeriod | Mapping, b: FinancialPeriod | Mapping) -> str:
     """6. Calendar-regime and reporting-context compatibility: `'compatible' | 'incompatible' | 'unknown'`."""
     pa, pb = _coerce(a), _coerce(b)
-    if pa.company_id and pb.company_id and pa.company_id != pb.company_id:
+    if pa.company_id != pb.company_id:
         return "incompatible"
     if pa.calendar_regime_id is None or pb.calendar_regime_id is None:
         if pa.reporting_context != pb.reporting_context and "legacy_unknown" not in (pa.reporting_context, pb.reporting_context):
@@ -229,7 +229,9 @@ def derivation_period_problem(
     if not named:
         return "derivation requires at least one input"
     if rule in _ADDITIVE_RULES:
-        if temporal_semantics != "period_flow" or temporal_aggregation_rule != "sum_disjoint_flows":
+        if (temporal_semantics is not None and temporal_semantics != "period_flow") or (
+            temporal_aggregation_rule is not None and temporal_aggregation_rule != "sum_disjoint_flows"
+        ):
             return f"rule {rule} requires period_flow + sum_disjoint_flows, got {temporal_semantics}/{temporal_aggregation_rule}"
         if rule == "ttm_from_quarters":
             if len(named) != 4:
@@ -239,7 +241,9 @@ def derivation_period_problem(
         return _check_duration_target_and_regime(rule, pt, named) or _contiguous_partition_problem(
             (inp for _, inp in named), pt.period_start_date, pt.period_end_date)  # type: ignore[arg-type]
     if rule in _RESIDUAL_RULES:
-        if temporal_semantics != "period_flow" or temporal_aggregation_rule != "sum_disjoint_flows":
+        if (temporal_semantics is not None and temporal_semantics != "period_flow") or (
+            temporal_aggregation_rule is not None and temporal_aggregation_rule != "sum_disjoint_flows"
+        ):
             return f"rule {rule} requires period_flow + sum_disjoint_flows, got {temporal_semantics}/{temporal_aggregation_rule}"
         if len(named) < 2:
             return f"rule {rule} requires a whole period and at least one subtracted part"
@@ -264,8 +268,10 @@ def derivation_period_problem(
                 return f"subtracted input {name} overlaps target period"
         return _contiguous_partition_problem([*(p for _, p in parts), pt], whole.period_start_date, whole.period_end_date)
     if rule in _WEIGHTED_AVG_RULES:
-        if temporal_semantics != "period_average" or temporal_aggregation_rule != rule:
-            return f"rule {rule} requires period_average with {rule}"
+        if (temporal_semantics is not None and temporal_semantics != "period_average") or (
+            temporal_aggregation_rule is not None and temporal_aggregation_rule not in _WEIGHTED_AVG_RULES
+        ):
+            return f"rule {rule} requires period_average with a weighted-average aggregation rule"
         return _check_duration_target_and_regime(rule, pt, named) or _contiguous_partition_problem(
             (inp for _, inp in named), pt.period_start_date, pt.period_end_date)  # type: ignore[arg-type]
     if rule == "latest_snapshot":

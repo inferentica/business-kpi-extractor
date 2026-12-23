@@ -505,5 +505,9 @@ def wrong_period_years(text: str, period: dict | FiscalWindow | None) -> list[in
         return []
     binding = bind_passage_time(text)
     if binding.ambiguous:
-        return sorted({int(y) for y in re.findall(r"\b(?:19|20)\d{2}\b", text)}) or [target.fiscal_year]
+        found_years = sorted(
+            {int(y) if y.isdigit() else y for y in re.findall(r"\b(?:19|20)\d{2}T?\b", text)},
+            key=lambda v: str(v),
+        )
+        return found_years or [target.fiscal_year]
     return [binding.period.fiscal_year] if binding.period is not None and not _periods_compatible(binding.period, target, purpose="relationship") else []

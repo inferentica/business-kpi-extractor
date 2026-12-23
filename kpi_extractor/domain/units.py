@@ -314,7 +314,8 @@ def unit_descriptor_problem(
         per_match = _PER_UNIT_CODE_RE.fullmatch(code)
         per_ok = per_match is not None and per_match.group(1) == currency
         if status == "canonical":
-            if code not in CANONICAL_UNITS["per_unit_financial"] and not per_ok:
+            in_manifest = code in CANONICAL_UNITS["per_unit_financial"] and code.startswith(f"{currency}_per_")
+            if not in_manifest and not per_ok:
                 return f"per_unit_financial canonical unit_code {code!r} does not match currency {currency!r}"
         elif not (_ISSUER_SLUG_RE.fullmatch(code) or per_ok):
             return f"per_unit_financial issuer_specific unit_code {code!r} is not a valid slug"
