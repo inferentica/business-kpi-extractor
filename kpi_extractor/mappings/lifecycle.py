@@ -20,6 +20,13 @@ from dataclasses import dataclass
 
 from ..registry.view import RegistryView
 from .authority import TEST_FLAG, AuthorityRefused
+from .evidence_loader import (
+    DictEvidenceLoader,
+    ReplayEvidenceLoader,
+    resolve_evidence_loader,
+    verify_corrective_evidence,
+    verify_replay_evidence_record,
+)
 from .record import MappingRecord
 from .replay import ReplayResult
 
@@ -139,6 +146,9 @@ class ReplayExpectationProvenance:
     source_evidence_ref: str
     reliability_status: str = "no_known_non_reliance"
     reliable_value_available: bool = True
+    expected_value: float | None = None
+    expected_unit: str | None = None
+    expected_currency: str | None = None
 
 
 @dataclass(frozen=True)
@@ -216,6 +226,9 @@ def validate_risk_tiered_replay(
     tier: str | None = None,
     expectation_provenance: list[ReplayExpectationProvenance],
     evidence_store: dict[str, dict] | None = None,
+    evidence_loader: ReplayEvidenceLoader | None = None,
+    cutoff_timestamp: str | None = None,
+    cutoff_precision: str | None = None,
     view: RegistryView | None = None,
     decided_relationship_id: str | None = None,
     cross_measure_conflicts: int = 0,
@@ -274,6 +287,8 @@ def validate_risk_tiered_replay(
     has_annual = False
     has_interim = False
     cutoff_iso = result.cutoff.isoformat()
+    effective_cutoff = cutoff_timestamp or cutoff_iso
+    loader = resolve_evidence_loader(evidence_loader, evidence_store)
 
     for case_res in result.cases:
         c = case_res.case
@@ -290,39 +305,16 @@ def validate_risk_tiered_replay(
             continue
         seen_evidence_refs.add(prov.source_evidence_ref)
 
-        # B3-C3 §6.2 & §6.3: verify actual evidence record in evidence_store (never trust bare strings).
-        if evidence_store is None or prov.source_evidence_ref not in evidence_store:
-            problems.append(f"nonexistent or unverified evidence reference {prov.source_evidence_ref!r}")
-            continue
-        ev = evidence_store[prov.source_evidence_ref]
-        if ev.get("company_id") != record.company_id:
-            problems.append(f"evidence {prov.source_evidence_ref!r} belongs to wrong company")
-            continue
-        if ev.get("metric_key") != record.metric_key:
-            problems.append(f"evidence {prov.source_evidence_ref!r} is for wrong metric")
-            continue
-        if ev.get("definition_ref") != record.definition_ref or ev.get("basis_ref") != record.basis_ref:
-            problems.append(f"evidence {prov.source_evidence_ref!r} has incompatible definition or basis")
-            continue
-        if str(ev.get("fiscal_year")) != str(c.fiscal_year) or str(ev.get("fiscal_period")) != str(c.fiscal_period):
-            problems.append(f"evidence {prov.source_evidence_ref!r} is for wrong financial period")
-            continue
-        if ev.get("generated_by_mapping_id") == record.mapping_id or ev.get("self_generated"):
-            problems.append(f"self-generated evidence refused for {prov.source_evidence_ref!r}")
-            continue
-        ev_disclosed = str(ev.get("disclosed_at") or "")
-        if not ev_disclosed or ev_disclosed[:10] > cutoff_iso:
-            problems.append(f"post-cutoff or undated evidence refused for {prov.source_evidence_ref!r}")
-            continue
-        # P4-06b reliability & validity binding
-        ev_validity = str(ev.get("validity_status") or "valid")
-        ev_rel_status = str(ev.get("reliability_status") or prov.reliability_status)
-        ev_rel_avail = ev.get("reliable_value_available", prov.reliable_value_available)
-        if ev_validity != "valid":
-            problems.append(f"evidence {prov.source_evidence_ref!r} source validity is {ev_validity!r}, not valid")
-            continue
-        if not ev_rel_avail or ev_rel_status in _UNRELIABLE_STATES:
-            problems.append(f"unavailable reliable expectation refused for {prov.source_evidence_ref!r}: {ev_rel_status}")
+        # CRI-03: fail-closed verification via authoritative evidence loader (zero "valid" or caller fallbacks).
+        ev = loader(prov.source_evidence_ref) if loader is not None else None
+        ev_problems = verify_replay_evidence_record(
+            ev, ref=prov.source_evidence_ref, record=record, case=c, case_read=case_res.read,
+            expected_value=prov.expected_value, expected_unit=prov.expected_unit,
+            expected_currency=prov.expected_currency, cutoff_str=effective_cutoff,
+            cutoff_precision=cutoff_precision, require_value=True,
+        )
+        if ev_problems:
+            problems.extend(ev_problems)
             continue
 
         filings.add(c.target.accession)
@@ -365,6 +357,7 @@ def validate_risk_tiered_replay(
             tok in p for p in problems for tok in ("untrusted", "nonexistent", "self-generated", "duplicate", "missing independent")
         ),
         "reliability_verified": not any("unavailable reliable" in p or "source validity" in p for p in problems),
+        "authority_mode": "tiered_v2",
         "issuer_scope_only": True,
     }
     return TieredReplayVerdict(
@@ -382,6 +375,20 @@ def validate_risk_tiered_replay(
         summary=summary,
         problems=tuple(problems),
     )
+
+
+def is_faithful_historical_extraction(reliability_context: dict | None) -> bool:
+    """Fail-closed determination of faithful historical extraction from SQL P4-06b fields or explicit flag."""
+    if not isinstance(reliability_context, dict):
+        return False
+    if reliability_context.get("indicates_mapping_failure") is True or reliability_context.get("quarantine_recommended") is True:
+        return False
+    orig = reliability_context.get("original_validity")
+    if orig is not None and str(orig) != "valid":
+        return False
+    if "faithful_historical_extraction" in reliability_context:
+        return bool(reliability_context["faithful_historical_extraction"])
+    return orig == "valid"
 
 
 def classify_mapping_failure(
@@ -403,8 +410,8 @@ def classify_mapping_failure(
             "operational", "temporary_hold", None, False, True, False,
             f"temporary operational hold ({code}): keep mapping intact",
         )
-    if reliability_context and reliability_context.get("faithful_historical_extraction"):
-        status = str(reliability_context.get("reliability_status") or "")
+    if is_faithful_historical_extraction(reliability_context):
+        status = str((reliability_context or {}).get("reliability_status") or "")
         if status in ("subject_to_non_reliance", "restated_authoritative") or code == "issuer_restatement":
             return FailureClassification(
                 "reliability_faithful", "keep_active", None, False, True, False,
@@ -436,6 +443,7 @@ def quarantine_recovery_decision(
     *,
     env=None,
     evidence_store: dict[str, dict] | None = None,
+    evidence_loader: ReplayEvidenceLoader | None = None,
 ) -> dict:
     """Conservative quarantine recovery bound to exact mapping, version, locator fingerprint, quarantine event,
     predecessor, independent replay, and corrective evidence. Preserves Batch 1 backend owner-only safeguards."""
@@ -454,13 +462,12 @@ def quarantine_recovery_decision(
         raise AuthorityRefused(f"recovery requires passing independent replay: {'; '.join(req.replay_verdict.problems)}")
     if not req.corrective_evidence_ids:
         raise AuthorityRefused("recovery requires explicit corrective_evidence_ids addressing the quarantine cause")
-    if evidence_store is not None:
-        for ev_id in req.corrective_evidence_ids:
-            ev = evidence_store.get(ev_id)
-            if ev is None or ev.get("company_id") != req.replay_verdict.company_id:
-                raise AuthorityRefused(f"corrective evidence {ev_id!r} missing or wrong issuer")
-            if ev.get("addresses_quarantine_event_id") != req.quarantine_event_id:
-                raise AuthorityRefused(f"corrective evidence {ev_id!r} does not address quarantine event {req.quarantine_event_id!r}")
+    verify_corrective_evidence(
+        req.corrective_evidence_ids,
+        company_id=req.replay_verdict.company_id,
+        quarantine_event_id=req.quarantine_event_id,
+        loader=resolve_evidence_loader(evidence_loader, evidence_store),
+    )
     if req.target_state == "active":
         if req.actor_role != "owner":
             raise AuthorityRefused("production active recovery is owner-only during Phase 4 (OD-2)")

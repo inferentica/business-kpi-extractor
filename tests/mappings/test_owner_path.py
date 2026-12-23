@@ -116,7 +116,8 @@ def test_the_default_path_is_production_and_noai_is_unchanged():
     # Only owner/refresh.py reaches this package, and only inside the gated branch (a function-level import) — besides the
     # gated V2 registry flow's own modules (Phase 3 finalization §7), which no production module imports at all: the
     # pipeline's step (steps/registry_stage.py) loads the flow inside its gate only (tests/pipeline_v2/test_gating.py).
-    gated = {"kpi_extractor/steps/registry_flow.py", "kpi_extractor/steps/registry_eligibility.py"}
+    gated = {"kpi_extractor/steps/registry_flow.py", "kpi_extractor/steps/registry_eligibility.py",
+             "kpi_extractor/steps/registry_transitions.py"}
     reach, flow_importers = [], []
     for path in (ROOT / "kpi_extractor").rglob("*.py"):
         if "mappings" in path.parts:

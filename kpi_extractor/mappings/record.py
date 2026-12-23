@@ -14,7 +14,7 @@ what the registry needs to know where it belongs and when it applies:
     effective scope     effective_from / effective_to ({fiscal_year, fiscal_period}; None is open)
     version, fingerprint `version`; `mapping_id` = registry.mapping_id_of (fingerprint.py)
     evidence            evidence_ids: issuer quotations or observation evidence the backend holds
-    verification state  `state`: candidate, replay_validated, test_active, active, incompatible, retired (as recorded)
+    verification state  `state`: candidate, replay_validated, test_active, active, quarantine, incompatible, retired
 
 An owner spec line converts with its Phase 2 fingerprint kept (`owner_mapping_ref`, publication.owner_mapping_ref), so
 the registry record and the V1 line stay one mapping. Applicability is the backend's `registry.mapping_applies`, mirrored
@@ -30,7 +30,7 @@ from ..owner.sources import LineMapping, TableSource, TextSource, XbrlSource
 from .fingerprint import mapping_id_of, owner_mapping_ref
 
 SOURCE_KINDS = ("xbrl", "table", "text")
-STATES = ("candidate", "replay_validated", "test_active", "active", "incompatible", "retired")
+STATES = ("candidate", "replay_validated", "test_active", "active", "quarantine", "incompatible", "retired")
 APPLYING = ("active", "test_active")
 PERIOD_SEMANTICS = ("quarter", "half", "nine_months", "year", "instant", "ytd", "transition_stub", "custom_duration")
 SIDE_FILINGS = {"release": ("8-K",), "report": ("10-Q", "10-K"), "interim": ("6-K",)}

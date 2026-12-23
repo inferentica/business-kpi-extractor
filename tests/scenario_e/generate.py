@@ -281,7 +281,7 @@ def replayed(src: Sources, record: MappingRecord, onboarding: dict) -> tuple[dic
              ReplayCase(src.filing("H24"), "2023", "FY", date(2023, 12, 31))]
     opener = lambda filing: (facts_from_xbrl(list(facts_in(src.raw("H24")))), None)  # noqa: E731
     result = replay(record, cases, opener, state, derived_from=(src.filing("D23"),), expectations=expectations)
-    validated = authority.replay_validated(record, result)
+    validated = authority.replay_validated(record, result, strict=False)
     old = MappingRecord(**{**{k: v for k, v in onboarding["source_mappings"][0].items() if k != "evidence_ids"},
                            "filing_types": tuple(onboarding["source_mappings"][0]["filing_types"])})
     old_over_h24 = replay(old, cases[:1], opener, state, derived_from=(src.filing("D22"),), expectations=expectations)
@@ -295,7 +295,7 @@ def replayed(src: Sources, record: MappingRecord, onboarding: dict) -> tuple[dic
 
 
 def test_active(record: MappingRecord) -> dict:
-    state = authority.test_active(record, env={"QUOTIVA_LOCAL_TEST": "on"})
+    state = authority.test_active(record, env={"QUOTIVA_LOCAL_TEST": "on"}, strict=False)
     return {"request": {"contract_version": 2, "operation_id": f"scenario-e:test-active:{record.mapping_id}",
                         "actor": {"kind": "extractor", "ref": "scenario-e"}, "mapping_states": [state]},
             "note": authority.NOT_PROMOTION}

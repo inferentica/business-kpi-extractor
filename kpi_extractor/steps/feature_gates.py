@@ -14,6 +14,7 @@ REGISTRY_DEV_FLAG = "QUOTIVA_REGISTRY_DEV_PATH"
 DETERMINISTIC_IDENTITY_PUBLISH_FLAG = "QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH"
 IDENTITY_ASSIST_FLAG = "KPI_IDENTITY_ASSIST"
 OWNER_REGISTRY_REFRESH_FLAG = "QUOTIVA_OWNER_REGISTRY_REFRESH"
+MAPPING_LIFECYCLE_PERSIST_FLAG = "QUOTIVA_MAPPING_LIFECYCLE_PERSIST"
 AUTO_PROMOTE_MAPPINGS_FLAG = "QUOTIVA_AUTO_PROMOTE_MAPPINGS"
 
 ALL_FLAGS = (
@@ -22,6 +23,7 @@ ALL_FLAGS = (
     DETERMINISTIC_IDENTITY_PUBLISH_FLAG,
     IDENTITY_ASSIST_FLAG,
     OWNER_REGISTRY_REFRESH_FLAG,
+    MAPPING_LIFECYCLE_PERSIST_FLAG,
     AUTO_PROMOTE_MAPPINGS_FLAG,
 )
 
@@ -37,6 +39,7 @@ class CoreFeatureGates:
     deterministic_identity_publish: bool = False
     identity_assist: bool = False
     owner_registry_refresh: bool = False
+    mapping_lifecycle_persist: bool = False
     auto_promote_mappings: bool = False
     no_ai: bool = False
 
@@ -75,6 +78,7 @@ def read_feature_gates(env=None, *, no_ai: bool = False) -> CoreFeatureGates:
         deterministic_identity_publish=_flag_on(environment, DETERMINISTIC_IDENTITY_PUBLISH_FLAG),
         identity_assist=_flag_on(environment, IDENTITY_ASSIST_FLAG),
         owner_registry_refresh=_flag_on(environment, OWNER_REGISTRY_REFRESH_FLAG),
+        mapping_lifecycle_persist=_flag_on(environment, MAPPING_LIFECYCLE_PERSIST_FLAG),
         auto_promote_mappings=_flag_on(environment, AUTO_PROMOTE_MAPPINGS_FLAG),
         no_ai=no_ai,
     )
@@ -94,6 +98,10 @@ def read_feature_gates(env=None, *, no_ai: bool = False) -> CoreFeatureGates:
     if gates.owner_registry_refresh and not (gates.l5_publish and gates.registry_dev):
         problems.append(
             f"{OWNER_REGISTRY_REFRESH_FLAG}=1 requires both {L5_PUBLISH_FLAG} and {REGISTRY_DEV_FLAG}=1"
+        )
+    if gates.mapping_lifecycle_persist and not (gates.l5_publish and gates.registry_dev):
+        problems.append(
+            f"{MAPPING_LIFECYCLE_PERSIST_FLAG}=1 requires both {L5_PUBLISH_FLAG} and {REGISTRY_DEV_FLAG}=1"
         )
     if gates.identity_assist and gates.owner_registry_refresh:
         problems.append(
