@@ -104,9 +104,12 @@ _GENERIC = frozenset({"other", "total", "all other", "corporate", "eliminations"
 # Names that are no line of their own (a measure or a column): never a mention.
 _NOT_NAMES = re.compile(r"^(?:(?:total |segment |net )*(?:revenues?|net revenues?|net sales|sales|operating income|income)|"
                         r"\(?[\d,.]+\)?|(?:fy|q[1-4])?\s*\d{4}|\(outflows\))$", re.I)
-# A sentence about balance-sheet or tax items is no statement about a line's reported figures.
+# A sentence about balance-sheet or tax items is no statement about a line's reported figures (unless the metric itself
+# belongs to financial_position / assets or cost_expense; see `is_off_topic`).
 _OFF_TOPIC = re.compile(r"\bgoodwill\b|\bintangible|\bincome tax|\bdeferred tax|\blease liabilit|\bshare-based|"
                         r"\bbalances (?:for|of|include)\b|\bfinance obligations?\b|\bpaid-in capital\b|\baccumulated deficit\b", re.I)
+_POSITION_MEASURES = frozenset({"financial_position", "assets", "client_assets_and_flows", "cash_flow_and_capital"})
+_COST_MEASURES = frozenset({"cost_expense"})
 # Boilerplate that names a line in passing: a list of forward-looking topics or risks says nothing about the line.
 _BOILERPLATE = re.compile(r"\bforward-looking statements?\b|\brisks? (?:relating|related) to\b", re.I)
 # A blanket presentation note ("Certain prior year amounts have been reclassified to conform to the current year
@@ -115,6 +118,22 @@ _BLANKET = re.compile(r"\b(?:certain|all|prior[- ](?:year|period)s?'?)\b[^.;]{0,
                       r"\bconform\w*\s+(?:to|with)\s+(?:the\s+)?current\b[^.;]{0,40}?\bpresentations?\b", re.I)
 _ON_TOPIC = re.compile(r"\b(?:revenues?|net sales|results|operating income|segment (?:profit|income|performance|operating)|"
                        r"EBITD?A)\b", re.I)
+_OFF_TOPIC_COST_EXEMPT = re.compile(r"\b(?:share-based|stock-based|income tax|deferred tax|lease liabilit|depreciation|"
+                                    r"operating expenses?|cost of (?:revenue|sales)|R&D|SG&A|capex)\b", re.I)
+
+
+def is_off_topic(text: str, measure: str | None = None, subject_kind: str | None = None) -> bool:
+    """Subject/measure-aware off-topic filter (FDT-S2): never falsely rejects goodwill/tax/leases/balances/SBC for
+    `financial_position` or `cost_expense` metrics."""
+    if not _OFF_TOPIC.search(text):
+        return False
+    if _ON_TOPIC.search(text):
+        return False
+    if measure in _POSITION_MEASURES:
+        return False
+    if measure in _COST_MEASURES and _OFF_TOPIC_COST_EXEMPT.search(text):
+        return False
+    return True
 # Words that may follow a one-word line name without making a longer proper name ("Automotive Segment", "Casino Revenues").
 _STRUCTURE_WORDS = r"(?:Segments?|Revenues?|Net|Sales|Business(?:es)?|Groups?|Divisions?|Operations|Operating|Income|Profit|" \
                    r"Reportable|Results|EBITD?A|Margin|Category|Line|Products?|Services|And|Or|In|The|For|Of)"
@@ -127,12 +146,12 @@ def kinds_of(text: str) -> frozenset[str]:
     return frozenset(kind for kind, pattern in CUES.items() if pattern.search(text))
 
 
-def defines(text: str, line: "Line | None" = None) -> bool:
+def defines(text: str, line: "Line | None" = None, measure: str | None = None) -> bool:
     """Whether the sentence says what a line includes: the line's name, then (within a few words) a defining verb."""
     names = line.found_in(text) if line is not None else ()
     if line is None:
         return bool(re.search(rf"\b{_DEFINES}\b", text, re.I))
-    if _OFF_TOPIC.search(text) or re.search(r"\bassets\b", text, re.I):
+    if is_off_topic(text, measure) or (measure not in _POSITION_MEASURES and re.search(r"\bassets\b", text, re.I)):
         return False
     folded = normalize(text)
     # "X includes our Y business" defines X; "X EBITA includes $5 million of ..." states an amount, not what X is.

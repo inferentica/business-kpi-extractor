@@ -24,6 +24,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 
+from ..domain.periods import inclusive_days
+from ..domain.units import UnitDescriptor, is_iso_4217_code, xbrl_unit_to_descriptor
 from ..owner.derive import WRAPPERS
 from ..owner.resolve import Fact, _covers
 from ..xbrl.model import REVENUE_CONCEPTS
@@ -34,36 +36,154 @@ OPERATING_INCOME = "OperatingIncomeLoss"
 SEGMENT_AXIS = "StatementBusinessSegmentsAxis"
 TABLE_AXES = frozenset({"ProductOrServiceAxis", SEGMENT_AXIS, "StatementGeographicalAxis"})
 CONSOLIDATING_AXES = frozenset({"ConsolidationItemsAxis"})
+# Explicit logged bookkeeping-axis exclusion list replacing the closed TABLE_AXES allowlist in open discovery mode.
+# Business/issuer-custom axes (channel, asset class, vessel, therapeutic area, loan portfolio, IFRS axes) are kept.
+BOOKKEEPING_AXES = frozenset({
+    "FairValueByFairValueHierarchyLevelAxis",
+    "FairValueByMeasurementFrequencyAxis",
+    "FairValueByMeasurementBasisAxis",
+    "StatementEquityComponentsAxis",
+    "DebtInstrumentAxis",
+    "LongtermDebtTypeAxis",
+    "LineOfCreditFacilityAxis",
+    "ValuationAllowanceOfDeferredTaxAssetsAxis",
+    "IncomeTaxAuthorityAxis",
+    "TaxPeriodAxis",
+    "DeferredTaxAssetsLiabilitiesNetAxis",
+    "AntidilutiveSecuritiesExcludedFromComputationOfEarningsPerShareAxis",
+    "RangeAxis",
+    "SubsequentEventTypeAxis",
+    "ErrorCorrectionsAndPriorPeriodAdjustmentsRestatementAxis",
+    "StatementScenarioAxis",
+    "CreationDateAxis",
+    "LegalEntityAxis",
+    "AwardTypeAxis",
+    "PlanNameAxis",
+    "DefinedBenefitPlanByPlanAssetCategoriesAxis",
+    "BusinessAcquisitionAxis",
+    "DisposalGroupClassificationAxis",
+    "DerivativeInstrumentRiskAxis",
+    "HedgingDesignationAxis",
+    "MajorCustomersAxis",
+    "ConcentrationRiskByTypeAxis",
+    "ConcentrationRiskByBenchmarkAxis",
+    "CounterpartyNameAxis",
+    "VariableInterestEntityByClassificationAxis",
+    "RelatedPartyTransactionsByRelatedPartyAxis",
+    "LossContingencyPendingClaimsAxis",
+    "RestructuringPlanAxis",
+    "StatementClassOfStockAxis",
+})
 ENTITY_KINDS = {SEGMENT_AXIS: "segment", "ProductOrServiceAxis": "product", "StatementGeographicalAxis": "geography",
                 "SubsegmentsAxis": "segment"}
+_KNOWN_MEASURES = {**{c: "revenue" for c in REVENUE}, OPERATING_INCOME: "operating_income",
+                   "SegmentReportingInformationOperatingIncomeLoss": "segment_profit",
+                   "SegmentReportingInformationProfitLoss": "segment_profit"}
+_STD_MONTHS = {3: ("quarter", "standard_quarter"), 6: ("half", "standard_half"),
+               9: ("9M", "standard_nine_months"), 12: ("fy", "standard_year")}
+
+
+def _fact_unit_info(fact: Fact) -> tuple[str | None, str | None, dict | None]:
+    """Infer `(unit, currency, unit_descriptor)` from a Fact's unit metadata without forcing `'currency'`."""
+    raw = (fact.unit or "").strip()
+    if not raw and fact.row:
+        raw = str(fact.row.get("unit_ref") or "").strip()
+    if not raw:
+        return None, None, None
+    desc = xbrl_unit_to_descriptor(raw)
+    if desc is not None:
+        unit_name = "currency" if desc.category == "monetary_currency" else (
+            "ratio" if desc.category == "ratio_multiple" else (
+                "count" if desc.category == "discrete_count" else desc.unit_code))
+        return unit_name, desc.currency, desc.to_dict()
+    up = raw.upper()
+    if len(up) == 3 and is_iso_4217_code(up):
+        return "currency", up, UnitDescriptor("canonical", "monetary_currency", up, currency=up,
+                                              original_source_representation=raw).to_dict()
+    low = raw.lower()
+    if low in ("pure", "ratio", "number"):
+        return "ratio", None, UnitDescriptor("canonical", "ratio_multiple", "ratio",
+                                             original_source_representation=raw).to_dict()
+    if low in ("shares", "share"):
+        return "shares", None, UnitDescriptor("canonical", "discrete_count", "shares",
+                                              original_source_representation=raw).to_dict()
+    if low in ("percent", "pct"):
+        return "percent", None, UnitDescriptor("canonical", "percentage", "percent",
+                                               original_source_representation=raw).to_dict()
+    if low in ("usd_per_share", "eps"):
+        return "per_share", "USD", UnitDescriptor(
+            "canonical", "per_unit_financial", "USD_per_share", currency="USD",
+            numerator={"category": "monetary_currency", "code": "USD"},
+            denominator={"category": "discrete_count", "code": "shares"},
+            original_source_representation=raw).to_dict()
+    return "unknown", None, UnitDescriptor("unknown", "unknown", "unknown",
+                                           original_source_representation=raw).to_dict()
+
+
+def _duration_label(fact: Fact, end: date, fiscal) -> tuple[str, str, str, str]:
+    """Return `(fiscal_year, fiscal_period, role_key, period_classification)` for instant, 3M, 6M, 9M, 12M, or stub facts."""
+    if fact.start is None:
+        try:
+            year, period = fiscal(fact.end, 0)
+        except TypeError:
+            year, period = fiscal(fact.end, 3)
+        return year, period, f"instant:{fact.end.isoformat()}", "instant_point"
+    days = inclusive_days(fact.start, fact.end)
+    months = round(days / 30.4375)
+    if 75 <= days <= 105:
+        year, period = fiscal(fact.end, 3)
+        return year, period, f"d:{fact.end.isoformat()}:3", "standard_quarter"
+    if 170 <= days <= 200:
+        year, _ = fiscal(fact.end, 6)
+        return year, "H1", f"d:{fact.end.isoformat()}:6", "standard_half"
+    if 255 <= days <= 290:
+        year, _ = fiscal(fact.end, 9)
+        return year, "9M", f"d:{fact.end.isoformat()}:9", "standard_nine_months"
+    if 350 <= days <= 380:
+        year, period = fiscal(fact.end, 12)
+        return year, period, f"d:{fact.end.isoformat()}:12", "53_week_year" if days > 368 else "standard_year"
+    year, _ = fiscal(fact.end, 3)
+    return year, f"STUB_{days}D", f"d:{fact.end.isoformat()}:{days}d", "stub_period" if days < 75 else "custom_duration"
 
 
 def breakdown_facts(facts: list[Fact], end: date, duration: str, concepts, axes, ignore, profit_concepts=(OPERATING_INCOME,),
-                    strict: bool = False):
+                    strict: bool = False, *, open_discovery: bool = False, exclude_axes=BOOKKEEPING_AXES):
     """(fact, members, reason) for every fact of a concept in scope covering the period; reason None for a breakdown
-    fact, else why it is not one (see the module's rules)."""
+    fact, else why it is not one (see the module's rules). In `open_discovery=True` mode, instant facts, unfamiliar
+    concepts, and non-bookkeeping custom axes are kept."""
     for fact in facts:
-        if fact.concept not in concepts or not _covers(fact, end, duration, False):
+        if concepts is not None and fact.concept not in concepts:
+            continue
+        if open_discovery:
+            if fact.end != end:
+                continue
+        elif not _covers(fact, end, duration, False):
             continue
         members = {axis: member for axis, member in fact.dims if member not in ignore}
         if not members:
             yield fact, members, "total"
+        elif open_discovery and set(members) & set(exclude_axes):
+            yield fact, members, "bookkeeping_axis"
         elif strict and set(members) & CONSOLIDATING_AXES:
             yield fact, members, "consolidating"
         elif strict and any(member.endswith("Domain") for member in members.values()):
             yield fact, members, "domain"
-        elif not set(members) <= set(axes):
+        elif not open_discovery and not set(members) <= set(axes):
             yield fact, members, "unrelated_dimension"
-        elif fact.concept in profit_concepts and set(members) != {SEGMENT_AXIS}:
+        elif not open_discovery and fact.concept in profit_concepts and set(members) != {SEGMENT_AXIS}:
             yield fact, members, "not_reportable_segment"
         else:
             yield fact, members, None
 
 
-def measure_of(concept: str) -> str:
-    if concept in REVENUE:
-        return "revenue"
-    return "operating_income" if concept == OPERATING_INCOME else "segment_profit"
+def measure_of(concept: str, *, profit_concepts: set[str] | frozenset[str] = ()) -> str | None:
+    """Explicit concept-to-measure mapping; returns `None` (`unclassified`) for unfamiliar concepts instead of
+    misclassifying Assets/CapEx/RPO as `segment_profit`."""
+    if concept in _KNOWN_MEASURES:
+        return _KNOWN_MEASURES[concept]
+    if concept in profit_concepts:
+        return "segment_profit"
+    return None
 
 
 def exact(value: float):
@@ -94,10 +214,13 @@ class XbrlDiscovery:
     label for a member local name (official_labels over the filing's catalog); `fiscal(end, months)` names a period;
     `evidence(fact)` gives (evidence records, document registrations) for a fact."""
 
-    def __init__(self, company_id: str, known: Known, label=lambda member: None, fiscal=None, evidence=None):
+    def __init__(self, company_id: str, known: Known, label=lambda member: None, fiscal=None, evidence=None, *,
+                 open_discovery: bool = False, max_open_concepts: int = 120):
         self.company_id, self.known, self.label = company_id, known, label
         self.fiscal = fiscal or (lambda end, months: (str(end.year), "FY" if months == 12 else f"Q{(end.month - 1) // 3 + 1}"))
         self.evidence = evidence or (lambda fact: ((), ()))
+        self.open_discovery = open_discovery
+        self.max_open_concepts = max_open_concepts
         lines = known.xbrl_lines()
         self.ignore = set(WRAPPERS) | {member for line in lines for member in line.ignore}
         self.concepts = set(REVENUE) | {OPERATING_INCOME} | {c for line in lines for c in line.concepts}
@@ -147,8 +270,16 @@ class XbrlDiscovery:
                                            "a retired line's member is tagged again: a conflict to review, never continuity")
                 elif line is not None:
                     result.carried.setdefault((line.group_key, line.kpi_key), fact)
-        for fact, members, reason in breakdown_facts(facts, end, duration, self.concepts, self.axes, self.ignore,
-                                                     self.profit, strict=True):
+        open_concepts_seen: set[str] = set()
+        for fact, members, reason in breakdown_facts(
+            facts, end, duration, None if self.open_discovery else self.concepts, self.axes, self.ignore,
+            self.profit, strict=True, open_discovery=self.open_discovery,
+        ):
+            if self.open_discovery and fact.concept not in self.concepts:
+                if fact.concept not in open_concepts_seen and len(open_concepts_seen) >= self.max_open_concepts:
+                    result.excluded["open_concept_cap"] += 1
+                    continue
+                open_concepts_seen.add(fact.concept)
             mark = (fact.concept, tuple(sorted(members.items())))
             if mark in seen:
                 result.excluded["repeated"] += 1
@@ -160,6 +291,14 @@ class XbrlDiscovery:
                 result.excluded[reason] += 1
                 if reason == "consolidating":
                     result.consolidating.add((fact.end.isoformat(), exact(fact.value)))
+                if self.open_discovery and reason in ("consolidating", "domain"):
+                    role = "elimination" if reason == "consolidating" else "domain_total"
+                    disc = self._member(fact, members, "axis:" + "+".join(sorted(members)) + ":" + fact.concept,
+                                        facts, document_ref)
+                    disc.detail["member_role"] = role
+                    disc.status = "held"
+                    disc.reasons.append(f"retained {role} candidate ({reason})")
+                    new[mark] = disc
                 continue
             group = self._group_of(fact, members)
             if group is None:
@@ -167,21 +306,29 @@ class XbrlDiscovery:
                 continue
             new[mark] = self._member(fact, members, group.key, facts, document_ref)
         for (concept, axes), found in sorted(groups_new.items(), key=lambda item: (item[0][0], sorted(item[0][1]))):
-            if len({tuple(sorted(m.items())) for _, m in found}) < 2:
+            single = len({tuple(sorted(m.items())) for _, m in found}) < 2
+            if single and not self.open_discovery:
                 result.excluded["single_member"] += len(found)
                 continue
             group_key = "axis:" + "+".join(sorted(axes)) + ":" + concept
-            # Members every fact of the new group shares (Alphabet's products all carry the Google Services segment)
-            # qualify the group; the other member names the line.
+            meas = measure_of(concept, profit_concepts=self.profit)
+            # Members every fact of the new group shares qualify the group; the other member names the line.
             self.groups.append(_Group(group_key, frozenset(axes),
                                       frozenset.intersection(*[frozenset(m.items()) for _, m in found]), frozenset({concept}), []))
             result.discoveries.append(Discovery(
                 "new_group", self.company_id, {"source": "xbrl", "concept": concept, "axes": sorted(axes)},
-                f"{measure_of(concept)} by {' and '.join(sorted(axes))}", group_key, measure_of(concept),
-                ENTITY_KINDS.get(sorted(axes)[0], "business"), document_ref,
-                detail={"members": sorted(m for _, members in found for m in members.values())}))
+                f"{meas or concept} by {' and '.join(sorted(axes))}", group_key, meas,
+                ENTITY_KINDS.get(sorted(axes)[0], "business") if not self.open_discovery else ENTITY_KINDS.get(sorted(axes)[0]),
+                document_ref,
+                detail={"members": sorted(m for _, members in found for m in members.values()),
+                        **({"reason": "single_member"} if single else {})},
+                classification_status=(("classified" if meas else "unclassified") if self.open_discovery else None),
+                unclassified_reason=(None if meas else "unmapped_xbrl_concept") if self.open_discovery else None))
             for fact, members in found:
-                new[(fact.concept, tuple(sorted(members.items())))] = self._member(fact, members, group_key, facts, document_ref)
+                disc = self._member(fact, members, group_key, facts, document_ref)
+                if single:
+                    disc.detail["reason"] = "single_member"
+                new[(fact.concept, tuple(sorted(members.items())))] = disc
         _mark_subtotals(list(new.values()))
         result.discoveries += list(new.values())
         result.discoveries += self._changes(result, new, document_ref)
@@ -192,27 +339,55 @@ class XbrlDiscovery:
         label = self.label(member) or member
         signature = {"source": "xbrl", "concept": fact.concept, "members": dict(sorted(members.items()))}
         axis = sorted(members)[0]
-        return Discovery("new_member", self.company_id, signature, label, group_key, measure_of(fact.concept),
-                         ENTITY_KINDS.get(axis, "business"), document_ref, self._readings(fact, members, facts),
-                         detail={"member_label": label})
+        meas = measure_of(fact.concept, profit_concepts=self.profit)
+        unit, _cur, unit_desc = _fact_unit_info(fact)
+        is_instant = fact.start is None
+        return Discovery(
+            "new_member", self.company_id, signature, label, group_key, meas,
+            ENTITY_KINDS.get(axis, "business") if not self.open_discovery else ENTITY_KINDS.get(axis),
+            document_ref, self._readings(fact, members, facts),
+            detail={"member_label": label, **({"instant": True} if is_instant else {})},
+            unit=unit if self.open_discovery else None,
+            unit_descriptor=unit_desc if self.open_discovery else None,
+            classification_status=(("classified" if meas else "unclassified") if self.open_discovery else None),
+            unclassified_reason=(None if meas else "unmapped_xbrl_concept") if self.open_discovery else None)
 
     def _readings(self, fact: Fact, members: dict, facts: list[Fact]) -> list[Reading]:
-        """Every period the filing tags for this concept and member set: its own and its comparatives."""
+        """Every period the filing tags for this concept and member set: its own and its comparatives.
+        In `open_discovery=True` mode, captures instant balance/stock facts (`start is None`) and 6M/9M/stub durations."""
         out, periods = [], set()
         for other in facts:
-            if other.concept != fact.concept or other.start is None:
+            if other.concept != fact.concept:
                 continue
             if {a: m for a, m in other.dims if m not in self.ignore} != members:
                 continue
-            months = round((other.end - other.start).days / 30.4)
-            if months not in (3, 12) or (other.end, months) in periods:
-                continue
-            periods.add((other.end, months))
-            year, period = self.fiscal(other.end, months)
-            evidence, documents = self.evidence(other)
-            out.append(Reading(year, period, other.end.isoformat(), exact(other.value), tuple(evidence), tuple(documents),
-                               "current" if other.end == fact.end and months == round((fact.end - fact.start).days / 30.4)
-                               else "comparative"))
+            if not self.open_discovery:
+                if other.start is None:
+                    continue
+                months = round((other.end - other.start).days / 30.4)
+                if months not in (3, 12) or (other.end, months) in periods:
+                    continue
+                periods.add((other.end, months))
+                year, period = self.fiscal(other.end, months)
+                role = "current" if (fact.start is not None and other.end == fact.end
+                                     and months == round((fact.end - fact.start).days / 30.4)) else "comparative"
+                evidence, documents = self.evidence(other)
+                out.append(Reading(year, period, other.end.isoformat(), exact(other.value), tuple(evidence), tuple(documents), role))
+            else:
+                year, period, key, pcls = _duration_label(other, other.end, self.fiscal)
+                if key in periods:
+                    continue
+                periods.add(key)
+                unit, cur, unit_desc = _fact_unit_info(other)
+                is_cur = other.end == fact.end and (
+                    (other.start is None and fact.start is None)
+                    or (other.start is not None and fact.start is not None
+                        and inclusive_days(other.start, other.end) == inclusive_days(fact.start, fact.end))
+                )
+                evidence, documents = self.evidence(other)
+                out.append(Reading(year, period, other.end.isoformat(), exact(other.value), tuple(evidence), tuple(documents),
+                                   "current" if is_cur else "comparative",
+                                   unit=unit, unit_descriptor=unit_desc, currency=cur, period_classification=pcls))
         return sorted(out, key=lambda r: (r.period_end, r.fiscal_period))
 
     def _changes(self, result: XbrlResult, new: dict, document_ref: str | None) -> list[Discovery]:
@@ -256,12 +431,17 @@ def _mark_subtotals(members: list[Discovery]) -> None:
     for d in members:
         by_group.setdefault(d.group_key, []).append(d)
     for group in by_group.values():
+        if len(group) < 3:
+            continue
+        periods_of = {id(d): _periods(d) for d in group}
         for d in group:
-            own = _periods(d)
+            own = periods_of[id(d)]
             others = [o for o in group if o is not d]
-            for size in range(2, min(len(others), 6) + 1):
+            max_size = min(len(others), 6 if len(others) <= 10 else 3 if len(others) <= 20 else 2)
+            for size in range(2, max_size + 1):
                 hit = next((parts for parts in combinations(others, size) if own and all(
-                    all(k in _periods(part) for part in parts) and sum(_periods(part)[k] for part in parts) == v
+                    all(k in periods_of[id(part)] for part in parts)
+                    and sum(periods_of[id(part)][k] for part in parts) == v
                     for k, v in own.items())), None)
                 if hit:
                     d.status = "held"

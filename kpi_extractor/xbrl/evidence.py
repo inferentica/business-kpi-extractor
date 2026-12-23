@@ -64,6 +64,7 @@ class _Document:
         self.contexts: dict[str, etree._Element] = {}
         self.units: dict[str, str] = {}
         self.facts: list[etree._Element] = []
+        self.by_key: dict[tuple[str, str], list[etree._Element]] = {}
         if self.root is None:
             return
         instance = self.root.tag == f"{{{_XBRLI}}}xbrl"
@@ -78,9 +79,11 @@ class _Document:
                 self.units.setdefault(element.get("id"), _unit_text(element))
             elif namespace in INLINE_NAMESPACES and local == "nonFraction" and element.get("contextRef"):
                 self.facts.append(element)
+                self.by_key.setdefault((element.get("contextRef"), _concept_of(element)), []).append(element)
             elif instance and element.getparent() is self.root and namespace not in (_XBRLI, _LINK) \
                     and element.get("contextRef") and element.get("unitRef"):
                 self.facts.append(element)
+                self.by_key.setdefault((element.get("contextRef"), _concept_of(element)), []).append(element)
 
 
 def _open(raw: bytes) -> _Document | None:
@@ -192,9 +195,7 @@ def facts_in(raw: bytes) -> Iterator[XbrlFact]:
 
 def _candidates(document: _Document, locator: XbrlLocator) -> list[etree._Element]:
     found = []
-    for element in document.facts:
-        if element.get("contextRef") != locator.context_ref or _concept_of(element) != locator.concept:
-            continue
+    for element in document.by_key.get((locator.context_ref, locator.concept), ()):
         if element.get("unitRef") != locator.unit_ref:
             continue
         if locator.fact_id is not None and element.get("id") != locator.fact_id:
@@ -203,12 +204,12 @@ def _candidates(document: _Document, locator: XbrlLocator) -> list[etree._Elemen
     return found
 
 
-def reopen_xbrl(locator: XbrlLocator, raw_bytes: bytes) -> str | None:
+def reopen_xbrl(locator: XbrlLocator, raw_bytes: bytes, *, _document: _Document | None = None) -> str | None:
     """The fact's printed text found again in the document's bytes, or None. The fact is looked up by context reference,
     concept and unit (and element id when the locator has one); the context's period, entity and dimensions, the unit,
     the decimals and, for Inline XBRL, the scale, sign and format must all equal the locator's. Several elements with
     the same context and concept that print different text are ambiguous without a fact id: None."""
-    document = _open(raw_bytes)
+    document = _document if _document is not None else _open(raw_bytes)
     context = document.contexts.get(locator.context_ref) if document else None
     if context is None:
         return None
@@ -260,7 +261,7 @@ def fact_from_frame_row(row, dimension_columns: list[str] | None = None) -> Xbrl
         return None
     try:
         decimals = str(int(float(decimals)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         decimals = str(decimals).upper()
     currency = get("currency")
     unit = f"iso4217:{currency}" if currency else str(unit_ref)
@@ -274,32 +275,32 @@ def fact_from_frame_row(row, dimension_columns: list[str] | None = None) -> Xbrl
                     fact_id=None if get("fact_id") is None else str(get("fact_id")))
 
 
-def confirm_in_document(fact: XbrlFact, raw_bytes: bytes) -> XbrlFact | None:
+def confirm_in_document(fact: XbrlFact, raw_bytes: bytes, *, _document: _Document | None = None) -> XbrlFact | None:
     """The document's own fact for a frame's fact: found by context reference and concept (and the id when the frame
     has one), and kept only if the document's context agrees with the frame's period and dimensions. The document's
     unit, decimals, entity, element id, `ix` and printed text replace the frame's. None when the document does not state
     it the same way: nothing is taken from a matching value."""
-    document = _open(raw_bytes)
+    document = _document if _document is not None else _open(raw_bytes)
     context = document.contexts.get(fact.context_ref) if document else None
     if context is None:
         return None
     _entity, dimensions, period = _context(context)
     if dimensions != fact.dimensions or period != fact.period:
         return None
-    found = [built for element in document.facts
-             if element.get("contextRef") == fact.context_ref and _concept_of(element) == fact.concept
-             and (fact.fact_id is None or element.get("id") == fact.fact_id)
+    found = [built for element in document.by_key.get((fact.context_ref, fact.concept), ())
+             if (fact.fact_id is None or element.get("id") == fact.fact_id)
              and (built := _fact_of(document, element)) is not None]
     return found[0] if len({(f.printed_text, f.unit_ref, f.decimals) for f in found}) == 1 else None
 
 
 def xbrl_evidence(fact: XbrlFact, source: SourceDocument | None = None, raw_bytes: bytes | None = None, *,
-                  disclosure_role: str = "direct", unit_text: str | None = None, scale_text: str | None = None) -> Evidence:
+                  disclosure_role: str = "direct", unit_text: str | None = None, scale_text: str | None = None,
+                  _document: _Document | None = None) -> Evidence:
     """The evidence for a chosen fact. With the registered document's bytes (their hash must be the registration's), the
     locator is reopened there and a match makes the record reproducible; with no bytes, other bytes, or a reopening that
     finds another text, it is partial."""
     locator = fact.locator()
-    reopened = reopen_xbrl(locator, raw_bytes) if source is not None and source.matches(raw_bytes) else None
+    reopened = reopen_xbrl(locator, raw_bytes, _document=_document) if source is not None and source.matches(raw_bytes) else None
     return assemble_evidence(locator=locator, printed_text=fact.printed_text, reader=READER, reader_config=READER_CONFIG,
                              source=source, reopened_text=reopened, disclosure_role=disclosure_role, unit_text=unit_text,
                              scale_text=scale_text)

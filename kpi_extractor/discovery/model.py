@@ -65,18 +65,56 @@ def _digest(value: dict) -> str:
     return hashlib.sha256(jsonb_text(value).encode("utf-8")).hexdigest()[:8]
 
 
-def entity_context(discovery: "Discovery") -> dict:
-    """What identifies the entity a discovery is a line of: its kind and printed name with its dimensional context (an
-    XBRL member set) or its source section (a table's group, section path and scope words; a sentence's metric). The
-    same name in another context is another entity until a decision says otherwise."""
+def source_entity_context(discovery: "Discovery") -> dict:
+    """Source-anchored entity context (FDT-S2, AR03): NEVER embeds mutable `entity_kind`."""
+    signature = discovery.signature
+    return {"source": signature.get("source") or "", "label": normalized(discovery.label),
+            **{part: signature[part] for part in _ENTITY_PARTS if part in signature}}
+
+
+def source_metric_context(discovery: "Discovery") -> dict:
+    """Source-anchored metric context (FDT-S2, AR03): NEVER embeds mutable `entity_kind`, `measure`, or inferred `unit_code`."""
+    signature = discovery.signature
+    out = {**source_entity_context(discovery),
+           **{part: signature[part] for part in ("concept", "total") if part in signature}}
+    raw_unit = (
+        signature.get("unit_text")
+        or (discovery.unit_descriptor or {}).get("original_source_representation")
+        or discovery.unit
+    )
+    if raw_unit:
+        out["source_unit"] = str(raw_unit).strip()
+    if discovery.detail.get("structure"):
+        out["structure"] = discovery.detail["structure"]
+    return out
+
+
+def source_entity_key_of(discovery: "Discovery") -> str:
+    """FDT-S2 source-anchored entity key: `entk:<slug>~<sha256_8>` (zero hash churn on scope refinement)."""
+    return f"entk:{slug(discovery.label)}~{_digest(source_entity_context(discovery))}"
+
+
+def source_metric_key_of(discovery: "Discovery", series: tuple[str, str] | None = None) -> str:
+    """FDT-S2 source-anchored metric key: `metk:<entity_digest>.<slug>~<sha256_8>` (zero hash churn on reclassification)."""
+    ent_digest = _digest(source_entity_context(discovery))
+    return f"metk:{ent_digest}.{slug(discovery.label)}~{_digest(source_metric_context(discovery))}"
+
+
+def entity_context(discovery: "Discovery", *, source_anchored: bool = False) -> dict:
+    """What identifies the entity a discovery is a line of: its printed name with its dimensional context (an
+    XBRL member set) or its source section. Set `source_anchored=True` for FDT-S2 immutable keys (no mutable `kind`)."""
+    if source_anchored:
+        return source_entity_context(discovery)
     signature = discovery.signature
     return {"kind": discovery.entity_kind or "business", "label": normalized(discovery.label),
             **{part: signature[part] for part in _ENTITY_PARTS if part in signature}}
 
 
-def metric_context(discovery: "Discovery") -> dict:
-    """The entity's context with what is measured and on which basis: the measure and its unit, the XBRL concept, the
-    block's total row (its economic scope) and the structure it is printed on."""
+def metric_context(discovery: "Discovery", *, source_anchored: bool = False) -> dict:
+    """The entity's context with what is measured and on which basis. Set `source_anchored=True` for FDT-S2 immutable
+    keys (no mutable `entity_kind`, `measure`, or binary `unit_of(measure)`)."""
+    if source_anchored:
+        return source_metric_context(discovery)
     signature = discovery.signature
     out = {**entity_context(discovery), "measure": discovery.measure or "", "unit": unit_of(discovery.measure),
            **{part: signature[part] for part in _MEASURE_PARTS if part in signature}}
@@ -86,16 +124,22 @@ def metric_context(discovery: "Discovery") -> dict:
 
 
 def unit_of(measure: str | None) -> str:
+    if not measure or measure == "unclassified":
+        return "unknown"
     return "count" if measure == "operating_statistic" else "currency"
 
 
-def entity_key_of(discovery: "Discovery") -> str:
-    """`<kind>:<name slug>~<8 hex of entity_context>`: readable, and distinct wherever the context differs."""
+def entity_key_of(discovery: "Discovery", *, source_anchored: bool = False) -> str:
+    """`<kind>:<name slug>~<8 hex of entity_context>`, or FDT-S2 `entk:<slug>~<8 hex>` when `source_anchored=True`."""
+    if source_anchored:
+        return source_entity_key_of(discovery)
     return f"{discovery.entity_kind or 'business'}:{slug(discovery.label)}~{_digest(entity_context(discovery))}"
 
 
-def metric_key_of(discovery: "Discovery", series: tuple[str, str]) -> str:
-    """`<group>.<kpi>~<8 hex of metric_context>`: the series it is established on, and its context."""
+def metric_key_of(discovery: "Discovery", series: tuple[str, str], *, source_anchored: bool = False) -> str:
+    """`<group>.<kpi>~<8 hex of metric_context>`, or FDT-S2 `metk:<ent_digest>.<slug>~<8 hex>` when `source_anchored=True`."""
+    if source_anchored:
+        return source_metric_key_of(discovery, series)
     return f"{series[0]}.{series[1]}~{_digest(metric_context(discovery))}"
 
 
@@ -219,6 +263,11 @@ class Reading:
     role: str = "current"              # current | comparative | recast | supplement
     disclosed_at: str | None = None
     located: tuple = ()                # XBRL readings: the table cells their inline elements sit in (equivalence.Cell)
+    unit: str | None = None            # typed reader unit (never forced to "currency")
+    unit_descriptor: dict | None = None
+    currency: str | None = None
+    period_classification: str | None = None
+    financial_period_id: str | None = None
 
 
 @dataclass
@@ -228,13 +277,18 @@ class Discovery:
     signature: dict
     label: str
     group_key: str = ""
-    measure: str = ""                  # revenue | operating_income | segment_profit | operating_statistic | ...
-    entity_kind: str = ""              # segment | product | geography | brand | business
+    measure: str | None = ""           # revenue | operating_income | segment_profit | operating_statistic | None (unclassified)
+    entity_kind: str | None = ""       # segment | product | geography | brand | business | open slug | None
     document_ref: str | None = None
     readings: list[Reading] = field(default_factory=list)
     reasons: list[str] = field(default_factory=list)    # why held or unsupported, when it is
     status: str = "open"               # open | held | unsupported | carried
     detail: dict = field(default_factory=dict)
+    unit: str | None = None
+    unit_descriptor: dict | None = None
+    classification_status: str | None = None            # classified | unclassified | unresolved | ambiguous | out_of_scope
+    unclassified_reason: str | None = None
+    entity_scope_code: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -245,5 +299,11 @@ class Discovery:
         return candidate_id_of(self.company_id, self.kind, self.signature)
 
     def summary(self) -> dict:
-        return {"label": self.label, "group_key": self.group_key, "measure": self.measure,
-                "periods": [f"{r.fiscal_year}-{r.fiscal_period}" for r in self.readings], **self.detail}
+        out = {"label": self.label, "group_key": self.group_key, "measure": self.measure,
+               "periods": [f"{r.fiscal_year}-{r.fiscal_period}" for r in self.readings], **self.detail}
+        for key, val in (("unit", self.unit), ("classification_status", self.classification_status),
+                         ("unclassified_reason", self.unclassified_reason),
+                         ("entity_scope_code", self.entity_scope_code)):
+            if val is not None:
+                out[key] = val
+        return out

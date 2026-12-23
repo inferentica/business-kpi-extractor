@@ -42,7 +42,7 @@ from .passages import Passage, SourceText
 from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, ProposedQuote, _locate, _names_both,
                         _same_definition, _wrong_measure)
 from .resolver import CONFLICTING, DECIDED, ENTITY_CHANGES, PROPOSED, UNRESOLVED, Question, Resolution, _DELTA
-from .statements import (_GROUP, _OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
+from .statements import (_GROUP, is_off_topic, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
                          SPLIT, UNCHANGED, defines, kinds_of)
 from .temporal import (effective_cutoff_of, eligible_sources, strict_context_problems, target_period_of,
                        temporal_problem)
@@ -264,7 +264,7 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
         return f"{purpose}: is about {other_canon.replace('_', ' ')}, not {(canonical or '').replace('_', ' ')}"
     if (problem := temporal_problem(text, purpose, question, a.source, a.passage, strict=strict)) is not None:
         return problem
-    if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
+    if is_off_topic(text, measure, _subject_kind_of(question)):
         return f"{purpose}: is about balance-sheet, tax or compensation items, not the line's reported figures"
     return None
 
