@@ -15,7 +15,8 @@ from datetime import datetime, timedelta, timezone
 
 from .control import ControlError, ControlPlane, DryRunControl
 from .memory import MemoryWatch, peak_gb
-from .offpeak import seconds_until_offpeak
+from .offpeak import is_peak, seconds_until_offpeak
+from ..owner.refresh import is_owner_spec
 from ..pipeline import SymbolPipeline, SymbolResult
 from ..sources.sec import _temporary, configure_identity
 from .reread import FILING_SELECTORS, NOTE_SET_SELECTORS, SELECTORS, SET_SELECTORS
@@ -112,6 +113,25 @@ def waits_for_offpeak(trigger: str) -> bool:
     return trigger in ("manual", "backfill")
 
 
+def may_use_ai(control, symbols: list[str], log=print) -> bool:
+    """Whether any company of the run may call AI. An owner-built list is read by code alone (pipeline `_run_owner`, behind
+    owner/guard.py's NoAi), so a run of only those has no price to wait for: manual runs of CTAS, HEI, A and PAYX sat
+    queued for hours in peak time (2026-12-18, 2026-12-23). Reading a company's state locks it, so the lock goes back at
+    once: held through a wait it would shut out the scheduled run. Anything not known to be owner-built counts as AI."""
+    for symbol in symbols:
+        try:
+            state = control.call("symbol_state", symbol=symbol)
+            if state.get("locked"):
+                return True  # another run's: its list was not given
+            control.call("release", symbol=symbol)
+        except ControlError as error:
+            log(f"{symbol}: whether it uses AI could not be read: {str(error)[:200]}")
+            return True
+        if not is_owner_spec(state.get("spec")):
+            return True
+    return not symbols
+
+
 def wait_for_offpeak(control, log=print, sleep=time.sleep, clock=lambda: datetime.now(timezone.utc)) -> None:
     """A run that can wait for DeepSeek's half-price hours waits here, after taking its run, renewing it every minute so
     the watcher sees a live worker. Waiting before taking it, a Refresh pressed early in a peak (up to four hours) was
@@ -206,8 +226,12 @@ def main(argv: list[str] | None = None) -> int:
         # A Refresh (or a newly watched company) waits for a run already on its company; scheduled runs move on.
         waits = args.trigger in ("manual", "watchlist_add")
         if started.get("queued"):
-            if waits_for_offpeak(args.trigger):
-                wait_for_offpeak(control, log=lambda line: print(line, flush=True))
+            def say(line):
+                print(line, flush=True)
+
+            # The companies are looked up only in peak hours: off-peak there is nothing to wait for.
+            if waits_for_offpeak(args.trigger) and is_peak(datetime.now(timezone.utc)) and may_use_ai(control, symbols, say):
+                wait_for_offpeak(control, log=say)
             with company_pool(workers) as pool, MemoryWatch(pool, log=lambda line: print(line, flush=True)) as memory:
                 finished = work_queue(control, pool, workers, quarters, force, waits, memory,
                                       log=lambda line: print(line, flush=True), reread=reread)
