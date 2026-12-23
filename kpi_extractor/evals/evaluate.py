@@ -59,6 +59,7 @@ class EvalControl:
         # Owner-built companies run here from an empty state: the owner refresh then has no owner-decided line and reads
         # nothing (GOOGL's five golden lines, Phase 3 finalization trace). Their misses are named, never silent.
         self.owner_built_empty: set[str] = set()
+        self.state_meta: dict[str, dict] = {}
 
     @property
     def run_id(self):
@@ -67,20 +68,36 @@ class EvalControl:
     def call(self, operation: str, **payload) -> dict:
         if operation == "symbol_state":
             # The registry's CIK, so the company opens from its archived filing list as in production.
-            state = self.state_provider.state(payload["symbol"]) if "symbol" in payload else self.plane.call(operation, **payload)
+            sym = payload.get("symbol")
+            state = self.state_provider.state(sym) if sym is not None else self.plane.call(operation, **payload)
+            if sym is not None:
+                self.state_meta[sym] = {
+                    "exact": state.get("exact"),
+                    "limitations": list(state.get("limitations") or []),
+                }
             cik = state.get("cik")
-            if payload.get("symbol") in self.fixed_lists:
-                return {"spec": fixed_list_row(self.fixed_lists[payload["symbol"]]), "filings": [], "values": [], "cik": cik}
+            if sym in self.fixed_lists:
+                return {"spec": fixed_list_row(self.fixed_lists[sym]), "filings": [], "values": [], "cik": cik}
             if self.mode == "warm":
-                # Maintenance: the stored list, owner-decided values and curations as the company holds them, so an
-                # owner-built company runs its actual owner refresh (NoAi unchanged).
-                return {"spec": state.get("spec"), "curations": state.get("curations") or [], "filings": [],
-                        "values": state.get("values") or [], "cik": cik}
+                # Maintenance: preserve filings, values, spec, curations, cik, and V2 exact/limitations/registry metadata
+                # so owner-built companies run their actual owner refresh (NoAi unchanged) without discarding filings.
+                out = {
+                    "spec": state.get("spec"),
+                    "curations": state.get("curations") or [],
+                    "filings": state.get("filings") or [],
+                    "values": state.get("values") or [],
+                    "cik": cik,
+                }
+                for key in ("exact", "limitations", "registry", "missing_components", "capabilities_satisfied",
+                            "classification_status", "market_cutoff", "system_as_of_feed_seq"):
+                    if key in state:
+                        out[key] = state[key]
+                return out
             if self.stored_lists:
                 # Production's KPI list and saved row choices, with every filing read fresh: the readers are scored
                 # without paying for (or varying with) a newly written list.
                 if (state.get("spec") or {}).get("model") == "owner":
-                    self.owner_built_empty.add(payload.get("symbol"))
+                    self.owner_built_empty.add(sym)
                 return {"spec": state.get("spec"), "curations": state.get("curations") or [], "filings": [], "values": [],
                         "cik": cik}
             return {"spec": None, "filings": [], "values": [], "cik": cik}
@@ -104,16 +121,68 @@ class EvalControl:
         return self.plane.ocr(*args, **kwargs)
 
 
+def _eval_mode() -> str:
+    """Resolve and validate evaluation mode consistently across `evaluate_symbol` and `main`."""
+    raw = os.environ.get("KPI_EVAL_MODE")
+    if raw is not None and raw.strip() != "":
+        mode = raw.strip()
+    else:
+        mode = "reader" if os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored" else "cold"
+    if mode not in ("cold", "reader", "warm"):
+        raise ValueError(f"invalid KPI_EVAL_MODE {mode!r}; expected one of: cold, reader, warm")
+    return mode
+
+
+def _eval_cutoff(state_provider) -> date | None:
+    """Historical cutoff passed as `today` into `SymbolPipeline` so warm/reader evals never leak `date.today()`."""
+    cutoff = getattr(state_provider, "cutoff", None)
+    if isinstance(cutoff, date):
+        return cutoff
+    raw = os.environ.get("KPI_EVAL_CUTOFF", "").strip()
+    if not raw:
+        return None
+    return date.fromisoformat(raw[:10])
+
+
+def separate_mode_summaries(report: dict, golden: list[dict], captured: dict[str, list[dict]],
+                            owner_empty: set[str], mode: str) -> dict:
+    """Keep warm (owner-built maintenance) and reader/cold denominators strictly separate (Audit Item 22)."""
+    report["mode"] = mode
+    report["ownerBuiltEmptyState"] = sorted(owner_empty)
+    if mode == "reader" and owner_empty:
+        non_owner_golden = [item for item in golden if item["symbol"] not in owner_empty]
+        non_owner_score = score(non_owner_golden, captured)
+        report["readerNonOwnerSummary"] = {k: v for k, v in non_owner_score.items() if k != "results"}
+        owner_items = [item for item in report.get("results") or [] if item["symbol"] in owner_empty]
+        report["ownerBuiltEmptySummary"] = {
+            "companies": sorted(owner_empty),
+            "total": len(owner_items),
+            "missing": sum(1 for item in owner_items if item["outcome"] == "missing"),
+        }
+    return report
+
+
 def evaluate_symbol(plane: ControlPlane, symbol: str, quarters: int) -> tuple[SymbolResult, list[dict], dict | None]:
     """One company in its own process; what it would have stored comes back with its result."""
-    stored = os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored"
+    mode = _eval_mode()
+    stored = mode in ("reader", "warm")
     from .state_provider import provider_from_env
-    control = EvalControl(plane, stored_lists=stored, mode=os.environ.get("KPI_EVAL_MODE") or None, state_provider=provider_from_env(plane))
+    state_provider = provider_from_env(plane)
+    cutoff = _eval_cutoff(state_provider)
+    control = EvalControl(plane, stored_lists=stored, mode=mode, state_provider=state_provider)
     try:
-        # With stored lists nothing is forced: the state is empty, so every filing is read, and the list is kept.
-        result = SymbolPipeline(control, symbol, quarters, not stored, log=lambda line: print(line, flush=True)).run()
+        # In warm and reader modes nothing is forced; pass historical cutoff as `today` to prevent post-cutoff leakage.
+        result = SymbolPipeline(control, symbol, quarters, not stored, today=cutoff,
+                                log=lambda line: print(line, flush=True)).run()
     except Exception as error:  # noqa: BLE001
         result = SymbolResult(symbol, errors=[f"{type(error).__name__}: {error}"[:300]])
+    meta = control.state_meta.get(symbol)
+    if meta is not None:
+        result.state_exact = meta.get("exact")  # type: ignore[attr-defined]
+        result.state_limitations = list(meta.get("limitations") or [])  # type: ignore[attr-defined]
+    elif result.errors:
+        result.state_exact = False  # type: ignore[attr-defined]
+        result.state_limitations = ["state_not_loaded: symbol errored before calling symbol_state"]  # type: ignore[attr-defined]
     if symbol in control.owner_built_empty:
         result.errors = [*result.errors, "owner_built_empty_state: an owner-built list run from an empty state reads nothing"]
     return result, control.values.get(symbol, []), control.specs.get(symbol)
@@ -220,7 +289,11 @@ def main(argv: list[str] | None = None) -> int:
         golden = quick_set(golden)
     symbols = sorted({item["symbol"] for item in golden})
     plane = ControlPlane(os.environ["BUSINESS_KPI_WORKFLOW_URL"])
-    started = plane.call("start", runId=None, triggerType="eval", symbols=symbols, quarters=args.quarters, forceRefresh=True)
+    mode = _eval_mode()
+    from .state_provider import provider_from_env
+    state_provider = provider_from_env(plane)
+    started = plane.call("start", runId=None, triggerType="eval", symbols=symbols, quarters=args.quarters,
+                         forceRefresh=(mode == "cold"))
     plane.run_id = started["runId"]
     with company_pool(max(1, min(args.workers, len(symbols)))) as pool:
         outcomes = list(pool.map(evaluate_symbol, [plane] * len(symbols), symbols, [args.quarters] * len(symbols)))
@@ -232,14 +305,23 @@ def main(argv: list[str] | None = None) -> int:
     for item in report["results"]:
         if item["symbol"] in owner_empty and item["outcome"] == "missing":
             item["reason"] = "owner_built_empty_state"
-    report["ownerBuiltEmptyState"] = sorted(owner_empty)
-    # One mode per run and per report: its denominators are never combined with another mode's.
-    report["mode"] = os.environ.get("KPI_EVAL_MODE") or ("reader" if os.environ.get("KPI_EVAL_LISTS", "fresh") == "stored" else "cold")
+    # One mode per run and per report: warm and reader/cold denominators are never blended (Audit Item 22).
+    separate_mode_summaries(report, golden, captured, owner_empty, mode)
+    exact_flags = [
+        False if (getattr(r, "state_exact", None) is None and r.errors) else getattr(r, "state_exact", None)
+        for r in results
+    ]
+    observed_exact = [flag for flag in exact_flags if flag is not None]
+    report["stateExact"] = all(observed_exact) if observed_exact else None
+    report["stateLimitations"] = {
+        r.symbol: list(getattr(r, "state_limitations", []) or [])
+        for r in results if getattr(r, "state_limitations", None)
+    }
     fresh = {symbol: spec for symbol, (_result, _values, spec) in zip(symbols, outcomes) if spec}
-    if fresh and os.environ.get("KPI_EVAL_LISTS", "fresh") != "stored":
+    if fresh and mode == "cold":
         owner = {}
         for symbol in fresh:
-            state = plane.call("symbol_state", symbol=symbol)
+            state = state_provider.state(symbol)
             spec = state.get("spec") or {}
             if spec.get("owner_edited_at"):
                 owner[symbol] = {**spec, "values": state.get("values") or []}  # what the company still reports
@@ -261,9 +343,14 @@ def main(argv: list[str] | None = None) -> int:
                                   "results": [{key: result.get(key) for key in ("symbol", "period_end", "label", "group", "outcome", "found", "methods")}
                                               for result in report["results"]]})
     lists = report.get("lists")
+    non_owner = report.get("readerNonOwnerSummary")
     lines = [f"Golden set: {report['correct']}/{report['total']} correct, {report['wrong']} wrong, {report['missing']} missing "
              f"(accuracy {report['accuracy']:.1%}, recall {report['recall']:.1%}); AI calls {report['aiCalls']}"
              + (f"; {report['retitled']} right under another group title" if report.get("retitled") else ""),
+             *([f"Reader non-owner summary (excluding owner-built empty state: {', '.join(report['ownerBuiltEmptyState'])}): "
+                f"{non_owner['correct']}/{non_owner['total']} correct, {non_owner['wrong']} wrong, {non_owner['missing']} missing "
+                f"(accuracy {non_owner['accuracy']:.1%}, recall {non_owner['recall']:.1%})"]
+               if report.get("ownerBuiltEmptyState") and non_owner else []),
              *([f"Propose against {lists['companies']} hand-edited lists, one to one: precision {lists['precision']:.0%}, "
                 f"recall {lists['recall']:.0%} of {lists['current']} lines still reported ({lists['history']} history lines apart); "
                 f"groups the owner removed proposed again: {len(lists.get('proposedAgain') or [])}"
