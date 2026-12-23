@@ -345,7 +345,7 @@ class SlotBook:
                                                              "fiscal_period": row["fiscal_period"]}
         if held := cross_measure_hold(view, series, period):
             return None, held
-        certainty = view.certainty(*series)
+        certainty = view.certainty(*series, period)
         if certainty != "resolved":
             return None, f"the series' registry identity is {certainty} (unresolved identity)"
         links = [l for l in view.links_of(*series, period) if l["status"] == "established"]

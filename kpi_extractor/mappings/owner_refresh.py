@@ -19,10 +19,10 @@ from ..domain.fiscal import fiscal_label
 from ..owner.guard import NoAi
 from ..owner.refresh import OwnerRefresh
 from ..owner.sources import parse_sources
-from ..registry.view import RegistryView
+from ..registry.view import RegistryView, covers
 from ..steps.feature_gates import read_feature_gates
 from .lifecycle import classify_mapping_failure
-from .owner_path import RegistryResolution, independent_discovery
+from .owner_path import RegistryResolution, Resolved, independent_discovery, resolve_owner_sources
 
 _ANNUAL_FORMS = frozenset({"10-K", "10-K/A", "20-F", "20-F/A", "40-F", "40-F/A"})
 
@@ -79,41 +79,93 @@ def resolve_target_periods(
     return seen
 
 
+def _period_key(period: dict | None) -> str:
+    if not period:
+        return ""
+    return f"{period.get('fiscal_year')}:{period.get('fiscal_period')}"
+
+
+def _framework_context_key(scope_key: str, basis_ref: str | None, period: dict | None) -> tuple[str, str, str]:
+    """Canonical framework lookup key `(scope_key, basis_ref, period_key)` — never bare `group_key` (CRI-04)."""
+    return (scope_key, str(basis_ref or ""), _period_key(period))
+
+
 def _extract_foundation_context(
     view: RegistryView,
     *,
+    period: dict | None = None,
     framework_by_group: dict[str, dict] | None = None,
+    framework_by_context: dict[tuple[str, str, str], dict] | None = None,
     reliability_by_series: dict[str, dict] | None = None,
-) -> tuple[dict[str, dict], dict[str, dict], bool]:
-    """Read P4-06b framework and reliability metadata directly from the authoritative RegistryView (B3-C6 §9.2)."""
-    fw_map: dict[str, dict] = {}
+) -> tuple[dict[tuple[str, str, str], dict], dict[str, dict], bool]:
+    """Read P4-06b framework and period-scoped reliability metadata from `RegistryView` (B3-C6 §9.2, CRI-04)."""
+    fw_map: dict[tuple[str, str, str], dict] = {}
     for base in view.bases or ():
+        if period and (base.get("effective_from") or base.get("effective_to")):
+            if not covers(base.get("effective_from"), base.get("effective_to"), period):
+                continue
         group_key = base.get("group_key")
         if not group_key:
             ref = str(base.get("basis_ref") or "")
             parts = ref.split(":")
             group_key = parts[2] if len(parts) >= 4 else None
         if group_key:
-            fw_map[group_key] = {
+            key = _framework_context_key(group_key, base.get("basis_ref"), period)
+            fw_map[key] = {
+                "scope_key": group_key,
                 "basis_ref": base.get("basis_ref"),
                 "framework_kind": base.get("framework_kind"),
                 "analytical_group_id": base.get("analytical_group_id"),
                 "adopted_for_default": base.get("adopted_for_default"),
             }
     if framework_by_group:
-        fw_map.update(framework_by_group)
+        for grp, info in framework_by_group.items():
+            key = _framework_context_key(grp, (info or {}).get("basis_ref"), period)
+            fw_map[key] = dict(info)
+    if framework_by_context:
+        for ctx_key, info in framework_by_context.items():
+            fw_map[ctx_key] = dict(info)
 
     rel_map: dict[str, dict] = {}
+    # Read period-scoped reliability entries from RegistryView (reliability_by_series & unresolved.reliability)
+    candidate_series: set[str] = set()
+    if isinstance(view.reliability_by_series, dict):
+        candidate_series.update(view.reliability_by_series.keys())
     unresolved_rel = (view.unresolved or {}).get("reliability") if isinstance(view.unresolved, dict) else None
     if isinstance(unresolved_rel, dict):
-        for series_key, info in unresolved_rel.items():
-            if isinstance(info, dict):
-                rel_map[series_key] = dict(info)
+        candidate_series.update(unresolved_rel.keys())
+    for series_key in candidate_series:
+        if "." not in series_key:
+            continue
+        grp, kpi = series_key.split(".", 1)
+        scoped = view.reliability_for(grp, kpi, period)
+        if scoped:
+            rel_map[series_key] = scoped
     for m in view.mappings or ():
+        if period and (m.get("effective_from") or m.get("effective_to")):
+            if not covers(m.get("effective_from"), m.get("effective_to"), period):
+                continue
+        rel_entries = []
+        if isinstance(m.get("reliability_contexts"), list):
+            rel_entries.extend(rc for rc in m["reliability_contexts"] if isinstance(rc, dict))
         if isinstance(m.get("reliability_context"), dict):
-            rel_map[f"{m['group_key']}.{m['kpi_key']}"] = dict(m["reliability_context"])
+            rel_entries.append(m["reliability_context"])
+        for rc in rel_entries:
+            if period and (rc.get("fiscal_year") is not None or rc.get("fiscal_period") is not None):
+                if str(rc.get("fiscal_year") or "") != str(period.get("fiscal_year") or "") or \
+                        str(rc.get("fiscal_period") or "") != str(period.get("fiscal_period") or ""):
+                    continue
+            rel_map[f"{m['group_key']}.{m['kpi_key']}"] = dict(rc)
+            break
     if reliability_by_series:
-        rel_map.update(reliability_by_series)
+        for series_key, raw_entry in reliability_by_series.items():
+            if not isinstance(raw_entry, dict):
+                continue
+            if period and (raw_entry.get("fiscal_year") is not None or raw_entry.get("fiscal_period") is not None):
+                if str(raw_entry.get("fiscal_year") or "") != str(period.get("fiscal_year") or "") or \
+                        str(raw_entry.get("fiscal_period") or "") != str(period.get("fiscal_period") or ""):
+                    continue
+            rel_map[series_key] = dict(raw_entry)
 
     available = bool(fw_map or rel_map)
     return fw_map, rel_map, available
@@ -126,10 +178,15 @@ def evaluate_owner_registry_context(
     *,
     reliability_by_series: dict[str, dict] | None = None,
     framework_by_group: dict[str, dict] | None = None,
+    framework_by_context: dict[tuple[str, str, str], dict] | None = None,
 ) -> OwnerRegistryContext:
-    """Inspect shared registry state, definition/basis/framework safety, and P4-06b reliability for owner lines."""
+    """Inspect shared registry state, definition/basis/framework safety, and period-scoped P4-06b reliability."""
     fw_map, rel_map, ctx_avail = _extract_foundation_context(
-        view, framework_by_group=framework_by_group, reliability_by_series=reliability_by_series
+        view,
+        period=period,
+        framework_by_group=framework_by_group,
+        framework_by_context=framework_by_context,
+        reliability_by_series=reliability_by_series,
     )
     ctx = OwnerRegistryContext(
         enabled=True,
@@ -144,20 +201,29 @@ def evaluate_owner_registry_context(
             ctx.safe_holds[key] = "target financial period unavailable: cannot safely resolve registry mappings"
         return ctx
 
+    pkey = _period_key(period)
     for key in sorted(sources.lines):
         group, kpi = key.split(".", 1)
-        metric_id = view.metric_of(group, kpi, period)
+        links = view.links_of(group, kpi, period)
+        metric_id = links[0]["metric_id"] if links else None
+        active_basis = links[0].get("basis_ref") if links else None
         if metric_id:
             ctx.approved_identities[key] = metric_id
         mine = [m for m in view.mappings if (m["group_key"], m["kpi_key"]) == (group, kpi)]
         ctx.mapping_states[key] = [str(m.get("state") or "unknown") for m in mine]
 
-        fw = fw_map.get(group)
-        if fw and fw.get("framework_kind") == "native_framework" and not fw.get("analytical_group_id"):
-            ctx.framework_holds[key] = "unsafe native framework adoption refused: analytical_group_id missing"
-            ctx.safe_holds[key] = ctx.framework_holds[key]
+        # Key framework lookup by (scope_key, basis_ref, period_key) — NOT bare group_key!
+        fw_candidates = [
+            info for (scope, b_ref, p_k), info in fw_map.items()
+            if scope == group and p_k == pkey and (not active_basis or not b_ref or b_ref == active_basis)
+        ]
+        for fw in fw_candidates:
+            if fw.get("framework_kind") == "native_framework" and not fw.get("analytical_group_id"):
+                ctx.framework_holds[key] = "unsafe native framework adoption refused: analytical_group_id missing"
+                ctx.safe_holds[key] = ctx.framework_holds[key]
+                break
 
-        rel = rel_map.get(key)
+        rel = view.reliability_for(group, kpi, period, basis_ref=active_basis) or rel_map.get(key)
         if rel:
             status = str(rel.get("reliability_status") or "no_known_non_reliance")
             ctx.reliability_notes[key] = dict(rel)
@@ -165,11 +231,15 @@ def evaluate_owner_registry_context(
                 classification = classify_mapping_failure(
                     "issuer_restatement",
                     origin="owner_spec",
-                    reliability_context={**rel, "faithful_historical_extraction": rel.get("faithful_historical_extraction", True)},
+                    reliability_context=rel,
                 )
                 ctx.reliability_notes[key]["disposition"] = classification.disposition
 
         for m in mine:
+            # CRI-04: out-of-window historical incompatible/quarantine mappings NEVER hold a current period!
+            if m.get("effective_from") or m.get("effective_to"):
+                if not covers(m.get("effective_from"), m.get("effective_to"), period):
+                    continue
             why = view.mapping_applies(m, period)
             if why and any(tok in why.lower() for tok in ("definition", "basis", "quarantine", "incompatible")):
                 classification = classify_mapping_failure("basis_changed", origin="owner_spec", detail=why)
@@ -187,6 +257,54 @@ def _view_enforcing_holds(view: RegistryView, held_keys: set[str]) -> RegistryVi
     return replace(view, mappings=kept_mappings)
 
 
+@dataclass
+class RegistryPeriodResolver:
+    """Per-period dynamic registry resolver for `OwnerRefresh` (FDT-S4, CRI-04).
+
+    Resolves each period (`Q1`–`Q4`, `FY`, `9M`, `H1`/`H2`, stubs) independently against period-scoped links,
+    frameworks keyed by `(scope_key, basis_ref, period_key)`, period-scoped reliability, and in-window mappings.
+    """
+    view: RegistryView
+    spec: dict
+    spec_version: int | None = None
+    stored_lines: dict = field(default_factory=dict)
+    target_periods: list[dict] = field(default_factory=list)
+    period_unavailable: bool = False
+    reliability_by_series: dict | None = None
+    framework_by_group: dict | None = None
+    framework_by_context: dict | None = None
+    period_contexts: dict[str, OwnerRegistryContext] = field(default_factory=dict)
+    env: dict | None = None
+    no_ai_enforced: bool = True
+
+    @property
+    def period(self) -> dict:
+        return dict(self.target_periods[0]) if self.target_periods else {}
+
+    def resolve_for_period(self, period: dict | None, sources) -> Resolved:
+        effective_period = None if (self.period_unavailable or not period) else dict(period)
+        ctx = evaluate_owner_registry_context(
+            self.view,
+            self.spec,
+            effective_period,
+            reliability_by_series=self.reliability_by_series,
+            framework_by_group=self.framework_by_group,
+            framework_by_context=self.framework_by_context,
+        )
+        key = _period_key(effective_period) or "unavailable"
+        self.period_contexts[key] = ctx
+        held_keys = set(ctx.safe_holds) | set(ctx.framework_holds)
+        enforced_view = _view_enforcing_holds(self.view, held_keys)
+        resolved = resolve_owner_sources(
+            sources,
+            RegistryResolution(enforced_view, effective_period or {}, self.spec_version, self.stored_lines),
+            env=self.env,
+        )
+        for line_key, reason in ctx.safe_holds.items():
+            resolved.held.setdefault(line_key, reason)
+        return resolved
+
+
 def build_owner_registry_resolution(
     control,
     company_id: str,
@@ -200,8 +318,9 @@ def build_owner_registry_resolution(
     env=None,
     reliability_by_series: dict[str, dict] | None = None,
     framework_by_group: dict[str, dict] | None = None,
-) -> tuple[RegistryResolution | None, OwnerRegistryContext]:
-    """Build execution-enforced `RegistryResolution` for `OwnerRefresh` when `QUOTIVA_OWNER_REGISTRY_REFRESH=1`."""
+    framework_by_context: dict[tuple[str, str, str], dict] | None = None,
+) -> tuple[RegistryPeriodResolver | None, OwnerRegistryContext]:
+    """Build per-period `RegistryPeriodResolver` for `OwnerRefresh` when `QUOTIVA_OWNER_REGISTRY_REFRESH=1`."""
     if not owner_registry_refresh_enabled(env):
         return None, OwnerRegistryContext(enabled=False, company_id=company_id)
     guarded = control if isinstance(control, NoAi) else NoAi(control)
@@ -216,20 +335,25 @@ def build_owner_registry_resolution(
         target_period,
         reliability_by_series=reliability_by_series,
         framework_by_group=framework_by_group,
+        framework_by_context=framework_by_context,
     )
     context.target_periods = derived_periods or ([dict(target_period)] if target_period else [])
     stored_lines = ((spec.get("sources") or {}).get("lines") or {}) if isinstance(spec.get("sources"), dict) else {}
 
-    # Execution-enforced holds: filter mappings for held lines (or all lines when target period is unavailable)
-    held_keys = set(context.safe_holds) | set(context.framework_holds)
-    enforced_view = _view_enforcing_holds(view, held_keys)
-    resolution = RegistryResolution(
-        view=enforced_view,
-        period=target_period or {},
+    resolver = RegistryPeriodResolver(
+        view=view,
+        spec=spec,
         spec_version=spec.get("version"),
         stored_lines=stored_lines,
+        target_periods=list(context.target_periods),
+        period_unavailable=target_period is None,
+        reliability_by_series=reliability_by_series,
+        framework_by_group=framework_by_group,
+        framework_by_context=framework_by_context,
+        period_contexts={_period_key(target_period) or "unavailable": context},
+        env=env,
     )
-    return resolution, context
+    return resolver, context
 
 
 def run_gated_owner_refresh(
@@ -245,10 +369,11 @@ def run_gated_owner_refresh(
     facts,
     document,
     period: dict | None = None,
-    fiscal_year_end: str | None = "1231",
+    fiscal_year_end: str | None = None,
     env=None,
     reliability_by_series: dict[str, dict] | None = None,
     framework_by_group: dict[str, dict] | None = None,
+    framework_by_context: dict[tuple[str, str, str], dict] | None = None,
     discovery_facts=None,
     discovery_end: date | None = None,
     discovery_duration: str = "quarter",
@@ -270,6 +395,7 @@ def run_gated_owner_refresh(
         env=env,
         reliability_by_series=reliability_by_series,
         framework_by_group=framework_by_group,
+        framework_by_context=framework_by_context,
     )
     refresh = OwnerRefresh(
         symbol,
@@ -281,6 +407,11 @@ def run_gated_owner_refresh(
         registry=resolution,
     )
     plan = refresh.plan(reports, releases)
+    if resolution is not None:
+        for p_ctx in resolution.period_contexts.values():
+            ctx.approved_identities.update(p_ctx.approved_identities)
+            ctx.framework_holds.update(p_ctx.framework_holds)
+            ctx.reliability_notes.update(p_ctx.reliability_notes)
     for k, reason in getattr(refresh, "registry_held", {}).items():
         ctx.safe_holds.setdefault(k, reason)
     if ctx.enabled and discovery_facts is not None and discovery_end is not None:

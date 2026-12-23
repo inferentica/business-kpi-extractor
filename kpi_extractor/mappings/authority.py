@@ -23,7 +23,7 @@ class AuthorityRefused(PermissionError):
     pass
 
 
-def replay_validated(record: MappingRecord, result, *, strict: bool = False) -> dict:
+def replay_validated(record: MappingRecord, result, *, strict: bool = True) -> dict:
     from .lifecycle import TieredReplayVerdict, locator_fingerprint
 
     if isinstance(result, TieredReplayVerdict):
@@ -57,12 +57,12 @@ def replay_validated(record: MappingRecord, result, *, strict: bool = False) -> 
     return {
         "mapping_id": record.mapping_id,
         "state": "replay_validated",
-        "replay": result.summary,
+        "replay": {**result.summary, "authority_mode": "legacy_diagnostic_only"},
         "authority_mode": "legacy_diagnostic_only",
     }
 
 
-def test_active(record: MappingRecord, env=None, *, verdict=None, strict: bool = False) -> dict:
+def test_active(record: MappingRecord, env=None, *, verdict=None, strict: bool = True) -> dict:
     from .lifecycle import RISK_TIERS, TieredReplayVerdict, locator_fingerprint
 
     if (os.environ if env is None else env).get(TEST_FLAG) != "on":

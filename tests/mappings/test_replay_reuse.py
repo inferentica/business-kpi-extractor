@@ -63,7 +63,7 @@ def test_a_held_out_replay_with_independent_expectations_passes_and_states_its_c
     assert result.summary.items() >= {"heldout": True, "independent_expectations": True, "cases": 2, "passed": 2,
                                    "cutoff": "2027-12-31", "new_periods": 1, "targets": [H26.accession],
                                    "derived_from": [D25.accession]}.items()
-    state = authority.replay_validated(candidate(), result)
+    state = authority.replay_validated(candidate(), result, strict=False)
     assert state["state"] == "replay_validated" and state["replay"]["passed"] == state["replay"]["cases"] == 2
 
 
@@ -90,7 +90,7 @@ def test_stored_values_alone_or_a_wrong_expectation_fail_the_replay():
                          expectations=lambda: [expectation(H26.accession, 2025, 500e6)])
     assert not only_stored.passed and only_stored.new_periods == 0
     with pytest.raises(authority.AuthorityRefused):
-        authority.replay_validated(record, only_stored)
+        authority.replay_validated(record, only_stored, strict=False)
     for change in ({"value": 611e6}, {"definition_ref": "def:other:1"}, {"basis_ref": "basis:other"}, {"currency": "EUR"},
                    {"location": {"kind": "xbrl", "concept": "Revenues", "dimensions": {"ProductOrServiceAxis": "Other"}}}):
         result = replay(record, CASES[:1], opener, STATE, derived_from=(D25,),
@@ -104,8 +104,8 @@ def test_stored_values_alone_or_a_wrong_expectation_fail_the_replay():
 def test_test_activation_is_the_isolated_local_authority_only_and_activation_is_the_owners():
     record = candidate()
     with pytest.raises(authority.AuthorityRefused, match="not production promotion"):
-        authority.test_active(record, env={})
-    assert authority.test_active(record, env={"QUOTIVA_LOCAL_TEST": "on"})["state"] == "test_active"
+        authority.test_active(record, env={}, strict=False)
+    assert authority.test_active(record, env={"QUOTIVA_LOCAL_TEST": "on"}, strict=False)["state"] == "test_active"
     with pytest.raises(authority.AuthorityRefused, match="owner"):
         authority.active(record)
     with pytest.raises(authority.AuthorityRefused):

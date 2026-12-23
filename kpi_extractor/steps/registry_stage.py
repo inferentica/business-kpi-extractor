@@ -12,6 +12,7 @@ _ANY_CORE_GATE = (
     "QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH",
     "KPI_IDENTITY_ASSIST",
     "QUOTIVA_OWNER_REGISTRY_REFRESH",
+    "QUOTIVA_MAPPING_LIFECYCLE_PERSIST",
     "QUOTIVA_AUTO_PROMOTE_MAPPINGS",
 )
 
@@ -74,8 +75,11 @@ class RegistryStage:
         _validate_gates_if_any_set(no_ai=True)
         if os.environ.get("QUOTIVA_OWNER_REGISTRY_REFRESH") != "1" or not stage_enabled():
             return None, None
+        from ..ops.control import ControlError
         book = getattr(self, "_l5_book", None)
         company_id = getattr(book, "company_id", None)
+        if company_id is None:
+            company_id = self._run_company(ControlError)
         if company_id is None:
             return None, None
         _, build_owner_registry_resolution = _load_registry_flow()

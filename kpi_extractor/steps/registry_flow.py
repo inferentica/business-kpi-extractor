@@ -38,10 +38,10 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 
-from ..discovery.establish import Establisher, merged_relationship, printing_quote, reevaluate
-from ..discovery.model import Known, normalized
+from ..discovery.establish import Establisher, printing_quote, reevaluate
+from ..discovery.model import Known
 from ..discovery.run import process_filing
-from ..discovery.sentences import definition_statements, quotes_of, reorganization_statements
+from ..discovery.sentences import quotes_of, reorganization_statements
 from ..mappings.candidates import VerifiedReading, generate
 from ..mappings.owner_path import FLAG as DEV_FLAG, RegistryPathDisabled, registry_dev_enabled
 from ..mappings.owner_refresh import build_owner_registry_resolution
@@ -63,9 +63,15 @@ from .registry_identity import (
     evaluate_identity_decision,
     merge_identity_sections,
 )
+from .registry_transitions import (
+    build_transition_candidates,
+    candidate_unit_fields,
+    classify_refresh_outcome,
+    discovered_place_mapping,
+    persist_lifecycle_states,
+)
 
 PATH = "registry_mapping"
-_MONTHS = {"quarter": 3, "year": 12, "half": 6, "nine_months": 9}
 
 
 class _Record:
@@ -106,6 +112,10 @@ class FlowReport:
     identity_decisions: list[dict] = field(default_factory=list)
     self_expanding: dict = field(default_factory=dict)
     placement_holds: list[dict] = field(default_factory=list)
+    refresh_skipped: list[dict] = field(default_factory=list)        # not_applicable (period/form out of scope)
+    lifecycle_actions: list[dict] = field(default_factory=list)      # run-local classified lifecycle intents
+    lifecycle_persisted: list[dict] = field(default_factory=list)    # mapping_states persisted under gate
+    held_transitions: list[dict] = field(default_factory=list)       # held individual discoveries (CRI-01)
     model_calls: int = 0
     control_calls: list[str] = field(default_factory=list)
 
@@ -225,38 +235,54 @@ class RegistryFlow(MultiPeriod):
         """One reading per known series the registry maps for this filing: its applicable mappings read the filing; two
         that read different figures hold the series; a series discovery saw relabeled is held."""
         by_series: dict[tuple[str, str], list] = defaultdict(list)
+        target_period = {"fiscal_year": str(year), "fiscal_period": str(period)}
         for mapping in view.mappings:
             if mapping.get("state") not in ("active", "test_active"):
                 continue
             series = (mapping["group_key"], mapping["kpi_key"])
             if document.form not in (mapping.get("filing_types") or []):
+                report.refresh_skipped.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"],
+                                               "disposition": "not_applicable", "reason": f"form {document.form} not in filing_types"})
                 continue
-            if _MONTHS.get(mapping.get("period_semantics") or "quarter") != (12 if period == "FY" else 3):
+            if (not_app := view.mapping_applies(mapping, target_period)) is not None:
+                report.refresh_skipped.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"],
+                                               "disposition": "not_applicable", "reason": not_app})
                 continue
             if series in held_lines:
                 report.refresh_held.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"],
-                                            "reason": f"held by discovery: {held_lines[series]}"})
+                                            "reason": f"held by discovery: {held_lines[series]}",
+                                            "disposition": "temporary_hold", "target_state": None})
                 continue
             metric = view.metric(mapping.get("metric_id")) or {}
             label = next(iter(view.aliases(mapping.get("metric_id") or "")), None) \
                 or (view.entity(metric.get("entity_id")) or {}).get("description") or mapping["kpi_key"]
-            unit = mapping.get("unit") or "amount"
-            currency = unit if len(unit) == 3 and unit.isupper() else None
+            desc = mapping.get("unit_descriptor") if isinstance(mapping.get("unit_descriptor"), dict) else None
+            raw_unit = mapping.get("unit") or (desc.get("currency") if desc else None) or "amount"
+            currency = (desc.get("currency") if desc else None) or (raw_unit if len(raw_unit) == 3 and raw_unit.isupper() else None)
             template = {"group_key": series[0], "kpi_key": series[1], "group_label": series[0], "kpi_label": label,
-                        "unit": "currency" if currency else unit, "currency": currency,
+                        "unit": "currency" if currency else raw_unit, "currency": currency,
+                        **({"unit_descriptor": desc} if desc else {}),
                         "metric_key": metric.get("metric_key") or ""}
             got = read_later(view, mapping, template, fiscal_year=year, fiscal_period=period, period_end=document.period_end,
                              accession=document.accession, facts=document.inline_facts, document=document.parsed,
                              registration=document.registration, raw=document.raw)
             if got.status != "read":
-                from ..mappings.lifecycle import classify_mapping_failure
-                clf = classify_mapping_failure("document_unreadable" if document.parsed is None else "value_mismatch",
-                                               origin=str(mapping.get("origin") or "extractor"), detail=str(got.reason or ""))
-                report.refresh_held.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"], "reason": got.reason,
-                                            "disposition": clf.disposition, "target_state": clf.target_state, "preserve_owner_spec": clf.preserve_owner_spec})
+                rel_ctx = view.reliability_for(series[0], series[1], target_period)
+                outcome = classify_refresh_outcome(str(got.reason or ""), mapping=mapping,
+                                                   document_parsed=document.parsed is not None, reliability_context=rel_ctx)
+                if outcome["category"] == "not_applicable":
+                    report.refresh_skipped.append({"series": ".".join(series), "mapping_id": mapping["mapping_id"],
+                                                   "disposition": "not_applicable", "reason": got.reason})
+                else:
+                    entry = {"series": ".".join(series), "mapping_id": mapping["mapping_id"], "reason": got.reason,
+                             "category": outcome["category"], "disposition": outcome["disposition"],
+                             "target_state": outcome["target_state"], "preserve_owner_spec": outcome["preserve_owner_spec"]}
+                    report.refresh_held.append(entry)
+                    report.lifecycle_actions.append(entry)
                 continue
             evidence = got.evidence or self._table_evidence(document, got.locator)
             by_series[series].append((mapping, got, evidence))
+        self._persist_lifecycle_states(report, document)
         readings = []
         for series, reads in sorted(by_series.items()):
             values = {str(got.row["value"]) for _, got, _ in reads}
@@ -274,6 +300,10 @@ class RegistryFlow(MultiPeriod):
             report.refreshed.append({"series": ".".join(series), "value": str(got.row["value"]),
                                      "mapping_ids": [m["mapping_id"] for m, _, _ in reads]})
         return readings
+
+    def _persist_lifecycle_states(self, report: FlowReport, document) -> None:
+        persist_lifecycle_states(self.control, self.company_id, self.job, report, document,
+                                 enabled=self.gates.mapping_lifecycle_persist)
 
     @staticmethod
     def _table_evidence(document, locator: dict) -> tuple:
@@ -312,8 +342,11 @@ class RegistryFlow(MultiPeriod):
         requests = []
         for structure, discoveries in sorted(by_structure.items()):
             establisher = Establisher(company, view, known, currency=self.currency, basis_of=basis_of)
-            cand_rels, extra_quotes, extra_documents = self._relationships(establisher, discoveries, known, statements,
-                                                                           quotes, document, history, effective)
+            cand_rels, extra_quotes, extra_documents, held_disc = build_transition_candidates(
+                company, view, establisher, discoveries, known, statements, quotes, document, history, effective,
+                basis_of=basis_of,
+            )
+            report.held_transitions.extend(held_disc)
             # B3-C1: route candidate relationships through the single shared identity decision & authority path
             # (never letting _relationships() bypass strict decide() or QUOTIVA_DETERMINISTIC_IDENTITY_PUBLISH).
             identity_inputs = build_runtime_identity_inputs(
@@ -443,42 +476,11 @@ class RegistryFlow(MultiPeriod):
 
     def _relationships(self, establisher: Establisher, discoveries, known: Known, statements, quotes, document, history,
                        effective) -> tuple[list[dict], list[Quote], list[dict]]:
-        """MERGED from the issuer's combination statement: the established successor it names, the group's lines the same
-        disclosure shows ended (two or more), and both sides' definitions where the issuer prints them."""
-        combined = [s for s in statements if s.purpose == "relationship" and s.new_name]
-        if not combined:
-            return [], [], []
-        ended = {d.group_key: list(d.detail.get("ended") or []) for d in discoveries
-                 if d.kind == "reporting_change" and d.signature.get("change") == "structure"}
-        plans = establisher.plan(discoveries)
-        out, extra, documents = [], [], []
-        for statement in combined:
-            successor = normalized(statement.new_name)
-            for plan in plans:
-                if plan.state != "established" or normalized(plan.discovery.label) != successor:
-                    continue
-                group = plan.series[0]
-                gone = [line for line in known.groups().get(group, []) if line.kpi_key in (ended.get(group) or [])
-                        or any(normalized(label) in (ended.get(group) or []) for label in line.labels)]
-                if len(gone) < 2:
-                    continue
-                names = {normalized(label) for line in gone for label in line.labels}
-                old = []
-                for earlier in history:
-                    found = [s for s in definition_statements(earlier.parsed) if normalized(s.new_name or "") in names]
-                    if found:
-                        documents.append(earlier.registration.payload())
-                        old += [Quote(**{**q.__dict__, "purpose": "old_definition"}) for q in
-                                quotes_of(found, earlier.parsed, self.company_id, earlier.registration.document_ref, earlier.raw)]
-                new = [Quote(**{**q.__dict__, "purpose": "new_definition"}) for q in
-                       quotes_of([s for s in definition_statements(document.parsed) if normalized(s.new_name or "") == successor],
-                                 document.parsed, self.company_id, document.registration.document_ref, document.raw)]
-                cited = [q for q in quotes if q.purpose in ("relationship", "basis") and q.reopened] + \
-                        [q for q in old + new if q.reopened]
-                extra += [q for q in old + new if q.reopened and q not in extra]
-                out.append(merged_relationship(self.company_id, sorted({(l.group_key, l.kpi_key) for l in gone}),
-                                               plan.series, cited, effective))
-        return out, extra, documents
+        rels, extra_q, extra_docs, _ = build_transition_candidates(
+            self.company_id, self.load()[0] if not getattr(establisher, "view", None) else establisher.view,
+            establisher, discoveries, known, statements, quotes, document, history, effective,
+        )
+        return rels, extra_q, extra_docs
 
     def _candidate_mappings(self, result, document, report: FlowReport) -> list[MappingRecord]:
         """Each established line's candidate mapping, generated from its verified current reading by the mapping lane's
@@ -493,9 +495,11 @@ class RegistryFlow(MultiPeriod):
             current = next((r for r in plan.discovery.readings if r.role == "current"), None)
             if current is None or (group, kpi, current.fiscal_year, current.fiscal_period) not in observed:
                 continue
-            row = {"group_key": group, "kpi_key": kpi, "kpi_label": plan.discovery.label, "unit": "currency",
-                   "currency": self.currency, "fiscal_year": current.fiscal_year, "fiscal_period": current.fiscal_period,
-                   "period_end": current.period_end, "value": float(current.value)}
+            unit_fields = candidate_unit_fields(plan.discovery, current, self.currency)
+            row = {"group_key": group, "kpi_key": kpi, "kpi_label": plan.discovery.label, "unit": unit_fields["unit"],
+                   "currency": unit_fields["currency"], "fiscal_year": current.fiscal_year, "fiscal_period": current.fiscal_period,
+                   "period_end": current.period_end, "value": float(current.value),
+                   **({"unit_descriptor": unit_fields["unit_descriptor"]} if unit_fields["unit_descriptor"] else {})}
             reading = VerifiedReading(row, document.accession, document.form, "report" if document.form in ("10-Q", "10-K")
                                       else "release", facts=document.inline_facts or None, document=document.parsed)
             definition = next((d["definition_ref"] for d in result.request.get("definitions", [])
@@ -505,9 +509,9 @@ class RegistryFlow(MultiPeriod):
             quote = next((l["evidence_ids"] for l in result.request.get("series_links", [])
                           if (l["group_key"], l["kpi_key"]) == (group, kpi)), [])
             effective = {"fiscal_year": current.fiscal_year, "fiscal_period": current.fiscal_period}
-            record, why = self._discovered_place(plan.discovery, row, document, metric_key=plan.metric_key,
-                                                 definition_ref=definition, basis_ref=basis, effective_from=effective,
-                                                 evidence_ids=tuple(quote))
+            record, why = self._discovered_place(plan.discovery, row, document, unit_fields=unit_fields,
+                                                 metric_key=plan.metric_key, definition_ref=definition, basis_ref=basis,
+                                                 effective_from=effective, evidence_ids=tuple(quote))
             if record is None:
                 got = generate(reading, company_id=self.company_id, metric_key=plan.metric_key, definition_ref=definition,
                                basis_ref=basis, effective_from=effective, evidence_ids=tuple(quote))
@@ -519,35 +523,9 @@ class RegistryFlow(MultiPeriod):
             report.mappings.append({"series": f"{group}.{kpi}", "mapping_id": record.mapping_id, "kind": record.source_kind})
         return records
 
-    def _discovered_place(self, discovery, row: dict, document, **binding) -> tuple[MappingRecord | None, str]:
-        """A tagged discovery's own place (its concept and exact members) as an owner XBRL source, kept only when the
-        refresh's reader, re-reading the filing's own facts there, gives exactly the verified figure and passes the line's
-        checks. A table or text discovery has none here (the mapping lane's generator proposes those)."""
-        from ..mappings.candidates import period_semantics
-        from ..mappings.record import locator_of, unit_of
-        from ..owner.resolve import ONE, resolve_xbrl
-        from ..owner.sources import XbrlSource
-        from ..owner.validate import check
-        signature = discovery.signature or {}
-        if signature.get("source") != "xbrl" or not signature.get("concept"):
-            return None, "no tagged place"
-        source = XbrlSource(concepts=[signature["concept"]], members=dict(signature.get("members") or {}),
-                            ignore=["OperatingSegmentsMember"])
-        end = date.fromisoformat(str(row["period_end"])[:10])
-        duration = "fy" if row["fiscal_period"] == "FY" else "quarter"
-        got = resolve_xbrl(document.inline_facts, source, end, duration)
-        if got.status != ONE or float(got.value) != float(row["value"]):
-            return None, f"its tagged place re-reads {got.status}: {got.reason}"
-        if problems := check(row, source, got):
-            return None, "; ".join(problems)
-        prefixes = {f.concept: f.row["xbrl_fact"].concept.split(":")[0] for f in document.inline_facts
-                    if isinstance(f.row, dict) and f.row.get("xbrl_fact") is not None}
-        locator = locator_of(source, "report", prefixes)
-        return MappingRecord(self.company_id, binding["metric_key"], row["group_key"], row["kpi_key"],
-                             binding["definition_ref"], binding["basis_ref"], "xbrl", locator, ("10-Q", "10-K"),
-                             period_semantics(row["fiscal_period"]), unit_of(source, row.get("currency")), None,
-                             binding["effective_from"], None, 1, None, binding["evidence_ids"], "candidate",
-                             context={"from": {"accession": document.accession, "discovery": discovery.candidate_id}}), ""
+    def _discovered_place(self, discovery, row: dict, document, unit_fields: dict | None = None,
+                          **binding) -> tuple[MappingRecord | None, str]:
+        return discovered_place_mapping(self.company_id, discovery, row, document, unit_fields or {}, **binding)
 
 
 def run_cli(argv: list[str] | None = None) -> int:

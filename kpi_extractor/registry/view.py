@@ -48,14 +48,18 @@ class RegistryView:
     analytical_group_constraints: list[dict] = field(default_factory=list)
     framework_parents: list[dict] = field(default_factory=list)
     classification_assertions: list[dict] = field(default_factory=list)
+    reliability_by_series: dict = field(default_factory=dict)
+    analytical_defaults: list[dict] = field(default_factory=list)
 
     @classmethod
     def of(cls, company: dict) -> "RegistryView":
         list_keys = ("entities", "metrics", "names", "links", "relationships", "definitions", "bases", "mappings",
                      "candidates", "analytical_groups", "entity_annotations", "entity_hierarchy_edges",
-                     "analytical_group_constraints", "framework_parents", "classification_assertions")
+                     "analytical_group_constraints", "framework_parents", "classification_assertions",
+                     "analytical_defaults")
         return cls(company["company_id"], **{key: company.get(key) or [] for key in list_keys},
-                   unresolved=company.get("unresolved") or {})
+                   unresolved=company.get("unresolved") or {},
+                   reliability_by_series=dict(company.get("reliability_by_series") or {}))
 
     @classmethod
     def from_answer(cls, answer: dict | None) -> dict[str, "RegistryView"]:
@@ -175,6 +179,62 @@ class RegistryView:
         if not links:
             return "unlinked"
         return "verified" if links[0]["status"] == "established" else links[0]["status"]
+
+    def reliability_for(self, group_key: str, kpi_key: str, period: dict | None = None, *,
+                        basis_ref: str | None = None) -> dict | None:
+        """Return ONLY the period-scoped (and optional basis-scoped) reliability entry for `(group_key, kpi_key, period)`.
+
+        Prevents historical non-reliance (e.g. FY2018) from tainting unrelated later periods (e.g. FY2025).
+        """
+        key = f"{group_key}.{kpi_key}"
+        raw = self.reliability_by_series.get(key)
+        if raw is None and isinstance(self.unresolved, dict):
+            rel_map = self.unresolved.get("reliability")
+            if isinstance(rel_map, dict):
+                raw = rel_map.get(key)
+        if raw is None:
+            return None
+
+        def _entry_matches(entry: dict) -> bool:
+            if basis_ref and entry.get("basis_ref") and str(entry["basis_ref"]) != str(basis_ref):
+                return False
+            if not period:
+                return False
+            fpid = period.get("financial_period_id")
+            if fpid and entry.get("financial_period_id"):
+                return str(entry["financial_period_id"]) == str(fpid)
+            spk = period.get("slot_period_key")
+            if spk and entry.get("slot_period_key"):
+                return str(entry["slot_period_key"]) == str(spk)
+            fy, fp = str(period.get("fiscal_year") or ""), str(period.get("fiscal_period") or "")
+            if entry.get("fiscal_year") is not None or entry.get("fiscal_period") is not None:
+                return str(entry.get("fiscal_year") or "") == fy and str(entry.get("fiscal_period") or "") == fp
+            if entry.get("effective_from") or entry.get("effective_to"):
+                return covers(entry.get("effective_from"), entry.get("effective_to"), period)
+            return False
+
+        if isinstance(raw, list):
+            if not period:
+                return None
+            for entry in raw:
+                if isinstance(entry, dict) and _entry_matches(entry):
+                    return dict(entry)
+            return None
+        if not isinstance(raw, dict):
+            return None
+        if raw.get("fiscal_year") is not None or raw.get("fiscal_period") is not None or raw.get("effective_from") or raw.get("effective_to"):
+            return dict(raw) if _entry_matches(raw) else None
+        if period and any(isinstance(v, dict) for v in raw.values()):
+            fy, fp = str(period.get("fiscal_year") or ""), str(period.get("fiscal_period") or "")
+            for candidate_key in (f"{fy}:{fp}", f"{fy}-{fp}", f"FY{fy}:{fp}"):
+                if isinstance(raw.get(candidate_key), dict):
+                    entry = raw[candidate_key]
+                    if not basis_ref or not entry.get("basis_ref") or str(entry["basis_ref"]) == str(basis_ref):
+                        return dict(entry)
+            return None
+        if basis_ref and raw.get("basis_ref") and str(raw["basis_ref"]) != str(basis_ref):
+            return None
+        return dict(raw)
 
     # --- mappings -------------------------------------------------------------------------------------------------
     def active_mappings(self, group_key: str, kpi_key: str) -> list[dict]:

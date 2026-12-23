@@ -276,9 +276,11 @@ def generate(reading: VerifiedReading, *, company_id: str, metric_key: str, defi
                "value": row["value"], "label": row.get("kpi_label"), "found": got.locator,
                "also_printed": [{"anchor": s.anchor, "section": s.section} for s in pool[1:] if isinstance(s, TableSource)],
                "rejected": [{"where": r.where, "why": r.why} for r in rejected]}
+    rec_unit = row["unit"] if row.get("unit") not in (None, "currency", "amount") else unit_of(source, row.get("currency"))
     record = MappingRecord(company_id, metric_key, row["group_key"], row["kpi_key"], definition_ref, basis_ref, source.kind,
                            locator, _FORMS.get(locator["side"], ("10-Q", "10-K")),
-                           period_semantics(row["fiscal_period"], reading.balance), unit_of(source, row.get("currency")),
+                           period_semantics(row["fiscal_period"], reading.balance), rec_unit,
                            scale_exponent(getattr(source, "scale", None)), effective_from, effective_to, 1, None,
-                           tuple(evidence_ids), "candidate", context=context)
+                           tuple(evidence_ids), "candidate", context=context,
+                           unit_descriptor=row.get("unit_descriptor"))
     return CandidateResult(record, None, rejected, pool)

@@ -56,9 +56,7 @@ from .validate import check, same_period_rows, shared_cells
 OWNER_MODEL = "owner"
 CODE_NOTE = "read by code from the owner's line sources (no AI)"
 _DONE = {"processed", "needs_review", "skipped"}
-# A foreign filer's 6-K the refresh opened that is neither its quarter's results nor its report (a share buyback notice):
-# recorded so Review does not count it unread, yet looked at again each run, since a results 6-K is confirmed only once
-# its report is filed (owner/foreign.py) (STM's and HSBC's buyback notices, 2026-12-01).
+# Foreign filer 6-Ks that are neither results nor reports: recorded for Review, re-checked each run.
 NOT_RESULTS = "owner-locked refresh: a 6-K that is not its quarter's results or report, read by code (no AI)"
 _CURRENT = timedelta(days=200)  # a line with no figure this long before the newest quarter has stopped reporting
 _YEAR_END = timedelta(days=400)  # the same for a line read at year end only: its newest figure is a year old by its Q4
@@ -102,11 +100,9 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         self._mappings = dict(mappings or {})  # the backend's mapping_ref per line (l5_slots owner_mappings)
         self.values = [v for v in values if v.get("validation_status") != "rejected"]
         self.sources, self.sources_problem = parse_sources(spec.get("sources"))
-        # Quotiva V2 Phase 3 local development path only (mappings/owner_path.py): lines read through the Metric
-        # Registry's mappings. Off unless a caller passes `registry` AND QUOTIVA_REGISTRY_DEV_PATH=1; production passes
-        # none, so its refresh and NoAi are exactly as before.
-        self.registry_held: dict[str, str] = {}
-        if registry is not None:
+        self._base_sources, self.registry_held = self.sources, {}
+        self._registry_resolver = registry if hasattr(registry, "resolve_for_period") else None
+        if registry is not None and self._registry_resolver is None:
             from ..mappings.owner_path import resolve_owner_sources
             resolved = resolve_owner_sources(self.sources, registry)
             self.sources, self.registry_held = resolved.sources, resolved.held
@@ -116,12 +112,9 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                           and isinstance(v.get("locator"), dict) and v["locator"].get("total") is not None}
         self._fact_cache: dict[str, list[Fact] | None] = {}
         self._doc_cache: dict[str, Document | None] = {}
-        self._suspect: dict[str, str] = {}  # lines held this period by owner/validate.py's checks, and why
-        self._printed_holds: dict[str, str] = {}  # fourth quarters whose printed figure is not within rounding of FY less nine months
-        self._printed_kept: dict[str, str] = {}  # groups left on FY less nine months though a line prints its quarter (diagnostics)
-
-    # --- what the owner built ---------------------------------------------------------------------------------------
-
+        self._suspect: dict[str, str] = {}
+        self._printed_holds: dict[str, str] = {}
+        self._printed_kept: dict[str, str] = {}
     def lines(self, annual: bool = False) -> dict[str, OwnerLine]:
         """The owner's lines: every (group, KPI) with an owner-decided quarter (or, `annual`, with owner-decided FY rows and
         no quarters: Dell's revenue by country, which only its 10-K gives). Nothing else is ever written to."""
@@ -249,12 +242,14 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                 latest = period
 
     def _period(self, plan: OwnerPlan, period: Period, docs: _Docs, lines: dict[str, OwnerLine]) -> None:
+        if self._registry_resolver is not None:
+            r = self._registry_resolver.resolve_for_period({"fiscal_year": period.fiscal_year, "fiscal_period": period.fiscal_period}, self._base_sources)
+            self.sources, self.registry_held = r.sources, r.held
         start = (len(plan.rows), len(plan.hand))
         existing = self._rows_in(period.fiscal_year, period.fiscal_period, lines)
         readonly = any(row.get("owner_decision") for row in existing.values())
         readings = {key: self._quarter(line, period, docs) for key, line in lines.items()}
         if docs.report is None:
-            # A release's own period end is its columns' date (the listing guesses one: Dell's Q3 FY2027, October 29 for 30).
             dates = [r.found.locator["column_date"] for got in readings.values() for r in got if r.found.locator.get("column_date")]
             if dates:
                 period = Period(period.fiscal_year, period.fiscal_period, _day(max(set(dates), key=dates.count)))
@@ -262,6 +257,9 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         self._reprint(plan, period, docs, lines, "quarter")
         if docs.annual and docs.report.period_end:
             year = Period(period.fiscal_year, "FY", docs.report.period_end)
+            if self._registry_resolver is not None:
+                r = self._registry_resolver.resolve_for_period({"fiscal_year": year.fiscal_year, "fiscal_period": "FY"}, self._base_sources)
+                self.sources, self.registry_held = r.sources, {**self.registry_held, **r.held}
             fy_existing = self._rows_in(year.fiscal_year, "FY", lines)
             annual = {key: line for key, line in self.lines(annual=True).items()
                       if line.last_end >= year.end - timedelta(days=400)}

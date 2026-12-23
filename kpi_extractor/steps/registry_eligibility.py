@@ -24,18 +24,37 @@ from ..registry.view import RegistryView
 
 
 def eligibility(control, company_id: str, targets: list, derived_from: list[Filing], expectations: list[dict],
-                cutoff: date, *, actor_ref: str = "pipeline-v2:test-eligibility") -> dict:
+                cutoff: date, *, actor_ref: str = "pipeline-v2:test-eligibility",
+                evidence_loader=None, expectation_provenance: dict[str, list] | list | None = None,
+                cutoff_timestamp: str | None = None, cutoff_precision: str | None = None,
+                allow_legacy_diagnostic: bool = False) -> dict:
     """`targets`: FilingDocuments (sources/filing_bytes.py) held out for the replay; `expectations`: [{target, group,
-    label, fiscal_year, fiscal_period, period_end, value, unit, currency}] written from the disclosure beforehand."""
+    label, fiscal_year, fiscal_period, period_end, value, unit, currency}] written from the disclosure beforehand.
+
+    CRI-03 strict default: requires `evidence_loader` and `expectation_provenance` and validates via
+    `validate_risk_tiered_replay` -> `authority.replay_validated(..., strict=True)` + `authority.test_active(...,
+    verdict=verdict, strict=True)` sending `contract_version: 3`. Set `allow_legacy_diagnostic=True` ONLY for
+    explicit pre-S4 diagnostic tests."""
+    from ..mappings.lifecycle import ReplayExpectationProvenance, validate_risk_tiered_replay
+
     view = RegistryView.from_answer(control.call("l5_registry")).get(company_id) or RegistryView(company_id)
     by_accession = {t.accession: t for t in targets}
     filings = [Filing(t.accession, t.form, date.fromisoformat(t.accepted[:10])) for t in targets] + list(derived_from)
     states, report = [], {"validated": [], "failed": [], "refused": []}
+    strict_mode = not allow_legacy_diagnostic
+    contract_version = 3 if strict_mode else 2
     for item in view.mappings:
         if item.get("state") != "candidate":
             continue
         metric = view.metric(item.get("metric_id")) or {}
         record = MappingRecord.from_view(item, metric.get("metric_key") or "", company_id)
+        if strict_mode and (evidence_loader is None or expectation_provenance is None):
+            report["refused"].append({
+                "mapping_id": record.mapping_id,
+                "series": record.line,
+                "why": "strict eligibility requires evidence_loader and expectation_provenance (fail-closed)",
+            })
+            continue
         # The series' names: the registry's aliases, and its entity's description (what discovery established it as).
         entity = view.entity(metric.get("entity_id")) or {}
         names = {normalized(name) for name in [*view.aliases(item.get("metric_id") or ""), entity.get("description") or ""] if name}
@@ -68,18 +87,55 @@ def eligibility(control, company_id: str, targets: list, derived_from: list[Fili
         if not result.passed:
             report["failed"].append({"mapping_id": record.mapping_id, "series": record.line, "summary": result.summary})
             continue
-        states += [authority.replay_validated(record, result), authority.test_active(record)]
-        report["validated"].append({"mapping_id": record.mapping_id, "series": record.line, "summary": result.summary})
+        if strict_mode:
+            raw_prov = (
+                expectation_provenance.get(record.mapping_id, expectation_provenance.get(record.line, []))
+                if isinstance(expectation_provenance, dict)
+                else list(expectation_provenance)
+            )
+            prov_list = [
+                p if isinstance(p, ReplayExpectationProvenance) else ReplayExpectationProvenance(**p)
+                for p in raw_prov
+            ]
+            verdict = validate_risk_tiered_replay(
+                record,
+                result,
+                expectation_provenance=prov_list,
+                evidence_loader=evidence_loader,
+                cutoff_timestamp=cutoff_timestamp,
+                cutoff_precision=cutoff_precision,
+                view=view,
+            )
+            if not verdict.passed:
+                report["failed"].append({
+                    "mapping_id": record.mapping_id,
+                    "series": record.line,
+                    "summary": verdict.summary,
+                    "problems": list(verdict.problems),
+                })
+                continue
+            states += [
+                authority.replay_validated(record, verdict, strict=True),
+                authority.test_active(record, verdict=verdict, strict=True),
+            ]
+            report["validated"].append({"mapping_id": record.mapping_id, "series": record.line, "summary": verdict.summary})
+        else:
+            states += [
+                authority.replay_validated(record, result, strict=False),
+                authority.test_active(record, strict=False),
+            ]
+            report["validated"].append({"mapping_id": record.mapping_id, "series": record.line, "summary": result.summary})
     # Two batches: the registry test-activates only a mapping already recorded replay-validated.
     report["answers"] = []
     for state in ("replay_validated", "test_active"):
         batch = [item for item in states if item["state"] == state]
         if not batch:
             continue
-        request = {"contract_version": 2, "actor": {"kind": "extractor", "ref": actor_ref}, "mapping_states": batch}
+        request = {"contract_version": contract_version, "actor": {"kind": "extractor", "ref": actor_ref},
+                   "mapping_states": batch}
         request["operation_id"] = operation_id(control.run_id or "", f"test-eligibility:{state}", company_id,
                                                json.dumps(batch, sort_keys=True, default=str))
-        report["answers"].append(control.call("publish", contract_version=2, request=request))
+        report["answers"].append(control.call("publish", contract_version=contract_version, request=request))
     return report
 
 
