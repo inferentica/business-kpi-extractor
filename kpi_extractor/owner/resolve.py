@@ -10,6 +10,7 @@ from datetime import date
 from ..documents.document import Document, Table, clean, parse_number
 from ..domain.periods import inclusive_days
 from ..xbrl.labels import _axis_name, local_name
+from .fiscal_headers import fiscal_label, header_label  # noqa: F401 - fiscal_label for owner/refresh.py
 from .sources import TableSource, XbrlSource
 
 ONE, NONE, MANY = "one", "none", "many"
@@ -101,18 +102,31 @@ def _members(fact: Fact, ignore: set[str]) -> dict[str, str]:
     return {axis: member for axis, member in fact.dims if member not in ignore and axis not in ignore}
 
 
+def _round_value(value: float, scale: float = 1.0) -> float:
+    """Preserve precision for sub-dollar unit metrics and cents-scaled readings (e.g. 17.72 cents -> 0.1772, 30.5 cents
+    -> 0.305) while keeping 2 decimal places for ordinary amounts."""
+    if scale < 1.0 or (value != 0 and abs(value) < 1.0):
+        return round(value, 6 if abs(value) < 0.01 else 4)
+    return round(value, 2)
+
+
+def _fmt_value(value: float) -> str:
+    return f"{value:,.4g}" if 0 < abs(value) < 1.0 else f"{value:,.0f}"
+
+
 def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str) -> Found:
-    concepts, ignore = set(source.concepts), set(source.ignore)
+    concepts, ignore, lines = set(source.concepts), set(source.ignore), source.member_sets()
     matched = [fact for fact in facts if fact.concept in concepts and _covers(fact, end, duration, source.instant)
-               and _members(fact, ignore) == source.members]
+               and frozenset(_members(fact, ignore).items()) in lines]
     # A fact that carries exactly the line's members beats one that carries them plus an ignored wrapper where the two
     # differ: Howmet's Fastening Systems third-party sales are the bare-member fact (1,745), not OperatingSegmentsMember's
     # (1,746, before the segment's intersegment eliminations).
-    if len({fact.value for fact in matched}) > 1 and (bare := [f for f in matched if dict(f.dims) == source.members]):
+    if len({fact.value for fact in matched}) > 1 and (bare := [f for f in matched if frozenset(f.dims) in lines]):
         matched = bare
     # A fraction-tagged percent is scaled before it is rounded: 0.619 x 100 is 61.9, where 0.619 rounded is 0.62.
-    values = sorted({round(fact.value * source.scale, 2) for fact in matched})
-    ordered = list(dict.fromkeys(round(source.sign * fact.value * source.scale, 2) for fact in matched))
+    # Sub-dollar unit metrics and cents-scaled facts keep up to 4 decimals (6 below $0.01).
+    values = sorted({_round_value(fact.value * source.scale, source.scale) for fact in matched})
+    ordered = list(dict.fromkeys(_round_value(source.sign * fact.value * source.scale, source.scale) for fact in matched))
     locator = {"concepts": source.concepts, "members": source.members, "duration": "instant" if source.instant else duration,
                **({"scale": source.scale} if source.scale != 1.0 else {})}
     if not values:
@@ -120,10 +134,11 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
                                   f"({locator['duration']} to {end.isoformat()})", locator=locator)
     if len(values) > 1:
         return Found(MANY, reason=f"{len(values)} different {'/'.join(source.concepts)} facts for "
-                                  f"{_member_text(source.members)}: {', '.join(f'{v:,.0f}' for v in values[:4])}", locator=locator,
+                                  f"{_member_text(source.members)}: {', '.join(_fmt_value(v) for v in values[:4])}", locator=locator,
                      candidates=ordered)
-    fact = next(fact for fact in matched if round(fact.value * source.scale, 2) == values[0])
-    return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "precision": fact.precision,
+    fact = next(fact for fact in matched if _round_value(fact.value * source.scale, source.scale) == values[0])
+    return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "members": _members(fact, ignore),
+                                                         "precision": fact.precision,
                                                          "start": fact.start.isoformat() if fact.start else None}, fact=fact)
 
 
@@ -140,6 +155,8 @@ def new_members(facts: list[Fact], sources: list[XbrlSource], known: list[str], 
     ignore = {member for source in sources for member in source.ignore} | set(known)
     shapes = {frozenset(source.members) for source in sources if source.members}
     mapped = {frozenset(source.members.items()) for source in sources}
+    known_as = {(axis, other): member for source in sources for axis, member in source.members.items()
+                for other in source.aliases.get(member, [])}
     # What every line shares (Dell's ISG lines all carry the ISG member): another table's lines (CSG's) are not new here.
     fixed = frozenset.intersection(*[frozenset(source.members.items()) for source in sources])
     found = set()
@@ -147,7 +164,8 @@ def new_members(facts: list[Fact], sources: list[XbrlSource], known: list[str], 
         if fact.concept not in concepts or not _covers(fact, end, duration, sources[0].instant):
             continue
         members = _members(fact, ignore)
-        if frozenset(members) in shapes and frozenset(members.items()) not in mapped and fixed <= frozenset(members.items()) \
+        items = frozenset((axis, known_as.get((axis, member), member)) for axis, member in members.items())
+        if frozenset(members) in shapes and items not in mapped and fixed <= items \
                 and not any(member in ignore for member in members.values()):
             found.add(" + ".join(sorted(members.values())))
     return sorted(found)
@@ -164,9 +182,15 @@ _MONTHS = {name: index + 1 for index, name in enumerate(
 _DATE = re.compile(r"\b(?P<month>[A-Za-z]{3,9})\.? ?(?P<day>\d{1,2})(?:, ?| )(?P<year>(?:19|20)\d{2})\b"
                    r"|\b(?P<m>\d{1,2})/(?P<d>\d{1,2})/(?P<y>(?:19|20)?\d{2})\b")
 _YEAR_ONLY = re.compile(r"\s*(19|20)\d{2}\s*")
-_YTD = re.compile(r"\b(six|nine|26|39|twenty-six|thirty-nine)[- ](months|weeks)\b|year[- ]to[- ]date|\bytd\b", re.I)
-_QUARTER = re.compile(r"\b(three|13|thirteen|fourteen|14)[- ](months|weeks)\b|\bquarter\b|\bq[1-4]\b", re.I)
-_YEAR = re.compile(r"\b(twelve|12|52|53|fifty-two|fifty-three)[- ](months|weeks)\b|\b(fiscal )?years? ended\b|\bfull[- ]year\b|\bfy\b", re.I)
+# A balance column's date as a header prints it: "As of May 31, 2026", "At August 31, 2026" (FactSet's organic ASV table).
+_AS_OF = re.compile(r"(?:as\s+(?:of|at)|at)\s+", re.I)
+
+
+def _date_cell(cell: str) -> bool:
+    return bool(_DATE.fullmatch(_AS_OF.sub("", cell, count=1) if _AS_OF.match(cell) else cell))
+_YTD = re.compile(r"\b(six|nine|26|39|twenty-six|thirty-nine)[- ](months?|weeks?)\b|year[- ]to[- ]date|\bytd\b", re.I)
+_QUARTER = re.compile(r"\b(three|13|thirteen|fourteen|14)[- ](months?|weeks?)\b|\bquarter\b|\bq[1-4]\b", re.I)
+_YEAR = re.compile(r"\b(twelve|12|52|53|fifty-two|fifty-three)[- ](months?|weeks?)\b|\b(fiscal )?years? ended\b|\bfull[- ]year\b|\bfy\b", re.I)
 
 
 # Characters a cell can hold that print nothing: Nebius's empty cells are zero-width spaces, which made them headers.
@@ -277,15 +301,16 @@ def _dated_header_row(row: list[str]) -> bool:
     if not (_SCALE_LABEL.fullmatch(label) or _SCALE_EXCEPT_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
         return False
     figures = [_text(cell) for cell in row[1:] if re.search(r"\d", _text(cell))]
-    return bool(figures) and all(_DATE.fullmatch(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
+    return bool(figures) and all(_date_cell(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
                                  for cell in figures) \
-        and any(_DATE.fullmatch(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
+        and any(_date_cell(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
 
 
 def _years_row(row: list[str]) -> bool:
     """A header row with a label of its own: "(in millions, except production and delivery volumes) | 2025 | 2026 | $
     Change" (Rivian's MD&A), its only figures the columns' years."""
-    cells = [_text(cell) for cell in row[1:] if _text(cell)]
+    # A word's footnote mark is no figure: "2026 | 2025 | Change(1)" (Paychex's funds held for clients).
+    cells = [_FOOTNOTE.sub("", cell) if cell[0].isalpha() else cell for cell in map(_text, row[1:]) if cell]
     return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
         and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
 
@@ -295,7 +320,7 @@ def _scale_dates_row(row: list[str]) -> bool:
     31,2025" (Levi's release highlights), whose days of the month would otherwise read as its first figures."""
     cells = [_text(cell) for cell in row[1:] if _text(cell)]
     return bool(row) and bool(_SCALE_LABEL.fullmatch(_text(row[0]))) and bool(cells) \
-        and all(_DATE.fullmatch(cell) for cell in cells)
+        and all(_date_cell(cell) for cell in cells)
 
 
 def _misaligned_from(header: list[list[str]], width: int) -> int:
@@ -410,16 +435,29 @@ def _in_year(period: date, year: int) -> date:
         return period.replace(year=year, day=28)
 
 
+_FOURTH = re.compile(r"\bfourth\b|\bq4\b|\b4q\b", re.I)
+
+
 def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None,
-                  row: int | None = None) -> list[int]:
+                  row: int | None = None, label: tuple[str, str] | None = None) -> list[int]:
     columns = _columns(table, row)
     dated = {col: info for col, info in columns.items() if any(abs((day - end).days) <= 6 for day in info[0])}
+    if not dated and label and not any(info[0] for info in columns.values()):
+        # Headers that name a fiscal quarter and no date ("Q2 FY27", owner/fiscal_headers.py): the column naming the
+        # period's own label, its span as the label says.
+        span = "fy" if label[1] == "FY" else "quarter"
+        dated = {col: ([end], span, info[2]) for col, info in columns.items() if header_label(info[2]) == label}
+        columns = {**columns, **dated}
     if instant:
         # A balance is the same at its date whatever span the column names: a year-to-date column holds it too (Dollar
         # General's Store Activity table prints only 39-week columns, its ending store count among them).
         picked = sorted(col for col, info in dated.items() if info[1] in (None, "fy", "quarter", "ytd"))
     else:
         wanted = sorted(col for col, info in dated.items() if info[1] == duration)
+        if not wanted and duration == "fy" and any(_FOURTH.search(info[2]) for info in dated.values()):
+            # A year-to-date column beside the fourth quarter's, ending on the same day, is the year: Steel Dynamics'
+            # Q4 release heads its year "Year to Date" beside "Fourth Quarter". Beside any other quarter it is not.
+            wanted = sorted(col for col, info in dated.items() if info[1] == "ytd")
         if wanted:
             picked = wanted
         elif dated and all(info[1] is None for info in columns.values()):
@@ -433,12 +471,23 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
     return picked[:1] if instant else picked
 
 
+# An anchor's escaped spaces, one or more in a row, with the invisible characters among them.
+_ANCHOR_GAP = re.compile(r"(?:\\ |\s|[​-‍⁠﻿])+")
+
+
+def anchor_pattern(anchor: str) -> re.Pattern:
+    """An anchor as it is matched: the characters that print nothing are no part of its words, and a run of spaces is
+    one. Kroger's 10-Q put zero-width spaces between "RESULTS OF OPERATIONS" and "Sales", which a stored anchor kept;
+    the next 10-Q's page number then stood between them and no table was found (Q3 2026)."""
+    return re.compile(_ANCHOR_GAP.sub(r"\\ ", anchor).strip().removeprefix("\\ ").removesuffix("\\ ").strip(), re.I)
+
+
 def _anchored(document: Document, anchor: str) -> list[Table]:
-    pattern = re.compile(anchor, re.I)
+    pattern = anchor_pattern(anchor)
     tables = []
     for table in document.tables.values():
         header = " ".join(" ".join(row) for row in table.rows[:_first_data_row(table)])
-        if pattern.search(clean(table.context[-400:])) or pattern.search(clean(header)):
+        if pattern.search(clean(_INVISIBLE.sub(" ", table.context[-400:]))) or pattern.search(clean(_INVISIBLE.sub(" ", header))):
             tables.append(table)
     return tables
 
@@ -458,29 +507,36 @@ def _heading_row(row: list[str]) -> bool:
 
 def _rows(table: Table, source: TableSource) -> list[int]:
     pattern = re.compile(source.row, re.I)
-    start, stop = 0, len(table.rows)
+    spans = [(0, len(table.rows))]
     if source.section:
         section = re.compile(source.section, re.I)
-        opening = next((index for index, row in enumerate(table.rows) if row and section.fullmatch(row_label(row[0]))), None)
-        if opening is None:
-            return []
-        start, stop, seen = opening + 1, len(table.rows), False
-        # Up to the next heading once the section has figures. A heading is a labelled row with nothing in its other
-        # cells: with a colon even a row of cells that are not amounts counts ("Operating income:"); without one the
-        # issuer still moves to a new block ("Gross profit (loss)" after "Earnings (Loss) from operations", Martin
-        # Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither. A heading before the
-        # first figure is the section's own ("Net revenue:").
-        for index in range(start, len(table.rows)):
-            row = table.rows[index]
-            if row and seen and _heading_row(row):
-                stop = index
-                break
-            seen = seen or bool(row) and any(_amount(cell) is not None for cell in row[1:])
-    return [index for index in range(start, stop) if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
+        openings = [index for index, row in enumerate(table.rows) if row and section.fullmatch(row_label(row[0]))]
+        # A label can open a section and also be a line of its own: HEICO's release table prints "Net sales" as the
+        # statement's first line and again as the heading of its segment information ("Net sales:" over Flight Support
+        # Group). The first heading row (a label with no figure) is the section's opening; the first match when none is.
+        headings = [index for index in openings if _heading_row(table.rows[index])]
+        spans = [_section_span(table, opening) for opening in (headings or openings)[:1]]
+    return [index for start, stop in spans for index in range(start, stop)
+            if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
+
+
+def _section_span(table: Table, opening: int) -> tuple[int, int]:
+    """The rows of the section a heading opens: up to the next heading once the section has figures. A heading is a
+    labelled row with nothing in its other cells: with a colon even a row of cells that are not amounts counts
+    ("Operating income:"); without one the issuer still moves to a new block ("Gross profit (loss)" after "Earnings
+    (Loss) from operations", Martin Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither.
+    A heading before the first figure is the section's own ("Net revenue:")."""
+    start, seen = opening + 1, False
+    for index in range(start, len(table.rows)):
+        row = table.rows[index]
+        if row and seen and _heading_row(row):
+            return start, index
+        seen = seen or bool(row) and any(_amount(cell) is not None for cell in row[1:])
+    return start, len(table.rows)
 
 
 def resolve_table(document: Document | None, source: TableSource, end: date, duration: str,
-                  table_id: str | None = None) -> Found:
+                  table_id: str | None = None, label: tuple[str, str] | None = None) -> Found:
     """The source's one figure for the period; `table_id` searches that table alone (a total's remainder rows)."""
     locator = {"anchor": source.anchor, "row_pattern": source.row,
                **({"section": source.section} if source.section else {}),
@@ -499,7 +555,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
         declared = table.declared_scale() or document.default_scale()
         for row in rows:
             columns = ([source.column] if source.column is not None
-                       else _pick_columns(table, end, duration, source.instant, source.column_header, row))
+                       else _pick_columns(table, end, duration, source.instant, source.column_header, row, label))
             if not columns:
                 without_column += 1
                 continue
@@ -514,9 +570,9 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                     continue
                 dates, _, header = _columns(table, row).get(col, ([], None, ""))
                 near = min(dates, key=lambda day: abs((day - end).days), default=None)
-                cells.append((round(amount * source.scale * source.sign, 2), {
+                cells.append((_round_value(amount * source.scale * source.sign, source.scale), {
                     "table": table.id, "row": row, "col": col, "row_label": row_label(table.rows[row][0]),
-                    "header": header[:200], "context": clean(table.context[-120:]),
+                    "header": header[:200], "context": clean(table.context[-120:]), **table.printed(row, col),
                     **({"column_date": near.isoformat()} if near else {})}))
     if scales and not cells:
         return Found(NONE, reason=f"the table now declares a scale of {sorted(scales)[0]:g}, the mapping {source.scale:g}",
@@ -527,7 +583,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                else f"no row {source.row!r} under {source.anchor!r}")
         return Found(NONE, reason=why, locator=locator, basis=bool(without_column))
     if len(values) > 1:
-        return Found(MANY, reason=f"{len(values)} different cells match: {', '.join(f'{v:,.0f}' for v in values[:4])}",
+        return Found(MANY, reason=f"{len(values)} different cells match: {', '.join(_fmt_value(v) for v in values[:4])}",
                      locator={**locator, "cells": [where for _, where in cells[:4]]},
                      candidates=list(dict.fromkeys(value for value, _ in cells)))
     value, where = next(cell for cell in cells if cell[0] == values[0])

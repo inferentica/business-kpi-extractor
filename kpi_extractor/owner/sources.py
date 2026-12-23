@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import product
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -54,6 +55,10 @@ class XbrlSource(_Strict):
     # The fact's dimensions, exactly (axis local name -> member local name), once wrapper members are dropped; {} is the
     # concept with no dimension (the consolidated total).
     members: dict[str, str] = Field(default_factory=dict)
+    # Other names the filer tags the same line's member with, by the name in `members`: Agilent's 10-Ks tag the end market
+    # its 10-Qs call ChemicalandEnergyMarketMember as ChemicalAndAdvancedMaterialsMarketMember, under one printed label.
+    # Owner evidence (the printed label and heading), never a guess from equal figures. Left out of the JSON when empty.
+    aliases: dict[str, list[str]] = Field(default_factory=dict, exclude_if=lambda value: not value)
     # Wrapper members the filer may or may not add around the same figure ("OperatingSegmentsMember" on Dell's segment
     # facts, the ConsolidationItemsAxis's segment members): dropped before the member set is compared.
     ignore: list[str] = Field(default_factory=list)
@@ -70,6 +75,21 @@ class XbrlSource(_Strict):
         if value <= 0:
             raise ValueError("scale must be positive")
         return value
+
+    @model_validator(mode="after")
+    def _aliases_of_members(self) -> "XbrlSource":
+        names = set(self.members.values())
+        if unknown := set(self.aliases) - names:
+            raise ValueError(f"aliases name members the source does not map: {sorted(unknown)}")
+        others = [other for listed in self.aliases.values() for other in listed]
+        if len(set(others)) != len(others) or names & set(others):
+            raise ValueError("an alias is another name of one member only")
+        return self
+
+    def member_sets(self) -> set[frozenset]:
+        """Every member set that is this line: its members, each under any of its names."""
+        names = [[(axis, name) for name in (member, *self.aliases.get(member, []))] for axis, member in self.members.items()]
+        return {frozenset(chosen) for chosen in product(*names)}
 
 
 class TableSource(_Strict):
@@ -237,6 +257,11 @@ class LineMapping(_Strict):
     # The owner's check that a source whose row (or fact) shares no word with the line is still the line's (MSTR's
     # "Crypto Asset Number Of Units Sale" for Bitcoins Sold): clears owner/validate.py's name check, never its others.
     named: str | None = None
+    # The owner's note that the issuer re-bases the line's year-ago figure every period by its definition (FactSet's organic
+    # ASV and organic revenues leave out the last twelve months' acquisitions, dispositions and currency, so each release
+    # prints last year's figure anew): a year-ago column that differs from the stored first print is then no restatement
+    # (owner/restated.py). Left out of the stored JSON when none.
+    rebased: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class GroupMapping(_Strict):
@@ -249,6 +274,9 @@ class GroupMapping(_Strict):
     # (owner/remainder.py). Left out of the stored JSON when empty.
     release_remainder: list[TableSource] = Field(default_factory=list, exclude_if=lambda value: not value)
     report_total: TotalSource | None = None
+    # Facts the report total holds that no line stores (Micron's corporate costs, CorporateNonSegmentMember, in its
+    # operating income): the lines plus these are the report total. Read only to tie the lines, never stored.
+    report_remainder: list[XbrlSource] = Field(default_factory=list, exclude_if=lambda value: not value)
     # The total in a foreign filer's interim 6-K report, where it differs from `report_total` (as a line's `interim`).
     interim_total: TotalSource | None = None
     # Members of the lines' axes the filing may tag beside them that are not lines (eliminations, a subtotal): never

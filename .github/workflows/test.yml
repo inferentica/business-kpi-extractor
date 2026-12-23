@@ -22,3 +22,15 @@ jobs:
           cache-dependency-glob: pyproject.toml
       - run: uv pip install '.[test]'
       - run: pytest
+      # The tests again as the Extract workflow runs them: its SEC routing in the environment (dummy values, no
+      # network, no credentials), so tests that quietly depend on a developer's or the runner's SEC settings fail here.
+      - name: pytest with the Extract workflow's SEC routing
+        env:
+          QUOTIVA_SHARED_SEC_URL: https://shared-sec.invalid
+          QUOTIVA_SHARED_SEC_GRANT_ID: grant-dummy
+          QUOTIVA_SEC_MODE: shared_only
+          QUOTIVA_DISABLE_DIRECT_SEC: "1"
+          SEC_HISTORICAL_SECRET: secret-dummy
+          CF_ACCESS_CLIENT_ID: cf-id-dummy
+          CF_ACCESS_CLIENT_SECRET: cf-secret-dummy
+        run: pytest -q -x

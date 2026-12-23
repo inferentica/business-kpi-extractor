@@ -1033,3 +1033,13 @@ def test_a_total_row_stands_only_for_the_metric_its_section_title_names():
     for kpi, table, row in (("energy", volume, 8), ("chemical", volume, 5), ("throughput", volume, 5), ("energy", spending, 5)):
         values, problems = read(kpi, table, row)
         assert values == [] and "row mismatch" in problems[0]
+
+
+def test_a_table_reading_records_the_cell_as_printed():
+    # The locator keeps the cell's printed text (value_text, as a quoted reading's does) so a link to the filing can find it.
+    document = _document()
+    values, _ = read_values(document, SPEC, _located(document), "USD")
+    cell = {item.kpi.key: item.locator for item in values if "table" in item.locator}
+    assert cell["cloud"]["value_text"] == document.tables["T0"].cell(1, 1) and "700" in cell["cloud"]["value_text"]
+    assert "1,000" in cell["total"]["value_text"] and cell["total"]["header"]
+    assert all("value_text" not in item.locator or "table" in item.locator or item.locator["quote"] for item in values)

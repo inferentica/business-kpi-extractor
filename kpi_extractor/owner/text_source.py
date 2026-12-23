@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from ..documents.document import Document
+from ..documents.document import Document, TextBlock
 from ..domain.derivation import exact
 from ..evidence import sha256_hex
 from ..readers.anchor import _FIGURE, _LONE_DASH
@@ -89,6 +89,17 @@ def period_patterns(source: TextSource, period: tuple[str, str] | None) -> list[
             for template in source.period_words]
 
 
+def _text_blocks(document: Document) -> dict:
+    """The document's paragraphs, and the sentences a one-cell table holds (Accenture's release prints "New bookings for the
+    first quarter ... were $21.45 billion" and its bullets as one cell of a one-column table)."""
+    blocks = dict(document.blocks)
+    for table_id, table in document.tables.items():
+        for index, row in enumerate(table.rows):
+            if row and len(row[0] or "") > 60 and not any(row[1:]):
+                blocks[f"{table_id}_r{index}"] = TextBlock(f"{table_id}_r{index}", row[0])
+    return blocks
+
+
 def read_text(document: Document | None, source: TextSource, period: tuple[str, str] | None = None) -> TextReading:
     """The one figure the mapping reads in the document; `period` (fiscal year, fiscal period) is the period read, for a
     mapping's period guard."""
@@ -97,13 +108,14 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
     guard = period_patterns(source, period)
     if isinstance(guard, str):
         return TextReading(Found(NONE, reason=guard))
-    whole = " ".join(block.text for block in document.blocks.values()) if source.period_scope == "document" else ""
+    blocks = _text_blocks(document)
+    whole = " ".join(block.text for block in blocks.values()) if source.period_scope == "document" else ""
     if whole and not all(pattern.search(whole) for pattern in guard):
         return TextReading(Found(NONE, reason=f"the document does not name {' '.join(period)}: another period's "
                                               "document is never read"))
     phrase, wanted = _phrase(source), " ".join(source.phrase)
     hits = []
-    for index, (block_id, block) in enumerate(document.blocks.items()):
+    for index, (block_id, block) in enumerate(blocks.items()):
         for match in phrase.finditer(block.text):
             start, end = _sentence_of(block.text, match.start())
             if source.sentence and not re.search(source.sentence, block.text[start:end], re.I):
@@ -207,7 +219,8 @@ def text_readings(mapping, docs, side: str, read) -> list:
     """The line's sentence reading in this period's filings, as the refresh reads any source: `read(source, ref, origin)`.
     `side` "release" gives a release sentence (read before the report's figure); "report" a report's (or interim
     report's), read last as the filing of record. An annual report's sentence gives the year, not the fourth quarter:
-    none is taken from it, and the line goes to the hand queue."""
+    none is taken from it, and the line goes to the hand queue; a balance line's gives its year-end figure, the fourth
+    quarter's, and is read."""
     from .periods import Reading, is_interim
     text = enabled_text(mapping)
     if text is None or (text.document == "release") != (side == "release"):
@@ -216,7 +229,9 @@ def text_readings(mapping, docs, side: str, read) -> list:
         return [read(text, docs.release, "release")] if docs.release is not None else []
     if docs.report is None or (text.document == "interim" and not is_interim(docs.report)):
         return []
-    if docs.annual:
+    if docs.annual and not getattr(mapping, "balance", False):
+        # A balance's sentence in the annual report is its year-end figure, the fourth quarter's (HEICO's backlog, "As of
+        # October 31, 2026, the Company had $3,049.0 million of remaining performance obligations"): read like a 10-Q's.
         return [Reading(Found(NONE, reason="the annual report's sentence gives the year, not the fourth quarter"),
                         "report", docs.report, f"{docs.report.form} {docs.report.accession}", 1.0, text)]
     return [read(text, docs.report, "report")]

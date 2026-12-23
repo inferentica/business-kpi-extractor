@@ -18,8 +18,11 @@ scheduled refresh reaches one, it takes the owner-locked path (`kpi_extractor/ow
    never stored, and a row missing or ambiguous sends the table to your hand pass (`owner/remainder.py`).
 4. **Verified only when proven.** A figure is verified when its source gives exactly one figure and its table adds up to
    its total. Two different figures, or a total that cannot be read, write it held, with the reason.
-5. **A basis change builds nothing.** A new segment member, a breakdown line gone, lines that no longer add up, or the table
-   gone or rescaled: the table is not written for that period, and it goes to your hand pass.
+5. **A basis change builds nothing.** A new segment member, a breakdown line gone, lines that no longer add up, the table
+   gone or rescaled, or a year-ago column that restates a stored figure (a recast or restatement, `owner/restated.py`):
+   the table is not written for that period, and it goes to your hand pass. An 8-K (Item 7.01/8.01) whose exhibit
+   recasts reported history queues the tables it names for the same check, once (`owner/disclosures.py`), unless you
+   already decided a figure of the table read from a filing filed since.
 6. **Release first, then the report.** The release fills the quarter the day it is filed; when the 10-Q/10-K follows, it
    replaces only the release figures the refresh wrote for that newest quarter, only where the two differ, with a note.
    An owner-decided figure the report gives differently is never changed: it goes to the hand pass as "differs".

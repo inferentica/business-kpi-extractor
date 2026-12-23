@@ -521,6 +521,28 @@ class SeriesChecks:
         others = Counter(value.get("currency") for value in self.values.values() if value.get("currency"))
         return others.most_common(1)[0][0] if others else None
 
+    def _set_aside_inputs(self) -> list[dict]:
+        """The rows the owner rejected, each with the one stored report of its period it was read from (the control
+        plane sends a rejected row's place, not its filing): a derivation cites the accession of every input. A stored
+        filing lists its period but not always its role, so a report is one with that role or one XBRL figures were
+        read from (Broadcom's Q3 FY2018 10-Q, beside its results 8-K for the same quarter)."""
+        tagged = {v.get("source_accession") for v in self.values.values() if v["method"] == "xbrl"}
+        reports: dict[str, list[str]] = {}
+        for filing in self.filings.values():
+            if filing.get("period_end") and filing.get("accession") and (
+                    filing.get("document_role") == "periodic_report" or filing["accession"] in tagged):
+                reports.setdefault(str(filing["period_end"])[:10], []).append(filing["accession"])
+        rows = []
+        for row in self.store.owner_rejected:
+            if row.get("source_accession"):
+                rows.append(row)
+                continue
+            found = {accession for end, accessions in reports.items() if row.get("period_end")
+                     and abs(_days(end, str(row["period_end"])[:10])) <= 12 for accession in accessions}
+            if len(found) == 1:
+                rows.append({**row, "source_accession": found.pop()})
+        return rows
+
     def _derive(self, spec: Spec | None = None) -> list[dict]:
         changed = []
         # A template KPI that is a line of another (Apollo's Credit and Equity management fees, lines of its management
@@ -529,14 +551,19 @@ class SeriesChecks:
         values = [{**v, "locator": {**(v.get("locator") or {}), "parent": parents[(v["group_key"], v["kpi_key"])]}}
                   if (v["group_key"], v["kpi_key"]) in parents else v for v in self.values.values()]
         derived = [{**record, "locator": {k: v for k, v in (record.get("locator") or {}).items() if k != "parent"} or None}
-                   if (record["group_key"], record["kpi_key"]) in parents else record for record in derive_periods(values)]
+                   if (record["group_key"], record["kpi_key"]) in parents else record
+                   for record in derive_periods(values, self._set_aside_inputs())]
         produced = {value_key(record) for record in derived}
-        # Derived values whose inputs are gone or were replaced (e.g. a Q4 from a rejected reading) are withdrawn.
+        # Derived values whose inputs are gone or were replaced (e.g. a Q4 from a rejected reading) are withdrawn; never
+        # one the owner decided, which the store keeps whatever a run says (Broadcom's FY2017 Q4s, 2026-12-10).
         changed.extend({**value, "validation_status": "rejected", "notes": ["inputs no longer available"]}
                        for key, value in self.values.items()
-                       if value["method"] == "derived" and value["validation_status"] != "rejected" and key not in produced)
+                       if value["method"] == "derived" and value["validation_status"] != "rejected" and key not in produced
+                       and not value.get("owner_decision"))
         for record in derived:
             existing = self.values.get(value_key(record))
+            if existing and existing.get("owner_decision"):
+                continue  # the owner's decision stands
             if existing and existing["method"] != "derived" and existing["validation_status"] == "verified":
                 continue  # a reported figure wins; a flagged partial reading (TSMC's release percentages) does not
             if existing and same_derivation(existing, record):

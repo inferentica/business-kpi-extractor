@@ -15,10 +15,11 @@ from datetime import date
 from ..documents.document import Document, clean
 from .refresh import OwnerLine, _day, period_kind
 from ..rules.scale import _PER_UNIT_KPI, _row_scale
-from .resolve import (MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration, _first_data_row, _percent,
-                      _SCALE_LABEL, _text, resolve_table, resolve_xbrl, row_label)
+from .resolve import (_INVISIBLE, MANY, ONE, Fact, _amount, _anchored, _columns, _covers, _dates, _duration,
+                      _first_data_row, _percent, _SCALE_LABEL, _text, resolve_table, resolve_xbrl, row_label)
 from .remainder import less_remainder
 from .sources import GroupMapping, LineMapping, LineRef, OwnerSources, TableSource, XbrlSource
+from .measure import cents_stated, xbrl_unit_problem
 from .validate import cell_of, check, kind_problems, source_problems, stated_scales, tolerance
 
 # Members a filer adds around the same figure in some filings and not others (Dell's segment facts carry
@@ -72,6 +73,9 @@ class LineResult:
 
 
 def _same(a: float, b: float, scale: float = 1.0) -> bool:
+    magnitude = max(abs(a), abs(b))
+    if scale == 1.0 and (magnitude < 1.0 or (min(abs(a), abs(b)) == 0 and magnitude <= 1.0)):
+        return abs(a - b) <= 1e-4 * magnitude
     return abs(a - b) <= max(0.5 * scale, 1e-9 * abs(b))
 
 
@@ -139,7 +143,11 @@ def xbrl_candidates(evidence: Evidence) -> list[XbrlSource]:
         return []
     found: list[XbrlSource] = []
     for fact in evidence.facts:
+        if evidence.value != 0 and fact.value == 0:
+            continue
         if _covers(fact, evidence.end, evidence.duration, False) and (scale := _fact_scale(fact, evidence)) is not None:
+            if xbrl_unit_problem(evidence.row, fact.unit):
+                continue
             for variant in _xbrl_variants(fact, scale):
                 if variant not in found and not source_problems(evidence.row, variant, concept=True):
                     found.append(variant)
@@ -167,7 +175,8 @@ _CAPTION_HINT = re.compile(
 
 def _anchors(table, document: Document) -> list[str]:
     """Words before or atop a table that could name it: its own closest caption first, rejecting contact footers."""
-    context = clean(table.context[-240:])
+    # Zero-width spaces print nothing and are no part of a caption (Kroger's 10-Q puts them between its headings).
+    context = clean(_INVISIBLE.sub(" ", table.context[-240:]))
     phrases = [clean(part) for part in re.split(r"[.;:()\n]|\s{2,}|(?<=[a-z])\s(?=[A-Z]{2,}\b)", context)]
     # A sentence caption names its table before the period it covers: "CECONY’s electric sales and deliveries for the
     # three months ended September 30, 2026 compared with the 2025 period were" is that table in every quarter's report.
@@ -272,8 +281,12 @@ def _readings(document: Document, table, index: int, col: int, cell: str, declar
     row = table.rows[index]
     label = row_label(row[0])
     count = evidence.row.get("unit") == "count"
+    unit_scales: list[float] = []
     if count or _PER_UNIT_KPI.search(label):
-        scale = _row_scale(label) or 1.0
+        unit_scales.append(_row_scale(label) or 1.0)
+    if cents_stated(table, index, col) and 0.01 not in unit_scales:
+        unit_scales.append(0.01)
+    for scale in unit_scales:
         out += [(scale, "count", sign) for sign in (1, -1) if _near(sign * amount * scale, evidence.value, cell, scale)]
     # A count is a whole number of the table's units or more: 9,511 stores are not "0.5" in a table "in millions".
     scales = [declared] if declared else sorted(stated_scales(document, table, index, col))
@@ -349,13 +362,14 @@ def _resolves(source, evidence: Evidence) -> bool | None:
         if evidence.facts is None:
             return False
         got = resolve_xbrl(evidence.facts, source, evidence.end, evidence.duration)
-        if got.status == ONE and got.value == 0 and evidence.value == 0:
-            return None
-        return got.status == ONE and _matches(got, evidence, source)
+        if got.status == ONE and got.value == 0:
+            return None if evidence.value == 0 else False
+        return got.status == ONE and _matches(got, evidence, source) and not (
+            got.fact is not None and xbrl_unit_problem(evidence.row, getattr(got.fact, "unit", None)))
     document = evidence.document
     got = resolve_table(document, source, evidence.end, evidence.duration)
-    if got.status == ONE and got.value == 0 and evidence.value == 0:
-        return None
+    if got.status == ONE and got.value == 0:
+        return None if evidence.value == 0 else False
     return got.status == ONE and _matches(got, evidence, source, document) and not check(evidence.row, source, got, document)
 
 

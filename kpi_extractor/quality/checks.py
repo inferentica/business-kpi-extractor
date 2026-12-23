@@ -382,6 +382,21 @@ def parts_add_up(rows: list[dict], parents: dict[tuple[str, str], str] | None = 
                    for finding in findings(_ADDS_UP, row_figures(rows, parents), widened=True))
 
 
+def parts_over_total(rows: list[dict], total: float, parents: dict[tuple[str, str], str] | None = None,
+                     total_key: str | None = None) -> float | None:
+    """How far a stored breakdown period's top-level parts overshoot `total`, its stated total, as a share of it, when
+    past the tolerance; None when they do not. Lines of two bases stored for one period (Adobe's Q4 FY2026 customer
+    groups, printed on the old groups and on the next year's) add up to about twice the total. A shortfall is no overlap:
+    a period whose lines are not all read yet falls short. `total_key` is the list's own total line, never a part."""
+    if not rows or not total:
+        return None
+    parts = _top_level([figure for figure in row_figures(rows, parents) if not figure.is_total and figure.key != total_key])
+    if len(parts) < 2:
+        return None
+    error = (sum(figure.value for figure in parts) - total) / total
+    return error if error > BREAKDOWN_TOLERANCE else None
+
+
 # Run on what is already stored: "no total" and "fewer than two parts" only mean a reading is incomplete.
 _STORED_CHECKS = READING_CHECKS
 _ONLY_WHEN_READING = ("no total revenue", "fewer than two parts")

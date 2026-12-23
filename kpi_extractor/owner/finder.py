@@ -132,7 +132,7 @@ class GapFinder:
         year, period = self._period(report.period_end, annual)
         end, duration = report.period_end, "fy" if annual else "half" if period_kind(period or "Q1") == "half" else "quarter"
         stored = self._stored_values(end, annual)
-        mapped_sets = {frozenset(s.members.items()) for s in self.mapped.values()}
+        mapped_sets = set().union(*(s.member_sets() for s in self.mapped.values()))
         tables = self._tables()
         base = dict(fiscal_year=year, fiscal_period=period, period_end=end.isoformat(), accession=report.accession,
                     source_url=report.source_url)

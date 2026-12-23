@@ -30,7 +30,7 @@ from .cli import normalize_symbols
 from .control import ControlError, ControlPlane
 from ..sources import sec
 from ..sources.archive import Archive, exhibits_record, filing_folder, xbrl_parts
-from ..sources.shared_sec import require_direct_sec_allowed, shared_sec_client_from_env
+from ..sources.shared_sec import SharedSecError, require_direct_sec_allowed, shared_sec_client_from_env
 
 XBRL, EXHIBITS = "xbrl.json", "exhibits-2.json"
 _REPORT_FORMS = {"10-Q", "10-K", "10-KT", "10-QT", "20-F", "40-F"}
@@ -119,11 +119,12 @@ def _safe(error: object) -> str:
     return re.sub(r"\?\S+", "?…", f"{type(error).__name__}: {error}")[:300]
 
 
-def hold_submission(filing, pacer: Pacer, archive=None) -> None:
+def hold_submission(filing, pacer: Pacer, archive=None, cik: int | None = None) -> None:
     """Holds a filing's full submission: the archive's raw copy, else Quotiva's shared SEC acquisition service when
     configured, else SEC's (unless direct SEC is disabled), read past edgartools' cache (which keeps every download for
     good and would fill the runner's disk). An answer that does not name the filing is an error page and is asked again:
-    nothing is ever archived from it."""
+    nothing is ever archived from it. `cik` is the filer the filing was listed under; shared acquisition is addressed
+    by it, so without it the filing's own `cik` is used, and a filing that names neither is an error, not a crash."""
     if archive is not None and (text := archive.read_submission(filing.accession_no)):
         try:
             sec._hold_submission(filing, text)
@@ -131,7 +132,10 @@ def hold_submission(filing, pacer: Pacer, archive=None) -> None:
         except Exception:  # noqa: BLE001 - a damaged copy: shared SEC or EDGAR then
             pass
     if client := shared_sec_client_from_env():
-        text = client.fetch_submission_text(int(filing.cik), filing.accession_no)
+        filer = cik if cik is not None else getattr(filing, "cik", None)
+        if filer is None:
+            raise SharedSecError(f"Shared SEC acquisition of {filing.accession_no} needs the filer's CIK; none was given")
+        text = client.fetch_submission_text(int(filer), filing.accession_no)
         if filing.accession_no not in text[:5_000]:
             raise SECHTMLResponseError(f"Shared SEC answered no submission for {filing.accession_no}")
         sec._hold_submission(filing, text)
@@ -287,7 +291,7 @@ class Backfill:
                 def one(accession: str):
                     cik, filing = found[accession]
                     try:
-                        hold_submission(filing, self.pacer, archives[cik])
+                        hold_submission(filing, self.pacer, archives[cik], cik)
                         return accession, archive_parts(filing, lacking[accession], archives[cik]), None
                     except Exception as error:  # noqa: BLE001 - reported; the next pass tries again
                         return accession, {}, _safe(error)

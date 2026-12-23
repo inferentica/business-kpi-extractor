@@ -272,3 +272,64 @@ def test_a_restated_year_adds_up_to_its_own_restated_total():
                {**_value("FY", "b", 40, year="2019"), "locator": {"prior": 40, "prior_total": 100, "total": 110}}]
     derived = {(row["fiscal_year"], row["fiscal_period"], row["kpi_key"]): row for row in derive_periods(values)}
     assert derived[("2018", "Q4", "a")]["value"] == 15 and derived[("2018", "Q4", "a")]["validation_status"] == "verified"
+
+
+def _broadcom_fy2017(prior_q3=(735, 237, 2_208, 1_283)):
+    """Broadcom's FY2017 on its four segments (FY2018 10-K's prior-year column), its Q3 (the Q3 FY2018 10-Q's prior-year
+    quarter), and the Q3 FY2018 rows the owner rejected at the 2019 recast, with that 10-Q's prior-year nine months."""
+    keys = ("enterprisestorage", "industrialandother", "wiredinfrastructure", "wirelesscommunications")
+    year = [{**_value("FY", k, v, year="2017"), "period_end": "2017-10-29", "source_accession": "K18",
+             "locator": {"total": 17_636, "year_ago": True}} for k, v in zip(keys, (2_799, 884, 8_549, 5_404))]
+    third = [{**_value("Q3", k, v, year="2017"), "period_end": "2017-07-30", "source_accession": "Q318",
+              "locator": {"total": 4_463, "year_ago": True}} for k, v in zip(keys, (735, 237, 2_208, 1_283))]
+    rejected = [{"group_key": "segments", "kpi_key": k, "fiscal_year": "2018", "fiscal_period": "Q3", "period_end": "2018-08-05",
+                 "method": "xbrl", "source_accession": "Q318",
+                 "locator": {"prior": p, "prior_ytd": n, "prior_ytd_total": 12_792, "total": 5_063}}
+                for k, p, n in zip(keys, prior_q3, (2_154, 627, 6_403, 3_608))]
+    return year + third, rejected
+
+
+def test_a_q4_keeps_its_nine_months_when_the_owner_rejects_next_years_row_for_its_own_period():
+    # Broadcom 2026-12-10: FY2017 Q4 = FY2017 less the nine months the Q3 FY2018 10-Q printed beside its quarter. The
+    # owner rejected those Q3 FY2018 rows when 2018 moved to the 2019 segments; their prior-year columns are still the
+    # issuer's FY2017 figures on FY2017's basis, so the Q4 stands, citing the rejected row as its input.
+    rows, rejected = _broadcom_fy2017()
+    assert [r for r in derive_periods(rows) if r["fiscal_period"] == "Q4"] == []  # without them: nothing to derive from
+    q4 = {r["kpi_key"]: r for r in derive_periods(rows, rejected) if r["fiscal_period"] == "Q4"}
+    assert {k: (r["value"], r["validation_status"]) for k, r in q4.items()} == {
+        "enterprisestorage": (645, "verified"), "industrialandother": (257, "verified"),
+        "wiredinfrastructure": (2_146, "verified"), "wirelesscommunications": (1_796, "verified")}
+    assert q4["enterprisestorage"]["locator"]["total"] == 4_844
+    assert q4["enterprisestorage"]["locator"]["derived_from"] == [
+        {"period": "2017 FY", "method": "xbrl", "accession": "K18"},
+        {"period": "2018 Q3", "method": "xbrl", "accession": "Q318", "own_period_rejected": True}]
+
+
+def test_a_rejected_rows_columns_are_not_used_when_its_reading_is_contradicted():
+    # Its prior-year quarter is not the year's stored Q3: the reading itself is in doubt, not only its own period.
+    rows, rejected = _broadcom_fy2017(prior_q3=(735, 237, 2_208, 1_000))
+    assert [r for r in derive_periods(rows, rejected) if r["fiscal_period"] == "Q4"] == []
+    # Nor without the filing it was read from.
+    rows, rejected = _broadcom_fy2017()
+    assert [r for r in derive_periods(rows, [{**r, "source_accession": None} for r in rejected]) if r["fiscal_period"] == "Q4"] == []
+
+
+def test_segment_income_q4_takes_the_printed_nine_months_whatever_total_an_older_reading_kept():
+    # Nvidia FY2018 segment income: the Q3 10-Q prints nine months (GPU 2,342, Tegra 206), and its stored reading kept
+    # the consolidated 2,137 as their total from before segment income became the segments alone. FY less the printed
+    # nine months (GPU 1,165) is the Q4 every run gives, not the year less its rounded quarters (1,166, 2026-12-10).
+    def row(period, key, value, locator):
+        return {**_value(period, key, value, group="segment_income", year="2018"), "locator": locator}
+    values = [row("FY", "gpu", 3_507, {"total": 3_810}), row("FY", "tegraprocessor", 303, {"total": 3_810}),
+              row("Q1", "gpu", 602, {"total": 649}), row("Q1", "tegraprocessor", 47, {"total": 649}),
+              row("Q2", "gpu", 761, {"total": 832}), row("Q2", "tegraprocessor", 71, {"total": 832}),
+              row("Q3", "gpu", 978, {"total": 1_066, "ytd": 2_342, "ytd_total": 2_137, "prior_total": 639}),
+              row("Q3", "tegraprocessor", 88, {"total": 1_066, "ytd": 206, "ytd_total": 2_137, "prior_total": 639})]
+    q4 = {r["kpi_key"]: r for r in derive_periods(values) if r["fiscal_period"] == "Q4"}
+    assert {k: (r["value"], r["validation_status"]) for k, r in q4.items()} == {"gpu": (1_165, "verified"),
+                                                                              "tegraprocessor": (97, "verified")}
+    assert q4["gpu"]["locator"]["derived_as"] == "year less its first nine months"
+    # Read again today, the nine months' total is the segments' own sum: the same Q4.
+    for r in values[-2:]:
+        r["locator"]["ytd_total"] = 2_548
+    assert {r["kpi_key"]: r["value"] for r in derive_periods(values) if r["fiscal_period"] == "Q4"} == {"gpu": 1_165, "tegraprocessor": 97}

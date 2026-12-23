@@ -227,6 +227,9 @@ def test_a_10k_adds_its_fy_rows_and_q4_as_the_year_less_nine_months():
     assert rows[("alpha", "Q4")]["value"] == 500.0 and rows[("alpha", "Q4")]["method"] == "derived"
     assert rows[("alpha", "Q4")]["locator"]["total"] == 1000.0 and rows[("beta", "FY")]["value"] == 1600.0
     assert all(r["validation_status"] == "verified" for r in plan.rows)
+    # The worked-out Q4 names both filings it came from: the 10-K's year and the Q3 10-Q's nine months.
+    assert [(i["period"], i["accession"], i["form"]) for i in rows[("alpha", "Q4")]["locator"]["derived_from"]] == [
+        ("2026 FY", "acc-2026FY", "10-K"), ("2026 9M", "acc-2026Q3", "10-Q")]
 
 
 def test_a_filing_two_quarters_ahead_is_a_gap_for_the_owner():

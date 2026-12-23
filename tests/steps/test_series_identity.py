@@ -94,3 +94,56 @@ def test_a_series_name_drops_a_footnote_marker_its_latest_label_was_stored_with(
     named = run([new], names={"segments": {"members": {"infrastructure": "Infrastructure (1)"}}})._harmonize_labels()
     assert [v["kpi_label"] for v in named] == ["Infrastructure"]
     assert run([old], names={"segments": {"members": {"infrastructure": "Infrastructure (1)"}}})._harmonize_labels() == []
+
+
+def test_an_owner_locked_row_is_never_continued_beside_itself():
+    # Nvidia 2026-12-10: "otheramericas" and "other" share the element nvda:OtherAmericasMember, and the series takes
+    # its latest key, "other". FY2017 Q2's otheramericas was locked by the owner ('corrected'), so a run cannot reject
+    # it: writing "other" beside it served 103 twice (geography 7,396 against revenue 6,910). The continuation is held
+    # for the owner instead; an unlocked row continues as before.
+    from kpi_extractor.quality.reasons import has
+    from kpi_extractor.store import CompanyStore
+
+    def line(key, year, period, amount, decision=None):
+        end = {"2017": "2016-07-31", "2018": "2017-07-30", "2026": "2025-07-27"}[year]
+        return {**value("geography", key, key, end, group_label="Revenue by geography", year=year, period=period),
+                "value": amount, "locator": {"member": "nvda:OtherAmericasMember"},
+                **({"owner_decision": decision} if decision else {})}
+
+    locked = line("otheramericas", "2017", "Q2", 103e6, decision="corrected")
+    unlocked = line("otheramericas", "2018", "Q2", 199e6)
+    rows = [locked, unlocked, line("other", "2026", "Q2", 1_000e6)]
+    pipeline = run(rows)
+    written = pipeline._unify_series()
+    assert [(v["kpi_key"], v["fiscal_year"], v["validation_status"]) for v in written] == [
+        ("other", "2017", "needs_review"), ("other", "2018", "verified"), ("otheramericas", "2018", "rejected")]
+    held = written[0]
+    assert has(held["notes"], "owner_kept_key") and "geography.otheramericas" in held["notes"][-1]
+    assert "owner_decision" not in held
+
+    # Through the store, as a run writes it: the owner's row stands, and each cell serves one figure.
+    store = CompanyStore(Control(), "NVDA", SimpleNamespace(values=0), log=lambda *_: None)
+    store.load(rows)
+    store.write(written)
+    served = [(v["fiscal_year"], v["kpi_key"]) for v in store.values.values() if v["validation_status"] == "verified"]
+    assert sorted(served) == [("2017", "otheramericas"), ("2018", "other"), ("2026", "other")]
+
+    # The next run sees the held row as the owner's row again, not a second business: nothing more changes.
+    again = run(list(store.values.values()))._unify_series()
+    assert [(v["kpi_key"], v["fiscal_year"], v["validation_status"]) for v in again] == [("other", "2017", "needs_review")]
+    assert store.values[("geography", "other", "2017", "Q2")]["value"] == again[0]["value"]  # the same row: no new version
+
+
+def test_an_owner_locked_row_keeps_its_line_in_every_continuing_step():
+    # The same guard in the other steps that move a stored row to another line (shared.continued): a year's remainder.
+    def line(key, label, period, member="goog:M", amount=1.0, decision=None):
+        row = {**value("products", key, label, "2018-03-31" if period == "Q1" else "2018-12-31", year="2018", period=period),
+               "value": amount}
+        return {**row, "locator": {"member": member} if member else {}, **({"owner_decision": decision} if decision else {})}
+    lines = [("googleproperties", "Google properties"), ("googlenetwork", "Google Network"),
+             ("googlesubscriptionsplatformsanddevices", "Google subscriptions, platforms, and devices")]
+    rows = [line(k, n, p) for p in ("Q2", "Q3", "FY") for k, n in lines]
+    rows += [line(k, n, "Q1") for k, n in lines if k != "googlesubscriptionsplatformsanddevices"]
+    rows.append(line("googleotherrevenues", "Google other revenues", "Q1", member=None, amount=4_354e6, decision="confirmed"))
+    written = run(rows)._join_year_remainders()
+    assert [(v["kpi_key"], v["validation_status"]) for v in written] == [("googlesubscriptionsplatformsanddevices", "needs_review")]

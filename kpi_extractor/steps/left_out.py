@@ -17,6 +17,7 @@ REASON_CAP = "over the list's size cap"
 REASON_XBRL = "repeats an XBRL breakdown"
 REASON_RETIRED = "no longer reported"
 REASON_NOT_ADDED = "the audit's addition broke a list rule"
+REASON_REMOVED = "taken off the list before (its figures are stored under that key); only the owner adds it back"
 MAX_LEFT_OUT = 60
 # Reasons that only restate the Never-track rules (a margin, EPS, a cost line): nothing the owner would add back, and in
 # the first run 2026-11-17 most of Propose's 778 entries.

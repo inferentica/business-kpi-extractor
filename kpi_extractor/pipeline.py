@@ -22,6 +22,7 @@ from datetime import date, timedelta
 from .sources.archive import Archive
 from .ops.control import ControlError
 from .documents.document import Document
+from .owner.disclosures import RECAST_LOOKBACK, recast_checks
 from .owner.finder import GapFinder, run_findings
 from .owner.guard import NoAi
 from .owner.foreign import interim_reviews, results_releases
@@ -271,6 +272,9 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         reports = sorted(with_first_year(listed, self.reports_since, self.profile.fiscal_year_end), key=lambda ref: ref.filed)
         if is_owner_spec(state.get("spec")):
             return self._run_owner(state, company, earlier, known_urls, reports)
+        # The stored list's reported periods and breakdowns bound every write from here, the reports' and the releases'
+        # tables' too, which come before the list is settled (steps/kpi_list.py).
+        self._list_bounds(state.get("spec"))
         pending = [ref for ref in reports if self.force or self._pending(ref)]
         for ref in reversed(reports):
             if ref not in pending and not self._archive_of(ref).has(_folder(ref), "xbrl.json"):
@@ -421,6 +425,7 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
                                registry=owner_registry)
         fresh = [ref for ref in reports if ref.period_end and refresh._pending(ref)]
         plan = refresh.plan(reports, releases)
+        self._owner_recasts(company, refresh, plan)
         for line in plan.log:
             self.log(line)
         self.store.write(plan.rows)
@@ -459,6 +464,24 @@ class SymbolPipeline(FilingLoading, ReportReading, StatementReading, ChartReadin
         self.result.served_changes = self.store.served_changes()
         self.registry_reports = self._registry_stage(reports, releases, no_ai=True)  # off unless the V2 development path is on; never in production
         return self.result
+
+    def _owner_recasts(self, company, refresh: OwnerRefresh, plan) -> None:
+        """8-Ks of the last RECAST_LOOKBACK that recast reported history, each looked at once: the owner checks the
+        tables they name (owner/disclosures.py). A listing that fails is left for the next run."""
+        listing = getattr(self.source, "recast_disclosures", None)
+        if listing is None:
+            return
+        try:
+            found = [ref for ref in listing(company, self._today - RECAST_LOOKBACK, self.archive)
+                     if ref.accession not in self.filings]
+            texts = [(ref, " ".join(self.source.exhibit_html(e) or "" for e in ref.exhibits)) for ref in found]
+        except Exception as error:  # noqa: BLE001 - the owner's tables are refreshed all the same
+            self.log(f"{self.symbol}: recast 8-Ks not looked at ({type(error).__name__}: {error})"[:300])
+            return
+        hand, outcomes = recast_checks(refresh, texts)
+        plan.hand += hand
+        plan.filings += outcomes
+        plan.log += [f"{self.symbol}: {o.ref.form} {o.ref.accession} recasts reported history; {o.notes[-1]}" for o in outcomes]
 
     def _cross_period(self, releases, spec) -> None:
         """The steps across periods, while the store holds their writes in memory."""

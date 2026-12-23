@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from ..domain.derivation import less, rounded
 from .periods import Period, Reading, _Docs, is_interim
 from .remainder import cell_key, less_remainder
 from .resolve import NONE, ONE, Found
@@ -30,7 +31,7 @@ def tied(row: dict, total: Reading | None) -> dict:
     if "total_remainder" in where:
         row["locator"].update(total_printed=where["total_printed"], total_remainder=where["total_remainder"])
         rows = ", ".join(f"{e['row_label']!r} ({e['value']:,.0f})" for e in where["total_remainder"])
-        row["notes"].append(f"tied to the release's total {where['total_printed']:,.0f} with {rows}, which no line stores")
+        row["notes"].append(f"tied to the filing's total {where['total_printed']:,.0f} with {rows}, which no line stores")
     return row
 
 
@@ -60,8 +61,31 @@ class GroupTotals:
                                      why_not=f"no H1 {period.fiscal_year} figures are stored for {group}")
         if origin == "derived":
             nine = mapping.interim_total if not isinstance(mapping.interim_total, LineRef) else None
-            return self._fourth(LineMapping(report=source, interim=nine), period, docs)
-        return self._read(source, ref, period.end if duration == "quarter" else ref.period_end, duration, origin)
+            total = self._fourth(LineMapping(report=source, interim=nine), period, docs)
+        else:
+            total = self._read(source, ref, period.end if duration == "quarter" else ref.period_end, duration, origin)
+        if mapping.report_remainder and origin in ("report", "derived") and source is mapping.report_total:
+            return self._less_report_remainder(mapping, total, period, docs, ref, duration, origin)
+        return total
+
+    def _less_report_remainder(self, mapping: GroupMapping, total: Reading, period: Period, docs: _Docs, ref,
+                               duration: str, origin: str) -> Reading:
+        """The report total less the facts it holds that no line stores (`report_remainder`), each read as the total
+        is (for a fourth quarter: the year less nine months). Any that cannot be read leaves the total unread."""
+        if total.found.status != ONE:
+            return total
+        rows = []
+        for source in mapping.report_remainder:
+            got = (self._fourth(LineMapping(report=source), period, docs) if origin == "derived" else
+                   self._read(source, ref, period.end if duration == "quarter" else ref.period_end, duration, origin))
+            label = " + ".join(source.members.values()) or ", ".join(source.concepts)
+            if got.found.status != ONE:
+                why = f"report remainder {label}: {got.found.reason or 'not read'}"
+                return replace(total, found=Found(NONE, reason=why, basis=True), remainder_problem=why)
+            rows.append({"row_label": label, "value": got.found.value})
+        value = rounded(less(total.found.value, [row["value"] for row in rows]), 2)
+        locator = {**total.found.locator, "total_printed": total.found.value, "total_remainder": rows}
+        return replace(total, found=replace(total.found, value=value, locator=locator))
 
     def _remainder_total(self, mapping: GroupMapping, ref, end, duration: str, parts: list[Reading]) -> Reading:
         """A release total less its remainder rows (owner/remainder.py). A total that cannot be read at all is reported as

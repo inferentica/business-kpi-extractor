@@ -10,7 +10,7 @@ from ..readers.segment_income import GROUP_KEY as INCOME_GROUP
 from ..quality.reasons import ANNUAL_REFILED, LABELS_CONTRADICTED, has, without
 from ..xbrl.labels import without_footnote
 from .shared import (AI_GROUP_PREFIX, _ANNUAL_HEADER, _QUARTER_HEADER, _annual_header, _days, _same,
-                     _year_ago_cells)
+                     _year_ago_cells, continued)
 
 def _quarter_column(value: dict) -> bool:
     """Whether a value was read from a column headed for three months, which no yearly total contradicts."""
@@ -129,9 +129,10 @@ class SeriesIdentity:
             latest = max(standard[target], key=lambda v: v["period_end"])
             for v in rows:
                 if (v["fiscal_year"], v["fiscal_period"]) not in both:
-                    moved.append({**v, "group_key": target, "group_label": latest["group_label"],
-                                  "group_order": latest["group_order"]})
-                moved.append({**v, "validation_status": "rejected", "notes": [f"continued as {target}"]})
+                    moved += continued(v, {**v, "group_key": target, "group_label": latest["group_label"],
+                                           "group_order": latest["group_order"]}, target)
+                else:  # the standard group holds the same figure already
+                    moved.append({**v, "validation_status": "rejected", "notes": [f"continued as {target}"]})
         return moved
 
     def _unify_series(self) -> list[dict]:
@@ -142,7 +143,9 @@ class SeriesIdentity:
         elements and back, so neither alone suffices; together they link the whole history. A linked set that ever has
         two of its keys in one period is two businesses after all and is left alone. The series takes its latest key,
         so it carries the latest name."""
-        rows = [v for v in self.values.values() if v["method"] == "xbrl" and v["validation_status"] != "rejected"]
+        # A continuation held beside the owner's row (shared.continued) is that row again, not a second business.
+        rows = [v for v in self.values.values() if v["method"] == "xbrl" and v["validation_status"] != "rejected"
+                and not has(v.get("notes"), "owner_kept_key")]
         # A figure the owner rejected is not served, but it still says which series its key belongs to: Microsoft's
         # recast FY2025-26, the only quarters tying "Search advertising" to the element it moved to.
         rejected = [v for v in self.store.owner_rejected if v.get("method") == "xbrl"]
@@ -198,8 +201,7 @@ class SeriesIdentity:
                 continue  # two of its keys in one period: different businesses after all
             for v in members:
                 if v["kpi_key"] != canonical:
-                    rekeyed.append({**v, "kpi_key": canonical})
-                    rekeyed.append({**v, "validation_status": "rejected", "notes": [f"continued as {canonical}"]})
+                    rekeyed += continued(v, {**v, "kpi_key": canonical}, canonical)
         if rekeyed:
             self.log(f"{self.symbol}: {len(rekeyed) // 2} XBRL values joined to their series")
         return rekeyed
@@ -228,8 +230,7 @@ class SeriesIdentity:
                 if len(twins) != 1 or sum(_same(float(o["value"]), value) for o in own) != 1:
                     continue
                 target = twins[0]
-                merged.append({**row, "kpi_key": target["kpi_key"], "kpi_label": target["kpi_label"]})
-                merged.append({**row, "validation_status": "rejected", "notes": [f"continued as {target['kpi_key']}"]})
+                merged += continued(row, {**row, "kpi_key": target["kpi_key"], "kpi_label": target["kpi_label"]}, target["kpi_key"])
         if merged:
             self.log(f"{self.symbol}: {len(merged) // 2} figures from their own report merged with their year-ago reading")
         return merged
@@ -265,8 +266,7 @@ class SeriesIdentity:
                     continue
                 target = missing.pop()
                 label = next(o["kpi_label"] for o in year_rows if o["kpi_key"] == target)
-                joined.append({**v, "kpi_key": target, "kpi_label": label})
-                joined.append({**v, "validation_status": "rejected", "notes": [f"continued as {target}"]})
+                joined += continued(v, {**v, "kpi_key": target, "kpi_label": label}, target)
         if joined:
             self.log(f"{self.symbol}: {len(joined) // 2} XBRL lines joined to the line their year lists")
         return joined
@@ -387,8 +387,7 @@ class SeriesIdentity:
                     continue  # no single predecessor, or the two lines share a period: different businesses
                 for v in rows:
                     if v["kpi_key"] == matches[0]:
-                        moved.append({**v, "kpi_key": key, "kpi_label": opening["kpi_label"]})
-                        moved.append({**v, "validation_status": "rejected", "notes": [f"continued as {key}"]})
+                        moved += continued(v, {**v, "kpi_key": key, "kpi_label": opening["kpi_label"]}, key)
         if moved:
             self.log(f"{self.symbol}: {len(moved) // 2} release values joined to their renamed series")
         return moved

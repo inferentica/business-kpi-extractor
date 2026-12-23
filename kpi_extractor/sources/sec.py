@@ -22,12 +22,8 @@ from edgar.settings import get_identity
 
 from .archive import FILING_LIST_AGE, exhibits_from_record, exhibits_record, filing_folder, xbrl_from_parts, xbrl_parts
 from .base import CompanyProfile, FilingRef, SourceCompany
-from .shared_sec import (
-    SharedSecError,
-    require_direct_sec_allowed,
-    shared_sec_client_from_env,
-    shared_sec_configured,
-)
+from .nonroutine import recast_filings
+from .shared_sec import SharedSecError, require_direct_sec_allowed, shared_sec_client_from_env, shared_sec_configured
 from ..domain.fiscal import nominal_quarter_end_before
 
 PERIODIC_FORMS = ("10-Q", "10-K", "20-F", "40-F")
@@ -184,19 +180,23 @@ def _symbol_cik_from_env(symbol: str) -> int | None:
         return None
 
 
-def company_from_shared_sec(cik: int) -> Company | None:
+# Metrics read nothing filed before 2014: older list pages ending earlier are skipped (TSMC, 2026-12-10; statements keep all).
+METRICS_OLDER_PAGES_FROM = "2014-01-01"
+
+
+def company_from_shared_sec(cik: int, older_pages_from: str | None = None) -> Company | None:
     """Resolve a Company via Shared SEC Acquisition when configured; returns None when unconfigured."""
     client = shared_sec_client_from_env()
     if client is None:
         return None
-    listing = client.fetch_submissions_json(cik, max_age_seconds=FILING_LIST_AGE.total_seconds())
+    listing = client.fetch_submissions_json(cik, max_age_seconds=FILING_LIST_AGE.total_seconds(), older_pages_from=older_pages_from)
     return create_entity_from_submissions_json(listing, entity_type="company")
 
 
-def company_profile(symbol: str, *, cik: int | None = None) -> tuple[CompanyProfile, Company]:
+def company_profile(symbol: str, *, cik: int | None = None, older_pages_from: str | None = None) -> tuple[CompanyProfile, Company]:
     resolved_cik = cik if cik is not None else _symbol_cik_from_env(symbol)
     if resolved_cik is not None:
-        entity = company_from_shared_sec(resolved_cik)
+        entity = company_from_shared_sec(resolved_cik, older_pages_from)
         if entity is not None:
             return profile_of(symbol, entity)
     require_direct_sec_allowed("company_profile")
@@ -214,7 +214,7 @@ def _company_profile(symbol: str) -> tuple[CompanyProfile, Company]:
     return profile_of(symbol, Company(symbol))
 
 
-def archived_company(symbol: str, archive) -> tuple[CompanyProfile, Company] | None:
+def archived_company(symbol: str, archive, older_pages_from: str | None = None) -> tuple[CompanyProfile, Company] | None:
     """The company from the filing list Bedrock's worker keeps in the archive, so opening it asks SEC nothing (SEC
     refuses many requests from shared cloud addresses). When that list cannot stand in for SEC's own, uses Quotiva's
     shared SEC acquisition service if configured; otherwise returns None so the caller falls back to SEC."""
@@ -222,7 +222,7 @@ def archived_company(symbol: str, archive) -> tuple[CompanyProfile, Company] | N
     if listing is None:
         if shared_sec_configured():
             archive.log(f"{symbol}: {reason}; refreshing filing list via shared SEC service")
-            return company_profile(symbol, cik=archive.cik)
+            return company_profile(symbol, cik=archive.cik, older_pages_from=older_pages_from)
         archive.log(f"{symbol}: {reason}; listing filings from SEC")
         return None
     try:
@@ -231,7 +231,7 @@ def archived_company(symbol: str, archive) -> tuple[CompanyProfile, Company] | N
     except Exception as error:  # noqa: BLE001 - a list edgartools cannot read: shared SEC or EDGAR instead
         if shared_sec_configured():
             archive.log(f"{symbol}: archived filing list unreadable ({str(error)[:200]}); refreshing via shared SEC service")
-            return company_profile(symbol, cik=archive.cik)
+            return company_profile(symbol, cik=archive.cik, older_pages_from=older_pages_from)
         archive.log(f"{symbol}: archived filing list unreadable ({str(error)[:200]}); listing filings from SEC")
         return None
 
@@ -532,8 +532,8 @@ class SecSource:
     url_prefixes = ("https://www.sec.gov/",)
 
     def open_company(self, symbol: str, archive=None) -> SourceCompany:
-        opened = archived_company(symbol, archive) if archive is not None else None
-        profile, company = opened or company_profile(symbol)
+        opened = archived_company(symbol, archive, METRICS_OLDER_PAGES_FROM) if archive is not None else None
+        profile, company = opened or company_profile(symbol, older_pages_from=METRICS_OLDER_PAGES_FROM)
         return SourceCompany(profile, company)
 
     def open_filer(self, cik: int, profile: CompanyProfile, archive=None) -> SourceCompany:
@@ -550,6 +550,11 @@ class SecSource:
     def earnings_releases(self, company: SourceCompany, since: date, archive=None, passed: list[FilingRef] | None = None,
                           known_urls: dict[str, str] | None = None) -> list[FilingRef]:
         return earnings_releases(company.handle, company.profile, since, archive, passed, known_urls)
+
+    def recast_disclosures(self, company: SourceCompany, since: date, archive=None) -> list[FilingRef]:
+        """8-K Item 7.01/8.01 filings since `since` whose exhibits recast reported history (sources/nonroutine.py)."""
+        listed = _with_retries(lambda: company.handle.get_filings(form="8-K", filing_date=f"{since.isoformat()}:"))
+        return recast_filings(listed, lambda filing: _archived_exhibits(filing, archive), exhibit_html)
 
     def prospectus(self, company: SourceCompany, first_report: date | None) -> FilingRef | None:
         return ipo_prospectus(company.handle, first_report)

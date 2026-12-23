@@ -362,8 +362,9 @@ class KpiListUpkeep:
             answer = self._ask(ai.prompt(self.company, self._prompt_document(document, spec), ai.MAINTAIN_TASK, data),
                                "maintain", ai.Maintenance, thinking_first=True, model="flash")
             if getattr(self, "_owner_edited", False):
-                # The owner decides what an edited list tracks: the audit may suggest additions, never retirements.
-                answer = answer.model_copy(update={"retire": []})
+                # The owner decides what an edited list tracks: the audit may suggest additions, never retirements, and
+                # never a line the owner took off.
+                answer = answer.model_copy(update={"retire": [], "add_kpis": self._not_taken_off(spec, answer.add_kpis)})
             elif answer.retire:
                 # One quarter without a KPI (a table left out, a reading missed) is not the company dropping it.
                 answer = answer.model_copy(update={"retire": self._long_absent(answer.retire, period_end)})
@@ -396,11 +397,44 @@ class KpiListUpkeep:
         self.log(f"{self.symbol}: KPI list v{version + 1} after audit ({sum(len(g.kpis) for g in updated.groups)} KPIs)")
         return updated, version + 1
 
+    def _not_taken_off(self, spec: Spec, additions: dict) -> dict:
+        """An edited list's audit additions, less each key its group stored figures under that the list no longer has: a
+        line taken off, which only the owner adds back (Adobe's `productivity`, a rename of a line the owner kept under its
+        old key, 2026-12-10: added again, the customer groups would count it twice). Each is left out with the reason."""
+        stored = {(value["group_key"], value["kpi_key"]) for value in self.values.values()}
+        groups = {group.key: group for group in spec.groups}
+        kept: dict = {}
+        for group_key, kpis in additions.items():
+            for kpi in kpis:
+                if (group_key in groups and (f"{AI_GROUP_PREFIX}{group_key}", kpi.key) in stored
+                        and all(listed.key != kpi.key for listed in groups[group_key].kpis)):
+                    self._leave_out([left_out.entry(groups[group_key], kpi, left_out.REASON_REMOVED, "audit")])
+                    self.log(f"{self.symbol}: audit addition {group_key}.{kpi.key} not made: the list took it off before")
+                else:
+                    kept.setdefault(group_key, []).append(kpi)
+        return kept
+
+    def _list_bounds(self, spec: Spec | dict | None) -> None:
+        """What the store keeps the list's figures to: each KPI's reported periods (since/until), and each breakdown's
+        total line and parents, so a new figure that overshoots its period's total is held (store.py). A stored list
+        (its row) is read as it stands; one that does not parse bounds nothing until it is settled."""
+        if isinstance(spec, dict):
+            try:
+                spec = Spec.model_validate({"groups": spec.get("groups") or [], "names": spec.get("names") or {}})
+            except ValueError:
+                return
+        if spec is None:
+            return
+        self.store.windows = {(f"{AI_GROUP_PREFIX}{group.key}", kpi.key): (kpi.since, kpi.until)
+                              for group in spec.groups for kpi in group.kpis if kpi.since or kpi.until}
+        self.store.breakdowns = {f"{AI_GROUP_PREFIX}{group.key}": (group.total_kpi, {
+            (f"{AI_GROUP_PREFIX}{group.key}", kpi.key): kpi.parent for kpi in group.kpis if kpi.parent})
+            for group in spec.groups if group.kind == "revenue_breakdown"}
+
     def _apply_windows(self, spec: Spec) -> None:
         """Each listed KPI's reported periods, kept by the store; figures already stored outside them, which the owner has
         not decided on, are set aside with the reason (JPMorgan's advisors under an older definition)."""
-        self.store.windows = {(f"{AI_GROUP_PREFIX}{group.key}", kpi.key): (kpi.since, kpi.until)
-                              for group in spec.groups for kpi in group.kpis if kpi.since or kpi.until}
+        self._list_bounds(spec)
         # A period the owner opened again (a window widened or cleared): what was set aside for it comes back to review.
         back = [value for value in self.values.values() if value["validation_status"] == "rejected"
                 and has(value.get("notes"), "outside_periods") and not value.get("owner_decision")

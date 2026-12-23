@@ -112,9 +112,24 @@ def _own_end(nominal: date, own_ends) -> date:
     # Samsara's and Ulta's third quarter ended November 1, 2025, so the next ended October 31, 2026, not October 30.
     year_ago = date(nominal.year - 1, nominal.month, min(nominal.day, calendar.monthrange(nominal.year - 1, nominal.month)[1]))
     weekly = _week_based(own_ends)
-    projected = [end + timedelta(weeks=52) for end in own_ends if (weekly or abs(end - year_ago) > timedelta(days=3))
+    projected = [_moved_on(end, own_ends) for end in own_ends if (weekly or abs(end - year_ago) > timedelta(days=3))
                  and abs(end + timedelta(weeks=52) - nominal) <= _OWN_END_SLACK]
     return min(projected, key=lambda end: abs(end - nominal)) if projected else nominal
+
+
+def _moved_on(year_ago_end: date, own_ends) -> date:
+    """A quarter end a year after `year_ago_end`: this year's previous quarter end plus the quarter's own length a year
+    ago, where both are known; else 52 weeks on. A 53-week year moves every later quarter a week: Darden's and General
+    Mills' second quarter of fiscal 2027 ended November 29, 2026 (13 weeks after August 30), not November 22, 52 weeks
+    after November 23, 2025. Unequal quarters keep their lengths (Costco's 12 and 16 weeks)."""
+    earlier = [end for end in own_ends if end < year_ago_end - timedelta(days=30)]
+    if earlier:
+        previous = max(earlier)
+        nearby = [end for end in own_ends if abs(end - (previous + timedelta(weeks=52))) <= timedelta(days=14)]
+        if nearby:
+            this_previous = min(nearby, key=lambda end: abs(end - (previous + timedelta(weeks=52))))
+            return this_previous + (year_ago_end - previous)
+    return year_ago_end + timedelta(weeks=52)
 
 
 def _week_based(own_ends) -> bool:

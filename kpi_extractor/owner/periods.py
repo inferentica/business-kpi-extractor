@@ -173,4 +173,45 @@ def report_source(mapping: LineMapping, ref: FilingRef | None):
 
 
 def differs(a: float, b: float) -> bool:
-    return abs(a - b) > max(1.0, 1e-4 * max(abs(a), abs(b)))
+    magnitude = max(abs(a), abs(b))
+    if magnitude < 1.0 or (min(abs(a), abs(b)) == 0 and magnitude <= 1.0):
+        return abs(a - b) > 1e-4 * magnitude
+    return abs(a - b) > max(1.0, 1e-4 * magnitude)
+
+
+_PRINTED_FIGURE = re.compile(r"\(?-?\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?")
+
+
+def printed_step(row: dict) -> float:
+    """What a stored figure's printed text is rounded to, in the stored unit: Ciena's release prints 92.4 for
+    $92,400,000, a step of $100,000; a cents cell prints 17.72 for $0.1772, a step of $0.0001. Read from the locator's
+    printed cell (`value_text`), else the figures of its quoted row, whichever printed figure scales to the stored value
+    by a power of ten; 1 for ordinary amounts (>= 1) or 0 for sub-dollar/zero values when none does."""
+    value = abs(float(row.get("value") or 0))
+    locator = row.get("locator") or {}
+    fallback = 1.0 if value >= 1.0 else 0.0
+    if not value or not isinstance(locator, dict):
+        return fallback
+    scales = (1.0, 0.01) if value < 1.0 else (1.0, 1e3, 1e6, 1e9)
+    for text in (locator.get("value_text"), locator.get("quote")):
+        for match in _PRINTED_FIGURE.finditer(str(text or "")):
+            printed = float(match.group(1).replace(",", "") + (f".{match.group(2)}" if match.group(2) else ""))
+            for scale in scales:
+                if printed and abs(printed * scale - value) < 1e-6 * value:
+                    return scale * 10 ** -len(match.group(2) or "")
+    return fallback
+
+
+def differs_from_printed(reading: float, stored: dict) -> bool:
+    """A reading that differs from a stored printed figure by more than the figure's own rounding: an exact 10-K figure
+    ($92,452,000 as the year less nine months) is no other figure than the release's printed 92.4 ($ millions)."""
+    return differs(reading, float(stored["value"])) and abs(reading - float(stored["value"])) > printed_step(stored)
+
+
+def derived_inputs(fiscal_year: str, year: "Reading", nine: "Reading", docs: "_Docs") -> list[dict]:
+    """What a Q4 worked out as the year less nine months came from, each input with its filing, as domain/derive.py's
+    worked-out rows record it: Review links them and the hand-build checks find the nine months' 10-Q (CIEN's Q4 2026
+    rows named only their XBRL concepts)."""
+    return [{"period": f"{fiscal_year} {label}", "method": "table" if reading.source.__class__.__name__ == "TableSource" else "xbrl",
+             "accession": ref.accession, "filing": ref.accession, "form": ref.form}
+            for label, reading, ref in (("FY", year, docs.report), ("9M", nine, docs.nine_months))]

@@ -376,6 +376,7 @@ def _read_table(document: Document, locator: TableLocator, group: GroupSpec, def
                   "context": table.context[-80:], "whole_table": True, "total_row_label": total_label,
                   "scale": scale if unit == "currency" else None,
                   "header": column_header(table, locator.first_row, locator.col),
+                  **(document.tables[source_table].printed(source_row, source_col) if source_table in document.tables else {}),
                   "row_numbers": row_numbers(document.tables.get(source_table), source_row, source_col),
                   **year_ago_record(document.tables.get(source_table), source_row, source_col, period_end, value)}
         if key in nine and "__total__" in nine:
@@ -395,7 +396,7 @@ def _read_table(document: Document, locator: TableLocator, group: GroupSpec, def
                                 value, currency, record))
     if total_row is not None:
         record = {"table": total_table.id, "row": total_index, "col": total_col, "row_label": "Total", "whole_table": True,
-                  "header": column_header(table, locator.first_row, locator.col)}
+                  "header": column_header(table, locator.first_row, locator.col), **total_table.printed(total_index, total_col)}
         values.append(ReadValue(group, KpiSpec(key=group.total_kpi or "total", label="Total", unit=unit), total_row[1],
                                 currency, record, is_total=True))
     return values
@@ -577,7 +578,7 @@ def _locator_record(document: Document, locator: Locator, period_end: str | None
                 "row_label": _row_label(row, locator.col)[:200], "context": table.context[-80:], "scale": locator.scale,
                 # The words the reading quoted for its scale, so a later replay judges the scale exactly as this one did.
                 **({"scale_text": clean(locator.scale_text)[:80]} if locator.scale_text else {}),
-                "header": column_header(table, locator.row, locator.col),
+                "header": column_header(table, locator.row, locator.col), **table.printed(locator.row, locator.col),
                 # The row's own numbers as printed, the read cell first: a repeat the row itself shows is no wrong column.
                 "row_numbers": row_numbers(table, locator.row, locator.col),
                 **(year_ago_record(table, locator.row, locator.col, period_end, value) if value is not None else {})}

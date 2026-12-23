@@ -63,7 +63,7 @@ LISTS = {1: ("Now Inc.", {REPORT: Filing(REPORT, "10-Q"), RELEASE: Filing(RELEAS
 def plane(monkeypatch):
     plane = Plane()
     monkeypatch.setattr(archive_module.urllib.request, "urlopen", plane.urlopen)
-    monkeypatch.setattr(module, "hold_submission", lambda filing, pacer, archive=None: None)
+    monkeypatch.setattr(module, "hold_submission", lambda filing, pacer, archive=None, cik=None: None)
     monkeypatch.setattr(module, "xbrl_parts", lambda filing: {"version": 1, "parts": {"instance": "<x/>"}})
     monkeypatch.setattr(module.sec, "_html_exhibits", lambda filing, archive=None: list(filing.attachments))
     return plane

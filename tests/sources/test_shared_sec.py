@@ -498,7 +498,188 @@ def test_statements_predecessors_and_symbol_cik_map_fail_closed(monkeypatch):
     monkeypatch.setenv("QUOTIVA_SYMBOL_CIK_MAP", json.dumps({"DOV": CIK}))
     listing, _ = _split_listing()
     entity = create_entity_from_submissions_json(listing, entity_type="company")
-    monkeypatch.setattr("kpi_extractor.sources.sec.company_from_shared_sec", lambda c: entity if c == CIK else None)
+    monkeypatch.setattr("kpi_extractor.sources.sec.company_from_shared_sec", lambda c, *_: entity if c == CIK else None)
     profile, company = sec.company_profile("DOV")
     assert profile.symbol == "DOV"
     assert company is entity
+
+
+# 10. Production-shaped runs: the Extract workflow's shared-only SEC routing, described explicitly (offline, dummy values)
+def _production_env(monkeypatch):
+    monkeypatch.setenv("QUOTIVA_SHARED_SEC_URL", "https://shared-sec.invalid")
+    monkeypatch.setenv("QUOTIVA_SHARED_SEC_GRANT_ID", "grant-dummy")
+    monkeypatch.setenv("QUOTIVA_SEC_MODE", "shared_only")
+    monkeypatch.setenv("QUOTIVA_DISABLE_DIRECT_SEC", "1")
+    monkeypatch.setenv("SEC_HISTORICAL_SECRET", "secret-dummy")
+    monkeypatch.setenv("CF_ACCESS_CLIENT_ID", "cf-id-dummy")
+    monkeypatch.setenv("CF_ACCESS_CLIENT_SECRET", "cf-secret-dummy")
+
+
+def test_client_is_built_from_the_workflow_environment(monkeypatch):
+    _production_env(monkeypatch)
+    config = shared_sec.shared_sec_client_from_env().config
+    assert (config.base_url, config.grant_id, config.secret) == ("https://shared-sec.invalid", "grant-dummy", "secret-dummy")
+    assert (config.caller, config.purpose) == ("core", "extractor")
+    assert (config.cf_access_client_id, config.cf_access_client_secret) == ("cf-id-dummy", "cf-secret-dummy")
+    assert config.auth_headers()["CF-Access-Client-Id"] == "cf-id-dummy"
+    assert "secret-dummy" not in repr(config)
+
+
+def test_no_client_without_a_shared_sec_url(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.delenv("QUOTIVA_SHARED_SEC_URL")
+    assert shared_sec.shared_sec_client_from_env() is None
+
+
+@pytest.mark.parametrize("missing,message", [
+    ("QUOTIVA_SHARED_SEC_GRANT_ID", "GRANT_ID"), ("SEC_HISTORICAL_SECRET", "SEC_HISTORICAL_SECRET"),
+])
+def test_incomplete_shared_config_fails_at_init_not_at_first_request(monkeypatch, missing, message):
+    _production_env(monkeypatch)
+    monkeypatch.setenv(missing, "  ")
+    with pytest.raises(SharedSecAccessError, match=message):
+        shared_sec.shared_sec_client_from_env()
+    monkeypatch.delenv(missing)
+    with pytest.raises(SharedSecAccessError, match=message):
+        shared_sec.shared_sec_client_from_env()
+
+
+def test_half_set_cloudflare_access_fails_at_init(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.delenv("CF_ACCESS_CLIENT_SECRET")
+    with pytest.raises(SharedSecAccessError, match="CF_ACCESS"):
+        shared_sec.shared_sec_client_from_env()
+
+
+@pytest.mark.parametrize("env", [
+    {"QUOTIVA_DISABLE_DIRECT_SEC": "1"}, {"QUOTIVA_SEC_MODE": "shared_only"},
+    {"QUOTIVA_SHARED_SEC_URL": "https://shared-sec.invalid"},
+])
+def test_direct_sec_is_blocked_by_each_routing_setting(env):
+    with pytest.raises(DirectSecBlockedError):
+        shared_sec.require_direct_sec_allowed("test", env=env)
+    assert shared_sec.require_direct_sec_allowed("test", env={}) is None
+
+
+def test_unreachable_shared_service_is_an_error_and_never_falls_back_to_direct_sec(monkeypatch):
+    _production_env(monkeypatch)
+    filing = _filing()
+    _forbid_direct_sec(monkeypatch, filing)
+
+    def unreachable(*args, **kwargs):
+        raise shared_sec.httpx.ConnectError("no route")
+
+    monkeypatch.setattr(shared_sec.httpx, "request", unreachable)
+    with pytest.raises(SharedSecUnavailableError):
+        archive_backfill.hold_submission(filing, archive_backfill.Pacer(100, sleep=lambda *_: None), _archive(monkeypatch, {}))
+    assert filing._sgml is None
+
+
+class _BareFiling:
+    """A filing as the archive backfill's tests and other callers build it: accession and form, no CIK."""
+
+    def __init__(self):
+        self.accession_no, self.form, self._sgml = ACCESSION, "10-K", None
+
+
+def test_hold_submission_takes_the_filer_cik_from_its_caller(monkeypatch):
+    _production_env(monkeypatch)
+    sent = []
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        sent.append(req)
+        return _acquire_ok(SUBMISSION.encode(), "k") if req.method == "POST" else _object_response(SUBMISSION.encode(), "k")
+
+    monkeypatch.setattr(shared_sec, "_default_transport", transport)
+    held = []
+    monkeypatch.setattr(sec, "_hold_submission", lambda filing, text: held.append(text))
+    archive_backfill.hold_submission(_BareFiling(), archive_backfill.Pacer(100, sleep=lambda *_: None), cik=CIK)
+    assert json.loads(sent[0].body)["cik"] == str(CIK) and f"cik={CIK}" in sent[1].url and held == [SUBMISSION]
+
+
+def test_hold_submission_without_any_cik_is_a_clear_error_and_asks_no_one(monkeypatch):
+    _production_env(monkeypatch)
+    monkeypatch.setattr(shared_sec, "_default_transport", lambda req: pytest.fail("No request without a filer"))
+    with pytest.raises(SharedSecError, match="CIK"):
+        archive_backfill.hold_submission(_BareFiling(), archive_backfill.Pacer(100, sleep=lambda *_: None))
+
+
+def test_a_shared_answer_that_does_not_name_the_accession_is_rejected_and_nothing_is_held(monkeypatch):
+    _production_env(monkeypatch)
+    page = b"<html>Request Rate Threshold Exceeded</html>"
+    monkeypatch.setattr(
+        shared_sec, "_default_transport",
+        lambda req: _acquire_ok(page, "k") if req.method == "POST" else _object_response(page, "k"),
+    )
+    held = []
+    monkeypatch.setattr(sec, "_hold_submission", lambda filing, text: held.append(text))
+    filing = _filing()
+    _forbid_direct_sec(monkeypatch, filing)
+    with pytest.raises(archive_backfill.SECHTMLResponseError):
+        archive_backfill.hold_submission(filing, archive_backfill.Pacer(100, sleep=lambda *_: None))
+    assert held == [] and filing._sgml is None
+
+
+# 11. Older submissions pages wholly before the covered years are never asked for (TSMC 2026-12-10), and an
+# integrity refusal names the Worker's reason and object.
+def test_an_older_page_before_the_covered_years_is_not_requested(monkeypatch):
+    _enable_shared_env(monkeypatch)
+    listing, _ = _split_listing()
+    listing["filings"]["files"] = [{"name": PAGE, "filingCount": 3, "filingFrom": "1998-02-11", "filingTo": "2013-12-31"}]
+    listing_bytes = json.dumps(listing).encode()
+    kinds: list[str] = []
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        if req.method == "POST":
+            kind = json.loads(req.body.decode())["resource"]["kind"]
+            kinds.append(kind)
+            assert kind == "submissions", "an older page before the covered years was requested"
+            return _acquire_ok(listing_bytes, LIST_KEY)
+        return _object_response(listing_bytes, LIST_KEY)
+
+    client = shared_sec.shared_sec_client_from_env(transport=transport, sleep=lambda _: None)
+    data = client.fetch_submissions_json(CIK, older_pages_from=sec.METRICS_OLDER_PAGES_FROM)
+    assert kinds == ["submissions"] and data["filings"]["files"] == []
+
+
+def test_without_a_floor_every_older_page_is_still_read(monkeypatch):
+    """Statements read from 2009: callers that give no floor keep every page, however old."""
+    _enable_shared_env(monkeypatch)
+    listing, page = _split_listing()
+    listing["filings"]["files"][0]["filingTo"] = "2010-06-30"
+    listing_bytes, page_bytes = json.dumps(listing).encode(), json.dumps(page).encode()
+    kinds: list[str] = []
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        if req.method == "POST":
+            kind = json.loads(req.body.decode())["resource"]["kind"]
+            kinds.append(kind)
+            return _acquire_ok(page_bytes if kind == "submissions_page" else listing_bytes,
+                               PAGE_KEY if kind == "submissions_page" else LIST_KEY)
+        if "kind=submissions_page" in req.url:
+            return _object_response(page_bytes, PAGE_KEY)
+        return _object_response(listing_bytes, LIST_KEY)
+
+    client = shared_sec.shared_sec_client_from_env(transport=transport, sleep=lambda _: None)
+    data = client.fetch_submissions_json(CIK)
+    assert kinds == ["submissions", "submissions_page"]
+    assert len(data["filings"]["recent"]["accessionNumber"]) == len(LISTING["filings"]["recent"]["accessionNumber"])
+
+
+def test_an_integrity_refusal_names_the_reason_and_object(monkeypatch):
+    _enable_shared_env(monkeypatch)
+    listing, _ = _split_listing()
+    listing_bytes = json.dumps(listing).encode()
+
+    def transport(req: SharedSecRequest) -> SharedSecResponse:
+        if req.method == "POST" and json.loads(req.body.decode())["resource"]["kind"] == "submissions_page":
+            return _json_response(409, {"error": "invalid_cached_artifact", "reason": "missing_or_malformed_hash_metadata",
+                                        "r2_key": PAGE_KEY})
+        if req.method == "POST":
+            return _acquire_ok(listing_bytes, LIST_KEY)
+        return _object_response(listing_bytes, LIST_KEY)
+
+    client = shared_sec.shared_sec_client_from_env(transport=transport, sleep=lambda _: None)
+    with pytest.raises(shared_sec.SharedSecIntegrityError, match="missing_or_malformed_hash_metadata") as raised:
+        client.fetch_submissions_json(CIK)
+    assert PAGE_KEY in str(raised.value)

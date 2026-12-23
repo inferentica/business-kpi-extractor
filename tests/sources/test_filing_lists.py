@@ -110,7 +110,7 @@ def test_a_list_older_than_ninety_minutes_gives_way_to_sec(monkeypatch):
     archive = _archive(monkeypatch, {LIST_KEY: _gz(listing), PAGE_KEY: _gz(page)},
                        {LIST_KEY: NOW - timedelta(hours=3), PAGE_KEY: NOW - timedelta(days=3)}, logged)
     monkeypatch.setattr("kpi_extractor.sources.archive.datetime", _Clock)
-    monkeypatch.setattr(sec, "company_profile", lambda symbol: ("from SEC", None))
+    monkeypatch.setattr(sec, "company_profile", lambda symbol, **_: ("from SEC", None))
     assert sec.SEC.open_company("AAPL", archive).profile == "from SEC"
     assert logged == ["AAPL: archived filing list is 3.0 h old; listing filings from SEC"]
 
@@ -119,7 +119,7 @@ def test_a_filing_archived_since_the_list_was_fetched_sends_the_company_to_sec(m
     # The filing feed's worker archived a new filing's submission after the hourly list fetch: the list cannot name it.
     logged: list[str] = []
     archive = _fresh(monkeypatch, logged, **{f"filings/{CIK}/raw/0000320193-26-000031.txt.gz": b"x"})
-    monkeypatch.setattr(sec, "company_profile", lambda symbol: ("from SEC", None))
+    monkeypatch.setattr(sec, "company_profile", lambda symbol, **_: ("from SEC", None))
     assert sec.SEC.open_company("AAPL", archive).profile == "from SEC"
     assert logged == ["AAPL: archived filing list lacks 0000320193-26-000031, filed since; listing filings from SEC"]
 
@@ -132,7 +132,7 @@ def test_a_filing_the_list_names_keeps_it_in_use(monkeypatch):
 
 def test_a_missing_older_page_or_write_time_sends_the_company_to_sec(monkeypatch):
     listing, _page = _split()
-    monkeypatch.setattr(sec, "company_profile", lambda symbol: ("from SEC", None))
+    monkeypatch.setattr(sec, "company_profile", lambda symbol, **_: ("from SEC", None))
     monkeypatch.setattr("kpi_extractor.sources.archive.datetime", _Clock)
     no_page = _archive(monkeypatch, {LIST_KEY: _gz(listing)}, {LIST_KEY: NOW - timedelta(minutes=5)})
     assert sec.SEC.open_company("AAPL", no_page).profile == "from SEC"
@@ -143,7 +143,7 @@ def test_a_missing_older_page_or_write_time_sends_the_company_to_sec(monkeypatch
 
 
 def test_without_an_archive_the_company_comes_from_sec(monkeypatch):
-    monkeypatch.setattr(sec, "company_profile", lambda symbol: ("from SEC", None))
+    monkeypatch.setattr(sec, "company_profile", lambda symbol, **_: ("from SEC", None))
     assert sec.SEC.open_company("AAPL").profile == "from SEC"
 
 
@@ -151,5 +151,5 @@ def test_without_an_archive_the_company_comes_from_sec(monkeypatch):
 def test_an_unreadable_list_sends_the_company_to_sec(monkeypatch, unreadable):
     archive = _archive(monkeypatch, {LIST_KEY: unreadable}, {LIST_KEY: NOW})
     monkeypatch.setattr("kpi_extractor.sources.archive.datetime", _Clock)
-    monkeypatch.setattr(sec, "company_profile", lambda symbol: ("from SEC", None))
+    monkeypatch.setattr(sec, "company_profile", lambda symbol, **_: ("from SEC", None))
     assert sec.SEC.open_company("AAPL", archive).profile == "from SEC"
