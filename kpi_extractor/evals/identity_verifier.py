@@ -62,12 +62,17 @@ class ModelVerifier:
     """The bounded independent verifier (validation layer B) through the same isolated adapter and budget: one call per
     requirement the deterministic recognizer left open, on authenticated passages bound to the subject only."""
 
-    def __init__(self, client: Client, case_id: str):
-        self.client, self.case_id, self.records = client, case_id, []
+    def __init__(self, client: Client, case_id: str, anonymizer=None):
+        self.client, self.case_id, self.anonymizer, self.records = client, case_id, anonymizer, []
 
     def verify(self, request: VerifierRequest) -> VerifierAnswer:
-        content, record = self.client.ask(f"{self.case_id}:verify:{request.requirement}", VERIFIER_SYSTEM,
-                                          verifier_prompt(request), self.client.limits.verifier_output_tokens)
+        req = self.anonymizer.anonymize_verifier_request(request) if self.anonymizer is not None else request
+        prompt = verifier_prompt(req)
+        if self.anonymizer is not None:
+            from .anonymize import assert_no_filename_leaks
+            assert_no_filename_leaks(prompt, self.anonymizer.real_documents)
+        content, record = self.client.ask(f"{self.case_id}:verify:{req.requirement}", VERIFIER_SYSTEM,
+                                          prompt, self.client.limits.verifier_output_tokens)
         self.records.append(record)
         try:
             data = json.loads(_strip_fences(content or ""))
