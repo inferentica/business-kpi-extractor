@@ -134,3 +134,43 @@ def test_an_onboarding_backfill_waits_for_off_peak_and_a_scheduled_run_does_not(
     # Wave 2 (8 companies, 40 quarters, trigger "backfill") ran in DeepSeek's peak hours for 32.66 yuan.
     assert cli.waits_for_offpeak("manual") and cli.waits_for_offpeak("backfill")
     assert not cli.waits_for_offpeak("scheduled") and not cli.waits_for_offpeak("watchlist_add")
+
+
+class States:
+    """The control plane's company states: reading one locks it, `release` gives the lock back."""
+
+    def __init__(self, models, locked=(), broken=()):
+        self.models, self.elsewhere, self.broken, self.held, self.read = models, set(locked), set(broken), set(), []
+
+    def call(self, operation, symbol):
+        if operation == "release":
+            self.held.discard(symbol)
+            return {"released": symbol}
+        self.read.append(symbol)
+        if symbol in self.broken:
+            raise cli.ControlError("timed out")
+        if symbol in self.elsewhere:
+            return {"locked": True}
+        self.held.add(symbol)
+        return {"spec": {"model": self.models[symbol]} if self.models[symbol] else None}
+
+
+def _may_use_ai(symbols, **kwargs):
+    plane = States(**kwargs)
+    return cli.may_use_ai(plane, symbols, log=lambda *_: None), plane
+
+
+def test_a_run_of_owner_built_companies_has_no_ai_price_to_wait_for_and_keeps_no_lock():
+    answer, plane = _may_use_ai(["A", "PAYX"], models={"A": "owner", "PAYX": "owner"})
+    assert answer is False and plane.read == ["A", "PAYX"] and not plane.held
+
+
+@pytest.mark.parametrize("models, extra", [({"A": "owner", "ARM": "deepseek"}, {}), ({"A": "owner", "NEW": None}, {}),
+                                           ({"A": "owner"}, {"locked": ["A"]}), ({"A": "owner"}, {"broken": ["A"]})])
+def test_one_company_that_may_use_ai_or_is_not_known_makes_the_run_wait(models, extra):
+    answer, plane = _may_use_ai(list(models), models=models, **extra)
+    assert answer is True and not plane.held
+
+
+def test_a_run_with_no_companies_named_waits():
+    assert _may_use_ai([], models={})[0] is True
