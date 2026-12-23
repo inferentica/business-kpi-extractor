@@ -153,10 +153,29 @@ class LocalStateProvider:
         return finalize(self.raw(symbol), self.cutoff, self.allow_inexact)
 
 
+V1LocalStateProvider = LocalStateProvider
+
+
 def provider_from_env(plane) -> object:
-    """`KPI_EVAL_STATE=local` (with `KPI_EVAL_CUTOFF=YYYY-MM-DD`, optional `KPI_EVAL_STATE_DB`, `KPI_EVAL_ALLOW_INEXACT=1`)
-    or the control plane."""
-    if os.environ.get("KPI_EVAL_STATE") == "local":
+    """`KPI_EVAL_STATE=local|v2_local` (with `KPI_EVAL_CUTOFF=YYYY-MM-DD`, optional `KPI_EVAL_STATE_DB`,
+    `KPI_EVAL_ALLOW_INEXACT=1`, `KPI_EVAL_FEED_SEQ`, `KPI_EVAL_STRICT_EXACT=1`) or the control plane."""
+    kind = os.environ.get("KPI_EVAL_STATE")
+    if kind == "v2_local":
+        cutoff = os.environ.get("KPI_EVAL_CUTOFF")
+        if not cutoff:
+            raise ValueError("a local V2 warm state needs KPI_EVAL_CUTOFF (no state without a historical cutoff)")
+        from .v2_state_provider import V2LocalStateProvider
+
+        raw_seq = os.environ.get("KPI_EVAL_FEED_SEQ", "").strip()
+        feed_seq = int(raw_seq) if raw_seq else None
+        return V2LocalStateProvider(
+            cutoff,
+            system_as_of_feed_seq=feed_seq,
+            system_as_of_at=os.environ.get("KPI_EVAL_SYSTEM_AT") or None,
+            database=os.environ.get("KPI_EVAL_STATE_DB", "quotiva_template"),
+            strict_exact=os.environ.get("KPI_EVAL_STRICT_EXACT") == "1",
+        )
+    if kind == "local":
         cutoff = os.environ.get("KPI_EVAL_CUTOFF")
         if not cutoff:
             raise ValueError("a local warm state needs KPI_EVAL_CUTOFF (no state without a historical cutoff)")
