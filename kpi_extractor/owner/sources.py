@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from itertools import product
 from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
@@ -54,6 +55,10 @@ class XbrlSource(_Strict):
     # The fact's dimensions, exactly (axis local name -> member local name), once wrapper members are dropped; {} is the
     # concept with no dimension (the consolidated total).
     members: dict[str, str] = Field(default_factory=dict)
+    # Other names the filer tags the same line's member with, by the name in `members`: Agilent's 10-Ks tag the end market
+    # its 10-Qs call ChemicalandEnergyMarketMember as ChemicalAndAdvancedMaterialsMarketMember, under one printed label.
+    # Owner evidence (the printed label and heading), never a guess from equal figures. Left out of the JSON when empty.
+    aliases: dict[str, list[str]] = Field(default_factory=dict, exclude_if=lambda value: not value)
     # Wrapper members the filer may or may not add around the same figure ("OperatingSegmentsMember" on Dell's segment
     # facts, the ConsolidationItemsAxis's segment members): dropped before the member set is compared.
     ignore: list[str] = Field(default_factory=list)
@@ -70,6 +75,21 @@ class XbrlSource(_Strict):
         if value <= 0:
             raise ValueError("scale must be positive")
         return value
+
+    @model_validator(mode="after")
+    def _aliases_of_members(self) -> "XbrlSource":
+        names = set(self.members.values())
+        if unknown := set(self.aliases) - names:
+            raise ValueError(f"aliases name members the source does not map: {sorted(unknown)}")
+        others = [other for listed in self.aliases.values() for other in listed]
+        if len(set(others)) != len(others) or names & set(others):
+            raise ValueError("an alias is another name of one member only")
+        return self
+
+    def member_sets(self) -> set[frozenset]:
+        """Every member set that is this line: its members, each under any of its names."""
+        names = [[(axis, name) for name in (member, *self.aliases.get(member, []))] for axis, member in self.members.items()]
+        return {frozenset(chosen) for chosen in product(*names)}
 
 
 class TableSource(_Strict):
