@@ -113,13 +113,13 @@ def _fmt_value(value: float) -> str:
 
 
 def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str) -> Found:
-    concepts, ignore = set(source.concepts), set(source.ignore)
+    concepts, ignore, lines = set(source.concepts), set(source.ignore), source.member_sets()
     matched = [fact for fact in facts if fact.concept in concepts and _covers(fact, end, duration, source.instant)
-               and _members(fact, ignore) == source.members]
+               and frozenset(_members(fact, ignore).items()) in lines]
     # A fact that carries exactly the line's members beats one that carries them plus an ignored wrapper where the two
     # differ: Howmet's Fastening Systems third-party sales are the bare-member fact (1,745), not OperatingSegmentsMember's
     # (1,746, before the segment's intersegment eliminations).
-    if len({fact.value for fact in matched}) > 1 and (bare := [f for f in matched if dict(f.dims) == source.members]):
+    if len({fact.value for fact in matched}) > 1 and (bare := [f for f in matched if frozenset(f.dims) in lines]):
         matched = bare
     # A fraction-tagged percent is scaled before it is rounded: 0.619 x 100 is 61.9, where 0.619 rounded is 0.62.
     # Sub-dollar unit metrics and cents-scaled facts keep up to 4 decimals (6 below $0.01).
@@ -135,7 +135,8 @@ def resolve_xbrl(facts: list[Fact], source: XbrlSource, end: date, duration: str
                                   f"{_member_text(source.members)}: {', '.join(_fmt_value(v) for v in values[:4])}", locator=locator,
                      candidates=ordered)
     fact = next(fact for fact in matched if _round_value(fact.value * source.scale, source.scale) == values[0])
-    return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "precision": fact.precision,
+    return Found(ONE, source.sign * values[0], locator={**locator, "concept": fact.concept, "members": _members(fact, ignore),
+                                                         "precision": fact.precision,
                                                          "start": fact.start.isoformat() if fact.start else None}, fact=fact)
 
 
@@ -152,6 +153,8 @@ def new_members(facts: list[Fact], sources: list[XbrlSource], known: list[str], 
     ignore = {member for source in sources for member in source.ignore} | set(known)
     shapes = {frozenset(source.members) for source in sources if source.members}
     mapped = {frozenset(source.members.items()) for source in sources}
+    known_as = {(axis, other): member for source in sources for axis, member in source.members.items()
+                for other in source.aliases.get(member, [])}
     # What every line shares (Dell's ISG lines all carry the ISG member): another table's lines (CSG's) are not new here.
     fixed = frozenset.intersection(*[frozenset(source.members.items()) for source in sources])
     found = set()
@@ -159,7 +162,8 @@ def new_members(facts: list[Fact], sources: list[XbrlSource], known: list[str], 
         if fact.concept not in concepts or not _covers(fact, end, duration, sources[0].instant):
             continue
         members = _members(fact, ignore)
-        if frozenset(members) in shapes and frozenset(members.items()) not in mapped and fixed <= frozenset(members.items()) \
+        items = frozenset((axis, known_as.get((axis, member), member)) for axis, member in members.items())
+        if frozenset(members) in shapes and items not in mapped and fixed <= items \
                 and not any(member in ignore for member in members.values()):
             found.add(" + ".join(sorted(members.values())))
     return sorted(found)
@@ -303,7 +307,8 @@ def _dated_header_row(row: list[str]) -> bool:
 def _years_row(row: list[str]) -> bool:
     """A header row with a label of its own: "(in millions, except production and delivery volumes) | 2025 | 2026 | $
     Change" (Rivian's MD&A), its only figures the columns' years."""
-    cells = [_text(cell) for cell in row[1:] if _text(cell)]
+    # A word's footnote mark is no figure: "2026 | 2025 | Change(1)" (Paychex's funds held for clients).
+    cells = [_FOOTNOTE.sub("", cell) if cell[0].isalpha() else cell for cell in map(_text, row[1:]) if cell]
     return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
         and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
 
