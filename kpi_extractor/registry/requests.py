@@ -13,27 +13,29 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
+from ._primitives import (
+    EVIDENCE_PRECISIONS,
+    FDT_V1_FAMILIES,
+    REVERSAL_KINDS,
+    _NAMESPACE,
+    _OPEN_SLUG,
+    _UUID,
+    _check_paired_precision,
+    is_valid_open_slug,
+    stable_uuid,
+)
+
 RESOLVER_VERSION = "p3-1"
 DECIDER = f"resolver:{RESOLVER_VERSION}"
-_NAMESPACE = uuid.UUID("6f0e3a52-4b49-4c5f-9a3e-7d2f1a0c3b11")
-_OPEN_SLUG = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
 _TAXONOMY_VERSION = re.compile(r"^fdt\.v[0-9]+\.[0-9]+\.[0-9]+([+-][a-z0-9._-]+)?$")
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
-_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 TAXONOMY_VERSION_STATES = frozenset({"active", "deprecated", "superseded"})
 CLASSIFICATION_STATUSES = frozenset({"classified", "unclassified", "unresolved", "ambiguous", "out_of_scope"})
 CLASSIFICATION_CONFIDENCES = frozenset({"verified_l1", "evidence_supported_l2", "provisional", "unverified"})
-REVERSAL_KINDS = frozenset({"quotiva_correction", "interval_split", "issuer_retraction"})
 EVIDENCE_TIERS = frozenset({
     "L1_filing_prose_or_table", "L2_table_or_xbrl_locator", "L3_accession_and_locator",
     "L4_derived", "L5_metadata", "L6_label_provisional",
-})
-EVIDENCE_PRECISIONS = frozenset({"date", "minute", "second", "unknown"})
-FDT_V1_FAMILIES = frozenset({
-    "revenue", "profitability", "cost_expense", "financial_position",
-    "client_assets_and_flows", "cash_flow_and_capital", "business_volume",
-    "operating_scale_and_activity", "market_benchmark",
 })
 QUOTE_KINDS = frozenset({"text", "table", "page", "xbrl"})
 QUOTE_PURPOSES = frozenset({
@@ -41,15 +43,6 @@ QUOTE_PURPOSES = frozenset({
     "basis", "entity", "conflict", "definition", "classification", "hierarchy",
     "unit", "entity_kind",
 })
-
-
-def is_valid_open_slug(value: str | None) -> bool:
-    return isinstance(value, str) and bool(_OPEN_SLUG.fullmatch(value))
-
-
-def stable_uuid(*parts: str) -> str:
-    """A deterministic UUID for a record, so a retried operation sends the same request (I-1)."""
-    return str(uuid.uuid5(_NAMESPACE, "|".join(parts)))
 
 
 def text_block_sha256(text: str) -> str:
@@ -191,15 +184,6 @@ def with_quotes(request: dict, quotes: list[Quote], documents: list[dict] = ()) 
 
 
 # --- FDT-S2 builders (taxonomy versions, classification assertions, entity annotations) -------------------------------
-
-def _check_paired_precision(known_from: str | None, precision: str | None, zone: str | None, label: str) -> None:
-    if precision is not None and precision not in EVIDENCE_PRECISIONS:
-        raise ValueError(f"{label} precision must be one of {sorted(EVIDENCE_PRECISIONS)}, got {precision!r}")
-    is_unknown = (precision or "unknown") == "unknown"
-    if is_unknown != (known_from is None):
-        raise ValueError(f"{label}: precision='unknown' (or None) requires known_from=None, and vice versa")
-    if precision == "date" and not (zone and zone.strip()):
-        raise ValueError(f"{label}: precision='date' requires non-empty timezone")
 
 
 def taxonomy_version(version: str, manifest_json: dict, approved_by: str,
@@ -432,3 +416,26 @@ def validate_s2_section_item(kind: str, item: dict) -> dict:
             annotation_id=item.get("annotation_id"), is_entity_key=is_key,
         )
     raise ValueError(f"unknown S2 section kind {kind!r}")
+
+
+# --- FDT-S3 builders (re-exported cleanly to stay well under the 600-line module limit) -------------------------------
+
+from .fdt_s3_requests import (  # noqa: E402, F401
+    ADDITIVITIES,
+    COMPLETENESS_SCOPES,
+    CONSTRAINT_REFINEMENT_KINDS,
+    EDGE_ORIGINS,
+    FRAMEWORK_RELATIONSHIP_TYPES,
+    GROUP_FAMILY_CONSTRAINTS,
+    PARENT_KINDS,
+    S2_S3_KEYS,
+    S2_S3_SECTION_SPECS,
+    analytical_group_constraint,
+    assemble_extra_sections,
+    entity_hierarchy_edge,
+    framework_parent,
+    section_signature_parts,
+    validate_dimension_members,
+    validate_s2_s3_item,
+    validate_s3_section_item,
+)
