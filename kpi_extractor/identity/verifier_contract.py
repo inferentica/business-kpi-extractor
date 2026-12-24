@@ -243,6 +243,8 @@ def cardinality_and_subject_problems(proposal: Proposal, question: Question,
 
     if subject_kind == "entity" and proposal.type == "BASIS_CHANGE":
         problems.append("C: BASIS_CHANGE applies to a metric, not an entity")
+    if subject_kind == "metric" and proposal.type == "RECLASSIFIED" and old_cores and old_cores == new_cores:
+        problems.append("C: RECLASSIFIED on a metric series with unchanged line name is a scope change (REDEFINED), not RECLASSIFIED")
     if proposal.type == "RENAMED":
         if not old_cores or not new_cores or old_cores == new_cores:
             problems.append("C: RENAMED requires distinct old and new line names")

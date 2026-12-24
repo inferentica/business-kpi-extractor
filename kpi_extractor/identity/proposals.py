@@ -202,9 +202,49 @@ def _locate(quote: ProposedQuote, source: SourceText) -> Passage | None:
     return Passage(source.key, "text", places[0], quote.text, True) if len(places) == 1 else None
 
 
-# The measure a passage is about, when it names one: a quotation about operating income is no evidence for a revenue
-# series. Families only (`contracts.MEASURES`, OD-6). `other_kpi` has an empty pattern so it never matches arbitrarily.
-_MEASURE = {name: re.compile(pattern, re.I) for name, pattern in MEASURES.items() if pattern}
+# The measure a passage is about, when it names a specific financial metric (a quotation about operating income is no
+# evidence for a revenue series). Everyday business-description nouns ("customers", "loans", "deposits", "equity") in a
+# segment description do NOT make it about a different metric; only concrete metric/statement terms count here.
+_METRIC_CONFLICT_PATTERNS: dict[str, re.Pattern[str]] = {
+    "revenue": re.compile(r"\b(?:revenues?|net sales|sales|turnover)\b", re.I),
+    "operating_income": re.compile(r"\b(?:operating (?:income|profit|loss)|segment (?:profit|income|operating income)|"
+                                   r"(?:adjusted )?EBITD?A|profit or loss)\b", re.I),
+    "assets": re.compile(r"\b(?:total assets|segment assets|identifiable assets|goodwill|intangibles?)\b", re.I),
+    "users": re.compile(r"\b(?:(?:active |paying |monthly |daily )?users|(?:paid )?subscribers|DAUs?|MAUs?|customer count)\b", re.I),
+    "cash_flow": re.compile(r"\b(?:free cash flows?|operating cash flows?|cash flows? (?:from|used in) operating|"
+                            r"cash provided by operating|FCF)\b", re.I),
+    "margin": re.compile(r"\b(?:gross margins?|operating margins?|EBITD?A margins?|net margins?|profit margins?)\b", re.I),
+    "units": re.compile(r"\b(?:units? sold|units? delivered|deliveries|shipments?|vehicles? delivered|bookings?)\b", re.I),
+    "profitability": re.compile(r"\b(?:operating (?:income|profit|loss)|segment (?:profit|income|operating income)|"
+                                r"(?:adjusted )?EBITD?A|net income|gross profit|profit or loss)\b", re.I),
+    "cost_expense": re.compile(r"\b(?:cost of (?:revenue|sales|goods sold)|operating expenses?|selling,? general|"
+                               r"research and development|R&D|SG&A|capex|capital expenditures?|interest expense|depreciation|"
+                               r"stock-based compensation|share-based compensation)\b", re.I),
+    "financial_position": re.compile(r"\b(?:total assets|segment assets|total liabilities|stockholders'? equity|shareholders'? equity|"
+                                     r"goodwill|intangibles?|remaining performance obligation|RPO|backlog|deferred revenue|total debt)\b", re.I),
+    "client_assets_and_flows": re.compile(r"\b(?:assets under management|AUM|client assets|assets under custody|AUC|"
+                                          r"assets under administration|AUA|net new assets|net inflows?|net outflows?|advisory assets)\b", re.I),
+    "cash_flow_and_capital": re.compile(r"\b(?:free cash flows?|operating cash flows?|cash flows? (?:from|used in) operating|"
+                                        r"cash provided by operating|FCF|dividends?|repurchases?|buybacks?)\b", re.I),
+    "business_volume": re.compile(r"\b(?:gross bookings?|payments? volume|processed transactions?|TPV|GMV|"
+                                  r"deliveries|shipments?|vehicles? delivered|unit sales|units? sold)\b", re.I),
+    "operating_scale_and_activity": re.compile(r"\b(?:(?:active |paying )?users|(?:paid )?subscribers|DAUs?|MAUs?|memberships?|occupancy)\b", re.I),
+    "market_benchmark": re.compile(r"\b(?:market share|LIBOR|SOFR|fed funds|spot price)\b", re.I),
+}
+# Equivalent legacy <-> FDT-S2 families that must never trigger a false cross-measure conflict with each other.
+_COMPATIBLE_MEASURE_FAMILIES: dict[str, frozenset[str]] = {
+    "operating_income": frozenset({"operating_income", "profitability"}),
+    "profitability": frozenset({"operating_income", "profitability"}),
+    "assets": frozenset({"assets", "financial_position", "client_assets_and_flows"}),
+    "financial_position": frozenset({"assets", "financial_position"}),
+    "client_assets_and_flows": frozenset({"assets", "client_assets_and_flows"}),
+    "cash_flow": frozenset({"cash_flow", "cash_flow_and_capital"}),
+    "cash_flow_and_capital": frozenset({"cash_flow", "cash_flow_and_capital"}),
+    "users": frozenset({"users", "operating_scale_and_activity"}),
+    "operating_scale_and_activity": frozenset({"users", "operating_scale_and_activity"}),
+    "units": frozenset({"units", "business_volume"}),
+    "business_volume": frozenset({"units", "business_volume"}),
+}
 
 
 def _wrong_measure(text: str, measure: str | None) -> str | None:
@@ -213,10 +253,11 @@ def _wrong_measure(text: str, measure: str | None) -> str | None:
     family = measure_family(measure)
     if not family or family not in MEASURES:
         return None
-    named = [name for name, pattern in _MEASURE.items() if pattern.search(text)]
-    if family == "other_kpi":
+    named = [name for name, pattern in _METRIC_CONFLICT_PATTERNS.items() if pattern.search(text)]
+    if family in ("other_kpi", "unclassified"):
         return named[0] if named else None
-    return None if not named or family in named else named[0]
+    allowed = _COMPATIBLE_MEASURE_FAMILIES.get(family, frozenset({family}))
+    return None if not named or any(n in allowed for n in named) else named[0]
 
 
 def _wrong_period(text: str, period: dict | None) -> list[int]:

@@ -34,7 +34,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from .continuity import (changed_conflicts as _changed_conflicts, subject_kind_of as _subject_kind_of,
+from .continuity import (anaphoric_continuity_bound as _anaphoric_bound, changed_conflicts as _changed_conflicts,
+                         past_old_definition_bound as _past_old_def_bound, subject_kind_of as _subject_kind_of,
                          unchanged_applies_to_measure as _unchanged_applies_to_measure)
 from .contracts import (ELIGIBLE, INELIGIBLE, MEASURE_FAMILIES, SUBJECT_KINDS, UNKNOWN, TimestampValue,
                         disclosure_eligibility)
@@ -231,14 +232,15 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
     return out, refused
 
 
-def _bound(a: Authentic, requirement: Requirement, question: Question) -> bool:
-    """The passage is about the subject: it names the line the requirement concerns (either line for a change), or, for
-    a basis requirement, it is a statement about the whole breakdown."""
-    if requirement is OLD_DEFINITION:      # the old line in an old/both document, or an explicit delta stating its prior state
-        return a.names_old and (a.source.key in question.old_sources or bool(_DELTA.search(a.quote.text)))
+def _bound(a: Authentic, requirement: Requirement, question: Question, usable: list[Authentic] | None = None,
+           proposal_type: str | None = None) -> bool:
+    """The passage is about the subject: it names the line the requirement concerns, or a breakdown-wide basis note."""
+    if requirement is OLD_DEFINITION:
+        return a.names_old and (a.source.key in question.old_sources or bool(_DELTA.search(a.quote.text))
+                                or _past_old_def_bound(a, question, proposal_type))
     if requirement is NEW_DEFINITION:
         return a.names_new and a.source.key in question.new_sources
-    if a.names_old or a.names_new:
+    if a.names_old or a.names_new or (requirement.name == "unchanged" and usable and _anaphoric_bound(a, usable, question)):
         return True
     return requirement.breakdown_wide and bool(_GROUP.search(a.quote.text))
 
@@ -412,10 +414,11 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
             key=lambda a: a.quote.purpose not in requirement.purposes,
         )
         how = next((("deterministic", a) for a in offered
-                    if _bound(a, requirement, question) and _deterministic(requirement, a, question, proposal, usable)), None)
+                    if _bound(a, requirement, question, usable, proposal.type)
+                    and _deterministic(requirement, a, question, proposal, usable)), None)
         tier = requirement_authority(requirement.name)
         if how is None and verifier is not None and requirement.verifiable and tier == BOUNDED_VERIFIER:
-            bound = [a for a in offered if _bound(a, requirement, question)]
+            bound = [a for a in offered if _bound(a, requirement, question, usable, proposal.type)]
             if bound:
                 candidates = {f"p{a.index}": a for a in bound}
                 request = _build_verifier_request(requirement, question, candidates, usable)
@@ -427,7 +430,7 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                     status, why = "refused", f"verifier error: {exc}"
                 else:
                     status, why = validate_verifier_answer(
-                        answer, request, candidates, lambda cand: _bound(cand, requirement, question), strict=strict
+                        answer, request, candidates, lambda cand: _bound(cand, requirement, question, usable, proposal.type), strict=strict
                     )
                 report.verifier_answers.append({
                     "requirement": requirement.name, "holds": str(getattr(answer, "holds", "invalid")),
@@ -444,7 +447,7 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
         if how is None:
             met_all = False
             labelled = [a for a in offered if a.quote.purpose in requirement.purposes]
-            unbound = [a for a in labelled if not _bound(a, requirement, question)]
+            unbound = [a for a in labelled if not _bound(a, requirement, question, usable, proposal.type)]
             report.requirements[requirement.name] = "missing" + (
                 " (no passage offered)" if not labelled else
                 " (offered passages are not about the line)" if len(unbound) == len(labelled) else "")
@@ -529,7 +532,9 @@ def _omitted_conflicts(proposal: Proposal, question: Question, quotes: list[tupl
         elif not continuity and UNCHANGED in statement.kinds and not statement.changes and statement.old:
             against.append(f"the issuer states the line unchanged: {statement.passage.text[:200]}")
     if continuity:
-        if (grp := _group_statement(question, cutoff=cutoff, strict=strict, purpose="conflict")) is not None and grp[1].passage.source in allowed:
+        explicit_same = proposal.type == "SAME" and any(p in ("relationship", "continuity") and UNCHANGED in kinds_of(q.text) for p, q in quotes)
+        grp = _group_statement(question, cutoff=cutoff, strict=strict, purpose="conflict")
+        if grp is not None and grp[1].passage.source in allowed and not (explicit_same and grp[0] in ("REDEFINED", "RECLASSIFIED")):
             if not any(grp[1].passage.text in c or c in grp[1].passage.text for c in cited):
                 against.append(f"the issuer states a breakdown-wide {grp[0]}: {grp[1].passage.text[:200]}")
         for cue in _changed_conflicts(question, subject_kind, cutoff=cutoff, strict=strict):
