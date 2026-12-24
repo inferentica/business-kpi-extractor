@@ -20,32 +20,28 @@ def _caption(row: list[str]) -> str:
 
 
 def compared_columns(table: Table, row: int, end: date, duration: str, source, dates_of, duration_of) -> list[int] | None:
-    """The columns a percent source's `column_header` names for the period, in the block whose caption stands over `row`; None when the table has no
-    such block: its columns are then read as any table's. The first block's caption may stand before the table, where it is
-    the last comparison named; with no caption in the table at all, it counts only for a table whose own header has no
-    date. A block of another period, or a header two columns share, gives none either."""
-    header = source.column_header if source.unit == "percent" and not source.instant else None
-    captions = [(index, text) for index, cells in enumerate(table.rows) if (text := _caption(cells))]
-    if not header:
+    """The columns a percent source's `column_header` names for the period, in the block whose caption stands over `row`;
+    none ([]) when that caption names another period. The first block's caption may stand before the table, where it is
+    the last comparison named, over rows with no date of their own. None when no caption stands over the row, or its block
+    has no one column of that header: the columns are then read as any table's."""
+    if source.unit != "percent" or source.instant or not source.column_header:
         return None
-    if not captions and (any(dates_of(" ".join(cells)) for cells in table.rows[:row])
-                         or not _COMPARED.search(clean(table.context[-120:]))):
-        return None
-    above = [(index, text) for index, text in captions if index < row]
-    start, text = above[-1] if above else (-1, clean(table.context[-400:]))
+    start, text = next(((index, text) for index in range(row - 1, -1, -1) if (text := _caption(table.rows[index]))), (-1, ""))
+    if not text:
+        if any(dates_of(" ".join(cells)) for cells in table.rows[:row]):
+            return None
+        text = clean(table.context[-400:])
+        if not _COMPARED.search(text[-120:]):
+            return None
     halves = _COMPARED.split(text)
-    if len(halves) < 2:
-        return None
+    opened = list(_ENDED.finditer(halves[-2]))
     # The current period is what stands right before the last "compared with", from its own "Quarter Ended" on.
-    current = halves[-2]
-    opened = [match.start() for match in _ENDED.finditer(current)]
-    if not opened:
+    current = halves[-2][max(0, opened[-1].start() - 20):] if opened else ""
+    if not dates_of(current) or duration_of(current) is None:
         return None
-    current = current[max(0, opened[-1] - 20):]
     if duration_of(current) != duration or not any(abs((day - end).days) <= 6 for day in dates_of(current)):
-        return None
-    pattern = re.compile(header, re.I)
-    named = {col for cells in table.rows[start + 1:row] if not clean(cells[0] if cells else "")
-             for col, cell in enumerate(cells) if col and clean(cell) and len({clean(c) for c in cells if clean(c)}) > 1
-             and pattern.search(clean(cell))}
+        return []
+    pattern = re.compile(source.column_header, re.I)
+    named = {col for cells in table.rows[start + 1:row] if len({clean(cell) for cell in cells if clean(cell)}) > 1
+             and not clean(cells[0]) for col, cell in enumerate(cells) if clean(cell) and pattern.search(clean(cell))}
     return sorted(named) if len(named) == 1 else None
