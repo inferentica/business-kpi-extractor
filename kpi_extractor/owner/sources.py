@@ -99,6 +99,10 @@ class TableSource(_Strict):
     # The row that opens the rows searched (its label), when the label alone repeats in the table: Dell's "Corporate and
     # other" is in both the revenue and the operating income reconciliation.
     section: str | None = None
+    # The caption row that opens the block searched, its label cell blank, where the table prints the same sections and
+    # rows twice: Arch Capital's lines of business under "Net Premiums Written by Line of Business", then under "Net
+    # Premiums Earned ..." (owner/table_blocks.py). Matched whole; `section` is then looked for inside the block.
+    block: str | None = Field(default=None, exclude_if=lambda value: value is None)
     # The row's label, matched whole (case-insensitive; footnote markers like "(a)" dropped): "Total ISG net revenue".
     row: str
     # The column: by its header's date and duration ("Three Months Ended / October 30, 2026") when None, or this index.

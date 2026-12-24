@@ -13,6 +13,7 @@ from ..xbrl.labels import _axis_name, local_name
 from .change_columns import undated_change_columns
 from .fiscal_headers import fiscal_label, header_label  # noqa: F401 - fiscal_label for owner/refresh.py
 from .sources import TableSource, XbrlSource
+from .table_blocks import block_rows
 
 ONE, NONE, MANY = "one", "none", "many"
 
@@ -514,16 +515,17 @@ def _heading_row(row: list[str]) -> bool:
 
 def _rows(table: Table, source: TableSource) -> list[int]:
     pattern = re.compile(source.row, re.I)
-    spans = [(0, len(table.rows))]
+    first, last = block_rows(table, source.block)
+    spans = [(first, last)]
     if source.section:
         section = re.compile(source.section, re.I)
-        openings = [index for index, row in enumerate(table.rows) if row and section.fullmatch(row_label(row[0]))]
+        openings = [index for index, row in enumerate(table.rows[:last]) if index >= first and row and section.fullmatch(row_label(row[0]))]
         # A label can open a section and also be a line of its own: HEICO's release table prints "Net sales" as the
         # statement's first line and again as the heading of its segment information ("Net sales:" over Flight Support
         # Group). The first heading row (a label with no figure) is the section's opening; the first match when none is.
         headings = [index for index in openings if _heading_row(table.rows[index])]
         spans = [_section_span(table, opening) for opening in (headings or openings)[:1]]
-    return [index for start, stop in spans for index in range(start, stop)
+    return [index for start, stop in spans for index in range(start, min(stop, last))
             if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
 
 
@@ -546,7 +548,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                   table_id: str | None = None, label: tuple[str, str] | None = None) -> Found:
     """The source's one figure for the period; `table_id` searches that table alone (a total's remainder rows)."""
     locator = {"anchor": source.anchor, "row_pattern": source.row,
-               **({"section": source.section} if source.section else {}),
+               **({"section": " > ".join(filter(None, [source.block, source.section]))} if source.block or source.section else {}),
                **({"column_header": source.column_header} if source.column_header else {})}
     if document is None:
         return Found(NONE, reason="the document could not be read", locator=locator, basis=True)

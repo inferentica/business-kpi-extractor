@@ -315,7 +315,7 @@ def _name_problem(line: dict, source, context: str = "", column: str = "", conce
     else:
         row = _row_text(source)
         column = " ".join(filter(None, [column, _unregex((source.column_header or "").replace("(?<!\\w)", "").replace("(?!\\w)", ""))]))
-        context = " ".join(filter(None, [context, (source.section or "").replace("\\", ""),
+        context = " ".join(filter(None, [context, (source.block or "").replace("\\", ""), (source.section or "").replace("\\", ""),
                                          (source.column_header or "").replace("\\", "").replace("(?<!w)", "").replace("(?!w)", ""),
                                          source.anchor.replace("\\", "")]))
     if affinity(_line_text(line), row, context, line.get("kpi_key") or ""):
