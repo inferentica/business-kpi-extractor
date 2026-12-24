@@ -11,6 +11,7 @@ from ..documents.document import Document, Table, clean, parse_number
 from ..domain.periods import inclusive_days
 from ..xbrl.labels import _axis_name, local_name
 from .change_columns import undated_change_columns
+from .compared_blocks import compared_columns
 from .fiscal_headers import fiscal_label, header_label  # noqa: F401 - fiscal_label for owner/refresh.py
 from .sources import TableSource, XbrlSource
 from .table_blocks import block_rows
@@ -265,15 +266,13 @@ def _duration(text: str) -> str | None:
     return None
 
 
-# A row label that only declares the table's scale: Levi's "($ millions)".
-# "($ millions)", "($ in millions)" (Live Nation's release), "(in $ millions)", "(US$ in thousands)".
+# A row label that only declares the table's scale: "($ millions)" (Levi's), "($ in millions)" (Live Nation),
+# "(in $ millions)", "(US$ in thousands)", "(Millions of Dollars)" (Con Edison).
 _CURRENCY = r"(?:[A-Z]{0,3}\$|€|£|¥)"
-# Con Edison's "(Millions of Dollars)" too.
 _SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |amounts )?in\s+)?(?:{_CURRENCY}\s*)?"
                           r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
-# "(in millions, except per share and per ton data)" (Martin Marietta's release) declares the scale and names what it does not
-# cover. Over cells that are all dates or captions it heads the table; over figures it is a row of them
-# ("($ in millions, except per share)" is no scale label by itself).
+# "(in millions, except per share and per ton data)" (Martin Marietta) declares the scale and what it leaves out: over dates
+# or captions it heads the table, over figures it is a row of them ("($ in millions, except per share)" is no scale label).
 _SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^()]*,\s*except\b[^()]*\)", re.I)
 # A header cell may carry a duration and a day without the year ("Quarter Ended September 30,").
 _DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")
@@ -563,9 +562,10 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
             continue
         declared = table.declared_scale() or document.default_scale()
         for row in rows:
-            columns = ([source.column] if source.column is not None
-                       else _pick_columns(table, end, duration, source.instant, source.column_header, row, label,
-                                          source.unit == "percent"))
+            columns = [source.column] if source.column is not None else \
+                compared_columns(table, row, end, duration, source, _dates, _duration)
+            if columns is None:
+                columns = _pick_columns(table, end, duration, source.instant, source.column_header, row, label, source.unit == "percent")
             if not columns:
                 without_column += 1
                 continue

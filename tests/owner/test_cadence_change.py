@@ -7,6 +7,7 @@ from datetime import date
 
 import pandas as pd
 
+from kpi_extractor.owner.line_cadence import quarterly_line_keys
 from kpi_extractor.owner.refresh import OwnerRefresh
 from kpi_extractor.owner.resolve import facts_of
 from kpi_extractor.sources.base import FilingRef
@@ -69,3 +70,17 @@ def test_a_line_the_annual_report_does_not_carry_is_read_by_hand_and_holds_no_ot
     q4 = {r["kpi_key"]: r for r in plan.rows if r["group_key"] == "segments" and r["fiscal_period"] == "Q4"}
     assert q4["alpha"]["validation_status"] == "verified" and q4["beta"]["validation_status"] == "verified"
     assert [(h.kpi_key, h.kind) for h in plan.hand if h.group_key == "segments"] == [("gamma", "hand")]
+
+
+def test_a_whole_year_without_quarters_makes_a_table_annual():
+    """Otis's Revenue by Geography: in every 10-Q until Q4 2024, since then in the 10-K alone."""
+    quarters = [{"group_key": "geo", "kpi_key": "us", "fiscal_period": "Q4", "period_end": "2024-12-31", "owner_decision": "confirmed"}]
+    year = lambda end: {**quarters[0], "fiscal_period": "FY", "period_end": end}
+    assert quarterly_line_keys([*quarters, year("2024-12-31")]) == {"geo.us"}
+    assert quarterly_line_keys([*quarters, year("2024-12-31"), year("2025-12-31")]) == set()
+    # Beside a line still given by quarter, a line that stopped is no annual line.
+    beside = {**quarters[0], "kpi_key": "ca", "period_end": "2025-12-31"}
+    assert quarterly_line_keys([*quarters, year("2025-12-31"), beside]) == {"geo.us", "geo.ca"}
+    # A year stored before its fourth quarter leaves the line quarterly.
+    third = {**quarters[0], "fiscal_period": "Q3", "period_end": "2025-09-30"}
+    assert quarterly_line_keys([*quarters, third, year("2025-12-31")]) == {"geo.us"}

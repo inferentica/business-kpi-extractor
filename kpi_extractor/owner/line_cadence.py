@@ -11,6 +11,9 @@ from .periods import _day
 
 # A line's quarters count as current when they end within about a year of its newest FY row.
 _QUARTERS_BESIDE_YEAR = timedelta(days=400)
+# A table whose lines all have a whole year and no quarter in it is annual at once (Otis's Revenue by Geography: quarters to
+# Q4 2024, then the 10-K's years alone). One line of a table still given by quarter keeps the longer limit: it has stopped.
+_TABLE_QUARTERS_BESIDE_YEAR = timedelta(days=300)
 
 
 def quarterly_line_keys(values: Iterable[dict]) -> set[str]:
@@ -22,5 +25,12 @@ def quarterly_line_keys(values: Iterable[dict]) -> set[str]:
             kind = newest[value["fiscal_period"] == "FY"]
             if key not in kind or end > kind[key]:
                 kind[key] = end
+    tables: dict[bool, dict[str, date]] = {True: {}, False: {}}  # the same per table
+    for kind, ends in newest.items():
+        for key, end in ends.items():
+            group = key.split(".")[0]
+            tables[kind][group] = max(end, tables[kind].get(group, end))
+    annual = {group for group, end in tables[False].items()
+              if group in tables[True] and end < tables[True][group] - _TABLE_QUARTERS_BESIDE_YEAR}
     return {key for key, end in newest[False].items()
-            if key not in newest[True] or end >= newest[True][key] - _QUARTERS_BESIDE_YEAR}
+            if key not in newest[True] or (end >= newest[True][key] - _QUARTERS_BESIDE_YEAR and key.split(".")[0] not in annual)}

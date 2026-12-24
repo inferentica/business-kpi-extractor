@@ -145,12 +145,13 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                 or (year_end and self.year_end_only(line) and line.last_end >= newest - _YEAR_END)}
 
     def year_end_only(self, line: OwnerLine) -> bool:
-        """Whether the line is given at year end alone, which no other quarter's filing gives, so no other quarter asks for
-        it: its newest two stored quarters (or its only one) are fourth quarters (VEEV's customer counts in its 10-K;
-        OKTA's, in every 10-Q until fiscal 2025 and since then in the 10-K alone)."""
+        """Whether the line is given at year end alone: its newest two stored quarters are Q4 (VEEV's and OKTA's customer counts)."""
         quarters = sorted((str(row["period_end"]), row["fiscal_period"]) for row in self.values if row["group_key"] == line.group
                           and row["kpi_key"] == line.kpi and row["fiscal_period"] in _QUARTERS and row.get("value") is not None)
         return {period for _, period in quarters[-2:]} == {"Q4"}
+
+    def _asked(self, line: OwnerLine, period: Period, duration: str) -> bool:
+        return period.fiscal_period == "Q4" or duration != "quarter" or not self.year_end_only(line)
 
     def _rows_in(self, fiscal_year: str, fiscal_period: str, lines: dict[str, OwnerLine]) -> dict[str, dict]:
         return {f"{v['group_key']}.{v['kpi_key']}": v for v in self.values if v["fiscal_year"] == fiscal_year
@@ -381,8 +382,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                                    and enabled_text(mapping) is None):
                 # A quarterly line's own quarter queues it once; its FY row then waits with it. A line read at year end
                 # only is asked for in a fourth quarter alone.
-                if key not in existing and key not in quiet and (period.fiscal_period == "Q4" or duration != "quarter"
-                                                                 or not self.year_end_only(line)):
+                if key not in existing and key not in quiet and self._asked(line, period, duration):
                     reason = text_hand_reason(mapping)
                     hand(line.group, line.kpi, "hand" if mapping and (mapping.hand or mapping.text) else "unmapped",
                          f"{reason}: read {line.template.get('kpi_label') or line.kpi} for {period.label} by hand")
@@ -501,7 +501,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             label = line.template.get("kpi_label") or line.kpi
             stored = existing.get(key)
             if key in missing:
-                if stored is None:
+                if stored is None and self._asked(line, period, duration):
                     hand(line.group, line.kpi, "missing", f"{label} is not in the filing where its source points "
                          f"({missing[key][0]}); read it by hand or mark it not reported")
                 continue
