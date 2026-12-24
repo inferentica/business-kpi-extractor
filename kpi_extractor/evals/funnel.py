@@ -12,6 +12,7 @@ Also reports all 10 non-blended FDT dimensions from `quotiva-v2-fdt-consumer-aud
 from __future__ import annotations
 
 from collections import Counter
+import math
 from typing import Mapping, Sequence
 
 from .stats import clopper_pearson_ci
@@ -190,45 +191,67 @@ def score_economically_valid_observations(
         if obs.get("hold_reason"):
             reasons.append(str(obs["hold_reason"]))
 
-        value = obs.get("value")
         has_concrete_value = obs.get("has_concrete_value")
-        if has_concrete_value is None:
-            has_concrete_value = (value is not None and not isinstance(value, bool)) if "value" in obs else True
-        if not bool(has_concrete_value):
+        if "value" in obs:
+            value = obs["value"]
+            value_ok = (
+                value is not None
+                and not isinstance(value, bool)
+                and not (isinstance(value, float) and not math.isfinite(value))
+                and not (isinstance(value, str) and not value.strip())
+            )
+            concrete_ok = (has_concrete_value is True and value_ok) if has_concrete_value is not None else value_ok
+        elif has_concrete_value is not None:
+            concrete_ok = has_concrete_value is True
+        else:
+            concrete_ok = False
+        if not concrete_ok:
             reasons.append("missing_value")
 
-        repro_ok = obs.get("reopened_verified", obs.get("has_reproducible_evidence", True))
-        if not bool(repro_ok):
-            reasons.append("unreproduced_evidence")
+        if "reopened_verified" in obs and obs["reopened_verified"] is not None:
+            repro_ok = obs["reopened_verified"] is True
+            repro_missing = False
+        elif "has_reproducible_evidence" in obs and obs["has_reproducible_evidence"] is not None:
+            repro_ok = obs["has_reproducible_evidence"] is True
+            repro_missing = False
+        else:
+            repro_ok = False
+            repro_missing = True
+        if not repro_ok:
+            reasons.append("missing_reproducibility_validation" if repro_missing else "unreproduced_evidence")
 
-        period_ok = bool(obs.get("period_valid", True))
+        raw_period = obs.get("period_valid")
+        period_ok = raw_period is True
         if period_ok:
             period_ok_count += 1
         else:
-            reasons.append("invalid_period")
+            reasons.append("missing_period_validation" if raw_period is None else "invalid_period")
 
-        unit_ok = bool(obs.get("unit_valid", True))
+        raw_unit = obs.get("unit_valid")
+        unit_ok = raw_unit is True
         if unit_ok:
             unit_ok_count += 1
         else:
-            reasons.append("invalid_unit")
+            reasons.append("missing_unit_validation" if raw_unit is None else "invalid_unit")
 
-        identity_ok = bool(obs.get("identity_valid", True))
+        raw_identity = obs.get("identity_valid")
+        identity_ok = raw_identity is True
         if not identity_ok:
-            reasons.append("invalid_identity")
+            reasons.append("missing_identity_validation" if raw_identity is None else "invalid_identity")
 
         basis_status = obs.get("basis_status")
-        basis_ok = bool(obs.get("basis_compatible", True))
+        raw_basis = obs.get("basis_compatible")
         if basis_status == "unresolved":
             basis_unresolved_count += 1
-            if not obs.get("basis_compatible", False):
-                basis_ok = False
-        elif basis_ok:
+            reasons.append("unresolved_basis")
+        elif basis_status == "incompatible" or raw_basis is False:
+            basis_incompat_count += 1
+            reasons.append("incompatible_basis")
+        elif raw_basis is True:
             basis_compat_count += 1
         else:
-            basis_incompat_count += 1
-        if not basis_ok:
-            reasons.append("incompatible_basis")
+            basis_unresolved_count += 1
+            reasons.append("missing_basis_validation")
 
         if reasons:
             held_count += 1
@@ -269,7 +292,7 @@ def score_publication_eligibility(
     ineligible_breakdown: Counter[str] = Counter({cat: 0 for cat in INELIGIBLE_CATEGORIES})
     boundary_refusal_counts: Counter[str] = Counter()
 
-    def _check_item(item: Mapping) -> bool:
+    def _check_item(item: Mapping, *, is_decision: bool = False) -> bool:
         failed_cats: list[str] = []
         if item.get("eligible") is False:
             reason = str(item.get("ineligible_reason") or "boundary_refusals")
@@ -278,15 +301,16 @@ def score_publication_eligibility(
             else:
                 failed_cats.append("boundary_refusals")
                 boundary_refusal_counts[reason] += 1
-        if item.get("printed_value_check", True) is False:
+        raw_pv = item.get("printed_value_check")
+        if (not is_decision and raw_pv is not True) or (is_decision and raw_pv is not None and raw_pv is not True):
             failed_cats.append("printed_value_check")
-        if item.get("public_key_safety", True) is False:
+        if item.get("public_key_safety") is not True:
             failed_cats.append("public_key_safety")
-        if item.get("authority", True) is False:
+        if item.get("authority") is not True:
             failed_cats.append("authority")
-        if item.get("evidence_sufficiency", True) is False:
+        if item.get("evidence_sufficiency") is not True:
             failed_cats.append("evidence_sufficiency")
-        if item.get("period_or_basis_conflict", False) is True:
+        if item.get("period_or_basis_conflict") is not False:
             failed_cats.append("period_or_basis_conflict")
         refusals = item.get("boundary_refusals") or ()
         if isinstance(refusals, str):
@@ -299,8 +323,8 @@ def score_publication_eligibility(
             ineligible_breakdown[cat] += 1
         return not failed_cats
 
-    eligible_obs = sum(1 for o in observations if _check_item(o))
-    eligible_dec = sum(1 for d in decisions if _check_item(d))
+    eligible_obs = sum(1 for o in observations if _check_item(o, is_decision=False))
+    eligible_dec = sum(1 for d in decisions if _check_item(d, is_decision=True))
     eval_obs = len(observations)
     eval_dec = len(decisions)
 
