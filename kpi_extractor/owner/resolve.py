@@ -278,7 +278,7 @@ _SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^
 # A header cell may carry a duration and a day without the year ("Quarter Ended September 30,").
 _DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")
 # The label of a header row that names no scale: Con Edison's MD&A sales tables.
-_HEADER_LABEL = re.compile(r"description|line item|item|caption", re.I)
+_HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?", re.I)
 
 
 def _first_data_row(table: Table) -> int:
@@ -303,13 +303,14 @@ def _dated_header_row(row: list[str]) -> bool:
     label, "Maturity date", is a row of the table's figures): Con Edison's
     "Description | September 30, 2026 | September 30, 2025 | Variation | PercentVariation", a "($ in millions) |
     September 30,2026 | ..." row, "(Millions of Dollars) | Electric | Gas | 2026 Total | 2025 Total". The days of the
-    month and the years in it would otherwise read as its first figures, and the table's columns would get no date."""
+    month and the years in it would otherwise read as its first figures, and the table's columns would get no date. So
+    would "(Unaudited) | Three Month Period Ended December 31, 2025", Ingersoll Rand's year-end growth table."""
     label = row_label(row[0]) if row else ""
     if not (_SCALE_LABEL.fullmatch(label) or _SCALE_EXCEPT_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
         return False
     figures = [_text(cell) for cell in row[1:] if re.search(r"\d", _text(cell))]
     return bool(figures) and all(_date_cell(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
-                                 for cell in figures) \
+                                 or _duration(cell) and _dates(cell) for cell in figures) \
         and any(_date_cell(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
 
 
@@ -504,7 +505,7 @@ _EMPTY_CELL = re.compile(r"[\s$()%,]*")
 
 
 def _heading_row(row: list[str]) -> bool:
-    """A row that names a block and carries no figure: a label, then cells that are empty or hold only a "$"."""
+    """A row that names a block and carries no figure: a label, then empty cells or a "$" alone."""
     if not clean(row[0]):
         return False
     if all(_EMPTY_CELL.fullmatch(clean(cell)) for cell in row[1:]):
@@ -520,27 +521,26 @@ def _rows(table: Table, source: TableSource) -> list[int]:
     if source.section:
         section = re.compile(source.section, re.I)
         openings = [index for index, row in enumerate(table.rows[:last]) if index >= first and row and section.fullmatch(row_label(row[0]))]
-        # A label can open a section and also be a line of its own: HEICO's release table prints "Net sales" as the
-        # statement's first line and again as the heading of its segment information ("Net sales:" over Flight Support
-        # Group). The first heading row (a label with no figure) is the section's opening; the first match when none is.
+        # A label can open a section and also be a line of its own (HEICO's "Net sales" and "Net sales:" over Flight
+        # Support Group): the first heading row (a label with no figure) opens the section, else the first match.
         headings = [index for index in openings if _heading_row(table.rows[index])]
-        spans = [_section_span(table, opening) for opening in (headings or openings)[:1]]
+        spans = [_section_span(table, opening, source.unit) for opening in (headings or openings)[:1]]
     return [index for start, stop in spans for index in range(start, min(stop, last))
             if table.rows[index] and pattern.fullmatch(row_label(table.rows[index][0]))]
 
 
-def _section_span(table: Table, opening: int) -> tuple[int, int]:
+def _section_span(table: Table, opening: int, unit: str = "amount") -> tuple[int, int]:
     """The rows of the section a heading opens: up to the next heading once the section has figures. A heading is a
     labelled row with nothing in its other cells: with a colon even a row of cells that are not amounts counts
     ("Operating income:"); without one the issuer still moves to a new block ("Gross profit (loss)" after "Earnings
     (Loss) from operations", Martin Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither.
-    A heading before the first figure is the section's own ("Net revenue:")."""
+    A heading before the first figure is the section's own ("Net revenue:"); a percent line's figures are percents."""
     start, seen = opening + 1, False
     for index in range(start, len(table.rows)):
         row = table.rows[index]
         if row and seen and _heading_row(row):
             return start, index
-        seen = seen or bool(row) and any(_amount(cell) is not None for cell in row[1:])
+        seen = seen or bool(row) and any(_amount(cell) is not None or _cell(cell, unit) is not None for cell in row[1:])
     return start, len(table.rows)
 
 
