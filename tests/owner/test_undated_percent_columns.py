@@ -38,6 +38,10 @@ def test_another_periods_table_alone_gives_nothing():
     assert read([components("Three Months Ended", "6%")], end=date(2026, 12, 31)).status == NONE
 
 
+def test_the_change_is_never_the_year_ago_quarters():
+    assert read([components("Three Months Ended", "6%")], end=date(2025, 9, 30)).status == NONE
+
+
 def test_a_table_of_two_durations_leaves_the_change_open():
     table = components("Three Months Ended", "6%", others=("Nine Months Ended September 30, 2026",))
     assert read([table]).status == NONE
