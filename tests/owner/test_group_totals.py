@@ -193,3 +193,19 @@ def test_a_year_end_only_line_is_asked_for_in_a_fourth_quarter_only():
                            period_end=date(2027, 1, 31))
     q4 = _refresh(stored).plan([], [q4_release])
     assert [(h.kpi_key, h.kind, h.fiscal_period) for h in q4.hand if h.kpi_key == "customers"] == [("customers", "hand", "Q4")]
+
+
+def test_a_line_that_moved_to_the_ten_k_alone_is_read_at_year_end_only():
+    """OKTA's customer count: in every 10-Q until fiscal 2025, since then in the 10-K alone."""
+    moved = _stored() + [_row("kpi_operating", "customers", year, period, end, value) for year, period, end, value in (
+        ("2025", "Q2", "2024-07-31", 1300.0), ("2025", "Q3", "2024-10-31", 1350.0), ("2025", "Q4", "2025-01-31", 1400.0))]
+    refresh = _refresh(moved)
+    assert refresh.year_end_only(refresh.lines()["kpi_operating.customers"])
+    assert not [h for h in refresh.plan([], [RELEASE]).hand if h.kpi_key == "customers"]
+    q3 = moved + [_row("type", k, "2027", "Q3", "2026-10-31", v, locator={"total": 953436e3})
+                  for k, v in (("t_sub", 792199e3), ("t_ps", 161237e3))]
+    assert "kpi_operating.customers" in _refresh(q3).current_lines("quarter", year_end=True)
+    # A line stored every quarter is not one, though its newest figure is a fourth quarter's.
+    quarterly = [row for row in moved if (row["fiscal_year"], row["fiscal_period"]) != ("2026", "Q4")]
+    refresh = _refresh(quarterly)
+    assert not refresh.year_end_only(refresh.lines()["kpi_operating.customers"])
