@@ -13,6 +13,7 @@ nine months 308 is 133 in the release's Table 3 and 132 from the rounded segment
   that no longer tie to the group's total leave the whole group on FY less nine months, and a group FY less nine months
   would not build (members no line maps, parts that do not tie) is no group the printed figures build. A printed Q4 is
   never partly applied.
+- a printed Q4 the owner decided stands while FY less nine months is within that rounding: no hand read asks about it.
 Lines with no release source, or whose release does not print the quarter, keep FY less nine months.
 """
 from __future__ import annotations
@@ -103,6 +104,15 @@ class PrintedFourths:
                     continue
             applied.update({key: trial[key] for key in printed})
         return applied, held, kept
+
+    @staticmethod
+    def _printed_fourth_stands(reading: Reading, stored: dict) -> bool:
+        """Whether FY less nine months is within rounding of the printed fourth quarter the owner decided: the same quarter
+        (Deere's Q4 2026 release prints 1,368 of finance income, its 10-K's year less nine months gives 1,367)."""
+        locator = stored.get("locator") or {}
+        worked_out = stored.get("method") == "derived" or locator.get("derived_from") or locator.get("derived_as")
+        return (reading.origin == "derived" and not worked_out
+                and within_rounding(float(stored["value"]), reading.found.value, [rounding(reading)]))
 
     def _printed_total(self, group: str, period: Period, docs: _Docs, chosen: dict[str, Reading], duration: str) -> Reading | None:
         """The total a group of printed fourth quarters ties to: the release's, or where none is mapped the report's year

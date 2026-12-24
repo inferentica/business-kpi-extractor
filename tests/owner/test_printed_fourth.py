@@ -5,6 +5,7 @@ that give the segment line Specialties 132 where the release prints 133 (441 les
 from datetime import date
 
 import pandas as pd
+import pytest
 
 from kpi_extractor.documents.document import Document, Table
 from kpi_extractor.owner.refresh import OwnerRefresh
@@ -218,3 +219,15 @@ def test_printed_lines_do_not_build_a_group_that_fy_less_nine_months_would_not()
     plan = _plan(facts=_facts(year_total=6200e6))
     assert not _q4(plan)
     assert any(h.kind == "basis" and h.group_key == "segments" and h.fiscal_period == "Q4" for h in plan.hand)
+
+
+@pytest.mark.parametrize("printed, extra, asked", [
+    (133e6, {}, []),  # a unit from the 132 of FY less nine months: rounding
+    (134e6, {}, ["spec"]),  # two units: a person reads it
+    (133e6, {"method": "derived"}, ["spec"]),  # a stored figure nobody printed has no rounding of its own
+])
+def test_an_owner_decided_printed_fourth_quarter_stands_within_rounding(printed, extra, asked):
+    decided = [{**_row("segments", kpi, "Q4", "2025-12-31", value), "owner_decision": "confirmed", **more}
+               for kpi, value, more in (("east", 775e6, {}), ("west", 626e6, {}), ("spec", printed, extra))]
+    plan = _plan(values=_stored() + decided, releases=())
+    assert [h.kpi_key for h in plan.hand if h.group_key == "segments" and h.fiscal_period == "Q4" and h.kind == "differs"] == asked
