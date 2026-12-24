@@ -338,25 +338,38 @@ def test_four_stage_funnel_strictly_separates_all_denominators():
             "reopen_error": "missing_fact"} for i in range(5)]
         + [{"id": f"ev_p_{i}", "kind": "text", "completeness": "partial"} for i in range(15)]
     )
-    # Stage 3: 70 observations (60 valid, 10 held with distinct reasons; plus 4 duplicate rows ignored)
+    # Stage 3: 70 observations (60 valid with explicit validation evidence, 10 held with distinct reasons; + 4 dupes)
+    valid_obs_checks = {
+        "reopened_verified": True,
+        "period_valid": True,
+        "unit_valid": True,
+        "identity_valid": True,
+        "basis_compatible": True,
+    }
     observations = (
-        [{"series_key": f"s_{i}", "period_key": "2026-Q1", "value": i + 1,
-          "period_valid": True, "unit_valid": True, "identity_valid": True, "basis_compatible": True}
+        [{"series_key": f"s_{i}", "period_key": "2026-Q1", "value": i + 1, **valid_obs_checks}
          for i in range(60)]
         + [{"series_key": f"s_du_{i}", "period_key": "2026-Q1", "value": 99,
-            "period_valid": False, "unit_valid": True} for i in range(4)]
+            **{**valid_obs_checks, "period_valid": False}} for i in range(4)]
         + [{"series_key": f"s_u_{i}", "period_key": "2026-Q1", "value": 99,
-            "period_valid": True, "unit_valid": False} for i in range(3)]
+            **{**valid_obs_checks, "unit_valid": False}} for i in range(3)]
         + [{"series_key": f"s_b_{i}", "period_key": "2026-Q1", "value": 99,
-            "basis_compatible": False, "basis_status": "incompatible"} for i in range(3)]
-        + [{"series_key": "s_0", "period_key": "2026-Q1", "value": 1} for _ in range(4)]  # duplicates
+            **{**valid_obs_checks, "basis_compatible": False, "basis_status": "incompatible"}} for i in range(3)]
+        + [{"series_key": "s_0", "period_key": "2026-Q1", "value": 1, **valid_obs_checks} for _ in range(4)]  # dupes
     )
-    # Stage 4: 60 evaluated for publication (50 eligible, 10 ineligible)
+    # Stage 4: 60 evaluated for publication (50 eligible with explicit boundary checks, 10 ineligible)
+    valid_pub_checks = {
+        "printed_value_check": True,
+        "public_key_safety": True,
+        "authority": True,
+        "evidence_sufficiency": True,
+        "period_or_basis_conflict": False,
+    }
     publishable = (
-        [{"eligible": True} for _ in range(50)]
-        + [{"printed_value_check": False} for _ in range(4)]
-        + [{"public_key_safety": False} for _ in range(3)]
-        + [{"boundary_refusals": ["cross_measure_continuity"]} for _ in range(3)]
+        [{"eligible": True, **valid_pub_checks} for _ in range(50)]
+        + [{**valid_pub_checks, "printed_value_check": False} for _ in range(4)]
+        + [{**valid_pub_checks, "public_key_safety": False} for _ in range(3)]
+        + [{**valid_pub_checks, "boundary_refusals": ["cross_measure_continuity"]} for _ in range(3)]
     )
     funnel = evaluate_funnel(
         candidates=candidates,
@@ -402,6 +415,78 @@ def test_four_stage_funnel_strictly_separates_all_denominators():
     assert dims["non_blended"] is True
     assert len([k for k in dims if k != "non_blended"]) == 10
     assert dims["1_financial_discovery_recall"] == {"status": "NOT_SUPPLIED"}
+
+
+def test_funnel_fails_closed_when_validation_evidence_is_missing():
+    # Stage 3: empty/partial observation dicts MUST NOT count as economically valid
+    obs = [
+        {"series_key": "s_empty", "period_key": "2026-Q1"},
+        {"series_key": "s_no_repro", "period_key": "2026-Q1", "value": 100,
+         "period_valid": True, "unit_valid": True, "identity_valid": True, "basis_compatible": True},
+        {"series_key": "s_no_period", "period_key": "2026-Q1", "value": 100,
+         "reopened_verified": True, "unit_valid": True, "identity_valid": True, "basis_compatible": True},
+        {"series_key": "s_no_basis", "period_key": "2026-Q1", "value": 100,
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True},
+        {"series_key": "s_unresolved_basis", "period_key": "2026-Q1", "value": 100,
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True,
+         "basis_status": "unresolved"},
+        {"series_key": "s_nan", "period_key": "2026-Q1", "value": float("nan"),
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True,
+         "basis_compatible": True},
+        {"series_key": "s_inf", "period_key": "2026-Q1", "value": float("inf"), "has_concrete_value": True,
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True,
+         "basis_compatible": True},
+        {"series_key": "s_flag_none", "period_key": "2026-Q1", "value": None, "has_concrete_value": True,
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True,
+         "basis_compatible": True},
+        {"series_key": "s_flag_bool", "period_key": "2026-Q1", "value": True, "has_concrete_value": True,
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True,
+         "basis_compatible": True},
+        {"series_key": "s_no_unit_id", "period_key": "2026-Q1", "value": 100,
+         "reopened_verified": True, "period_valid": True, "basis_compatible": True},
+        {"series_key": "s_incompat_override", "period_key": "2026-Q1", "value": 100,
+         "reopened_verified": True, "period_valid": True, "unit_valid": True, "identity_valid": True,
+         "basis_status": "incompatible", "basis_compatible": True},
+    ]
+    # Stage 4: empty dicts or bare {"eligible": True} MUST NOT count as publication-eligible
+    pub_obs = [
+        {},
+        {"eligible": True},
+        {"public_key_safety": True, "authority": True, "evidence_sufficiency": True, "period_or_basis_conflict": False},
+        {"printed_value_check": True, "public_key_safety": True, "authority": True, "evidence_sufficiency": True},
+    ]
+    pub_decs = [
+        {},
+        {"eligible": True},
+        {"printed_value_check": "invalid", "public_key_safety": True, "authority": True,
+         "evidence_sufficiency": True, "period_or_basis_conflict": False},
+        {"public_key_safety": True, "authority": True, "evidence_sufficiency": True, "period_or_basis_conflict": False},
+    ]
+    funnel = evaluate_funnel(
+        observations=obs,
+        publishable_observations=pub_obs,
+        publishable_decisions=pub_decs,
+    )
+    vo = funnel["economically_valid_observations"]
+    assert vo["unique_observations"] == 11
+    assert vo["valid_observations"] == 0
+    assert vo["held_observations"] == 11
+    assert vo["held_breakdown"]["missing_value"] == 5
+    assert vo["held_breakdown"]["missing_reproducibility_validation"] == 2
+    assert vo["held_breakdown"]["missing_period_validation"] == 2
+    assert vo["held_breakdown"]["missing_unit_validation"] == 2
+    assert vo["held_breakdown"]["missing_identity_validation"] == 2
+    assert vo["held_breakdown"]["missing_basis_validation"] == 2
+    assert vo["held_breakdown"]["unresolved_basis"] == 1
+    assert vo["held_breakdown"]["incompatible_basis"] == 1
+
+    pe = funnel["publication_eligibility"]
+    assert pe["evaluated_observations"] == 4
+    assert pe["eligible_observations"] == 0
+    assert pe["ineligible_observations"] == 4
+    assert pe["evaluated_decisions"] == 4
+    assert pe["eligible_decisions"] == 1  # only the decision with all 4 explicit boundary checks passes
+    assert pe["ineligible_decisions"] == 3
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -550,6 +635,7 @@ def test_g5_insufficient_evidence_decoupled_from_deterministic_readiness():
     ]
     r = score_evaluation(
         cases,
+        expected_ids=[c["id"] for c in cases],
         boundary_results=_passing_g8(),
         secondary_cohort=_passing_g9(),
         run_integrity=_passing_g10(),
@@ -639,6 +725,64 @@ def test_g7_g8_g9_g10_failure_and_insufficiency_handling():
     assert r["gates"]["G9"]["missing_capabilities"] == ["missing_cap"]
     assert r["gates"]["G10"]["status"] == FAIL
     assert r["gates"]["G10"]["missing_ids"] == ["co_missing#1"]
+
+
+def test_g10_requires_reconciliation_against_frozen_expected_ids():
+    cases = [_case("co_1#1", "SAME", deterministic="SAME", final="SAME")]
+
+    # Omitting expected_ids MUST NOT PASS even when run_integrity passes
+    r_none = score_evaluation(
+        cases,
+        expected_ids=None,
+        boundary_results=_passing_g8(),
+        secondary_cohort=_passing_g9(),
+        run_integrity=_passing_g10(),
+        bootstrap_resamples=100,
+    )
+    assert r_none["gates"]["G10"]["status"] == INSUFFICIENT_EVIDENCE
+    assert r_none["gates"]["G10"]["expected_ids_supplied"] is False
+    assert r_none["gates"]["G10"]["expected_ids_reconciled"] is False
+    assert r_none["gate_applicability_verdict"]["deterministic_readiness"] == INSUFFICIENT_EVIDENCE
+    assert "G10" in r_none["gate_applicability_verdict"]["blocking_gates_deterministic"]
+
+    # Empty frozen expected_ids -> FAIL
+    r_empty = score_evaluation(cases, expected_ids=[], run_integrity=_passing_g10(), bootstrap_resamples=100)
+    assert r_empty["gates"]["G10"]["status"] == FAIL
+    assert r_empty["gates"]["G10"]["expected_ids_reconciled"] is False
+
+    # Missing required run_integrity counters, floats, bools, or non-numeric strings -> FAIL
+    for bad_ri in (
+        {"ledger_reconciled": True, "arm_b2_replay_verified": True},
+        {**_passing_g10(), "unknown_context": 0.5},
+        {**_passing_g10(), "unknown_context": False},
+        {**_passing_g10(), "unbudgeted_stops": "bad"},
+    ):
+        r_bad = score_evaluation(cases, expected_ids=["co_1#1"], run_integrity=bad_ri, bootstrap_resamples=100)
+        assert r_bad["gates"]["G10"]["status"] == FAIL
+
+    # Duplicate/blank IDs stay FAIL even when expected_ids=None, and bad expected_ids surface diagnostics
+    r_dup_none = score_evaluation(
+        [_case("co_1#1", "SAME", deterministic="SAME", final="SAME"),
+         _case("co_1#1", "SAME", deterministic="SAME", final="SAME")],
+        expected_ids=None,
+        run_integrity=_passing_g10(),
+        bootstrap_resamples=100,
+    )
+    assert r_dup_none["gates"]["G10"]["status"] == FAIL
+    r_bad_exp = score_evaluation(
+        cases,
+        expected_ids=["co_1#1", "co_1#1", ""],
+        run_integrity=_passing_g10(),
+        bootstrap_resamples=100,
+    )
+    assert r_bad_exp["gates"]["G10"]["status"] == FAIL
+    assert r_bad_exp["gates"]["G10"]["expected_blank_ids"] == 1
+    assert r_bad_exp["gates"]["G10"]["expected_duplicate_ids"] == ["co_1#1"]
+
+    # Matching frozen expected_ids + full passing run_integrity -> PASS
+    r_ok = score_evaluation(cases, expected_ids=["co_1#1"], run_integrity=_passing_g10(), bootstrap_resamples=100)
+    assert r_ok["gates"]["G10"]["status"] == PASS
+    assert r_ok["gates"]["G10"]["expected_ids_reconciled"] is True
 
 
 def test_score_cli_produces_valid_json(tmp_path):

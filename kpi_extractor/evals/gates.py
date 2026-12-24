@@ -430,37 +430,92 @@ def evaluate_g9(secondary_cohort: Mapping | None) -> dict:
 
 
 def evaluate_g10(cases: Sequence[Mapping], expected_ids: Iterable[str] | None, run_integrity: Mapping | None) -> dict:
-    raw_ids = [str(c.get("id") or "") for c in cases]
-    counts = Counter(raw_ids)
+    raw_ids = [str(c.get("id") or "").strip() for c in cases]
+    blank_ids = sum(1 for cid in raw_ids if not cid)
+    counts = Counter(cid for cid in raw_ids if cid)
     dup_ids = sorted(cid for cid, n in counts.items() if n > 1)
-    missing_ids, extra_ids = [], []
+
+    expected_ids_supplied = expected_ids is not None
+    exp_list: list[str] = []
+    exp_blank_ids = 0
+    exp_dup_ids: list[str] = []
+    missing_ids: list[str] = []
+    extra_ids: list[str] = []
     if expected_ids is not None:
-        exp_set, got_set = {str(x) for x in expected_ids}, set(raw_ids)
+        exp_list = [str(x or "").strip() for x in expected_ids]
+        exp_blank_ids = sum(1 for x in exp_list if not x)
+        exp_dup_ids = sorted(x for x, n in Counter(x for x in exp_list if x).items() if n > 1)
+        exp_set = {x for x in exp_list if x}
+        got_set = {x for x in raw_ids if x}
         missing_ids = sorted(exp_set - got_set)
         extra_ids = sorted(got_set - exp_set)
-    id_ok = not dup_ids and not missing_ids and not extra_ids
+
+    empty_expected_ids = expected_ids_supplied and len(exp_list) == 0
+    id_errors = bool(
+        dup_ids or blank_ids or exp_dup_ids or exp_blank_ids or empty_expected_ids or missing_ids or extra_ids
+    )
+    expected_ids_reconciled = expected_ids_supplied and not id_errors
+
     if run_integrity is None:
+        if id_errors:
+            status, reason = FAIL, "ID reconciliation failed"
+        elif not expected_ids_supplied:
+            status, reason = INSUFFICIENT_EVIDENCE, "frozen expected_ids and run_integrity not supplied"
+        else:
+            status, reason = INSUFFICIENT_EVIDENCE, "run_integrity not supplied"
         return {
             "gate": "G10",
-            "status": FAIL if not id_ok else INSUFFICIENT_EVIDENCE,
-            "reason": "run_integrity not supplied" if id_ok else "ID reconciliation failed",
+            "status": status,
+            "reason": reason,
+            "expected_ids_supplied": expected_ids_supplied,
+            "expected_ids_reconciled": expected_ids_reconciled,
             "missing_ids": missing_ids,
             "duplicate_ids": dup_ids,
             "extra_ids": extra_ids,
+            "blank_ids": blank_ids,
+            "expected_blank_ids": exp_blank_ids,
+            "expected_duplicate_ids": exp_dup_ids,
         }
-    unknown_context = int(run_integrity.get("unknown_context", 0))
-    unbudgeted_stops = int(run_integrity.get("unbudgeted_stops", 0))
-    ledger_reconciled = bool(run_integrity.get("ledger_reconciled", False))
-    arm_b2_replay_verified = bool(run_integrity.get("arm_b2_replay_verified", False))
-    all_ok = id_ok and unknown_context == 0 and unbudgeted_stops == 0 and ledger_reconciled and arm_b2_replay_verified
-    return {
+
+    raw_uc = run_integrity.get("unknown_context")
+    raw_us = run_integrity.get("unbudgeted_stops")
+    unknown_context = raw_uc if (isinstance(raw_uc, int) and not isinstance(raw_uc, bool)) else None
+    unbudgeted_stops = raw_us if (isinstance(raw_us, int) and not isinstance(raw_us, bool)) else None
+    ledger_reconciled = run_integrity.get("ledger_reconciled") is True
+    arm_b2_replay_verified = run_integrity.get("arm_b2_replay_verified") is True
+    integrity_ok = (
+        unknown_context == 0
+        and unbudgeted_stops == 0
+        and ledger_reconciled
+        and arm_b2_replay_verified
+    )
+
+    if id_errors or not integrity_ok:
+        status = FAIL
+        reason = "ID reconciliation failed" if id_errors else "run_integrity checks failed"
+    elif not expected_ids_reconciled:
+        status = INSUFFICIENT_EVIDENCE
+        reason = "frozen expected_ids not supplied for G10 reconciliation"
+    else:
+        status = PASS
+        reason = None
+
+    out = {
         "gate": "G10",
-        "status": PASS if all_ok else FAIL,
+        "status": status,
+        "expected_ids_supplied": expected_ids_supplied,
+        "expected_ids_reconciled": expected_ids_reconciled,
         "missing_ids": missing_ids,
         "duplicate_ids": dup_ids,
         "extra_ids": extra_ids,
+        "blank_ids": blank_ids,
+        "expected_blank_ids": exp_blank_ids,
+        "expected_duplicate_ids": exp_dup_ids,
         "unknown_context": unknown_context,
         "unbudgeted_stops": unbudgeted_stops,
         "ledger_reconciled": ledger_reconciled,
         "arm_b2_replay_verified": arm_b2_replay_verified,
     }
+    if reason is not None:
+        out["reason"] = reason
+    return out
