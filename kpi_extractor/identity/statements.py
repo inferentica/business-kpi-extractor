@@ -25,9 +25,9 @@ _CUES = {
                r"activities|structure|reporting|basis|measurement|financial|historical|previously|segment|results|amounts|"
                r"definition|revenues?|net sales|operating income|income|profit|EBITD?A)\b|"
                r"\b(?:did|does|do|will) not (?:change|impact|affect|alter|modify|have an? (?:impact|effect) on|"
-               r"result in (?:any )?(?:changes?|impact|effect) (?:to|on|in)) "
-               r"(?:the |our |its )?(?:composition|scope|operations?|business(?:es)?|activities|structure|reporting|basis|"
-               r"measurement|historical|previously|segment|financial|results|amounts|definition|revenues?|net sales|"
+               r"(?:result in|represent) (?:any )?(?:changes?|impact|effect) (?:to|on|in)) "
+               r"(?:the |our |its |the company's )?(?:operating |reportable )?(?:composition|scope|operations?|business(?:es)?|products?|services?|activities|structure|reporting|basis|"
+               r"measurement|historical|previously|segment|segments|financial|results|amounts|definition|revenues?|net sales|"
                r"operating income|income|profit|EBITD?A)\b|"
                r"\b(?:composition|scope|operations?|business(?:es)?|activities|definition|basis|revenues?|net sales|"
                r"operating income|segment)\b[^.;]{0,40}?\b(?:did|does|do|will) not (?:change|alter)\b|"
@@ -45,12 +45,14 @@ _CUES = {
            r"\b(?:realigned|reorganized|reorganised|realignment|reorganization|reorganisation)\b|"
            r"\bnow (?:include|includes|included|reflects?|comprises?|consists? of)\b|\bto include\b|\badditionally includes?\b|"
            r"\b(?:now|became) part of\b(?=.{0,80}\b(?:segments?|groups?|divisions?|business(?:es)?|category|revenues?)\b)|"
-           r"\b(?:inclusion|addition) of\b|\bexpanded (?:to include|the scope|its scope|the definition)\b|"
+           r"(?<!\bwith the )(?<!\bsince the )\b(?:inclusion|addition) of\b(?=.{0,100}\b(?:segments?|reportable|recast|realign|reorganiz|scope|definition|results|business(?:es)?|operations?|into|within|in\s+(?:the|our))\b)|"
+           r"\bexpanded (?:to include|the scope|its scope|the definition)\b|"
            r"\bno longer includes?\b|\bpreviously (?:included|presented|recorded|reported) (?:in|within|as part of|under)\b|"
            r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? segment|"
            r"\b(?:classified|reclassified|presented|reported) as discontinued operations?\b|\bprior to the (?:divestiture|sale|disposition)\b",
     # Membership or hierarchy: a line moved between groups, or no longer a reportable segment while still shown.
     MEMBERSHIP: r"\breclassif(?:y|ied|ies|ication|ications)\b|\bnow (?:reported|presented) (?:in|within|as part of|under)\b|"
+                r"\b(?:will be |is |are )?included in (?:our |the )?[\w\s&'-]{2,60}? segment rather than\b|"
                 r"\bconform(?:ed|s)? (?:to|with) (?:the )?current(?:[- ]year| period| quarter)?(?:'s)? presentation|"
                 r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?reportable segments?\b|"
                 r"\b(?:presented|reported|shown) (?:below|outside(?: of)?|apart from) (?:the |our )?reportable segments?\b",
@@ -60,22 +62,29 @@ _CUES = {
            r"recast|restat(?:ed|ement)|transition(?:al)?)\b)(?=.*(?:\binter-?segment\b|\bexternal (?:customers?|revenues?|net sales)\b|"
            r"\bASU\s?(?:No\.\s?)?\d{4}-\d{2}\b|\bASC\s?\d{3}\b|\bTopic \d{3}\b|\bfully phased-in\b|\bon a (?:gross|net) basis\b|"
            r"\b(?:allocation )?methodology\b|\b(?:cost|expense|overhead|shared)s? allocations?\b|\bcorporate overhead\b|"
-           r"\bshared services\b|\b(?:stock|share)-based compensation\b|\b(?:CODM|chief operating decision maker)\b|"
+           r"\bshared services\b|\b(?:stock|share)-based compensation\b|"
            r"\badjusted EBITD?A\b|\baccounting (?:principle|standard|policy|method)\b|"
            r"\bnew (?:accounting )?(?:standard|guidance)\b|\bmeasures? of (?:segment )?(?:operating )?(?:profit|performance|profitability)\b|"
            r"\bsegment (?:operating )?(?:profitability|performance) measures?\b|\bprofit(?:ability)? measures?\b|"
-           r"\bbasis of (?:presentation|measurement|allocation|accounting)\b))",
+           r"\bbasis of (?:presentation|measurement|allocation|accounting)\b))|"
+           r"\breclassif(?:ication|ied|y|ying)\b.{0,150}\bfrom\b.{0,60}\b(?:cost of (?:revenues?|sales|goods sold)|expenses?)\b.{0,40}\bto\b.{0,60}\b(?:revenues?|net sales)\b|"
+           r"\breclassif(?:ication|ied|y|ying)\b.{0,150}\bfrom\b.{0,60}\b(?:revenues?|net sales)\b.{0,40}\bto\b.{0,60}\b(?:cost of (?:revenues?|sales|goods sold)|expenses?)\b",
     SPLIT: r"\b(?:split|separated|divided|broken|reorganized|disaggregated) (?:\w+ ){0,6}?into (?:two|three|four|five|separate)\b|"
-           r"\bsplit (?:into|between|out)\b|\bseparated (?:into|out)\b|\bbroken (?:out|down) into\b|\bdisaggregated into\b|"
+           r"\bsplit (?:into|between|out)\b|\bseparated (?:into|out)\b|\bdivided into\b|\bbroken (?:out|down) into\b|\bdisaggregated into\b|"
            r"\b(?:will be|became|becomes|is now|as) (?:a )?separate (?:reportable |operating )?segments?\b",
     # "combined" alone is everyday wording ("combined revenue"): it counts when it joins named lines.
-    MERGE: r"(?i:\bcombin(?:ed|es|ing|ation of)) (?:[Tt]he |[Oo]ur |[Ii]ts )?[A-Z]|(?i:\bmerg(?:ed|es|ing)\b|"
-           r"\bconsolidated (?:into|under)\b|\bbrought together\b|\bcombined into\b|\bcombination of\b.{0,200}\binto\b|"
+    MERGE: r"(?i:(?<!-)\bcombin(?:ed|es|ing|ation of)) (?:[Tt]he |[Oo]ur |[Ii]ts )?[A-Z]|(?i:\bmerg(?:ed|es|ing)\b|"
+           r"\bconsolidated (?:(?:the |its |our )?.{0,80}? )?(?:into|under)\b|"
+           r"\baggregated (?:the |our |its )?.{0,60}\band\b.{0,60} (?:with|into)\b|"
+           r"\bbrought together\b|\bcombined into\b|\bcombination of\b.{0,200}\binto\b|"
            r"\b(?:reported|presented|managed) together as\b|\bcombined to form\b)",
     BEGUN: r"\bbegan (?:reporting|to report|disclosing|to disclose|presenting|to present)\b|\bnew(?:ly)? (?:reportable |operating )?"
            r"segments?\b|\bnewly (?:created|formed|established)\b",
     ENDED: r"\bno longer (?:report|reports|reported|present|presents|disclose|discloses|separately)\b|"
            r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?(?:reportable|separate)\b|"
+           r"\beliminated as (?:a |an )?(?:reportable |operating |business )?segments?\b|"
+           r"\bsold (?:our |its |the )?.{0,100}\b(?:through the date of sale|previously reported within)\b|"
+           r"\bcompleted the (?:sale|divestiture|separation|spin-?off) of (?:our |its |the )?(?:controlling ownership (?:interest )?in )?(?:our |its |the )?[\w\s&'-]{2,60}?(?:segment|business)\b|"
            r"\b(?:excluded|removed)\b.{0,80}\bfrom (?:both )?(?:continuing operations|segment results)\b|"
            r"\b(?:classified|reclassified|presented|reported) as (?:a )?discontinued operations?\b",
     # Successors that take a predecessor's place ("A, B and C (replacing the previous X segment)"): a shape only, decided by
@@ -113,9 +122,42 @@ _COST_MEASURES = frozenset({"cost_expense"})
 # Boilerplate that names a line in passing: a list of forward-looking topics or risks says nothing about the line.
 _BOILERPLATE = re.compile(r"\bforward-looking statements?\b|\brisks? (?:relating|related) to\b", re.I)
 # A blanket presentation note ("Certain prior year amounts have been reclassified to conform to the current year
-# presentation") is about no line in particular: its words are read out before the sentence's kinds are taken.
-_BLANKET = re.compile(r"\b(?:certain|all|prior[- ](?:year|period)s?'?)\b[^.;]{0,100}?\breclassif\w*\b[^.;]{0,160}?"
-                      r"\bconform\w*\s+(?:to|with)\s+(?:the\s+)?current\b[^.;]{0,40}?\bpresentations?\b", re.I)
+# presentation") or GAAP OCI reclassification ("Amounts reclassified from comprehensive income") is about no segment
+# line in particular: its words are read out before the sentence's kinds are taken.
+_BLANKET = re.compile(
+    r"\b(?:certain|all|prior[- ](?:year|period)s?'?)\b[^.;]{0,100}?\breclassif\w*\b[^.;]{0,160}?"
+    r"\bconform\w*\s+(?:to|with)\s+(?:the\s+)?current\b[^.;]{0,40}?\bpresentations?\b|"
+    r"\bamounts?\s+reclassified\s+(?:from|out\s+of)\s+(?:accumulated\s+other\s+)?comprehensive\s+income\b|"
+    r"\bthis\s+(?:combined\s+)?(?:annual|quarterly)?\s*report\s+combines\b[^.;]*",
+    re.I,
+)
+# Structural policy statements that are NOT period-over-period identity changes:
+# 1. ASC 350 goodwill reporting-unit equivalence ("Our reporting units are the same as our reportable segments").
+# 2. Static segment-inventory enumerations ("Historically, our business was divided into four reportable segments: ...")
+#    or goodwill reporting-unit disaggregation ("segment is disaggregated into two reporting units").
+_REPORTING_UNIT_SAME = re.compile(
+    r"\breporting\s+units?\b[^.;]{0,40}\b(?:is|are|was|were)\s+(?:the\s+same\s+as|identical\s+to)\b[^.;]{0,40}\b(?:reportable|operating)?\s*segments?\b|"
+    r"\b(?:is|are|was|were)\s+the\s+same\s+as\s+(?:our|the)\s+(?:reportable|operating)\s+segments?\b",
+    re.I,
+)
+_STATIC_SPLIT_FALSE = re.compile(
+    r"\b(?:disaggregated|divided|broken\s+down|split)\s+into\s+(?:two|three|four|five|\d+|multiple|several)\s+reporting\s+units?\b|"
+    r"\b(?:our|the)\s+(?:business|company|operations?)\s+(?:is|are|was|were)\s+(?:divided|organized|structured)\s+into\s+(?:two|three|four|five|six|\d+)\s+(?:reportable|operating|business)\s+segments?\b",
+    re.I,
+)
+# Negated change clauses ("did not change ... CODM", "did not result in any changes to ... CODM",
+# "The change in CODM did not change ...") must not fire BASIS via global lookahead — bounded at contrast/clause
+# breaks so compound sentences like "renamed X to Y and modified our segment profitability measure..." still fire BASIS.
+_CLAUSE_STOP = (
+    r"(?=[.;]|,?\s*\b(?:but|however|although|whereas|while|except)\b|"
+    r",?\s*\band\s+(?:we|the\s+company|beginning|starting|effective|chang\w*|modif\w*|adopt\w*|revis\w*|recast\w*|updat\w*)\b|$)"
+)
+_NEGATED_CHANGE_CLAUSE = re.compile(
+    rf"\b(?:the\s+change\s+in\s+(?:CODM|chief\s+operating\s+decision\s+maker)\s+)?"
+    rf"(?:did|does|do|will)\s+not\s+(?:change|impact|affect|alter|modify|result\s+in\s+(?:any\s+)?changes?\s+(?:to|in))\b.*?{_CLAUSE_STOP}|"
+    rf"\bchanged\s+the\s+names?\s+of\b.*?{_CLAUSE_STOP}",
+    re.I,
+)
 _ON_TOPIC = re.compile(r"\b(?:revenues?|net sales|results|operating income|segment (?:profit|income|performance|operating)|"
                        r"EBITD?A)\b", re.I)
 _OFF_TOPIC_COST_EXEMPT = re.compile(r"\b(?:share-based|stock-based|income tax|deferred tax|lease liabilit|depreciation|"
@@ -142,8 +184,17 @@ _QUALIFIER = r"(?:\s+(?:segment|revenues?|net revenues?|sales|category|line|busi
 
 def kinds_of(text: str) -> frozenset[str]:
     """The kinds of statement the text makes, blanket presentation notes read out (they name no line's change)."""
-    text = _BLANKET.sub(" ", text)
-    return frozenset(kind for kind, pattern in CUES.items() if pattern.search(text))
+    cleaned = _BLANKET.sub(" ", text)
+    found = {kind for kind, pattern in CUES.items() if pattern.search(cleaned)}
+    if UNCHANGED in found and _REPORTING_UNIT_SAME.search(cleaned):
+        found.discard(UNCHANGED)
+    if SPLIT in found and _STATIC_SPLIT_FALSE.search(cleaned):
+        found.discard(SPLIT)
+    if BASIS in found:
+        stripped = _NEGATED_CHANGE_CLAUSE.sub(" ", cleaned)
+        if not CUES[BASIS].search(stripped):
+            found.discard(BASIS)
+    return frozenset(found)
 
 
 def defines(text: str, line: "Line | None" = None, measure: str | None = None) -> bool:
@@ -151,7 +202,10 @@ def defines(text: str, line: "Line | None" = None, measure: str | None = None) -
     names = line.found_in(text) if line is not None else ()
     if line is None:
         return bool(re.search(rf"\b{_DEFINES}\b", text, re.I))
-    if is_off_topic(text, measure) or (measure not in _POSITION_MEASURES and re.search(r"\bassets\b", text, re.I)):
+    if is_off_topic(text, measure) or (
+        measure not in _POSITION_MEASURES and re.search(r"\bassets\b", text, re.I)
+        and not _ON_TOPIC.search(text)
+    ):
         return False
     folded = normalize(text)
     # "X includes our Y business" defines X; "X EBITA includes $5 million of ..." states an amount, not what X is.
@@ -322,7 +376,7 @@ _ANAPHORA = re.compile(r"^(?:\W*)(?:(?:this|these|that|those|such|the) (?:\w+ ){
 
 
 # A statement about every line of a breakdown ("segment revenue is now presented before inter-segment adjustments").
-_GROUP = re.compile(r"\bsegment (?:revenues?|reporting|results|information|adjusted|operating income|profit(?:ability)?|performance|measures?)\b|"
+_GROUP = re.compile(r"\bsegment (?:revenues?|reporting|results|information|adjusted|operating (?:income|profit|loss)|profit(?:ability)?|performance|measures?)\b|"
                     r"\breportable segments?\b|\bsegment structure\b|\b(?:CODM|chief operating decision maker)\b", re.I)
 # Boilerplate FASB/ASU disclosure-only pronouncement summaries (e.g. ASU 2023-07 incremental disclosures) are not a
 # measurement or basis change unless the sentence itself states a change in measurement, allocation, or basis.

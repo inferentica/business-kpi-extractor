@@ -30,27 +30,50 @@ _MONTHS = {
     "sep": 9, "sept": 9, "october": 10, "oct": 10, "november": 11, "nov": 11, "december": 12, "dec": 12,
 }
 _ORDINAL_Q = {"first": "Q1", "1st": "Q1", "second": "Q2", "2nd": "Q2", "third": "Q3", "3rd": "Q3", "fourth": "Q4", "4th": "Q4"}
-_CUE = r"(?:effective|as\s+of|on|beginning(?:\s+in)?|starting(?:\s+in)?|from|in|during)"
+_CUE = r"(?:effective(?:\s+in)?|as\s+of|on|beginning(?:\s+in)?|starting(?:\s+in)?|from|in|during)"
 _MONTH_NAMES = (r"(?:January|Jan\.?|February|Feb\.?|March|Mar\.?|April|Apr\.?|May|June|Jun\.?|July|Jul\.?|"
                 r"August|Aug\.?|September|Sept?\.?|October|Oct\.?|November|Nov\.?|December|Dec\.?)")
 _ENDED_CUE = r"(?:(?:fiscal\s+)?year\s+ended|(?:52|53)[-\s]weeks?\s+ended|(?:quarter|period)\s+ended|ended|ending)"
 _DATE_MDY = re.compile(rf"(?P<cue>{_CUE}|{_ENDED_CUE})?\s*(?P<month>{_MONTH_NAMES})\s+(?P<day>\d{{1,2}}),?\s+(?P<year>(?:19|20)\d{{2}})\b", re.I)
+_DATE_MY = re.compile(rf"(?P<cue>{_CUE}|{_ENDED_CUE})?\s*(?P<month>{_MONTH_NAMES})\s+(?P<year>(?:19|20)\d{{2}})\b", re.I)
 _DATE_ISO = re.compile(rf"(?P<cue>{_CUE}|{_ENDED_CUE})?\s*\b(?P<iso>(?:19|20)\d{{2}}-\d{{2}}-\d{{2}})\b", re.I)
 _QUARTER_EXPR = re.compile(
     rf"(?P<cue>{_CUE})?\s*(?:(?P<q>Q[1-4])[\s\-]*(?:of\s+)?(?:fiscal(?:\s+year)?\s+|FY)?(?P<y1>(?:19|20)\d{{2}})|"
+    rf"(?P<qs>Q[1-4])\s*(?:['’]|FY)(?P<y2s>\d{{2}})|"
     rf"(?:the\s+)?(?P<ord>first|1st|second|2nd|third|3rd|fourth|4th)\s+quarter\s+(?:of\s+)?(?:fiscal(?:\s+year)?\s+|FY)?(?P<y2>(?:19|20)\d{{2}})|"
     rf"(?:fiscal(?:\s+year)?\s+|FY)?(?P<y3>(?:19|20)\d{{2}})[\s\-]+(?P<q3>Q[1-4]))\b", re.I,
 )
 _FISCAL_YEAR = re.compile(rf"(?P<cue>{_CUE}|for)?\s*(?:fiscal(?:\s+year)?\s+|FY)\s*(?P<year>(?:19|20)\d{{2}})\b", re.I)
+_START_FY_CUE = re.compile(r"\b(?:beginning|starting|effective)\b", re.I)
 _STANDARD_CODE = re.compile(
     r"\b(?:ASU|ASC|FAS|SFAS|FIN|EITF|SOP|FSP|SAB|Topic|Rule|Section|Release)\s+(?:No\.?\s*)?(?:19|20)\d{2}(?:-\d+)?|"
     r"\bNo\.?\s*(?:19|20)\d{2}(?:-\d+)?|\b(?:19|20)\d{2}-\d{2}\b", re.I,
 )
 _BARE_YEAR = re.compile(rf"(?P<cue>{_CUE}|for)?\s*(?P<year>(?:19|20)\d{{2}})\b", re.I)
-_BACKGROUND_CTX = re.compile(r"\b(?:comparative|recast|prior(?:\s+period|\s+year)?|historical(?:ly)?|previously|since|before|earlier)\b", re.I)
+_BACKGROUND_CTX = re.compile(r"\b(?:comparative|recast|prior(?:\s+period|\s+year)?|historical(?:ly)?|previously|since|before|earlier|divest(?:ed|iture)|acquir(?:ed|ing)|sold)\b", re.I)
 _COORD_PREV = re.compile(r"(?:19|20)\d{2}\s*(?:,|and|or|to|through|vs\.?|versus)\s*$", re.I)
 _REL_QUARTER = re.compile(r"\b(?:(?:beginning|starting|effective|in|during)\s+(?:the\s+)?(?:this|current)\s+(?:fiscal\s+)?quarter|this\s+(?:fiscal\s+)?quarter|current\s+(?:fiscal\s+)?quarter)\b", re.I)
 _REL_YEAR = re.compile(r"\b(?:(?:beginning|starting|effective|in|during)\s+(?:the\s+)?(?:this|current)\s+(?:fiscal\s+)?year|this\s+(?:fiscal\s+)?year|current\s+(?:fiscal\s+)?year|this\s+fiscal)\b", re.I)
+_PARA_LINK = re.compile(
+    r"^(?:\W*)(?:(?:as\s+a\s+result|as\s+part)\s+of\b|"
+    r"(?:in\s+connection|in\s+conjunction)\s+with\b|"
+    r"(?:this|these|that|such|the)\s+(?:\w+\s+){0,2}?(?:changes?|realignments?|reorganizations?|reorganisations?|"
+    r"integrations?|mergers?|separations?|divestitures?|transactions?|segment\s+changes?)\b|"
+    r"following\s+(?:the|this)\b|accordingly\b|consequently\b|subsequently\b|upon\s+(?:closing|completion)\b|"
+    r"prior\s+to\s+(?:the|this)\s+(?:reorganization|realignment|merger|separation|divestiture|integration)\b)",
+    re.I,
+)
+_CARVEOUT_UNCHANGED = re.compile(
+    r"^(?:\W*)(?:the|our)\s+[\w\s&'-]{1,40}\bsegments?\s+(?:remains?|remained)\s+(?:otherwise\s+)?unchanged\.?$",
+    re.I,
+)
+_REORG_INTRO = re.compile(r"\b(?:reorganiz\w*|realign\w*)\b.{0,80}\bsegments?\b|\bsegments?\b.{0,80}\b(?:reorganiz\w*|realign\w*)\b", re.I)
+_TRANSITION_INTRO = re.compile(
+    r"\b(?:reorganiz\w*|realign\w*|integrat\w*|divest\w*|separat\w*|spin-?off|spun-?off|"
+    r"merg\w*|renam\w*|changed\s+the\s+name|sold|eliminat\w*|segment\s+(?:structure|reporting|changes?)|"
+    r"reportable\s+segments?)\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -261,9 +284,21 @@ def _extract_tier1(text: str, fye: str | None, offset: int, w52: bool, target: F
             record_date(date.fromisoformat(m["iso"]), (m["cue"] or "").strip(), m.start(), m.end())
         except ValueError:
             pass
+    for m in _DATE_MY.finditer("".join(masked)):
+        mon, yr = _MONTHS.get(m["month"].rstrip(".").lower()), int(m["year"])
+        if mon and fye:
+            d_first = date(yr, mon, 1)
+            d_last = date(yr, mon, calendar.monthrange(yr, mon)[1])
+            p_first = fiscal_period_of_date(d_first, fye, year_offset=offset, own_ends=own_ends)
+            p_last = fiscal_period_of_date(d_last, fye, year_offset=offset, own_ends=own_ends)
+            if p_first is not None and p_first == p_last:
+                if (win := _window({"fiscal_year": p_first[0], "fiscal_period": p_first[1]}, fye, offset, w52, own_ends)) is not None:
+                    candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, d_first,
+                                       f"month {yr}-{mon:02d}"))
+                    mask(m.start(), m.end())
     for m in _QUARTER_EXPR.finditer("".join(masked)):
-        q = (m["q"] or m["q3"] or _ORDINAL_Q[(m["ord"] or "").lower()]).upper()
-        yr = int(m["y1"] or m["y2"] or m["y3"])
+        q = (m["q"] or m["qs"] or m["q3"] or _ORDINAL_Q[(m["ord"] or "").lower()]).upper()
+        yr = int(m["y1"] or m["y2"] or m["y3"]) if (m["y1"] or m["y2"] or m["y3"]) else 2000 + int(m["y2s"])
         if (win := _window({"fiscal_year": yr, "fiscal_period": q}, fye, offset, w52, own_ends)) is not None:
             candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, None, f"explicit {yr} {q}"))
         mask(m.start(), m.end())
@@ -272,7 +307,8 @@ def _extract_tier1(text: str, fye: str | None, offset: int, w52: bool, target: F
     for pattern, label in ((_FISCAL_YEAR, "FY"), (_BARE_YEAR, "year ")):
         for m in pattern.finditer("".join(masked)):
             yr = int(m["year"])
-            if (win := _window({"fiscal_year": yr, "fiscal_period": "FY"}, fye, offset, w52, own_ends)) is not None:
+            fp = "Q1" if (pattern is _FISCAL_YEAR and m["cue"] and _START_FY_CUE.search(m["cue"])) else "FY"
+            if (win := _window({"fiscal_year": yr, "fiscal_period": fp}, fye, offset, w52, own_ends)) is not None:
                 candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, None, f"explicit {label}{yr}"))
             mask(m.start(), m.end())
     if not candidates:
@@ -341,6 +377,23 @@ def bind_passage_time(text: str, source: SourceText | None = None, question: Que
     ctx_period = (passage.locator or {}).get("context_period") if passage else None
     if ctx_period is not None and (win := _window(ctx_period, fye, offset, w52, own_ends)) is not None:
         return TemporalBinding(4, win, None, "locator context_period")
+    if source is not None and passage is not None and passage.kind == "text" and passage.locator:
+        from .passages import enclosing_temporal_context
+        enclosing_sent, preceding = enclosing_temporal_context(source, passage.locator, text)
+        if enclosing_sent:
+            if (enc := _extract_tier1(enclosing_sent, fye, offset, w52, target, own_ends)) is not None:
+                return enc
+        if preceding and (_PARA_LINK.search(text) or _CARVEOUT_UNCHANGED.search(text.strip())):
+            intro_pat = _REORG_INTRO if _CARVEOUT_UNCHANGED.search(text.strip()) and not _PARA_LINK.search(text) else _TRANSITION_INTRO
+            prev_bindings = [b for s in reversed(preceding)
+                             if intro_pat.search(s)
+                             and (b := _extract_tier1(s, fye, offset, w52, target, own_ends)) is not None]
+            if prev_bindings:
+                if prev_bindings[0].ambiguous:
+                    return prev_bindings[0]
+                if prev_bindings[0].period is not None:
+                    return TemporalBinding(3, prev_bindings[0].period, prev_bindings[0].date_value,
+                                           f"enclosing paragraph ({prev_bindings[0].reason})")
     return TemporalBinding(5, None, None, "undated: no explicit or contextual temporal binding")
 
 
@@ -473,6 +526,8 @@ def temporal_problem(text: str, purpose: str, question: Question, source: Source
     binding = bind_passage_time(text, source, question, passage)
     if purpose == "recast":
         return _recast_problem(binding, target, question, source)
+    if purpose in DEFINITION_PURPOSES and binding.ambiguous and _BACKGROUND_CTX.search(text):
+        return None
     if binding.ambiguous:
         return f"{purpose}: {binding.reason}"
     if target is None:

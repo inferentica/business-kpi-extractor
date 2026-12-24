@@ -24,7 +24,7 @@ from pathlib import Path
 
 from ..identity.candidates import Printed
 from ..identity.decisions import request_sections
-from ..identity.passages import SourceText
+from ..identity.passages import SourceText, extract_filing_calendar, infer_source_roles
 from ..identity.resolver import DECIDED, Overlap, Question, Resolution, resolve
 from ..identity.statements import Line, find_definitions
 from ..registry import requests as build
@@ -68,16 +68,21 @@ def period_of(effective_from: str | None) -> dict | None:
 
 
 def question_of(case: dict, sources: dict[str, SourceText]) -> Question:
-    if not case.get("overlaps"):     # no printings given: documents by their stated role, else read as printing both sides
+    if not case.get("overlaps"):     # no printings given: documents by their stated role, else infer from filing periods
         keys = tuple(k for k in case.get("source_ids") or [] if k in sources)
         roles = case.get("source_roles") or {}
-        old_keys = tuple(k for k in keys if roles.get(k) in ("old", "both")) if roles else keys
-        new_keys = tuple(k for k in keys if roles.get(k) in ("new", "both")) if roles else keys
+        period = period_of(case.get("effective_from"))
+        cutoff = case.get("cutoff") or None
+        if roles:
+            old_keys = tuple(k for k in keys if roles.get(k) in ("old", "both"))
+            new_keys = tuple(k for k in keys if roles.get(k) in ("new", "both"))
+        else:
+            old_keys, new_keys, _ = infer_source_roles(keys, sources, period, cutoff=cutoff)
         return Question(company_id=case.get("company_id") or case.get("symbol", ""), old=Line.of(case.get("old_label") or ""),
                         new=Line.of(case.get("new_label") or ""), sources={k: sources[k] for k in keys},
                         new_sources=new_keys or keys, old_sources=old_keys or keys,
-                        period=period_of(case.get("effective_from")), measure=case.get("measure") or None,
-                        subject_kind=case.get("subject_kind") or None, cutoff=case.get("cutoff") or None)
+                        period=period, measure=case.get("measure") or None,
+                        subject_kind=case.get("subject_kind") or None, cutoff=cutoff)
     overlaps = [Overlap(pair["period"], Printed(pair["old"]["printed_value"], Decimal(pair["old"]["scale"])),
                         Printed(pair["new"]["printed_value"], Decimal(pair["new"]["scale"])),
                         pair["old"]["location"]["source"], pair["new"]["location"]["source"],
@@ -116,7 +121,10 @@ def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, Sourc
                      + sorted(root.glob(f"identity*/*/{accession}/{name}"))
                      + sorted(root.glob(f"holdout*/*/{accession}/{name}")))
             if found:
-                sources[key] = SourceText(key, found[0].read_bytes(), str(found[0]), disclosed_at=meta.get("filed"),
+                raw = found[0].read_bytes()
+                fye, rep_period = extract_filing_calendar(raw, form=meta.get("form"))
+                sources[key] = SourceText(key, raw, str(found[0]), disclosed_at=meta.get("filed"),
+                                          reporting_period=rep_period, fiscal_year_end=fye,
                                           meta={k: v for k, v in (("company_id", company), ("cik", case.get("cik")),
                                                                   ("accession", accession), ("form", meta.get("form")),
                                                                   ("role", meta.get("role"))) if v})

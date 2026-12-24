@@ -24,7 +24,7 @@ _CLAUSE_START = re.compile(r"[.;,]|\b(?:while|whereas|but|however|although)\b", 
 _UNCHANGED_POST = re.compile(
     r"\bno (?:changes?|impact|effect) (?:to|on|in)\b|"
     r"\b(?:did|does|do|will) not (?:change|impact|affect|alter|modify|have an? (?:impact|effect) on|"
-    r"result in (?:any )?(?:changes?|impact|effect) (?:to|on|in))\b|"
+    r"(?:result in|represent) (?:any )?(?:changes?|impact|effect) (?:to|on|in))\b|"
     r"\bwithout (?:any )?(?:changes?|alteration) (?:to|in)\b",
     re.I,
 )
@@ -208,12 +208,12 @@ def change_type(statement: Statement, measure: str | None = None, subject_kind: 
     if kinds == {BASIS} and UNCHANGED in statement.kinds and unchanged_applies_to_measure(
             statement.passage.text, measure, canonical_metric, for_basis=True):
         return None
+    if BASIS in kinds:
+        return "BASIS_CHANGE"
     if SPLIT in kinds and SCOPE not in kinds:
         return "SPLIT"
     if MERGE in kinds and SCOPE not in kinds:
         return "MERGED"
-    if BASIS in kinds:
-        return "BASIS_CHANGE"
     if subject_kind == "entity" and MEMBERSHIP in kinds:
         return "RECLASSIFIED"
     if SCOPE in kinds:
@@ -221,6 +221,49 @@ def change_type(statement: Statement, measure: str | None = None, subject_kind: 
     if MEMBERSHIP in kinds:
         return "RECLASSIFIED"
     return None
+
+
+def anaphoric_continuity_bound(a, usable: list, question) -> bool:
+    """True when an authenticated passage immediately follows a subject-bound relationship passage inside the same
+    verified block and opens with anaphora ("This change does not represent any change...")."""
+    from .passages import _SENTENCE_END
+    from .statements import _ANAPHORA
+    from ..readers.text_evidence import block_text
+    if not _ANAPHORA.match(a.quote.text.strip()):
+        return False
+    bid, bidx = (a.passage.locator or {}).get("block_id"), (a.passage.locator or {}).get("block_index")
+    if bid is None and bidx is None:
+        return False
+    blocks = list(a.source.document.blocks.items())
+    if not (isinstance(bidx, int) and 0 <= bidx < len(blocks)):
+        return False
+    sents = [s.strip() for s in _SENTENCE_END.split(block_text(blocks[bidx][1].text)) if s.strip()]
+    pos_a = next((i for i, s in enumerate(sents) if a.quote.text.strip() in s), None)
+    if pos_a is None or pos_a == 0:
+        return False
+    prev_sent = sents[pos_a - 1]
+    return any(
+        other is not a and other.source.key == a.source.key
+        and (other.names_old or other.names_new)
+        and other.quote.purpose == "relationship"
+        and (other.passage.locator or {}).get("block_id") == bid
+        and (other.passage.locator or {}).get("block_index") == bidx
+        and other.quote.text.strip() in prev_sent
+        for other in usable
+    )
+
+
+_PAST_DISCONTINUED_DEF = re.compile(
+    r"\b(?:divested|discontinued|spun[- ]off|eliminated|(?:was|were)\s+(?:sold|separated)|sale\s+of)\b", re.I
+)
+
+
+def past_old_definition_bound(a, question, proposal_type: str | None = None) -> bool:
+    """True ONLY on DISCONTINUED when a cutoff-eligible filing explicitly defines the divested/discontinued old line."""
+    from .statements import defines
+    if proposal_type != "DISCONTINUED":
+        return False
+    return bool(a.names_old and _PAST_DISCONTINUED_DEF.search(a.quote.text) and defines(a.quote.text, question.old))
 
 
 def _definition_text(text: str, line: Line) -> str:

@@ -45,9 +45,9 @@ ESTABLISHED, DECIDED, PROPOSED, CONFLICTING, UNRESOLVED, HELD = (
     "established", "decided", "proposed", "conflicting", "unresolved", "held")
 ENTITY_CHANGES = frozenset({"REDEFINED", "SPLIT", "MERGED", "RECLASSIFIED", "BASIS_CHANGE"})
 # A sentence that states the before and the after itself ("previously included in X, now part of Y").
-_DELTA = re.compile(r"\bpreviously\b|\bformerly\b|\bprior to\b|\badditionally includes?\b|\bno longer includes?\b|"
+_DELTA = re.compile(r"\bpreviously\b|\bformerly\b|\bprior to\b|\blegacy\b|\badditionally includes?\b|\bno longer includes?\b|"
                     r"\bnow (?:includes?|part of)\b|\bbecame part of\b|\b(?:inclusion|addition) of\b|\bfrom\b.{0,120}\b(?:to|into)\b|\bcombin\w+\b.{0,80}\bwith\b|"
-                    r"\b(?:combin\w+|merg\w+)\b.{0,200}\binto\b|\bbroken (?:out|down) into\b", re.I)
+                    r"\b(?:combin\w+|merg\w+)\b.{0,200}\binto\b|\b(?:broken (?:out|down)|divided) into\b", re.I)
 
 
 @dataclass(frozen=True)
@@ -268,21 +268,25 @@ def _definitions(question: Question, keys: tuple[str, ...], line: Line, *, purpo
 
 def _group_statement(question: Question, cutoff: str | None = None, *, strict: bool = False,
                      purpose: str = "scope") -> tuple[str, Statement] | None:
-    """A breakdown-wide change stated in a cutoff-eligible document that prints the new figures (proposed only)."""
+    """A breakdown-wide change in a cutoff-eligible new document; prioritizes non-exempt structural/basis changes
+    (BASIS_CHANGE, SPLIT, MERGED) over generic REDEFINED/RECLASSIFIED intros so a reorg intro never masks BASIS_CHANGE."""
     sources = eligible_sources(question, cutoff, strict=strict)
-    has_target = target_period_of(question) is not None
-    subject_kind = _subject_kind_of(question)
+    has_target, subject_kind = target_period_of(question) is not None, _subject_kind_of(question)
+    fallback: tuple[str, Statement] | None = None
     for key in question.new_sources:
-        if (source := sources.get(key)) is not None:
-            for statement in find_group_statements(source, question.old, question.new):
-                if has_target and temporal_problem(statement.passage.text, purpose, question, source,
-                                                   statement.passage, strict=strict) is not None:
-                    continue
-                if not _statement_applies_to_measure(statement.passage.text, question.measure):
-                    continue
-                if (kind := _change_type(statement, question.measure, subject_kind, question.canonical_metric)) is not None:
+        if (source := sources.get(key)) is None:
+            continue
+        for statement in find_group_statements(source, question.old, question.new):
+            if has_target and temporal_problem(statement.passage.text, purpose, question, source,
+                                               statement.passage, strict=strict) is not None:
+                continue
+            if not _statement_applies_to_measure(statement.passage.text, question.measure):
+                continue
+            if (kind := _change_type(statement, question.measure, subject_kind, question.canonical_metric)) is not None:
+                if kind not in ("REDEFINED", "RECLASSIFIED"):
                     return kind, statement
-    return None
+                fallback = fallback or (kind, statement)
+    return fallback
 
 
 def _begun_or_ended(question: Question, statements: list[Statement]) -> tuple[str, Statement] | None:
@@ -298,39 +302,33 @@ def _begun_or_ended(question: Question, statements: list[Statement]) -> tuple[st
 
 
 def _structural(statement: Statement, question: Question) -> str | None:
-    """SPLIT or MERGED when the sentence itself has the shape: one line into several named successors (or a successor that
-    did not exist before set apart), several named predecessors into one. The shape decides over the wording of the
-    move ("realigned", "reclassified") that usually accompanies it."""
+    """SPLIT or MERGED when the sentence matches exact endpoint shape (1->2+ or 2+->1)."""
     olds, news = question.old.count(statement.old), question.new.count(statement.new)
-    if SPLIT in statement.kinds and statement.old and (news >= 2 or any(
-            core(n) not in question.old.cores for n in statement.new) and question.old.names and statement.new):
+    if SPLIT in statement.kinds and statement.old and news >= 2 and not (question.new.cores <= question.old.cores):
         return "SPLIT"
     if MERGE in statement.kinds and olds >= 2 and statement.new:
         return "MERGED"
-    # "A, B and C (replacing the previous X segment)": the shape is the count of lines each side names.
     if REPLACE in statement.kinds and statement.old and statement.new:
-        if olds == 1 and news >= 2:
-            return "SPLIT"
-        if olds >= 2 and news == 1:
-            return "MERGED"
+        return "SPLIT" if (olds == 1 and news >= 2) else ("MERGED" if (olds >= 2 and news == 1) else None)
     return None
 
 
 def _subject_type(statement: Statement, question: Question, kind: str | None) -> tuple[str | None, str | None]:
-    """The change type of the question's line in a sentence that moves something (owner ruling 2026-12-05): the line
-    moved is RECLASSIFIED (its membership changed) unless the question is about a metric of it, which the move alone
-    does not change; a line the business left or joined is REDEFINED (its scope changed). Returns (type, role); a
-    sentence without a parsed move keeps its kind."""
-    if kind is None:
+    """The change type of the question's line in a sentence that moves something (owner ruling 2026-12-05)."""
+    if kind is None or (kind == "SPLIT" and _structural(statement, question) != "SPLIT"):
         return None, None
-    subject_kind = _subject_kind_of(question)
-    roles = [r for move in parse_moves(statement.passage.text) if (r := move.role(question.new) or move.role(question.old))]
+    if kind == "BASIS_CHANGE":
+        return "BASIS_CHANGE", None
+    subject_kind, moves = _subject_kind_of(question), parse_moves(statement.passage.text)
+    if subject_kind == "entity" and question.old.cores != question.new.cores and (
+        MEMBERSHIP in statement.kinds or any(m.role(question.old) == SOURCE and m.role(question.new) == DESTINATION for m in moves)
+    ):
+        return "RECLASSIFIED", MOVED
+    roles = [r for move in moves if (r := move.role(question.new) or move.role(question.old))]
     if not roles:
         if subject_kind == "entity" and kind == "REDEFINED" and MEMBERSHIP in statement.kinds:
             return "RECLASSIFIED", None
-        if subject_kind == "metric" and kind == "RECLASSIFIED":
-            return "REDEFINED", None
-        return kind, None
+        return ("REDEFINED", None) if (subject_kind == "metric" and kind == "RECLASSIFIED") else (kind, None)
     role = roles[0]
     if role == MOVED:
         return (None, role) if subject_kind == "metric" else ("RECLASSIFIED", role)
@@ -509,7 +507,7 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
     changed_cues = _changed_conflicts(question, subject_kind)
     continuity = renames or unchanged or corrections
 
-    if not continuity:
+    if not continuity or (not renames and not same_names):
         if all_unchanged and not unchanged and question.measure:
             if any(_is_composition_only(s.passage.text, question.measure) for s in all_unchanged):
                 out.questions.append(
@@ -541,7 +539,7 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
                          if not (renames and s.passage == renames[0].passage)]
     out.quotes = [("relationship", s.passage) for s in (renames or corrections)[:1]] + continuity_quotes
 
-    if group is not None:
+    if group is not None and not (kind == "SAME" and unchanged and group[0] in ("REDEFINED", "RECLASSIFIED")):
         g_kind, g_stmt = group
         out.outcome = CONFLICTING
         out.proposed = g_kind
