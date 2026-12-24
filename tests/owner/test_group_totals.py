@@ -195,6 +195,17 @@ def test_a_year_end_only_line_is_asked_for_in_a_fourth_quarter_only():
     assert [(h.kpi_key, h.kind, h.fiscal_period) for h in q4.hand if h.kpi_key == "customers"] == [("customers", "hand", "Q4")]
 
 
+def test_a_mapped_year_end_only_line_is_not_reported_missing_in_other_quarters():
+    """EMCOR's headcount is a mapped sentence of its 10-K: no other quarter's filing has it, and none is asked for it."""
+    refresh = _refresh(_stored())
+    sources = refresh.sources.model_dump(mode="json", exclude_none=True)
+    sources["lines"]["kpi_operating.customers"] = {"balance": True, "release": {
+        "kind": "table", "anchor": "Customer Count", "row": "Customers", "unit": "count", "instant": True}}
+    mapped = OwnerRefresh("VEEV", {"model": "owner", "version": 1, "sources": sources}, _stored(), {},
+                          facts=refresh._facts, document=refresh._document)
+    assert not [h for h in mapped.plan([], [RELEASE]).hand if h.kpi_key == "customers"]
+
+
 def test_a_line_that_moved_to_the_ten_k_alone_is_read_at_year_end_only():
     """OKTA's customer count: in every 10-Q until fiscal 2025, since then in the 10-K alone."""
     moved = _stored() + [_row("kpi_operating", "customers", year, period, end, value) for year, period, end, value in (

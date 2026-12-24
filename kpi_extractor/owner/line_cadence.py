@@ -9,8 +9,9 @@ from typing import Iterable
 
 from .periods import _day
 
-# A line's quarters count as current when they end within about a year of its newest FY row.
-_QUARTERS_BESIDE_YEAR = timedelta(days=400)
+# A line's quarters count as current when they end within its newest FY row's year. A whole year with no quarter makes it
+# annual (Otis's Revenue by Geography: quarters to Q4 2024, then only the 10-K's years).
+_QUARTERS_BESIDE_YEAR = timedelta(days=300)
 
 
 def quarterly_line_keys(values: Iterable[dict]) -> set[str]:
