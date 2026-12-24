@@ -10,6 +10,7 @@ from datetime import date
 from ..documents.document import Document, Table, clean, parse_number
 from ..domain.periods import inclusive_days
 from ..xbrl.labels import _axis_name, local_name
+from .change_columns import undated_change_columns
 from .fiscal_headers import fiscal_label, header_label  # noqa: F401 - fiscal_label for owner/refresh.py
 from .sources import TableSource, XbrlSource
 
@@ -53,7 +54,7 @@ def facts_of(frame) -> list[Fact]:
     facts = []
     for row in frame.to_dict("records"):
         value = row.get("numeric_value")
-        end = _day(row.get("period_end") or row.get("period_instant"))
+        end = _day(row.get("period_end")) or _day(row.get("period_instant"))  # an instant's empty period_end is NaN: true
         if value is None or end is None or (isinstance(value, float) and math.isnan(value)):
             continue
         dims = frozenset((_axis_name(column), local_name(str(row[column]))) for column in columns
@@ -229,10 +230,14 @@ def _cell(text: str | None, unit: str) -> float | None:
     return _percent(text) if unit == "percent" else _amount(text)
 
 
+def _words(text: str | None) -> str:
+    """Cells whose words run together ("Years EndedDecember 31"): a capital after a small letter starts a word."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text or "")
+
+
 def _dates(text: str) -> list[date]:
     found = []
-    # Cells whose words run together ("Three Months EndedSeptember 30"): a capital after a small letter starts a word.
-    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text or "")
+    text = _words(text)
     for match in _DATE.finditer(text):
         try:
             if match.group("month"):
@@ -249,6 +254,7 @@ def _dates(text: str) -> list[date]:
 
 
 def _duration(text: str) -> str | None:
+    text = _words(text)
     if _YTD.search(text):
         return "ytd"
     if _QUARTER.search(text):
@@ -439,7 +445,7 @@ _FOURTH = re.compile(r"\bfourth\b|\bq4\b|\b4q\b", re.I)
 
 
 def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_header: str | None = None,
-                  row: int | None = None, label: tuple[str, str] | None = None) -> list[int]:
+                  row: int | None = None, label: tuple[str, str] | None = None, percent: bool = False) -> list[int]:
     columns = _columns(table, row)
     dated = {col: info for col, info in columns.items() if any(abs((day - end).days) <= 6 for day in info[0])}
     if not dated and label and not any(info[0] for info in columns.values()):
@@ -467,7 +473,8 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
             picked = []
     if column_header and picked:
         pattern = re.compile(column_header, re.I)
-        picked = [col for col in picked if pattern.search(columns[col][2])]
+        named = [col for col in picked if pattern.search(columns[col][2])]
+        picked = named or (undated_change_columns(columns, picked, pattern) if percent and not instant else [])
     return picked[:1] if instant else picked
 
 
@@ -555,7 +562,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
         declared = table.declared_scale() or document.default_scale()
         for row in rows:
             columns = ([source.column] if source.column is not None
-                       else _pick_columns(table, end, duration, source.instant, source.column_header, row, label))
+                       else _pick_columns(table, end, duration, source.instant, source.column_header, row, label,
+                                          source.unit == "percent"))
             if not columns:
                 without_column += 1
                 continue
