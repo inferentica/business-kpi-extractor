@@ -42,6 +42,13 @@ def test_each_block_is_read_by_its_caption(block, section, row, value):
     assert (found.status, found.value) == (ONE, value)
 
 
+def test_a_caption_in_the_label_column_opens_its_block_too():
+    rows = [[WRITTEN, "", ""] if row[1] == WRITTEN else row for row in ROWS]
+    assert read(rows, block=WRITTEN, section="International", row="Property").value == 314e6
+    assert read(rows, block=WRITTEN, row="Total").value == 617e6
+    assert read(rows, block=EARNED, row="Total").value == 662e6
+
+
 def test_a_missing_or_repeated_caption_reads_nothing():
     assert read(block="Net Premiums Ceded", row="Total").status == NONE
     assert read([*ROWS, ["", EARNED, ""], ["Total", "$1", "$2"]], block=EARNED, row="Total").status == NONE
