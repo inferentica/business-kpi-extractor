@@ -145,11 +145,12 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                 or (year_end and self.year_end_only(line) and line.last_end >= newest - _YEAR_END)}
 
     def year_end_only(self, line: OwnerLine) -> bool:
-        """Whether every quarter the owner stored for the line is a fourth quarter: a balance given at year end alone
-        (VEEV's customer counts, in its 10-K), which no other quarter's filing gives, so no other quarter asks for it."""
-        quarters = {row["fiscal_period"] for row in self.values if row["group_key"] == line.group
-                    and row["kpi_key"] == line.kpi and row["fiscal_period"] in _QUARTERS and row.get("value") is not None}
-        return quarters == {"Q4"}
+        """Whether the line is given at year end alone, which no other quarter's filing gives, so no other quarter asks for
+        it: its newest two stored quarters (or its only one) are fourth quarters (VEEV's customer counts in its 10-K;
+        OKTA's, in every 10-Q until fiscal 2025 and since then in the 10-K alone)."""
+        quarters = sorted((str(row["period_end"]), row["fiscal_period"]) for row in self.values if row["group_key"] == line.group
+                          and row["kpi_key"] == line.kpi and row["fiscal_period"] in _QUARTERS and row.get("value") is not None)
+        return {period for _, period in quarters[-2:]} == {"Q4"}
 
     def _rows_in(self, fiscal_year: str, fiscal_period: str, lines: dict[str, OwnerLine]) -> dict[str, dict]:
         return {f"{v['group_key']}.{v['kpi_key']}": v for v in self.values if v["fiscal_year"] == fiscal_year
