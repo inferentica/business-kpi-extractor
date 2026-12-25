@@ -153,7 +153,7 @@ def find_verbatim(source: SourceText, quote: str) -> list[dict]:
 def enclosing_temporal_context(source: SourceText, locator: dict, quote: str) -> tuple[str | None, list[str]]:
     """For an authenticated text passage, return `(enclosing_sentence, preceding_sentences_in_same_block)`.
     `enclosing_sentence` is set only when `quote` is a strict substring of one sentence in the verified block;
-    `preceding_sentences` are up to two sentences immediately preceding the quoted sentence inside the same block."""
+    `preceding_sentences` are up to three sentences immediately preceding the quoted sentence inside the same block."""
     blocks = list(source.document.blocks.items())
     index = locator.get("block_index")
     if not isinstance(index, int) or not 0 <= index < len(blocks):

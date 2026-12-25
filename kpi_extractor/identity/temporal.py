@@ -287,16 +287,20 @@ def _extract_tier1(text: str, fye: str | None, offset: int, w52: bool, target: F
         q = _ORDINAL_Q[(m["ord"] or "").lower()]
         if mon and 1 <= day_n <= calendar.monthrange(yr, mon)[1]:
             end_day = date(yr, mon, day_n)
-            fy_str = str(yr)
-            if fye:
-                try:
-                    fy_str, _ = fiscal_label(end_day, fye, annual=True, year_offset=offset)
-                except ValueError:
-                    pass
+            if not fye:
+                unresolved_dates.append(end_day)
+                mask(m.start(), m.end())
+                continue
+            try:
+                fy_str, _ = fiscal_label(end_day, fye, annual=True, year_offset=offset)
+            except ValueError:
+                unresolved_dates.append(end_day)
+                mask(m.start(), m.end())
+                continue
             if (win := _window({"fiscal_year": fy_str, "fiscal_period": q}, fye, offset, w52, own_ends)) is not None:
                 candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, None,
                                    f"explicit {fy_str} {q}"))
-                mask(m.start(), m.end())
+            mask(m.start(), m.end())
     for m in _DATE_MDY.finditer("".join(masked)):
         mon, day_n, yr = _MONTHS.get(m["month"].rstrip(".").lower()), int(m["day"]), int(m["year"])
         if mon and 1 <= day_n <= calendar.monthrange(yr, mon)[1]:

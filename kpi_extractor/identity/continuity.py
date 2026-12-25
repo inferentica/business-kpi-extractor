@@ -449,14 +449,15 @@ _ISSUER_COST_METRIC = re.compile(
     re.I,
 )
 _ISSUER_POSITION_METRIC = re.compile(
-    r"\b(?:reserves?\s+for\s+losses|loss\s+adjustment\s+expenses?|\bLAE\b|remaining\s+performance\s+obligations?|"
-    r"\bRPO\b|backlog|deferred\s+revenue|total\s+assets|total\s+liabilities|long-term\s+debt)\b",
+    r"\b(?:reserves?\s+for\s+losses(?:\s+and\s+(?:loss\s+adjustment\s+expenses?|LAE))?|"
+    r"remaining\s+performance\s+obligations?|\bRPO\b|backlog|deferred\s+revenue|total\s+assets|total\s+liabilities|long-term\s+debt)\b",
     re.I,
 )
+_ISSUER_CASH_FLOW_METRIC = re.compile(r"\bfree\s+cash\s+flows?\b|\boperating\s+cash\s+flows?\b", re.I)
+_ISSUER_VOLUME_METRIC = re.compile(r"\b(?:GMV|TPV|billings|bookings|gross\s+bookings)\b", re.I)
 _ISSUER_NAMED_KPI = re.compile(
     r"\b(?:ARR|annualized\s+recurring\s+(?:revenue|contract\s+value)|net\s+(?:dollar\s+)?retention|"
-    r"same-store\s+sales|comparable\s+sales|RevPAR|ARPU|GMV|TPV|billings|bookings|free\s+cash\s+flow|"
-    r"combined\s+ratio|loss\s+ratio|underwriting\s+results?)\b",
+    r"same-store\s+sales|comparable\s+sales|RevPAR|ARPU|combined\s+ratio|loss\s+ratio|underwriting\s+results?)\b",
     re.I,
 )
 
@@ -506,10 +507,13 @@ def resolve_issuer_metric_context(question, *, cutoff=None, strict: bool = False
     primary_slug = _metric_slug(labels[0])
     if not primary_slug:
         return measure, None
-    if _ISSUER_COST_METRIC.search(label_text) and _ISSUER_COST_METRIC.search(joined_sents):
-        return "cost_expense", primary_slug
-    if _ISSUER_POSITION_METRIC.search(label_text) and _ISSUER_POSITION_METRIC.search(joined_sents):
-        return "financial_position", primary_slug
-    if _ISSUER_NAMED_KPI.search(label_text) and _ISSUER_NAMED_KPI.search(joined_sents):
-        return "other_kpi", primary_slug
+    for pat, family in (
+        (_ISSUER_COST_METRIC, "cost_expense"),
+        (_ISSUER_POSITION_METRIC, "financial_position"),
+        (_ISSUER_CASH_FLOW_METRIC, "cash_flow_and_capital"),
+        (_ISSUER_VOLUME_METRIC, "business_volume"),
+        (_ISSUER_NAMED_KPI, "other_kpi"),
+    ):
+        if pat.search(label_text) and pat.search(joined_sents):
+            return family, primary_slug
     return measure, None

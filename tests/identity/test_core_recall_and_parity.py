@@ -394,3 +394,32 @@ def test_issuer_grounded_other_kpi_resolution_and_fail_closed_safety():
         "registry_request": {"decision_evidence": [{"ref": "q1", "verification": {"reopened": True}}]},
     }
     assert score_evaluation([auth_bad], expected_ids=["M3"])["gates"]["G1"]["model_unsupported"] == 1
+
+    # BLOCKING #1 regression: bound other_kpi metric MUST STILL reject cross-measure passages (e.g. Adjusted EBITDA / total debt)!
+    from kpi_extractor.identity.proposals import parse_proposal
+    from kpi_extractor.identity.validation import validate_v2
+    doc_xm = _doc(
+        "new",
+        "Subscription ARR is calculated as the annualized recurring contract value of active customer subscriptions.",
+        "Effective Q3 2026, Subscription ARR adjusted EBITDA increased due to lower operating expenses.",
+        disclosed_at="2026-10-15", role="new", reporting_period={"fiscal_year": "2026", "fiscal_period": "Q3"},
+    )
+    q_arr_xm = scoped_question(Question("co_fixture", Line.of("Subscription ARR"), Line.of("Subscription ARR"), [],
+                                        {"new": doc_xm}, ("new",), ("new",), measure="other_kpi", subject_kind="metric",
+                                        period={"fiscal_year": "2026", "fiscal_period": "Q3"}, cutoff="2026-11-01"), strict=True)
+    p_xm = parse_proposal({
+        "proposal_id": "arr-xm", "provenance": "synthetic", "type": "BASIS_CHANGE",
+        "quotations": [{"document": "new", "text": "Effective Q3 2026, Subscription ARR adjusted EBITDA increased due to lower operating expenses.", "purpose": "relationship"}],
+    })
+    res_xm, rep_xm = validate_v2(p_xm, q_arr_xm, strict=True)
+    assert res_xm.outcome != DECIDED and any("not the series' other kpi" in s for s in rep_xm.sufficiency)
+
+    # BLOCKING #2 regression: GAAP abbreviation expansion (R&D, SG&A, LAE) MUST preserve 1 core per part in Layer C cardinality!
+    from kpi_extractor.identity.verifier_contract import _distinct_cores, cardinality_and_subject_problems
+    assert len(_distinct_cores(Line.of("R&D"))) == 1
+    assert len(_distinct_cores(Line.of("SG&A"))) == 1
+    assert len(_distinct_cores(Line.of("Net reserve for losses and LAE"))) == 1
+    q_sga = Question("co_fixture", Line.of("SG&A"), Line.of("Selling Expenses / General & Administrative"), [], {}, (), (),
+                     measure="cost_expense", subject_kind="metric", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-01")
+    p_split = parse_proposal({"proposal_id": "sga-split", "provenance": "synthetic", "type": "SPLIT", "quotations": []})
+    assert cardinality_and_subject_problems(p_split, q_sga, []) == []

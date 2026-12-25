@@ -265,11 +265,21 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
     text, purpose = a.quote.text, a.quote.purpose
     measure = _measure_of(question)
     canonical = _canonical_metric_of(question)
-    skip_other_kpi = measure == "other_kpi" and bool(canonical) and (
-        canonical == "entity_identity" or a.names_old or a.names_new
-    )
-    if not skip_other_kpi and (other := _wrong_measure(text, measure)) is not None:
-        return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {(measure or '').replace('_', ' ')}"
+    sk = _subject_kind_of(question)
+    entity_id_ok = measure == "other_kpi" and sk == "entity" and canonical == "entity_identity"
+    if not entity_id_ok and (other := _wrong_measure(text, measure)) is not None:
+        # Grounded recurring-revenue KPI (e.g. ARR): its own definition legitimately mentions revenue/customers,
+        # while unrelated measures (operating income, debt, assets, expenses) are STILL rejected fail-closed!
+        arr_self = (measure == "other_kpi" and sk == "metric" and bool(canonical)
+                    and bool(re.search(r"(?:^|_)arr(?:_|$)|recurring_revenue", canonical, re.I))
+                    and other in ("revenue", "users", "operating_scale_and_activity")
+                    and (a.names_old or a.names_new)
+                    and (purpose in ("old_definition", "new_definition", "definition", "relationship")
+                         and (defines(text, with_document_aliases(a.source, question.old), measure="revenue")
+                              or defines(text, with_document_aliases(a.source, question.new), measure="revenue")
+                              or bool(a.kinds))))
+        if not arr_self:
+            return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {(measure or '').replace('_', ' ')}"
     if (other_canon := wrong_canonical_measure(text, measure, canonical)) is not None:
         return f"{purpose}: is about {other_canon.replace('_', ' ')}, not {(canonical or '').replace('_', ' ')}"
     if (problem := temporal_problem(text, purpose, question, a.source, a.passage, strict=strict)) is not None:
@@ -443,8 +453,7 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                     (cand for cand in offered
                      if cand is not a and _bound(cand, requirement, question, usable, proposal.type)
                      and with_document_aliases(cand.source, pline).found_in(cand.quote.text)
-                     and (defines(cand.quote.text, with_document_aliases(cand.source, pline), measure=_measure_of(question))
-                          or cand.quote.purpose in requirement.purposes)),
+                     and defines(cand.quote.text, with_document_aliases(cand.source, pline), measure=_measure_of(question))),
                     None,
                 )
                 if extra is not None and (purpose, extra.passage) not in quotes:
