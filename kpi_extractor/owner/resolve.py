@@ -16,7 +16,8 @@ from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - 
 from .period_captions import captioned_columns
 from .period_groups import grouped_columns
 from .sources import TableSource, XbrlSource
-from .table_blocks import block_rows
+from .table_blocks import block_rows, empty_columns
+from .versus_captions import prints_zero, versus_caption, versus_columns
 
 ONE, NONE, MANY = "one", "none", "many"
 
@@ -292,7 +293,8 @@ def _is_data_cell(cell: str) -> bool:
 def _first_data_row(table: Table) -> int:
     for index, row in enumerate(table.rows):
         if row and row_label(row[0]) and any(_is_data_cell(cell) for cell in row[1:]) \
-                and not _years_row(row) and not _scale_dates_row(row) and not _dated_header_row(row):
+                and not _years_row(row) and not _scale_dates_row(row) and not _dated_header_row(row) \
+                and not versus_caption(row):
             return index
     return len(table.rows)
 
@@ -384,7 +386,7 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
     width = max((len(row) for row in table.rows), default=0)
     columns = {}
     aligned = _misaligned_from(header, width)
-    gaps, lent = _empty_columns(table, _first_data_row(table)), set()
+    gaps, lent = empty_columns(table, _first_data_row(table), _text), set()
     corner = " ".join(row[0] for row in header if row and _dates(row[0]))
     for col in range(1, width):
         own_cells = [row[col] if col < len(row) else "" for row in header]
@@ -425,12 +427,6 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
     for col in lent:  # the year's own column holds no figure: it dates none
         columns[col] = ([], columns[col][1], columns[col][2])
     return columns
-
-
-def _empty_columns(table: Table, first: int) -> set[int]:
-    """The columns no row of the table's figures fills: the gaps its grid leaves beside its figures."""
-    width = max((len(row) for row in table.rows), default=0)
-    return {col for col in range(width) if not any(col < len(row) and _text(row[col]) for row in table.rows[first:])}
 
 
 _FOURTH = re.compile(r"\bfourth\b|\bq4\b|\b4q\b", re.I)
@@ -553,7 +549,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
             continue
         declared = table.declared_scale() or document.default_scale()
         for row in rows:
-            columns = [source.column] if source.column is not None else \
+            versus = versus_columns(table, row, duration, source, label, _dates, _duration) if source.column is None else None
+            columns = [source.column] if source.column is not None else versus if versus is not None else \
                 compared_columns(table, row, end, duration, source, _dates, _duration)
             if columns is None:
                 columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration)
@@ -566,7 +563,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 without_column += 1
                 continue
             for col in columns:
-                amount = _cell(table.cell(row, col), source.unit)
+                zero = bool(versus) and prints_zero(table, row, col)  # "—%": printed as no change, not left out
+                amount = 0.0 if zero else _cell(table.cell(row, col), source.unit)
                 if amount is None:
                     continue
                 # A count or percent row is outside the table's declared scale ("in millions, except production and
@@ -579,7 +577,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 cells.append((_round_value(amount * source.scale * source.sign, source.scale), {
                     "table": table.id, "row": row, "col": col, "row_label": row_label(table.rows[row][0]),
                     "header": header[:200], "context": clean(table.context[-120:]), **table.printed(row, col),
-                    **({"column_date": near.isoformat()} if near else {})}))
+                    **({"column_date": near.isoformat()} if near else {}), **({"printed_zero": True} if zero else {})}))
     if scales and not cells:
         return Found(NONE, reason=f"the table now declares a scale of {sorted(scales)[0]:g}, the mapping {source.scale:g}",
                      locator=locator, basis=True)

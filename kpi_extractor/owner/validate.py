@@ -494,8 +494,9 @@ def check(line: dict, source, found=None, document: Document | None = None, name
     context = _context(*located[:3]) if located else ""
     column = _column_text(*located[:3]) if located else ""
     problems = source_problems(line, source, named, context, column)
+    printed_zero = bool((getattr(found, "locator", None) or {}).get("printed_zero"))  # "—%" (owner/versus_captions.py)
     if found is not None and getattr(found, "status", None) == "one" and found.value == 0 \
-            and _nonzero(line):
+            and _nonzero(line) and not printed_zero:
         problems.append("it gives a dash or zero, which proves nothing")
     if isinstance(source, XbrlSource) and found is not None and getattr(found, "fact", None) is not None:
         if problem := xbrl_unit_problem(line, getattr(found.fact, "unit", None)):
@@ -503,7 +504,7 @@ def check(line: dict, source, found=None, document: Document | None = None, name
     if located is None:
         return problems
     table, index, col, cell = located
-    if _DASH.match((cell or "").strip().lstrip("$").strip()) and _nonzero(line):
+    if _DASH.match((cell or "").strip().lstrip("$").strip()) and _nonzero(line) and not printed_zero:
         if "it gives a dash or zero, which proves nothing" not in problems:
             problems.append("its cell is a dash")
     label = _footnotes(row_label(table.rows[index][0])) if table.rows[index] else ""
