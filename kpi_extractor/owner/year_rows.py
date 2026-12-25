@@ -5,6 +5,7 @@ from ..domain.derivation import NON_ADDITIVE_UNITS
 from ..rules.scale import _PER_UNIT_KPI
 from .periods import Period, Reading, _Docs
 from .resolve import NONE, Found
+from .text_source import enabled_text
 
 
 class YearRows:
@@ -30,6 +31,11 @@ class YearRows:
                 return [Reading(Found(NONE, reason="the line's release source names a fixed column, so the year's column is not read"),
                                 "release", release, "")]
             return [self._read(mapping.release, release, year.end, "fy", "release")]
+        if mapping is not None and mapping.report is None and line.cadence == "fy" \
+                and (text := enabled_text(mapping)) is not None and text.document == "report":
+            # A line the owner keeps by year alone (Teledyne's share of sales outside the United States): the annual
+            # report's sentence gives the year. A quarterly line's sentence there is not taken for its year.
+            return [self._read(text, docs.report, year.end, "fy", "report", year)]
         if mapping is None or mapping.report is None:
             return []
         return [self._read(mapping.report, docs.report, year.end, "fy", "report")]

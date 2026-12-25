@@ -14,6 +14,7 @@ from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
 from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
 from .period_captions import captioned_columns
+from .period_groups import grouped_columns
 from .sources import TableSource, XbrlSource
 from .table_blocks import block_rows
 
@@ -349,8 +350,7 @@ def _misaligned_from(header: list[list[str]], width: int) -> int:
 
 
 def _spans_right(cell: str) -> bool:
-    """Whether a header cell reaches over the blank cells to its right: a duration or a caption, not a date or a year of
-    its own column."""
+    """Whether a header cell reaches over the blanks to its right: a duration or a caption, not its column's date or year."""
     return bool(cell) and bool(_duration(cell) or not _dates(cell)) and not _YEAR_ONLY.fullmatch(cell)
 
 
@@ -555,6 +555,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
         for row in rows:
             columns = [source.column] if source.column is not None else \
                 compared_columns(table, row, end, duration, source, _dates, _duration)
+            if columns is None:
+                columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration)
             if columns is None:
                 columns = _pick_columns(table, end, duration, source.instant, source.column_header, row, label, source.unit == "percent")
                 if not columns:

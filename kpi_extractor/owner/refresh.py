@@ -464,12 +464,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         tie, held_why, total = None, None, None
         if any(reading.found.status == MANY for reading in parts):
             held_why = "held: a line of this table matches more than one figure, so the table is not tied"
-        elif waiting & set(members):
-            held_why = (f"held: {', '.join(sorted(waiting & set(members)))} come with the report, so the lines are tied "
-                        "when it is read")
-        elif unread & set(members):
-            held_why = (f"held: {', '.join(sorted(unread & set(members)))} are read by hand, so the lines are not tied "
-                        "until they are")
+        elif why := self._awaited(group, breakdown, waiting & set(members), unread & set(members)):
+            held_why = why
         else:
             printed = any(reading.fourth is not None for reading in parts)
             total = (self._printed_total(group, period, docs, chosen, duration) if printed

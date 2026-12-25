@@ -134,6 +134,7 @@ class TableSource(_Strict):
 
 LineSource = Annotated[Union[XbrlSource, TableSource], Field(discriminator="kind")]
 
+YEAR_WORD = "{fy}"  # in a phrase: the fiscal year being read ("In 2025, approximately 81% of our U.S. Government ...")
 # Scale words a sentence's figure may carry, and what they multiply it by.
 TEXT_SCALES = {"trillion": 1e12, "billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
 
@@ -192,8 +193,9 @@ class TextSource(_Strict):
     @field_validator("phrase")
     @classmethod
     def _words(cls, phrase: list[str]) -> list[str]:
-        if any(not word.isalpha() or word != word.lower() for word in phrase):
-            raise ValueError("a phrase is lower-case words")
+        words = [word for word in phrase if word != YEAR_WORD]
+        if not words or any(not word.isalpha() or word != word.lower() for word in words):
+            raise ValueError(f"a phrase is lower-case words, the fiscal year as {YEAR_WORD}")
         return phrase
 
     @field_validator("period_words")
