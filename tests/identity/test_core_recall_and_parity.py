@@ -513,3 +513,49 @@ def test_em_dash_codm_defines_begun_reclassified_cardinality_and_entity_evidence
                      period={"fiscal_year": "2025", "fiscal_period": "FY"}, cutoff="2026-04-01", fiscal_year_end="1231")
     ctx_dup = proposal_context(q_dup)
     assert {item["document"] for item in ctx_dup if item["text"] == same_sent} == {"d1", "d2"}
+
+    # G3 false-split guard: routine M&A equity-interest sale notice cannot establish REDEFINED scope_change!
+    from kpi_extractor.identity.verifier_contract import VerifierAnswer
+    ma_doc = _doc(
+        "new",
+        "On December 27, 2024, the Company completed the sale of its 50% equity interest in the Beta closures business, which was fully consolidated under the Global Rigid segment, for cash consideration of $123 million.",
+        "Global Rigid manufactures containers and closures globally.",
+        disclosed_at="2025-08-15", role="new", reporting_period={"fiscal_year": "2025", "fiscal_period": "FY"},
+    )
+    old_r = _doc("old", "Rigid Packaging manufactures containers.", disclosed_at="2024-08-15", role="old",
+                 reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"})
+    q_ma = Question("co_fixture", Line.of("Rigid Packaging"), Line.of("Global Rigid"), [],
+                    {"old": old_r, "new": ma_doc}, ("new",), ("old",), measure="revenue", subject_kind="entity",
+                    period={"fiscal_year": "2025", "fiscal_period": "FY"}, cutoff="2025-09-01", fiscal_year_end="0630")
+    p_ma = parse_proposal({
+        "proposal_id": "ma-redef", "provenance": "synthetic", "type": "REDEFINED",
+        "quotations": [
+            {"document": "new", "text": "On December 27, 2024, the Company completed the sale of its 50% equity interest in the Beta closures business, which was fully consolidated under the Global Rigid segment, for cash consideration of $123 million.", "purpose": "scope"},
+            {"document": "old", "text": "Rigid Packaging manufactures containers.", "purpose": "old_definition"},
+            {"document": "new", "text": "Global Rigid manufactures containers and closures globally.", "purpose": "new_definition"},
+        ],
+    })
+    class _AlwaysYes:
+        def verify(self, req):
+            return VerifierAnswer("yes", req.passages[0].id, req.passages[0].text, requirement=req.requirement)
+    res_ma, rep_ma = validate_v2(p_ma, q_ma, _AlwaysYes(), strict=True)
+    assert res_ma.outcome != DECIDED and rep_ma.verifier_calls == 0
+
+    # Same-company sibling basis_ref/definition_ref deduplication
+    from kpi_extractor.evals.identity_boundary import reconcile_company_entity_kinds
+    r1 = {"registry_request": {
+        "bases": [{"basis_ref": "basis:co_1:segment_income:1"}, {"basis_ref": "basis:co_1:segment_income:2"}],
+        "definitions": [{"definition_ref": "def:co_1:segment_income:op:1", "version": 1}],
+        "relationships": [{"context": {"from": {"basis_ref": "basis:co_1:segment_income:1", "definition_ref": "def:co_1:segment_income:op:1"},
+                                       "to": {"basis_ref": "basis:co_1:segment_income:2"}}}],
+    }}
+    r2 = {"registry_request": {
+        "bases": [{"basis_ref": "basis:co_1:segment_income:1"}, {"basis_ref": "basis:co_1:segment_income:2"}],
+        "definitions": [{"definition_ref": "def:co_1:segment_income:op:1", "version": 1}],
+        "relationships": [{"context": {"from": {"basis_ref": "basis:co_1:segment_income:1", "definition_ref": "def:co_1:segment_income:op:1"},
+                                       "to": {"basis_ref": "basis:co_1:segment_income:2"}}}],
+    }}
+    reconcile_company_entity_kinds([r1, r2])
+    assert [b["basis_ref"] for b in r2["registry_request"]["bases"]] == ["basis:co_1:segment_income:3", "basis:co_1:segment_income:4"]
+    assert r2["registry_request"]["relationships"][0]["context"]["from"]["basis_ref"] == "basis:co_1:segment_income:3"
+    assert r2["registry_request"]["definitions"][0]["definition_ref"] == "def:co_1:segment_income:op:2"

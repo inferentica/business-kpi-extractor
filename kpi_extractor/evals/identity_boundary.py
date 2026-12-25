@@ -266,6 +266,60 @@ def reconcile_company_entity_kinds(cases: list, inputs: dict | None = None) -> N
         for ent in req.get("entities") or []:
             if (ent.get("company_id", ""), ent.get("entity_key", "")) in metric_entities:
                 ent["kind"] = "segment"
+    # Deduplicate colliding same-company basis_ref / definition_ref / relationship_id keys across sibling requests.
+    import uuid
+    seen_basis: set[str] = set()
+    seen_def: set[str] = set()
+    seen_rel: set[str] = set()
+    for item in cases:
+        req = item.get("registry_request") if isinstance(item, dict) else getattr(item, "registry_request", None)
+        if not isinstance(req, dict):
+            continue
+        b_map, d_map = {}, {}
+        for b in req.get("bases") or []:
+            ref = b.get("basis_ref") or ""
+            if ref in seen_basis:
+                prefix, _, _ = ref.rpartition(":")
+                n = 1
+                while f"{prefix}:{n}" in seen_basis:
+                    n += 1
+                new_ref = f"{prefix}:{n}"
+                b_map[ref] = new_ref
+                b["basis_ref"] = new_ref
+                ref = new_ref
+            if ref:
+                seen_basis.add(ref)
+        for d in req.get("definitions") or []:
+            ref = d.get("definition_ref") or ""
+            if ref in seen_def:
+                prefix, _, _ = ref.rpartition(":")
+                n = 1
+                while f"{prefix}:{n}" in seen_def:
+                    n += 1
+                new_ref = f"{prefix}:{n}"
+                d_map[ref] = new_ref
+                d["definition_ref"] = new_ref
+                d["version"] = n
+                ref = new_ref
+            if ref:
+                seen_def.add(ref)
+        for rel in req.get("relationships") or []:
+            rid = rel.get("relationship_id") or ""
+            if rid and rid in seen_rel:
+                rid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"quotiva:rel:{rid}:{req.get('operation_id', '')}"))
+                rel["relationship_id"] = rid
+            if rid:
+                seen_rel.add(rid)
+            if b_map or d_map:
+                ctx = rel.get("context")
+                if isinstance(ctx, dict):
+                    for side in ("from", "to"):
+                        sc = ctx.get(side)
+                        if isinstance(sc, dict):
+                            if sc.get("basis_ref") in b_map:
+                                sc["basis_ref"] = b_map[sc["basis_ref"]]
+                            if sc.get("definition_ref") in d_map:
+                                sc["definition_ref"] = d_map[sc["definition_ref"]]
 
 
 def requests_of_run(result: dict) -> list[dict]:

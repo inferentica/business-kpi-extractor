@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from .continuity import (anaphoric_continuity_bound as _anaphoric_bound, changed_conflicts as _changed_conflicts,
+                         is_routine_ma_transaction as _is_routine_ma,
                          passage_contradiction as _passage_contradiction,
                          past_old_definition_bound as _past_old_def_bound, subject_kind_of as _subject_kind_of,
                          unchanged_applies_to_measure as _unchanged_applies_to_measure)
@@ -72,8 +73,9 @@ class Requirement:
 _R = Requirement
 CHANGE_OF = {
     "REDEFINED": _R("scope_change", ("relationship",), frozenset({SCOPE}),
-                    "Does the passage state that what {new} includes or how it is defined changed (for example, naming "
-                    "a business, product, or activity added to, moved into, removed from, or transferred out of {new})?"),
+                    "Does the passage state that what {new} includes or how it is defined changed due to a segment or "
+                    "reporting-structure change (for example, moving or transferring a business into/out of {new}; "
+                    "routine subsidiary or equity-interest acquisitions/sales within an existing segment do not count)?"),
     "RECLASSIFIED": _R("membership_change", ("relationship",), frozenset({MEMBERSHIP, SCOPE}),
                        "Does the passage state that a business, product or activity moved from {old} to {new} (or out of "
                        "{old})?"),
@@ -398,7 +400,8 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                     and _deterministic(requirement, a, question, proposal, usable)), None)
         tier = requirement_authority(requirement.name)
         if how is None and verifier is not None and requirement.verifiable and tier == BOUNDED_VERIFIER:
-            bound = [a for a in offered if _bound(a, requirement, question, usable, proposal.type)]
+            bound = [a for a in offered if _bound(a, requirement, question, usable, proposal.type)
+                     and not (requirement.name == "scope_change" and _is_routine_ma(a.quote.text))]
             if bound:
                 candidates = {f"p{a.index}": a for a in bound}
                 request = _build_verifier_request(requirement, question, candidates, usable)
