@@ -24,6 +24,7 @@ from ..readers.anchor import _FIGURE, _LONE_DASH
 from .measure import PER_SHARE, SHARE_COUNT
 from .resolve import NONE, ONE, Found
 from .sources import TEXT_SCALES, TextReplay, TextSource, text_rule_hash
+from .text_direction import direction
 
 _FIGURE_RE = re.compile(_FIGURE, re.I)
 _DIGITS = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?|\.\d+")
@@ -127,10 +128,18 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
         dated = f" naming {' '.join(period)}" if guard and source.period_scope == "sentence" else ""
         return TextReading(Found(NONE, reason=f"no sentence{dated} has the words {wanted!r} (the wording changed, the "
                                               "figure is not given, or the sentence is another period's)"))
-    if len(hits) > 1:
+    readings = [_read_hit(source, wanted, *hit) for hit in hits]
+    if len({(reading.exact, tuple(reading.unit_words)) for reading in readings}) > 1 \
+            or len(readings) > 1 and any(reading.found.status != ONE for reading in readings):
         return TextReading(Found(NONE, reason=f"{len(hits)} sentences have the words {wanted!r}: which one is meant is "
                                               "not clear, so none is read"))
-    index, block_id, text, match, end = hits[0]
+    # A sentence the filing repeats with the same figure (CDW's 10-K, in its business overview and its discussion) says
+    # one thing: the first is cited.
+    return readings[0]
+
+
+def _read_hit(source: TextSource, wanted: str, index: int, block_id: str, text: str, match: re.Match, end: int) -> TextReading:
+    """The mapping's figure in one sentence holding its words, or why it gives none."""
     figures = [f for f in _FIGURE_RE.finditer(text, match.end(), end) if re.search(r"\d", f.group(0))]
     if len(figures) <= source.number:
         return TextReading(Found(NONE, reason=f"the sentence after {wanted!r} has no figure number {source.number + 1}"))
@@ -145,11 +154,18 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
     digits = _DIGITS.search(printed).group(0).replace(",", "")
     negative = "(" in printed and ")" in printed or text[max(figure.start() - 1, 0):figure.start()] in ("-", "−")
     scale = Decimal(int(source.scale)) if float(source.scale).is_integer() else exact(source.scale)
+    word = None
+    if source.direction_words:
+        given = direction(text, match.end(), figures[0].start(), figure.end())
+        if given is None or negative:
+            return TextReading(Found(NONE, reason=f"the sentence after {wanted!r} does not say whether {printed!r} is a rise "
+                                                  "or a fall"))
+        negative, word = given[0] < 0, given[1]
     value = Decimal(digits) * scale * (-1 if negative else 1) * source.sign
     decimals = len(digits.split(".")[1]) if "." in digits else 0
     begin = figure.start() + (len(figure.group(0)) - len(figure.group(0).lstrip()))
     quote = text[match.start():begin + len(printed)]
-    locator = {"block": block_id, "quote": quote, "value_text": printed, "anchor": wanted}
+    locator = {"block": block_id, "quote": quote, "value_text": printed, "anchor": wanted, **({"direction": word} if word else {})}
     return TextReading(Found(ONE, float(value), locator=locator), value, float(Decimal(10) ** -decimals) * source.scale,
                        index, sha256_hex(text), begin - match.start(), words)
 

@@ -269,7 +269,7 @@ def _duration(text: str) -> str | None:
 
 # Scale labels: "($ millions)", "(US$ in thousands)", "(Millions of Dollars)"; _SCALE_EXCEPT_LABEL adds ", except ...".
 _CURRENCY = r"(?:[A-Z]{0,3}\$|€|£|¥)"
-_SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |amounts )?in\s+)?(?:{_CURRENCY}\s*)?"
+_SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |(?:dollar )?amounts )?in\s+)?(?:{_CURRENCY}\s*)?"
                           r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
 _SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^()]*,\s*except\b[^()]*\)", re.I)
 _DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")  # e.g. "Quarter Ended September 30,"
