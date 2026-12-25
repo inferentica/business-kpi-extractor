@@ -37,7 +37,7 @@ SIDE_FILINGS = {"release": ("8-K",), "report": ("10-Q", "10-K"), "interim": ("6-
 # Locator fields the backend's checks need beside the owner source JSON; dropped again to rebuild the owner source.
 _EXTRA = ("side", "concept", "row_label", "pattern", "heading", "section_path")
 _TEXT_RULE = ("kind", "schema_version", "document", "phrase", "sentence", "number", "unit_words", "unit", "sign",
-              "period_words", "period_scope", "provenance")
+              "period_words", "period_scope", "direction_words", "provenance")
 
 
 class MappingError(ValueError):
@@ -70,6 +70,8 @@ def locator_of(source, side: str, prefixes: dict[str, str] | None = None) -> dic
         return {**source.model_dump(mode="json"), "side": side, "row_label": source.row}
     if isinstance(source, TextSource):
         rule = source.model_dump(mode="json", include=set(_TEXT_RULE))
+        if not source.direction_words:      # additive: a rule without it keeps its locator, and so its mapping id
+            rule.pop("direction_words")
         return {**rule, "side": side, "anchor": " ".join(source.phrase), "pattern": source.sentence or r"\d"}
     raise MappingError(f"not an owner source: {type(source).__name__}")
 

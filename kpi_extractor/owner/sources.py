@@ -182,6 +182,9 @@ class TextSource(_Strict):
     # leaves the rule and its hash as they were.
     period_words: list[str] = Field(default_factory=list)
     period_scope: Literal["sentence", "document"] = "sentence"
+    # The figure's sign is the sentence's own word for its direction ("grew 13%", "decreased 2% (5% increase in constant
+    # currency)"): owner/text_direction.py. Additive like the period guard: unset leaves the rule and its hash as before.
+    direction_words: bool = False
     provenance: TextProvenance
     replay: TextReplay | None = None
     enabled: bool = False
@@ -231,6 +234,8 @@ def text_rule_hash(source: TextSource) -> str:
                                       "unit", "sign"})
     if source.period_words:      # only a guarded rule hashes its guard: every existing rule keeps its hash
         rule.update(period_words=source.period_words, period_scope=source.period_scope)
+    if source.direction_words:
+        rule.update(direction_words=True)
     return hashlib.sha256(json.dumps(rule, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
