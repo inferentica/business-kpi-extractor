@@ -440,9 +440,13 @@ def test_em_dash_codm_defines_begun_reclassified_cardinality_and_entity_evidence
     lower_def = "Other consists of a non-reportable operating segment (beverage packaging, other) that manufactures aluminum cans."
     assert defines(lower_def, Line.of("Beverage packaging, other"))
 
-    # CODM performance-measure definition & BEGUN recognizing
+    # CODM performance-measure definition (with negation/contrast guard) & BEGUN recognizing & goodwill core separation
+    from kpi_extractor.identity.statements import core
     codm_def = "We evaluate our performance based on income from operations before interest expense and taxes."
     assert defines(codm_def, Line.of("Income from operations before interest expense and taxes"), measure="operating_income")
+    assert not defines("We evaluate segment performance based on Adjusted EBITDA rather than Operating income.",
+                       Line.of("Operating income"), measure="operating_income")
+    assert core("Alpha goodwill") != core("Alpha")
     assert BEGUN in kinds_of("The Company began recognizing product revenues following regulatory approval in August 2026.")
 
     # Layer C RECLASSIFIED cardinality: 2->1 must be MERGED, 1->2 must be SPLIT; 1->1 allowed
@@ -478,7 +482,27 @@ def test_em_dash_codm_defines_begun_reclassified_cardinality_and_entity_evidence
         ],
     })
     res_e, rep_e = validate_v2(p_sp, q_ent, strict=True)
-    assert not any("not the series' revenue" in s for s in rep_e.sufficiency)
+    assert res_e.outcome != "conflicting" and not any("not the series' revenue" in s for s in rep_e.sufficiency)
+    q_met = Question("co_fixture", Line.of("Alpha Platform"), Line.of("Alpha Platform"), [],
+                     {"old": d_old, "new": d_new}, ("new",), ("old",), measure="revenue", subject_kind="metric",
+                     period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30", fiscal_year_end="1231")
+    p_met_xm = parse_proposal({
+        "proposal_id": "met-xm", "provenance": "synthetic", "type": "BASIS_CHANGE",
+        "quotations": [{"document": "new", "text": "Effective Q1 2026, our portfolio was split into two reportable segments, Alpha Platform and Beta Solutions, with segment profit updated to operating income.", "purpose": "relationship"}],
+    })
+    res_m, rep_m = validate_v2(p_met_xm, q_met, strict=True)
+    assert res_m.outcome != DECIDED and any("not the series' revenue" in s for s in rep_m.sufficiency)
+
+    # _evidence_for_label falls back to all_items naming the entity before falling back to a sibling's definition
+    from kpi_extractor.evals.identity_boundary import _evidence_for_label
+    ev_sel = _evidence_for_label(
+        "Craft Vodka",
+        [{"ref": "q2", "quote": "Sparkling Wines includes wine brands."}],
+        [{"ref": "q1", "quote": "We merged Sparkling Wines and Craft Vodka into Specialty."},
+         {"ref": "q2", "quote": "Sparkling Wines includes wine brands."}],
+        {}, {}, ["&q2"],
+    )
+    assert ev_sel == ["&q1"]
 
     # Identical unchanged definition in both old and new docs is preserved on BOTH sides in proposal_context()
     same_sent = "Alpha Platform provides cloud security subscriptions."

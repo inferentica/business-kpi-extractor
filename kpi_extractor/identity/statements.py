@@ -108,7 +108,7 @@ _VARIANCE = re.compile(r"\b(?:increased|decreased|grew|declined|rose|fell|improv
                        r"as a result of|reflect|attributable|offset)\b|\b(?:this|the) (?:increase|decrease|growth|decline) "
                        r"(?:was|were|is) (?:driven|due|primarily|attributable)", re.I)
 _STRUCTURAL = re.compile(r"\b(?:renamed|recast|reclassified|realigned|reorganized|moved|transferred|previously reported)\b", re.I)
-_SUFFIX = re.compile(r"\s+(?:segment|net revenues?|revenues?|net sales|sales|operations|goodwill)$", re.I)
+_SUFFIX = re.compile(r"\s+(?:segment|net revenues?|revenues?|net sales|sales|operations)$", re.I)
 # Names too common to be a line's own mention alone: they count only with a qualifier word beside them.
 _GENERIC = frozenset({"other", "total", "all other", "corporate", "eliminations", "services", "products", "net", "us", "u.s.",
                       "international", "consumer", "commercial"})
@@ -220,9 +220,12 @@ def defines(text: str, line: "Line | None" = None, measure: str | None = None) -
             match = re.search(rf"{named}.{{0,60}}?\b(?i:{_DEFINES})\b", folded)
             if match and not re.search(r"[$€£¥]|\bRMB\b|\d", folded[match.end():match.end() + 30]):
                 return True
-        if re.search(rf"\b(?:(?:evaluate|assess)\w*\s+(?:our\s+|segment\s+)?performance\s+based\s+on|"
-                     rf"(?:primary\s+)?measure\s+of\s+segment\s+(?:profit|loss|performance|profitability))\b.{{0,50}}?{base}",
-                     folded, re.I) and not re.search(r"[$€£¥]|\bRMB\b|\d", folded):
+        codm = re.search(rf"\b(?:(?:evaluate|assess)\w*\s+(?:our\s+|segment\s+)?performance\s+based\s+on|"
+                         rf"(?:primary\s+)?measure\s+of\s+segment\s+(?:profit|loss|performance|profitability))\b.{{0,50}}?{base}",
+                         folded, re.I)
+        if codm and not re.search(r"\b(?:not|no longer|rather than|instead of|other than|unlike)\b",
+                                  folded[max(0, codm.start() - 25):codm.end()], re.I) \
+                and not re.search(r"[$€£¥]|\bRMB\b|\d", codm.group(0)):
             return True
     return False
 

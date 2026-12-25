@@ -248,7 +248,8 @@ def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) 
                             continue
                         if _REPORTING.search(sentence) or _STRUCTURAL.search(sentence):
                             p = source.sentence_passage(block_id, index, sentence)
-                            add(key, p.locator, sentence, f"{side}_definition", cap=side_cap)
+                            if not add(key, p.locator, sentence, f"{side}_definition", cap=side_cap):
+                                break
                             for nloc, ntxt in neighbours(source, p, before=0, after=1):
                                 add(key, nloc, ntxt, "context", cap=side_cap)
                             added_fb += 1

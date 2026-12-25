@@ -38,7 +38,7 @@ MODES = ("A", "B", "C")
 DEFAULT_MODEL = "deepseek-flash"          # DeepSeek V4.1 Flash, the production extractor's model (reference only)
 DEFAULT_EFFORT = "high"                   # DeepSeek's reasoning_effort: low, high or max
 DEFAULT_ENDPOINT = "https://api.deepseek.com/chat/completions"
-PROMPT_VERSION = "identity-proposal-v2"
+PROMPT_VERSION = "identity-proposal-v3"
 
 
 @dataclasses.dataclass(frozen=True)
