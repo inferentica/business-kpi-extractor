@@ -12,7 +12,8 @@ from ..domain.periods import inclusive_days
 from ..xbrl.labels import _axis_name, local_name
 from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
-from .fiscal_headers import fiscal_label, header_label  # noqa: F401 - fiscal_label for owner/refresh.py
+from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
+from .period_captions import captioned_columns
 from .sources import TableSource, XbrlSource
 from .table_blocks import block_rows
 
@@ -410,7 +411,7 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
         if not dates and duration and table.period_end:
             year = next((int(cell) for cell in reversed(own_cells) if _YEAR_ONLY.fullmatch(cell)), None)
             if year and col < aligned:
-                dates = [_in_year(table.period_end, year)]
+                dates = [in_year(table.period_end, year)]
         if not dates and duration and 1 < col < aligned and col - 1 in gaps:
             # A year header sitting one column left of its figures, over a column no row of the table fills (Martin
             # Marietta's release: "2026" over the blank cell before "$2,369"): it dates the figures to its right, under
@@ -430,15 +431,6 @@ def _empty_columns(table: Table, first: int) -> set[int]:
     """The columns no row of the table's figures fills: the gaps its grid leaves beside its figures."""
     width = max((len(row) for row in table.rows), default=0)
     return {col for col in range(width) if not any(col < len(row) and _text(row[col]) for row in table.rows[first:])}
-
-
-def _in_year(period: date, year: int) -> date:
-    """The filing's own period of report moved to another year ("2025" beside "2026" in a report for September 30, 2026
-    is September 30, 2025); a 29 February moves to the 28th."""
-    try:
-        return period.replace(year=year)
-    except ValueError:
-        return period.replace(year=year, day=28)
 
 
 _FOURTH = re.compile(r"\bfourth\b|\bq4\b|\b4q\b", re.I)
@@ -553,7 +545,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
     tables = [table for table in _anchored(document, source.anchor) if table_id in (None, table.id)]
     if not tables:
         return Found(NONE, reason=f"no table found under {source.anchor!r} (layout changed?)", locator=locator, basis=True)
-    cells, scales, without_column = [], set(), 0
+    cells, scales, without_column, captioned = [], set(), 0, False
     duration = source.span or duration
     for table in tables:
         rows = _rows(table, source)
@@ -565,6 +557,9 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 compared_columns(table, row, end, duration, source, _dates, _duration)
             if columns is None:
                 columns = _pick_columns(table, end, duration, source.instant, source.column_header, row, label, source.unit == "percent")
+                if not columns:
+                    columns = captioned_columns(table, row, end, duration, source, _first_data_row(table), _dates, _duration)
+                    captioned = captioned or bool(columns)
             if not columns:
                 without_column += 1
                 continue
@@ -587,6 +582,10 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
         return Found(NONE, reason=f"the table now declares a scale of {sorted(scales)[0]:g}, the mapping {source.scale:g}",
                      locator=locator, basis=True)
     values = sorted({value for value, _ in cells})
+    if not values and captioned:
+        # The period's block was found and its cell holds no figure ("—"): the line's own gap, not a changed layout, so the
+        # group's other lines are still read. The rows under the table's other captions are other periods'.
+        return Found(NONE, reason=f"the {duration} to {end.isoformat()} prints no figure for {source.row!r}", locator=locator)
     if not values:
         why = (f"no column for the {duration} to {end.isoformat()}" if without_column
                else f"no row {source.row!r} under {source.anchor!r}")

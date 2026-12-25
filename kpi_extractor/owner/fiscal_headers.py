@@ -66,3 +66,12 @@ def _day(value) -> date | None:
         return date.fromisoformat(str(value)[:10]) if value else None
     except ValueError:
         return None
+
+
+def in_year(period: date, year: int) -> date:
+    """The filing's own period of report moved to another year ("2025" beside "2026" in a report for September 30, 2026
+    is September 30, 2025); a 29 February moves to the 28th."""
+    try:
+        return period.replace(year=year)
+    except ValueError:
+        return period.replace(year=year, day=28)
