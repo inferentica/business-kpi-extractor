@@ -201,3 +201,31 @@ def test_issuer_declared_aliases_line_names_defines_and_proposal_context():
     ctx = proposal_context(q_d)
     assert any("$57.9 million" in item["text"] for item in ctx)
     assert all(item.get("reporting_period") and item.get("source_role") for item in ctx)
+
+
+# 5. Adversarial alias-cardinality & collective-alias safety regressions (Independent Review findings)
+def test_alias_cardinality_in_structural_and_collective_generic_alias_rejection():
+    # BLOCKING #1: a single line + its own issuer-declared alias MUST count as 1 in _structural(), NEVER 2 (no false MERGED/SPLIT!)
+    old_doc = _doc("old", 'Alpha Precision ("AP") manufactures valves.', disclosed_at="2024-03-01", role="old",
+                   reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"})
+    new_doc = _doc(
+        "new",
+        'Effective Q1 2025, Alpha Precision ("AP") was combined into Gamma Solutions.',
+        "Gamma Solutions manufactures valves and pumps.",
+        disclosed_at="2025-05-01", role="new", reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"},
+    )
+    q_one = Question("co_fixture", Line.of("Alpha Precision"), Line.of("Gamma Solutions"), [],
+                     {"old": old_doc, "new": new_doc}, ("new",), ("old",), measure="revenue", subject_kind="entity",
+                     period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-06-30", fiscal_year_end="1231")
+    res_one = resolve(q_one, strict=True)
+    assert res_one.type != "MERGED"
+
+    # BLOCKING #2: collective multi-line aliases and generic/lowercase nouns MUST NOT bind to a single line!
+    coll_doc = _doc(
+        "new",
+        'Segment Alpha and Segment Beta (collectively, "AB") are described below. '
+        'Segment Beta ("segment") and Segment Beta ("business") and Segment Beta ("Company") operate globally.',
+        disclosed_at="2025-05-01", role="new", reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"},
+    )
+    beta_l = with_document_aliases(coll_doc, Line.of("Segment Beta"))
+    assert beta_l.names == ("Segment Beta",)

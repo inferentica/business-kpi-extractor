@@ -346,28 +346,42 @@ _ALIAS_STOP = frozenset({
     "CODM", "EBITDA", "EBIT", "EPS", "ARR", "FY", "Q1", "Q2", "Q3", "Q4", "US", "UK", "EU",
     "NO", "INC", "LLC", "LP", "CO", "CORP", "LTD", "PLC", "THE", "AND", "FOR", "ALL",
 })
+_ALIAS_GENERIC_NOUNS = frozenset({
+    "segment", "segments", "business", "businesses", "company", "division", "divisions", "group", "groups",
+    "unit", "units", "operations", "operation", "revenues", "revenue", "sales", "income", "profit",
+    "combined", "our", "its", "their", "line", "lines", "category", "categories", "platform", "products", "services",
+})
 
 
-@functools.lru_cache(maxsize=256)
-def _declared_aliases(source_sha: str, full_text: str, line_names: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
-    """Find `(original_name, declared_alias)` pairs explicitly defined by the issuer in `full_text`
-    such as `Industrial Precision Solutions ("IPS")` or `Gartner Digital Markets ("Digital Markets")`."""
+@functools.lru_cache(maxsize=32)
+def _paren_text(source_sha: str, raw: bytes, url: str) -> str:
+    """Normalized sentences containing parentheses in `source` (bounded LRU, avoids caching full filings per line)."""
+    from .passages import _cached_sentences
+    return normalize(" ".join(s for _, _, s in _cached_sentences(source_sha, raw, url) if "(" in s))
+
+
+@functools.lru_cache(maxsize=128)
+def _declared_aliases(source_sha: str, raw_key_text: str, line_names: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
+    """Find `(original_name, declared_alias)` pairs explicitly defined by the issuer for ONE line
+    (e.g. `Alpha Precision ("AP")` or `Beta Digital ("Digital")`), rejecting collective multi-line aliases
+    and generic/lowercase nouns."""
     pairs: list[tuple[str, str]] = []
     seen: set[str] = set()
     for name in line_names:
         stem = _SUFFIX.sub("", name).strip() or name
         if " " not in stem or len(stem) < 6:
             continue
+        # Case-insensitive on the line stem only; the declared alias MUST start with an uppercase letter.
         pat = re.compile(
-            rf"(?<![\w-]){_spelled(stem)}(?:\s+(?:reportable|operating|business))?(?:\s+segments?)?"
-            rf"\s*\(\s*(?:or\s+|the\s+|collectively,?\s*)?[\"'](?P<abbr>[A-Z][A-Za-z0-9& -]{{1,22}})[\"']\s*\)",
-            re.I,
+            rf"(?<![\w-])(?i:{_spelled(stem)}(?:\s+(?:reportable|operating|business))?(?:\s+segments?)?)"
+            rf"\s*\(\s*(?i:(?:or\s+|the\s+)?)[\"'](?P<abbr>[A-Z][A-Za-z0-9& -]{{1,22}})[\"']\s*\)"
         )
-        for m in pat.finditer(full_text):
+        for m in pat.finditer(raw_key_text):
             abbr = m.group("abbr").strip()
-            if not abbr or abbr.upper() in _ALIAS_STOP or abbr.lower() in _GENERIC:
+            low = abbr.lower()
+            if not abbr or abbr.upper() in _ALIAS_STOP or low in _GENERIC or low in _ALIAS_GENERIC_NOUNS:
                 continue
-            if len(abbr) < 2 or abbr in line_names or abbr in seen:
+            if _NOT_NAMES.match(abbr) or len(abbr) < 2 or abbr in line_names or abbr in seen:
                 continue
             seen.add(abbr)
             pairs.append((name, abbr))
@@ -379,8 +393,10 @@ def with_document_aliases(source: SourceText, line: Line) -> Line:
     cardinality so `(Full Name, Acronym)` still counts as one line."""
     if not line.names:
         return line
-    full = normalize(" ".join(s for _, _, s in source.sentences()))
-    pairs = _declared_aliases(source.sha256, full, line.names)
+    ptext = _paren_text(source.sha256, source.raw, source.url)
+    if not ptext:
+        return line
+    pairs = _declared_aliases(source.sha256, ptext, line.names)
     if not pairs:
         return line
     by_name: dict[str, list[str]] = {}

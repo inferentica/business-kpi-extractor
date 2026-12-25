@@ -287,10 +287,12 @@ def _begun_or_ended(question: Question, statements: list[Statement]) -> tuple[st
 
 def _structural(statement: Statement, question: Question) -> str | None:
     """SPLIT or MERGED when the sentence matches exact endpoint shape (1->2+ or 2+->1)."""
-    olds, news = question.old.count(statement.old), question.new.count(statement.new)
+    src = question.sources.get(statement.passage.source)
+    old_l, new_l = (with_document_aliases(src, question.old), with_document_aliases(src, question.new)) if src else (question.old, question.new)
+    olds, news = old_l.count(statement.old), new_l.count(statement.new)
     if SPLIT in statement.kinds and statement.old and news >= 2 and not (question.new.cores <= question.old.cores):
         return "SPLIT"
-    if MERGE in statement.kinds and olds >= 2 and statement.new and len(question.new.cores) == 1 and not (
+    if MERGE in statement.kinds and olds >= 2 and statement.new and len(new_l.parts or (new_l.names,)) == 1 and not (
             question.old.cores <= question.new.cores):
         return "MERGED"
     if REPLACE in statement.kinds and statement.old and statement.new:
@@ -300,7 +302,7 @@ def _structural(statement: Statement, question: Question) -> str | None:
 
 def _subject_type(statement: Statement, question: Question, kind: str | None) -> tuple[str | None, str | None]:
     """The change type of the question's line in a sentence that moves something (owner ruling 2026-12-05)."""
-    if kind is None or (kind == "SPLIT" and _structural(statement, question) != "SPLIT"):
+    if kind is None or (kind in ("SPLIT", "MERGED") and _structural(statement, question) != kind):
         return None, None
     if kind == "BASIS_CHANGE":
         return "BASIS_CHANGE", None

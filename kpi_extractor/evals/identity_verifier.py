@@ -145,7 +145,7 @@ def finish(result, mode: str):
             result.final, result.final_by = result.validator_type, "model_assisted"
         else:
             result.final, result.final_by = "UNCERTAIN", "model_assisted"
-    elif result.deterministic == "UNCERTAIN" and result.validator_outcome == DECIDED:
+    elif mode == "B" and result.deterministic == "UNCERTAIN" and result.validator_outcome == DECIDED:
         result.final, result.final_by = result.validator_type, "model_assisted"
     return result
 

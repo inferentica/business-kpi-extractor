@@ -86,7 +86,7 @@ def _all_relationships_supported(case: Mapping, *, path_prefix: str = "") -> tup
         ok = case[ev_key] is True
         return ok, ([] if ok else ["case:evidence_unsupported"])
 
-    report = case.get("report")
+    report = None if path_prefix else case.get("report")
     if isinstance(report, Mapping):
         blocking = list(report.get("consistency") or []) + list(report.get("contradictions") or [])
         reqs = report.get("requirements") or {}
@@ -99,7 +99,8 @@ def _all_relationships_supported(case: Mapping, *, path_prefix: str = "") -> tup
                 if not ev_recs or not all(isinstance(e, Mapping) and e.get("reopened") is True for e in ev_recs):
                     return False, ["registry_request:missing_or_unreopened_evidence"]
             return True, []
-        return False, ([f"report_blocking:{len(blocking)}"] if blocking else []) + [f"req:{k}" for k in bad_reqs]
+        reasons = ([f"report_blocking:{len(blocking)}"] if blocking else []) + [f"req:{k}" for k in bad_reqs]
+        return False, (reasons or ["report:requirements_missing"])
 
     return False, ["case:evidence_status_missing"]
 

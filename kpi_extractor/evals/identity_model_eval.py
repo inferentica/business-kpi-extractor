@@ -392,7 +392,7 @@ def run_case(case_id: str, question: Question, mode: str, client: Client | None,
             data = anon.restore_proposal(data)
         data.update({"proposal_id": f"{run_id}:{case_id}", "provenance": "recorded"})
         proposal = parse_proposal(data)
-    except (ValueError, ProposalError) as error:
+    except (ValueError, TypeError, ProposalError) as error:
         result.parse_error = str(error)[:300]
         return result
     result.proposed, result.proposal = proposal.type, dataclasses.asdict(proposal)
