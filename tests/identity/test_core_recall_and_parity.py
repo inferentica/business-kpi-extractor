@@ -137,7 +137,10 @@ def test_incremental_ai_attribution_in_finish_and_score():
             "contradictions": [],
             "requirements": {"scope_change": "verified", "old_definition": "deterministic", "new_definition": "deterministic"},
         },
-        "registry_request": {"decision_evidence": [{"ref": "q1", "reopened": True}], "relationships": [{"type": "REDEFINED"}]},
+        "registry_request": {
+            "decision_evidence": [{"ref": "q1", "verification": {"reopened": True, "reader": "identity-statements"}}],
+            "relationships": [{"type": "REDEFINED"}],
+        },
     }
     bad_case = {
         "id": "M2", "company_id": "cik:2", "reference": "REDEFINED",
@@ -146,7 +149,10 @@ def test_incremental_ai_attribution_in_finish_and_score():
             "authenticity": [], "sufficiency": [], "consistency": [], "contradictions": [],
             "requirements": {"scope_change": "verified", "old_definition": "deterministic", "new_definition": "deterministic"},
         },
-        "registry_request": {"decision_evidence": [{"ref": "q1", "reopened": False}], "relationships": [{"type": "REDEFINED"}]},
+        "registry_request": {
+            "decision_evidence": [{"ref": "q1", "verification": {"reopened": False, "reader": "identity-statements"}}],
+            "relationships": [{"type": "REDEFINED"}],
+        },
     }
     sc_good = score_evaluation([good_case], expected_ids=["M1"])
     assert sc_good["gates"]["G1"]["model_unsupported"] == 0 and sc_good["gates"]["G4"]["model_covered"] == 1

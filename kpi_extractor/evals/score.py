@@ -96,7 +96,11 @@ def _all_relationships_supported(case: Mapping, *, path_prefix: str = "") -> tup
             req_payload = case.get("registry_request")
             if isinstance(req_payload, Mapping):
                 ev_recs = req_payload.get("decision_evidence") or []
-                if not ev_recs or not all(isinstance(e, Mapping) and e.get("reopened") is True for e in ev_recs):
+                is_reopened = lambda e: isinstance(e, Mapping) and (  # noqa: E731
+                    e.get("reopened") is True
+                    or (isinstance(e.get("verification"), Mapping) and e["verification"].get("reopened") is True)
+                )
+                if not ev_recs or not all(is_reopened(e) for e in ev_recs):
                     return False, ["registry_request:missing_or_unreopened_evidence"]
             return True, []
         reasons = ([f"report_blocking:{len(blocking)}"] if blocking else []) + [f"req:{k}" for k in bad_reqs]
