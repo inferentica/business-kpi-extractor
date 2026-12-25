@@ -11,6 +11,7 @@ from ..documents.document import clean
 
 _YEAR = re.compile(r"(?:19|20)\d{2}")
 _MONTH_DAY = re.compile(r"\bended\s+[A-Za-z]{3,9}\.? ?\d{1,2}\b(?!,? ?(?:19|20)\d{2})", re.I)
+_PERCENT = re.compile(r"\(?-?\d[\d.,]*\)?\s*%+")
 _MARK = re.compile(r"\(\w{1,2}\)|\s")
 
 
@@ -30,6 +31,14 @@ def _caption_over(header: list[list[str]], at: int, col: int, duration_of) -> st
     return ""
 
 
+def _without_percents(rows: list[list[str]]) -> list[list[str]]:
+    """The rows over the first labelled row of percents: in a table of percents alone (Fortive's core revenue growth) no
+    row holds an amount, so every row was passed as header."""
+    first = next((index for index, row in enumerate(rows) if row and row[0] and any(_PERCENT.fullmatch(cell) for cell in row[1:])),
+                 len(rows))
+    return rows[:first]
+
+
 def grouped_columns(rows: list[list[str]], above: list[list[str]], end: date, duration: str, source,
                     dates_of, duration_of) -> list[int] | None:
     """The column of the period in a table whose header (`rows`) groups its columns by period: the one `column_header`
@@ -40,7 +49,7 @@ def grouped_columns(rows: list[list[str]], above: list[list[str]], end: date, du
     if source.instant or any(row and duration_of(clean(row[0] or "")) and not any(clean(cell or "") for cell in row[1:])
                              for row in above):
         return None  # a caption row of its own over the figures names their period (owner/period_captions.py)
-    header = [[clean(cell or "") for cell in row] for row in rows]
+    header = _without_percents([[clean(cell or "") for cell in row] for row in rows])
     at = _period_row(header, dates_of)
     if at is None:
         return None
