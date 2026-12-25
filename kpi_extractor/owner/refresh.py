@@ -297,7 +297,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         if ref.accession not in self._doc_cache:
             document = self._document(ref)
             if document is not None:
-                document.set_period(ref.period_end)
+                document.set_period(ref.period_end, annual=ref.form.startswith(("10-K", "20-F", "40-F")))
             self._doc_cache[ref.accession] = document
         return self._doc_cache[ref.accession]
 
