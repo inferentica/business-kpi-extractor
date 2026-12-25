@@ -65,6 +65,7 @@ class Table:
     # The period of report of the filing the table is in, for the year-only headings ("2026 | 2025") of its columns: set
     # by Document.set_period; None where the filing's period is not known.
     period_end: date | None = field(default=None, compare=False, repr=False)
+    annual: bool = field(default=False, compare=False, repr=False)  # the filing is an annual report (Document.set_period)
     # Where the table sits and how it was drawn, for evidence locators (additive; tables built from text have no grid):
     # its position among the file's tables, the nearest heading above it, and the layout its rows came from.
     index: int = field(default=-1, compare=False, repr=False)
@@ -129,10 +130,11 @@ class Document:
     # may sit on one, so the filing says so rather than noting it not reported.
     pages_unread: list[str] = field(default_factory=list)
 
-    def set_period(self, period_end: date | None) -> None:
-        """Record the filing's period of report on every table (the owner readers date year-only column headings by it)."""
+    def set_period(self, period_end: date | None, annual: bool = False) -> None:
+        """Record the filing's period of report on every table, and whether it is an annual report's (the owner readers
+        date year-only column headings by it)."""
         for table in self.tables.values():
-            table.period_end = period_end
+            table.period_end, table.annual = period_end, annual
 
     def url_of(self, item_id: str | None) -> str:
         """The link of the exhibit holding a table or text block, by its id's prefix; the document's own link otherwise."""

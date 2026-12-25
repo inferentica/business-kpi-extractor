@@ -14,6 +14,7 @@ from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
 from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
 from .fiscal_year_rows import fiscal_year_columns
+from .labelled_tables import labelled_columns
 from .period_captions import captioned_columns
 from .period_groups import grouped_columns
 from .sources import TableSource, XbrlSource
@@ -559,7 +560,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
             if columns is None:
                 columns = _pick_columns(table, end, duration, source.instant, source.column_header, row, label, source.unit == "percent")
                 if not columns:
-                    columns = captioned_columns(table, row, end, duration, source, _first_data_row(table), _dates, _duration)
+                    columns = captioned_columns(table, row, end, duration, source, _first_data_row(table), _dates, _duration) \
+                        or labelled_columns(table, row, duration, source, label, _columns(table, row), anchor_pattern(source.anchor))
                     captioned = captioned or bool(columns)
             if not columns:
                 without_column += 1
@@ -569,8 +571,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 amount = 0.0 if zero else _cell(table.cell(row, col), source.unit)
                 if amount is None:
                     continue
-                # A count or percent row is outside the table's declared scale ("in millions, except production and
-                # delivery volumes"): only an amount row is checked against it.
+                # A count or percent row is outside the declared scale ("in millions, except production volumes").
                 if source.unit == "amount" and declared and abs(declared - source.scale) > 1e-9 * source.scale:
                     scales.add(declared)
                     continue
@@ -585,8 +586,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                      locator=locator, basis=True)
     values = sorted({value for value, _ in cells})
     if not values and captioned:
-        # The period's block was found and its cell holds no figure ("—"): the line's own gap, not a changed layout, so the
-        # group's other lines are still read. The rows under the table's other captions are other periods'.
+        # The period's column was found and its cell holds no figure ("—"): the line's own gap, not a changed layout.
         return Found(NONE, reason=f"the {duration} to {end.isoformat()} prints no figure for {source.row!r}", locator=locator)
     if not values:
         why = (f"no column for the {duration} to {end.isoformat()}" if without_column
