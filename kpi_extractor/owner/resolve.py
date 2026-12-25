@@ -10,6 +10,7 @@ from datetime import date
 from ..documents.document import Document, Table, clean, parse_number
 from ..domain.periods import inclusive_days
 from ..xbrl.labels import _axis_name, local_name
+from .anchors import anchor_pattern
 from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
 from .compared_headers import compared_header_columns
@@ -18,6 +19,7 @@ from .fiscal_year_rows import fiscal_year_columns
 from .labelled_tables import labelled_columns
 from .period_captions import captioned_columns
 from .period_groups import grouped_columns
+from .sentence_periods import sentence_columns
 from .sources import TableSource, XbrlSource
 from .table_blocks import block_rows, empty_columns
 from .versus_captions import prints_zero, versus_caption, versus_columns
@@ -467,17 +469,6 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
     return picked[:1] if instant else picked
 
 
-# An anchor's escaped spaces, one or more in a row, with the invisible characters among them.
-_ANCHOR_GAP = re.compile(r"(?:\\ |\s|[​-‍⁠﻿])+")
-
-
-def anchor_pattern(anchor: str) -> re.Pattern:
-    """An anchor as it is matched: the characters that print nothing are no part of its words, and a run of spaces is
-    one. Kroger's 10-Q put zero-width spaces between "RESULTS OF OPERATIONS" and "Sales", which a stored anchor kept;
-    the next 10-Q's page number then stood between them and no table was found (Q3 2026)."""
-    return re.compile(_ANCHOR_GAP.sub(r"\\ ", anchor).strip().removeprefix("\\ ").removesuffix("\\ ").strip(), re.I)
-
-
 def _anchored(document: Document, anchor: str) -> list[Table]:
     pattern = anchor_pattern(anchor)
     tables = []
@@ -521,11 +512,12 @@ def _section_span(table: Table, opening: int, unit: str = "amount") -> tuple[int
     labelled row with nothing in its other cells: with a colon even a row of cells that are not amounts counts
     ("Operating income:"); without one the issuer still moves to a new block ("Gross profit (loss)" after "Earnings
     (Loss) from operations", Martin Marietta). A row of dashes, percents or "n/a" is a line, a blank spacer row is neither.
-    A heading before the first figure is the section's own ("Net revenue:"); a percent line's figures are percents."""
-    start, seen = opening + 1, False
+    A heading before the first figure is the section's own ("Net revenue:"); a percent line's figures are percents. A section
+    opened by a row that heads its own years ("Biologics | 2026 | 2025") ends at the next such row (West Pharmaceutical)."""
+    start, seen, dated = opening + 1, False, _years_row(table.rows[opening])
     for index in range(start, len(table.rows)):
         row = table.rows[index]
-        if row and seen and _heading_row(row):
+        if row and seen and (_heading_row(row) or dated and clean(row[0]) and _years_row(row)):
             return start, index
         seen = seen or bool(row) and any(_amount(cell) is not None or _cell(cell, unit) is not None for cell in row[1:])
     return start, len(table.rows)
@@ -561,7 +553,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 if not columns:
                     columns = captioned_columns(table, row, end, duration, source, _first_data_row(table), _dates, _duration) \
                         or labelled_columns(table, row, duration, source, label, _columns(table, row), anchor_pattern(source.anchor)) \
-                        or compared_header_columns(table, row, end, duration, source, label, _dates, _duration)
+                        or compared_header_columns(table, row, end, duration, source, label, _dates, _duration) \
+                        or sentence_columns(table, row, end, duration, source, _dates, _duration)
                     captioned = captioned or bool(columns)
             if not columns:
                 without_column += 1
