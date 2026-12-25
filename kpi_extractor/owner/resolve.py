@@ -266,30 +266,36 @@ def _duration(text: str) -> str | None:
     return None
 
 
-# A row label that only declares the table's scale: "($ millions)" (Levi's), "($ in millions)" (Live Nation),
-# "(in $ millions)", "(US$ in thousands)", "(Millions of Dollars)" (Con Edison).
+# Scale labels: "($ millions)", "(US$ in thousands)", "(Millions of Dollars)"; _SCALE_EXCEPT_LABEL adds ", except ...".
 _CURRENCY = r"(?:[A-Z]{0,3}\$|€|£|¥)"
 _SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |amounts )?in\s+)?(?:{_CURRENCY}\s*)?"
                           r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
-# "(in millions, except per share and per ton data)" (Martin Marietta) declares the scale and what it leaves out: over dates
-# or captions it heads the table, over figures it is a row of them ("($ in millions, except per share)" is no scale label).
 _SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^()]*,\s*except\b[^()]*\)", re.I)
-# A header cell may carry a duration and a day without the year ("Quarter Ended September 30,").
-_DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")
-# The label of a header row that names no scale: Con Edison's MD&A sales tables.
+_DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")  # e.g. "Quarter Ended September 30,"
 _HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?", re.I)
+
+def _strip_text_footnote(cell: str) -> str:
+    """Drop footnote marks after text ("Multi-asset(2)", "% Change(1)"); keep figures ("(2)", "US$(2)", "(2) million")."""
+    if not cell or re.match(rf"^(?:{_CURRENCY}\s*)?\(", cell):
+        return cell
+    bare = _FOOTNOTE.sub("", cell)
+    return bare if re.search(r"[A-Za-z]", bare) and not re.search(r"\d", bare) else cell
+
+
+def _is_data_cell(cell: str) -> bool:
+    text = _strip_text_footnote(_text(cell))
+    return bool(text) and _amount(text) is not None and parse_number(text) is not None
 
 
 def _first_data_row(table: Table) -> int:
     for index, row in enumerate(table.rows):
-        if row and row_label(row[0]) and any(_amount(cell) is not None and parse_number(cell) for cell in row[1:]) \
+        if row and row_label(row[0]) and any(_is_data_cell(cell) for cell in row[1:]) \
                 and not _years_row(row) and not _scale_dates_row(row) and not _dated_header_row(row):
             return index
     return len(table.rows)
 
 
-# A column heading that leads with its year: "2026 Total", "2026-2025 Variation".
-_YEAR_HEADING = re.compile(r"(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?(?:\s+[^\d]+)?")
+_YEAR_HEADING = re.compile(r"(?:19|20)\d{2}(?:\s*[-–]\s*(?:19|20)\d{2})?(?:\s+[^\d]+)?")  # "2026 Total", "2026-2025 Variation"
 
 
 def _day_caption(cell: str) -> bool:
@@ -298,26 +304,19 @@ def _day_caption(cell: str) -> bool:
 
 
 def _dated_header_row(row: list[str]) -> bool:
-    """A header row whose cells that hold digits are all dates or year headings, under a scale or header label (any other
-    label, "Maturity date", is a row of the table's figures): Con Edison's
-    "Description | September 30, 2026 | September 30, 2025 | Variation | PercentVariation", a "($ in millions) |
-    September 30,2026 | ..." row, "(Millions of Dollars) | Electric | Gas | 2026 Total | 2025 Total". The days of the
-    month and the years in it would otherwise read as its first figures, and the table's columns would get no date. So
-    would "(Unaudited) | Three Month Period Ended December 31, 2025", Ingersoll Rand's year-end growth table."""
+    """A header row whose digit-bearing cells are dates or year headings under a scale or header label (not "Maturity date")."""
     label = row_label(row[0]) if row else ""
     if not (_SCALE_LABEL.fullmatch(label) or _SCALE_EXCEPT_LABEL.fullmatch(label) or _HEADER_LABEL.fullmatch(label)):
         return False
-    figures = [_text(cell) for cell in row[1:] if re.search(r"\d", _text(cell))]
+    figures = [text for cell in row[1:] if (text := _strip_text_footnote(_text(cell))) and re.search(r"\d", text)]
     return bool(figures) and all(_date_cell(cell) or _YEAR_HEADING.fullmatch(cell) or _day_caption(cell)
                                  or _duration(cell) and _dates(cell) for cell in figures) \
         and any(_date_cell(cell) or not _YEAR_ONLY.fullmatch(cell) for cell in figures)
 
 
 def _years_row(row: list[str]) -> bool:
-    """A header row with a label of its own: "(in millions, except production and delivery volumes) | 2025 | 2026 | $
-    Change" (Rivian's MD&A), its only figures the columns' years."""
-    # A word's footnote mark is no figure: "2026 | 2025 | Change(1)" (Paychex's funds held for clients).
-    cells = [_FOOTNOTE.sub("", cell) if cell[0].isalpha() else cell for cell in map(_text, row[1:]) if cell]
+    """A header row with a label of its own whose only figures are the columns' years (e.g. "2026 | 2025 | % Change(1)")."""
+    cells = [_strip_text_footnote(cell) for cell in map(_text, row[1:]) if cell]
     return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
         and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
 
