@@ -15,6 +15,8 @@ from datetime import date
 _QUARTER = re.compile(r"\bQ\s*([1-4])\s*['’]?\s*(?:F\s*Y|FY)\s*['’]?\s*((?:19|20)?\d{2})\b", re.I)
 _YEAR_QUARTER = re.compile(r"(?<![A-Za-z0-9])F\s*Y\s*['’]?\s*((?:19|20)?\d{2})\s*[-/ ]?\s*Q\s*([1-4])\b", re.I)
 _YEAR = re.compile(r"(?<![A-Za-z0-9])F\s*Y\s*['’]?\s*((?:19|20)?\d{2})\b", re.I)
+# "3Q26" and "Q3 2026": a quarter with its year and no "FY" (Regions' supplement), the whole of the header.
+_BARE_QUARTER = re.compile(r"(?:([1-4])Q|Q([1-4])) ?['’]?((?:19|20)\d{2}|\d{2})", re.I)
 _DAYS = 6          # the resolver's own tolerance for a dated column (owner/resolve.py `_pick_columns`)
 
 
@@ -25,6 +27,8 @@ def _year(text: str) -> str:
 def header_label(text: str) -> tuple[str, str] | None:
     """The one fiscal period a column header names: ("2027", "Q2") for "Q2 FY27", ("2016", "FY") for "FY 2016"; None
     for a header naming none or more than one."""
+    if bare := _BARE_QUARTER.fullmatch((text or "").strip()):
+        return _year(bare.group(3)), f"Q{bare.group(1) or bare.group(2)}"
     quarters = {(_year(m.group(2)), f"Q{m.group(1)}") for m in _QUARTER.finditer(text or "")}
     quarters |= {(_year(m.group(1)), f"Q{m.group(2)}") for m in _YEAR_QUARTER.finditer(text or "")}
     rest = _YEAR_QUARTER.sub(" ", _QUARTER.sub(" ", text or ""))

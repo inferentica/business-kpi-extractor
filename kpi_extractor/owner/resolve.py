@@ -12,6 +12,7 @@ from ..domain.periods import inclusive_days
 from ..xbrl.labels import _axis_name, local_name
 from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
+from .compared_headers import compared_header_columns
 from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
 from .fiscal_year_rows import fiscal_year_columns
 from .labelled_tables import labelled_columns
@@ -417,9 +418,8 @@ def _columns(table: Table, row: int | None = None) -> dict[int, tuple[list[date]
             if year and col < aligned:
                 dates = [in_year(table.period_end, year)]
         if not dates and duration and 1 < col < aligned and col - 1 in gaps:
-            # A year header sitting one column left of its figures, over a column no row of the table fills (Martin
-            # Marietta's release: "2026" over the blank cell before "$2,369"): it dates the figures to its right, under
-            # the month and day of the caption that spans them ("Quarter Ended September 30,").
+            # A year header one column left of its figures, over a column no row fills (Martin Marietta: "2026" over the
+            # blank cell before "$2,369"): it dates the figures to its right, under its caption's month and day.
             year = next((int(cell) for row in header if col - 1 < len(row) and (cell := row[col - 1])
                          and _YEAR_ONLY.fullmatch(cell)), None)
             if year:
@@ -451,8 +451,7 @@ def _pick_columns(table: Table, end: date, duration: str, instant: bool, column_
     else:
         wanted = sorted(col for col, info in dated.items() if info[1] == duration)
         if not wanted and duration == "fy" and any(_FOURTH.search(info[2]) for info in dated.values()):
-            # A year-to-date column beside the fourth quarter's, ending on the same day, is the year: Steel Dynamics'
-            # Q4 release heads its year "Year to Date" beside "Fourth Quarter". Beside any other quarter it is not.
+            # A year-to-date column beside the fourth quarter's (Steel Dynamics' Q4 release) is the year; no other is.
             wanted = sorted(col for col, info in dated.items() if info[1] == "ytd")
         if wanted:
             picked = wanted
@@ -561,7 +560,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 columns = _pick_columns(table, end, duration, source.instant, source.column_header, row, label, source.unit == "percent")
                 if not columns:
                     columns = captioned_columns(table, row, end, duration, source, _first_data_row(table), _dates, _duration) \
-                        or labelled_columns(table, row, duration, source, label, _columns(table, row), anchor_pattern(source.anchor))
+                        or labelled_columns(table, row, duration, source, label, _columns(table, row), anchor_pattern(source.anchor)) \
+                        or compared_header_columns(table, row, end, duration, source, label, _dates, _duration)
                     captioned = captioned or bool(columns)
             if not columns:
                 without_column += 1
