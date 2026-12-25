@@ -79,17 +79,22 @@ def _series(line, group: str) -> list[tuple[str, str]]:
     return [(group, slug(label)) for label in _labels(line)]
 
 
-def _evidence_for_label(label: str, side_items: list[dict], sources: dict[str, SourceText],
+def _evidence_for_label(label: str, side_items: list[dict], all_items: list[dict], sources: dict[str, SourceText],
                         ref_to_source: dict[str, str], fallback: list[str]) -> list[str]:
     """Select decision_evidence tokens that specifically name `label` (preserving independent entity evidence)."""
+    if not side_items:
+        return fallback
     line = Line.of(label)
-    matched: list[str] = []
-    for item in side_items:
-        src = sources.get(ref_to_source.get(item.get("document_ref", ""), ""))
-        target = with_document_aliases(src, line) if src is not None else line
-        if target.found_in(item.get("quote", "")):
-            matched.append(f"&{item['ref']}")
-    return matched or fallback
+    for pool in (side_items, all_items):
+        matched: list[str] = []
+        for item in pool:
+            src = sources.get(ref_to_source.get(item.get("document_ref", ""), ""))
+            target = with_document_aliases(src, line) if src is not None else line
+            if target.found_in(item.get("quote", "")):
+                matched.append(f"&{item['ref']}")
+        if matched:
+            return matched
+    return fallback
 
 
 def registry_request(case_id: str, resolution: Resolution, question: Question, cik: str, *,
@@ -134,12 +139,12 @@ def registry_request(case_id: str, resolution: Resolution, question: Question, c
         for label in old_labels:
             ekey = slug(label)
             ekind = (entity_kinds or {}).get(ekey, entity_kind)
-            eq = _evidence_for_label(label, old_items, question.sources, ref_to_source, old_q or rel_q or all_q)
+            eq = _evidence_for_label(label, old_items, evidence, question.sources, ref_to_source, old_q or rel_q or all_q)
             entities_by_key.setdefault(ekey, build.entity(company_id, ekey, ekind, eq, description=label))
         for label in new_labels:
             ekey = slug(label)
             ekind = (entity_kinds or {}).get(ekey, entity_kind)
-            eq = _evidence_for_label(label, new_items, question.sources, ref_to_source, new_q or rel_q or all_q)
+            eq = _evidence_for_label(label, new_items, evidence, question.sources, ref_to_source, new_q or rel_q or all_q)
             entities_by_key.setdefault(ekey, build.entity(company_id, ekey, ekind, eq, description=label))
     if entities_by_key:
         sections["entities"] = list(entities_by_key.values())

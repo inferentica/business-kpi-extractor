@@ -93,11 +93,11 @@ Meanings:
 - RENAMED: only the label changed with explicit unchanged scope/composition/results.
 - BASIS_CHANGE: accounting, reporting, measurement, or cost-allocation basis changed (e.g., CODM segment profit measure changed such as Operating Income <-> Adjusted EBITDA <-> Net Income, overhead/SBC/expense allocation methodology changed, gross/net or intersegment presentation changed, or accounting standard adoption changed the reported metric).
 - REDEFINED: the economic scope or constituent businesses/products included in the segment/line changed (when Subject kind is metric, a segment gaining or losing a business is REDEFINED, NOT RECLASSIFIED).
-- RECLASSIFIED: an entity/business/line moved between reporting groups or presentation hierarchy (e.g., from Segment A to Segment B, or out of reportable segments into All Other; typical when Subject kind is entity).
-- SPLIT: one predecessor line divided into 2+ distinct successor lines. MERGED: 2+ predecessor lines combined into one successor line.
+- RECLASSIFIED: a single entity/business/line moved between reporting groups or presentation hierarchy (e.g., from Segment A to Segment B, or into All Other; typical when Subject kind is entity; NEVER use RECLASSIFIED when Old line lists 2+ lines combined into 1 New line — that is MERGED).
+- SPLIT: one predecessor line divided into 2+ distinct successor lines. MERGED: 2+ predecessor lines combined into one successor line (even when the successor keeps one predecessor's name).
 - NEW: documented start of a new line (no predecessor). DISCONTINUED: documented end/divestiture/elimination (no successor).
 - UNCERTAIN: passages do not establish the relationship for the target Period.
-Rules: copy exact verbatim text from a single passage with its document and locator; prefer the complete dated sentence stating the change for purpose "relationship"; for change types (BASIS_CHANGE, REDEFINED, RECLASSIFIED, SPLIT, MERGED) quote BOTH old_definition (from an old document) and new_definition (from a new document); for NEW quote new_definition; for DISCONTINUED quote old_definition; for SAME/RENAMED quote positive continuity; never supply numeric figure keys; matching numbers/labels/tags are no evidence."""
+Rules: copy exact verbatim text from a single prose passage (never quote row_label items as definitions) with its document and locator; escape every internal " as \"; prefer the complete dated sentence stating the change for purpose "relationship"; for change types (BASIS_CHANGE, REDEFINED, RECLASSIFIED, SPLIT, MERGED) quote BOTH old_definition (from an old document, naming each constituent predecessor) and new_definition (from a new document, naming each constituent successor); for NEW quote new_definition; for DISCONTINUED quote old_definition; for SAME/RENAMED quote positive continuity; never supply numeric figure keys; matching numbers/labels/tags are no evidence."""
 
 
 def user_prompt(question: Question, context: list[dict]) -> str:

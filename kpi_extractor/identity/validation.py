@@ -72,8 +72,8 @@ class Requirement:
 _R = Requirement
 CHANGE_OF = {
     "REDEFINED": _R("scope_change", ("relationship",), frozenset({SCOPE}),
-                    "Does the passage state that what {new} includes or how it is defined or calculated changed (naming "
-                    "what was added, removed, or revised)?"),
+                    "Does the passage state that what {new} includes or how it is defined changed (for example, naming "
+                    "a business, product, or activity added to, moved into, removed from, or transferred out of {new})?"),
     "RECLASSIFIED": _R("membership_change", ("relationship",), frozenset({MEMBERSHIP, SCOPE}),
                        "Does the passage state that a business, product or activity moved from {old} to {new} (or out of "
                        "{old})?"),
@@ -82,11 +82,11 @@ CHANGE_OF = {
                        "example gross or net of inter-segment amounts, an allocation method, an accounting basis)?",
                        breakdown_wide=True),
     "SPLIT": _R("split", ("relationship",), frozenset({SPLIT}),
-                "Does the passage state that {old} was divided into separate lines, naming them?"),
+                "Does the passage state that {old} (or the prior single/combined segment) was divided or realigned into separate named lines ({new})?"),
     "MERGED": _R("merger", ("relationship",), frozenset({MERGE}),
                  "Does the passage state that two or more lines, including {old}, were combined into {new}?"),
     "NEW": _R("begun", ("relationship", "new_definition"), frozenset({BEGUN}),
-              "Does the passage state that the company began reporting {new} as a new line?"),
+              "Does the passage state that the company began reporting, presenting, recognizing, or providing {new} as a new line or metric?"),
     "DISCONTINUED": _R("ended", ("relationship",), frozenset({ENDED}),
                        "Does the passage state that {old} is no longer reported as a separate continuing line (for "
                        "example, eliminated, ceased operations, reported as discontinued operations, or its sale, "
@@ -266,10 +266,9 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
     measure = _measure_of(question)
     canonical = _canonical_metric_of(question)
     sk = _subject_kind_of(question)
-    entity_id_ok = measure == "other_kpi" and sk == "entity" and canonical == "entity_identity"
-    if not entity_id_ok and (other := _wrong_measure(text, measure)) is not None:
-        # Grounded recurring-revenue KPI (e.g. ARR): its own definition legitimately mentions revenue/customers,
-        # while unrelated measures (operating income, debt, assets, expenses) are STILL rejected fail-closed!
+    # Entity-level structural questions (SPLIT/MERGED/RECLASSIFIED/DISCONTINUED/NEW/RENAMED; Layer C forbids BASIS_CHANGE)
+    # describe the business/segment entity itself rather than a single metric's measurement basis.
+    if sk != "entity" and (other := _wrong_measure(text, measure)) is not None:
         arr_self = (measure == "other_kpi" and sk == "metric" and bool(canonical)
                     and bool(re.search(r"(?:^|_)arr(?:_|$)|recurring_revenue", canonical, re.I))
                     and other in ("revenue", "users", "operating_scale_and_activity")
