@@ -32,9 +32,22 @@ def normalize(text: str) -> str:
     return clean(text.replace("–", "-").replace("—", "-"))
 
 
-@functools.lru_cache(maxsize=16)
+@functools.lru_cache(maxsize=32)
 def _parsed(sha256: str, raw: bytes, url: str) -> Document:   # sha256 keys the cache; the bytes are what is parsed
     return parse_document(raw, url)
+
+
+@functools.lru_cache(maxsize=64)
+def _cached_sentences(sha256: str, raw: bytes, url: str) -> tuple[tuple[str, int, str], ...]:
+    doc = _parsed(sha256, raw, url)
+    out = []
+    for index, (block_id, block) in enumerate(doc.blocks.items()):
+        text = block_text(block.text)
+        for sentence in _SENTENCE_END.split(text):
+            sentence = sentence.strip()
+            if 12 <= len(sentence) <= MAX_SENTENCE:
+                out.append((block_id, index, sentence))
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -75,18 +88,7 @@ class SourceText:
 
     def sentences(self):
         """(block_id, block_index, sentence) for every sentence of every text block, in document order."""
-        return iter(self._sentences)
-
-    @functools.cached_property
-    def _sentences(self) -> list[tuple[str, int, str]]:
-        out = []
-        for index, (block_id, block) in enumerate(self.document.blocks.items()):
-            text = block_text(block.text)
-            for sentence in _SENTENCE_END.split(text):
-                sentence = sentence.strip()
-                if 12 <= len(sentence) <= MAX_SENTENCE:
-                    out.append((block_id, index, sentence))
-        return out
+        return iter(_cached_sentences(self.sha256, self.raw, self.url))
 
     def sentence_passage(self, block_id: str, block_index: int, sentence: str) -> Passage:
         text = block_text(self.document.blocks[block_id].text)

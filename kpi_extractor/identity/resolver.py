@@ -1,22 +1,6 @@
-"""Deterministic identity resolution: what the evidence establishes about a line's predecessor, from positive evidence
-only, with explicit inputs (`Question`) and outputs (`Resolution`).
-
-Decides from:
-- the registry: an established link of the series whose active mapping applies to the period, or a live decided SAME or
-  RENAMED relationship naming the series (established identity: nothing new is decided);
-- the issuer's own statements (`statements`), read in the documents that print the new figures, and elsewhere only when
-  a statement names both lines: a change (moved, realigned, now includes: REDEFINED; reclassified: RECLASSIFIED; a basis
-  or accounting change: BASIS_CHANGE; split, combined: SPLIT, MERGED) or a rename linking the two names with nothing
-  else changed (RENAMED), an explicitly unchanged line (SAME), a corrected error (SAME: a restatement on an unchanged
-  identity, whatever its size).
-
-Never decides from labels, tags or numbers. A rename whose overlapping figures differ beyond their printed rounding
-with nothing explaining it is conflicting evidence; a change and an explicit "unchanged" together are conflicting too.
-Everything else is UNCERTAIN: the reading stays, with its candidates and what is missing.
-
-A decided type carries its quotations: `relationship` (and `continuity` when stated) for SAME/RENAMED; `relationship`,
-`old_definition` and `new_definition` for a change. When a change's definitions are not quoted the type is still
-reported (`proposed`) but not decided (`Resolution.complete` is False)."""
+"""Deterministic identity resolution: what positive evidence establishes about a line's predecessor (`Question` -> `Resolution`).
+Decides from established registry links/relationships or issuer statements (never labels, tags, or numbers). Change
+types require reopened `relationship`, `old_definition`, and `new_definition` quotations (`Resolution.complete`)."""
 from __future__ import annotations
 
 import re
@@ -36,7 +20,7 @@ from .continuity import (all_definitions as _all_definitions, also_relationships
 from .contracts import FiscalWindow, SubjectContext, TemporalContext
 from .passages import Passage, SourceText, normalize
 from .statements import (BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, REPLACE, REVISED, SCOPE, SPLIT,
-                         UNCHANGED, Line, Statement, core, find_group_statements, find_statements)
+                         UNCHANGED, Line, Statement, core, find_group_statements, find_statements, with_document_aliases)
 from .subjects import DESTINATION, MOVED, SOURCE, parse_moves, sides
 from .temporal import eligible_sources, strict_context_problems, target_period_conflict, target_period_of, temporal_problem
 
@@ -155,7 +139,7 @@ def _statements(question: Question, cutoff: str | None = None, *, strict: bool =
         source = sources.get(key)
         if source is None:
             continue
-        for statement in find_statements(source, question.old, question.new):
+        for statement in find_statements(source, question.old, question.new, measure=question.measure):
             if key not in question.new_sources and not statement.names_both and not _footnote_rename(statement, question):
                 continue
             if has_target and temporal_problem(statement.passage.text, purpose, question, source,
@@ -303,10 +287,13 @@ def _begun_or_ended(question: Question, statements: list[Statement]) -> tuple[st
 
 def _structural(statement: Statement, question: Question) -> str | None:
     """SPLIT or MERGED when the sentence matches exact endpoint shape (1->2+ or 2+->1)."""
-    olds, news = question.old.count(statement.old), question.new.count(statement.new)
+    src = question.sources.get(statement.passage.source)
+    old_l, new_l = (with_document_aliases(src, question.old), with_document_aliases(src, question.new)) if src else (question.old, question.new)
+    olds, news = old_l.count(statement.old), new_l.count(statement.new)
     if SPLIT in statement.kinds and statement.old and news >= 2 and not (question.new.cores <= question.old.cores):
         return "SPLIT"
-    if MERGE in statement.kinds and olds >= 2 and statement.new:
+    if MERGE in statement.kinds and olds >= 2 and statement.new and len(new_l.parts or (new_l.names,)) == 1 and not (
+            question.old.cores <= question.new.cores):
         return "MERGED"
     if REPLACE in statement.kinds and statement.old and statement.new:
         return "SPLIT" if (olds == 1 and news >= 2) else ("MERGED" if (olds >= 2 and news == 1) else None)
@@ -315,16 +302,18 @@ def _structural(statement: Statement, question: Question) -> str | None:
 
 def _subject_type(statement: Statement, question: Question, kind: str | None) -> tuple[str | None, str | None]:
     """The change type of the question's line in a sentence that moves something (owner ruling 2026-12-05)."""
-    if kind is None or (kind == "SPLIT" and _structural(statement, question) != "SPLIT"):
+    if kind is None or (kind in ("SPLIT", "MERGED") and _structural(statement, question) != kind):
         return None, None
     if kind == "BASIS_CHANGE":
         return "BASIS_CHANGE", None
     subject_kind, moves = _subject_kind_of(question), parse_moves(statement.passage.text)
+    src = question.sources.get(statement.passage.source)
+    old_l, new_l = (with_document_aliases(src, question.old), with_document_aliases(src, question.new)) if src else (question.old, question.new)
     if subject_kind == "entity" and question.old.cores != question.new.cores and (
-        MEMBERSHIP in statement.kinds or any(m.role(question.old) == SOURCE and m.role(question.new) == DESTINATION for m in moves)
+        MEMBERSHIP in statement.kinds or any(m.role(old_l) == SOURCE and m.role(new_l) == DESTINATION for m in moves)
     ):
         return "RECLASSIFIED", MOVED
-    roles = [r for move in moves if (r := move.role(question.new) or move.role(question.old))]
+    roles = [r for move in moves if (r := move.role(new_l) or move.role(old_l))]
     if not roles:
         if subject_kind == "entity" and kind == "REDEFINED" and MEMBERSHIP in statement.kinds:
             return "RECLASSIFIED", None
@@ -372,7 +361,7 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
     subject_kind = _subject_kind_of(question)
     if (registry := _registry(question, strict=strict)) is not None:
         if registry.outcome == ESTABLISHED and question.sources:
-            reasons, c_quotes = _registry_conflicts(question, _statements(question, strict=strict), _group_statement(question), subject_kind)
+            reasons, c_quotes = _registry_conflicts(question, _statements(question, strict=strict), _group_statement(question, strict=strict), subject_kind)
             if reasons:
                 return Resolution(CONFLICTING, proposed=registry.type, metric_id=registry.metric_id, method="registry",
                                   via=registry.via, conflicting=reasons, quotes=c_quotes, validation_mode=mode,
@@ -403,7 +392,7 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
         out.proposed, out.type, out.quotes = kind, kind, [("relationship", statement.passage)]
         side, keys = (question.new, question.new_sources) if kind == "NEW" else (question.old, question.old_sources)
         def_purpose = "new_definition" if kind == "NEW" else "old_definition"
-        definition = _definitions(question, keys or tuple(eligible_sources(question)), side, purpose=def_purpose)
+        definition = _definitions(question, keys or tuple(eligible_sources(question, strict=strict)), side, purpose=def_purpose)
         if definition is not None:
             out.quotes.append(("new_definition" if kind == "NEW" else "old_definition", definition))
         else:
@@ -503,8 +492,8 @@ def resolve(question: Question, *, strict: bool = False) -> Resolution:
             return out
 
     # Conflict-first evaluation BEFORE accepting SAME or RENAMED (never nested inside `if not continuity:`):
-    group = _group_statement(question)
-    changed_cues = _changed_conflicts(question, subject_kind)
+    group = _group_statement(question, strict=strict)
+    changed_cues = _changed_conflicts(question, subject_kind, strict=strict)
     continuity = renames or unchanged or corrections
 
     if not continuity or (not renames and not same_names):

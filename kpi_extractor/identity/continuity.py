@@ -5,8 +5,9 @@ import re
 
 from .contracts import CANONICAL_PROFIT_METRICS, MEASURES
 from .passages import Passage, normalize
-from .statements import (_BLANKET, _BOILERPLATE, _OFF_TOPIC, _ON_TOPIC, _STRUCTURAL, _VARIANCE, BASIS, CORRECTION,
-                         MEMBERSHIP, MERGE, SCOPE, SPLIT, UNCHANGED, Line, Statement, core, find_definitions, kinds_of)
+from .statements import (_BLANKET, _BOILERPLATE, _STRUCTURAL, _VARIANCE, BASIS, CORRECTION, MEMBERSHIP, MERGE,
+                         SCOPE, SPLIT, UNCHANGED, Line, Statement, core, find_definitions, is_off_topic, kinds_of,
+                         with_document_aliases)
 from .subjects import MOVED, parse_moves
 from .temporal import eligible_sources, target_period_of, temporal_problem
 
@@ -266,6 +267,32 @@ def past_old_definition_bound(a, question, proposal_type: str | None = None) -> 
     return bool(a.names_old and _PAST_DISCONTINUED_DEF.search(a.quote.text) and defines(a.quote.text, question.old))
 
 
+_VAL_CHANGED = re.compile(
+    r"\b(?:fold(?:ed|ing)?|mov(?:ed|ing)|transferr(?:ed|ing)|combin(?:ed|ing)|merg(?:ed|ing)|split|"
+    r"divided|separat(?:ed|ing)|reorganiz\w*|realign\w*|reclassif\w*|recast|now (?:also )?(?:includes?|"
+    r"carries|contains|comprises|excludes?)|no longer (?:includes?|reported)|added to|removed from)\b",
+    re.I,
+)
+
+
+def passage_contradiction(a, type_: str, question, change_kinds: set[str], continuity_types: set[str]) -> str | None:
+    """Why a relevant passage about the line itself goes against `type_` (blocks the decision)."""
+    if not (a.names_old or a.names_new):
+        return None
+    text = a.quote.text[:160]
+    names = tuple(question.old.names) + tuple(question.new.names)
+    unaffected = _unaffected_for_line(a.quote.text, names)
+    changed = bool(_VAL_CHANGED.search(a.quote.text)) and not unaffected
+    if type_ in continuity_types and (a.kinds & change_kinds or changed) and not unaffected:
+        return (f"{a.quote.purpose}: states a change ({', '.join(sorted(a.kinds & change_kinds)) or 'wording'}) of the line, "
+                f"against {type_}: {text}")
+    if type_ not in continuity_types and (unaffected or UNCHANGED in a.kinds and not a.kinds & change_kinds):
+        return f"{a.quote.purpose}: states the line unaffected, against {type_}: {text}"
+    if a.quote.purpose == "conflict":
+        return f"conflict: the proposal cites a passage about the line that points the other way: {text}"
+    return None
+
+
 def _definition_text(text: str, line: Line) -> str:
     folded = normalize(text).lower()
     for name in sorted(line.names, key=len, reverse=True):
@@ -279,7 +306,7 @@ def all_definitions(question, keys: tuple[str, ...], line: Line, *, purpose: str
     found = []
     for key in keys:
         if (source := sources.get(key)) is not None:
-            for passage in find_definitions(source, line):
+            for passage in find_definitions(source, line, measure=question.measure):
                 if has_target and temporal_problem(passage.text, purpose, question, source, passage) is not None:
                     continue
                 if passage.reopened:
@@ -323,14 +350,15 @@ def changed_conflicts(question, subject_kind: str | None, cutoff: str | None = N
     for key in question.new_sources + tuple(k for k in sources if k not in question.new_sources):
         if (source := sources.get(key)) is None:
             continue
+        old_a, new_a = with_document_aliases(source, question.old), with_document_aliases(source, question.new)
         for block_id, index, sentence in source.sentences():
-            on_old, on_new = question.old.found_in(sentence), question.new.found_in(sentence)
+            on_old, on_new = old_a.found_in(sentence), new_a.found_in(sentence)
             if not (on_old or on_new):
                 continue
             if key not in question.new_sources and not (on_old and on_new and {core(n) for n in on_old} != {core(n) for n in on_new}):
                 continue
             cleaned = _BLANKET.sub(" ", sentence)
-            if _OFF_TOPIC.search(cleaned) and not _ON_TOPIC.search(cleaned):
+            if is_off_topic(cleaned, question.measure):
                 continue
             if _BOILERPLATE.search(cleaned) or (_VARIANCE.search(cleaned) and not _STRUCTURAL.search(cleaned)):
                 continue

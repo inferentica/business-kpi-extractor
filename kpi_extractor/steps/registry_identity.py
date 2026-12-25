@@ -20,7 +20,7 @@ from dataclasses import dataclass, field, replace
 from ..identity.assist import Assisted, IdentityProposer, decide
 from ..identity.contracts import SubjectContext, TemporalContext, TimestampValue, fiscal_window_for
 from ..identity.decisions import entity_review, request_sections
-from ..identity.passages import SourceText
+from ..identity.passages import SourceText, extract_filing_calendar, infer_source_roles
 from ..identity.resolver import DECIDED, ESTABLISHED, UNRESOLVED, Line, Question
 from ..identity.temporal import effective_cutoff_of
 from ..identity.validation import SemanticVerifier
@@ -225,16 +225,19 @@ def _source_text_from_doc(doc, key: str, role: str, reporting_period: dict | Non
     raw = getattr(doc, "raw", None)
     if not raw:
         return None
+    raw_bytes = raw if isinstance(raw, bytes) else str(raw).encode("utf-8")
+    form = getattr(doc, "form", "")
+    ext_fye, ext_rp = extract_filing_calendar(raw_bytes, form=form) if (fye is None or reporting_period is None) else (None, None)
     reg = getattr(doc, "registration", None)
     url = getattr(reg, "source_url", None) or f"https://sec.local/{getattr(doc, 'accession', key)}"
     return SourceText(
         key,
-        raw if isinstance(raw, bytes) else str(raw).encode("utf-8"),
+        raw_bytes,
         url,
         disclosed_at=getattr(doc, "accepted", None),
-        meta={"company_id": getattr(doc, "company_id", ""), "role": role, "form": getattr(doc, "form", "")},
-        reporting_period=reporting_period,
-        fiscal_year_end=fye,
+        meta={"company_id": getattr(doc, "company_id", ""), "role": role, "form": form},
+        reporting_period=reporting_period or ext_rp,
+        fiscal_year_end=fye or ext_fye,
     )
 
 
@@ -281,6 +284,12 @@ def build_runtime_identity_inputs(
         _add(comp, f"comp:{idx}:{comp.accession}", "new", effective_from)
     for idx, prev in enumerate(history or ()):
         _add(prev, f"old:{idx}:{prev.accession}", "old", None)
+    if (not old_keys or not new_keys) and len(sources) >= 2 and effective_from:
+        inf_old, inf_new, inferred = infer_source_roles(tuple(sources), sources, effective_from, cutoff=cutoff)
+        if inferred:
+            old_keys, new_keys = list(inf_old), list(inf_new)
+    if not fiscal_year_end:
+        fiscal_year_end = next((s.fiscal_year_end for s in sources.values() if s.fiscal_year_end), None)
 
     temporal: TemporalContext | None = None
     if effective_from and fiscal_year_end and cutoff:

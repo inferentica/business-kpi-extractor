@@ -15,6 +15,7 @@ outside the repository."""
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import re
 import time
@@ -73,13 +74,21 @@ def question_of(case: dict, sources: dict[str, SourceText]) -> Question:
         roles = case.get("source_roles") or {}
         period = period_of(case.get("effective_from"))
         cutoff = case.get("cutoff") or None
+        # Shallow-copy per-case SourceText meta so a shared filing NEVER leaks `role` into a role-less case!
+        case_sources: dict[str, SourceText] = {}
+        for k in keys:
+            s = sources[k]
+            meta = {mk: mv for mk, mv in (s.meta or {}).items() if mk != "role"}
+            if roles.get(k):
+                meta["role"] = roles[k]
+            case_sources[k] = dataclasses.replace(s, meta=meta)
         if roles:
             old_keys = tuple(k for k in keys if roles.get(k) in ("old", "both"))
             new_keys = tuple(k for k in keys if roles.get(k) in ("new", "both"))
         else:
-            old_keys, new_keys, _ = infer_source_roles(keys, sources, period, cutoff=cutoff)
+            old_keys, new_keys, _ = infer_source_roles(keys, case_sources, period, cutoff=cutoff)
         return Question(company_id=case.get("company_id") or case.get("symbol", ""), old=Line.of(case.get("old_label") or ""),
-                        new=Line.of(case.get("new_label") or ""), sources={k: sources[k] for k in keys},
+                        new=Line.of(case.get("new_label") or ""), sources=case_sources,
                         new_sources=new_keys or keys, old_sources=old_keys or keys,
                         period=period, measure=case.get("measure") or None,
                         subject_kind=case.get("subject_kind") or None, cutoff=cutoff)
@@ -126,8 +135,7 @@ def holdout_inputs(cases: list[dict], root: Path) -> tuple[dict, dict[str, Sourc
                 sources[key] = SourceText(key, raw, str(found[0]), disclosed_at=meta.get("filed"),
                                           reporting_period=rep_period, fiscal_year_end=fye,
                                           meta={k: v for k, v in (("company_id", company), ("cik", case.get("cik")),
-                                                                  ("accession", accession), ("form", meta.get("form")),
-                                                                  ("role", meta.get("role"))) if v})
+                                                                  ("accession", accession), ("form", meta.get("form"))) if v})
             else:
                 missing.append(key)
         converted.append({"id": case["id"], "symbol": case.get("ticker", ""), "source_ids": keys,
