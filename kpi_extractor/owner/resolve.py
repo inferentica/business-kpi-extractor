@@ -13,6 +13,7 @@ from ..xbrl.labels import _axis_name, local_name
 from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
 from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
+from .fiscal_year_rows import fiscal_year_columns
 from .period_captions import captioned_columns
 from .period_groups import grouped_columns
 from .sources import TableSource, XbrlSource
@@ -275,7 +276,7 @@ _SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |(?:dollar )?
                           r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
 _SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^()]*,\s*except\b[^()]*\)", re.I)
 _DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")  # e.g. "Quarter Ended September 30,"
-_HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?", re.I)
+_HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?|in (?:thousands|millions|billions)", re.I)
 
 def _strip_text_footnote(cell: str) -> str:
     """Drop footnote marks after text ("Multi-asset(2)", "% Change(1)"); keep figures ("(2)", "US$(2)", "(2) million")."""
@@ -552,6 +553,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
             versus = versus_columns(table, row, duration, source, label, _dates, _duration) if source.column is None else None
             columns = [source.column] if source.column is not None else versus if versus is not None else \
                 compared_columns(table, row, end, duration, source, _dates, _duration)
+            columns = fiscal_year_columns(table, row, duration, source, label) if columns is None else columns
             if columns is None:
                 columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration)
             if columns is None:
