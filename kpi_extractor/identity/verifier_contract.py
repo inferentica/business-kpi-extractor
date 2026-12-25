@@ -228,6 +228,9 @@ def wrong_canonical_measure(text: str, measure_family: str | None, canonical_met
 
 
 def _distinct_cores(line) -> set[str]:
+    parts = getattr(line, "parts", ())
+    if parts:
+        return {c for part in parts if part and (c := core(part[0]))}
     return {c for n in getattr(line, "names", ()) if (c := core(n))}
 
 

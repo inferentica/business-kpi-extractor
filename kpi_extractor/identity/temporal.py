@@ -34,6 +34,11 @@ _CUE = r"(?:effective(?:\s+in)?|as\s+of|on|beginning(?:\s+in)?|starting(?:\s+in)
 _MONTH_NAMES = (r"(?:January|Jan\.?|February|Feb\.?|March|Mar\.?|April|Apr\.?|May|June|Jun\.?|July|Jul\.?|"
                 r"August|Aug\.?|September|Sept?\.?|October|Oct\.?|November|Nov\.?|December|Dec\.?)")
 _ENDED_CUE = r"(?:(?:fiscal\s+)?year\s+ended|(?:52|53)[-\s]weeks?\s+ended|(?:quarter|period)\s+ended|ended|ending)"
+_QUARTER_OF_FY_END = re.compile(
+    rf"(?P<cue>{_CUE})?\s*(?:the\s+)?(?P<ord>first|1st|second|2nd|third|3rd|fourth|4th)\s+quarter\s+(?:of\s+)?"
+    rf"(?:our\s+|the\s+)?(?:fiscal\s+year|year)\s+ended\s+(?P<month>{_MONTH_NAMES})\s+(?P<day>\d{{1,2}}),?\s+(?P<year>(?:19|20)\d{{2}})\b",
+    re.I,
+)
 _DATE_MDY = re.compile(rf"(?P<cue>{_CUE}|{_ENDED_CUE})?\s*(?P<month>{_MONTH_NAMES})\s+(?P<day>\d{{1,2}}),?\s+(?P<year>(?:19|20)\d{{2}})\b", re.I)
 _DATE_MY = re.compile(rf"(?P<cue>{_CUE}|{_ENDED_CUE})?\s*(?P<month>{_MONTH_NAMES})\s+(?P<year>(?:19|20)\d{{2}})\b", re.I)
 _DATE_ISO = re.compile(rf"(?P<cue>{_CUE}|{_ENDED_CUE})?\s*\b(?P<iso>(?:19|20)\d{{2}}-\d{{2}}-\d{{2}})\b", re.I)
@@ -70,8 +75,10 @@ _CARVEOUT_UNCHANGED = re.compile(
 _REORG_INTRO = re.compile(r"\b(?:reorganiz\w*|realign\w*)\b.{0,80}\bsegments?\b|\bsegments?\b.{0,80}\b(?:reorganiz\w*|realign\w*)\b", re.I)
 _TRANSITION_INTRO = re.compile(
     r"\b(?:reorganiz\w*|realign\w*|integrat\w*|divest\w*|separat\w*|spin-?off|spun-?off|"
-    r"merg\w*|renam\w*|changed\s+the\s+name|sold|eliminat\w*|segment\s+(?:structure|reporting|changes?)|"
-    r"reportable\s+segments?)\b",
+    r"merg\w*|renam\w*|changed\s+the\s+name|sold|eliminat\w*|ceased(?:\s+business)?\s+operations?|"
+    r"discontinu\w*|shut\s*down|segment\s+(?:structure|reporting|changes?|performance|profit|income|measure)|"
+    r"measure\s+of\s+segment|performance\s+measure|significant\s+segment\s+expense|"
+    r"CODM|chief\s+operating\s+decision\s+maker|reportable\s+segments?)\b",
     re.I,
 )
 
@@ -275,7 +282,26 @@ def _extract_tier1(text: str, fye: str | None, offset: int, w52: bool, target: F
             unresolved_dates.append(day)
         mask(start, end)
 
-    for m in _DATE_MDY.finditer(text):
+    for m in _QUARTER_OF_FY_END.finditer(text):
+        mon, day_n, yr = _MONTHS.get(m["month"].rstrip(".").lower()), int(m["day"]), int(m["year"])
+        q = _ORDINAL_Q[(m["ord"] or "").lower()]
+        if mon and 1 <= day_n <= calendar.monthrange(yr, mon)[1]:
+            end_day = date(yr, mon, day_n)
+            if not fye:
+                unresolved_dates.append(end_day)
+                mask(m.start(), m.end())
+                continue
+            try:
+                fy_str, _ = fiscal_label(end_day, fye, annual=True, year_offset=offset)
+            except ValueError:
+                unresolved_dates.append(end_day)
+                mask(m.start(), m.end())
+                continue
+            if (win := _window({"fiscal_year": fy_str, "fiscal_period": q}, fye, offset, w52, own_ends)) is not None:
+                candidates.append((has_cue(m["cue"], m.start()), is_bg(m.start(), m.end()), win, None,
+                                   f"explicit {fy_str} {q}"))
+            mask(m.start(), m.end())
+    for m in _DATE_MDY.finditer("".join(masked)):
         mon, day_n, yr = _MONTHS.get(m["month"].rstrip(".").lower()), int(m["day"]), int(m["year"])
         if mon and 1 <= day_n <= calendar.monthrange(yr, mon)[1]:
             record_date(date(yr, mon, day_n), (m["cue"] or "").strip(), m.start(), m.end())

@@ -23,6 +23,7 @@ import os
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 
+from .continuity import resolve_issuer_metric_context
 from .contracts import TimestampValue
 from .proposals import Proposal, ProposalError, parse_proposal, proposal_context
 from .resolver import DECIDED, ESTABLISHED, UNRESOLVED, Question, Resolution, resolve
@@ -79,7 +80,7 @@ def scoped_question(question: Question, cutoff: str | None = None, *, strict: bo
         reg_cutoff = getattr(registry, "cutoff", None)
         if reg_cutoff is None or reg_cutoff != eff_raw:
             registry = None
-    return replace(
+    scoped = replace(
         question,
         sources=allowed,
         new_sources=tuple(k for k in question.new_sources if k in allowed),
@@ -89,6 +90,12 @@ def scoped_question(question: Question, cutoff: str | None = None, *, strict: bo
         temporal=temporal,
         registry=registry,
     )
+    if scoped.measure == "other_kpi" and not (scoped.canonical_metric or (scoped.subject_context and scoped.subject_context.canonical_metric)):
+        res_measure, res_canonical = resolve_issuer_metric_context(scoped, cutoff=eff_cutoff, strict=strict)
+        if res_measure != scoped.measure or res_canonical != scoped.canonical_metric:
+            sc = replace(scoped.subject_context, measure_family=res_measure, canonical_metric=res_canonical) if scoped.subject_context else None
+            scoped = replace(scoped, measure=res_measure, canonical_metric=res_canonical, subject_context=sc)
+    return scoped
 
 
 def decide(question: Question, proposer: IdentityProposer | None = None, verifier: SemanticVerifier | None = None,
