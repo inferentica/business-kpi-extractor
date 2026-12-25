@@ -23,7 +23,7 @@ from ..evidence import sha256_hex
 from ..readers.anchor import _FIGURE, _LONE_DASH
 from .measure import PER_SHARE, SHARE_COUNT
 from .resolve import NONE, ONE, Found
-from .sources import TEXT_SCALES, TextReplay, TextSource, text_rule_hash
+from .sources import TEXT_SCALES, YEAR_WORD, TextReplay, TextSource, text_rule_hash
 from .text_direction import direction
 
 _FIGURE_RE = re.compile(_FIGURE, re.I)
@@ -59,8 +59,15 @@ def printed_unit_words(figure: str) -> list[str]:
     return words
 
 
-def _phrase(source: TextSource) -> re.Pattern:
-    return re.compile(r"\b" + r"[^A-Za-z0-9]{1,6}".join(map(re.escape, source.phrase)) + r"\b", re.I)
+def _phrase_words(source: TextSource, period: tuple[str, str] | None) -> list[str] | None:
+    """The phrase's words with the fiscal year read in place of "{fy}"; None when the phrase needs a year and none is given."""
+    if YEAR_WORD not in source.phrase:
+        return source.phrase
+    return [str(period[0]) if word == YEAR_WORD else word for word in source.phrase] if period else None
+
+
+def _phrase(words: list[str]) -> re.Pattern:
+    return re.compile(r"\b" + r"[^A-Za-z0-9]{1,6}".join(map(re.escape, words)) + r"\b", re.I)
 
 
 def _sentence_of(text: str, at: int) -> tuple[int, int]:
@@ -82,9 +89,10 @@ def period_patterns(source: TextSource, period: tuple[str, str] | None) -> list[
     """The period guard's words for the period read (fiscal year, fiscal period), or why they cannot be formed."""
     if not source.period_words:
         return []
-    if period is None or period[1] not in _QUARTERS:
+    of_year = period is not None and period[1] == "FY" and not re.search(r"\{(?:q|quarter)\}", " ".join(source.period_words))
+    if period is None or period[1] not in _QUARTERS and not of_year:
         return "the mapping's period guard needs the quarter being read"
-    number, word = _QUARTERS[period[1]]
+    number, word = _QUARTERS.get(period[1], (0, ""))
     year = str(period[0])
     return [re.compile(r"\b" + re.escape(template.format(q=number, quarter=word, fy=year, yy=year[-2:])) + r"\b", re.I)
             for template in source.period_words]
@@ -114,7 +122,10 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
     if whole and not all(pattern.search(whole) for pattern in guard):
         return TextReading(Found(NONE, reason=f"the document does not name {' '.join(period)}: another period's "
                                               "document is never read"))
-    phrase, wanted = _phrase(source), " ".join(source.phrase)
+    words = _phrase_words(source, period)
+    if words is None:
+        return TextReading(Found(NONE, reason="the mapping's words name the fiscal year, and none is being read"))
+    phrase, wanted = _phrase(words), " ".join(words)
     hits = []
     for index, (block_id, block) in enumerate(blocks.items()):
         for match in phrase.finditer(block.text):

@@ -38,6 +38,19 @@ def tied(row: dict, total: Reading | None) -> dict:
 class GroupTotals:
     """The totals part of OwnerRefresh (a mixin: it reads the refresh's sources and readers)."""
 
+    def _awaited(self, group: str, breakdown: bool, waiting: set[str], unread: set[str]) -> str | None:
+        """Why a table's lines are held until its other lines are read; None where nothing is awaited, or where the lines
+        add up to nothing: operating metrics of no mapped total stand on their own cells. Synchrony's 19 release metrics
+        were held because its deposit split comes with the 10-Q, and the 10-Q, which does not give them, never freed them."""
+        mapping = self.sources.group(group)
+        if not breakdown and not (mapping.release_total or mapping.report_total or mapping.interim_total):
+            return None
+        if waiting:
+            return f"held: {', '.join(sorted(waiting))} come with the report, so the lines are tied when it is read"
+        if unread:
+            return f"held: {', '.join(sorted(unread))} are read by hand, so the lines are not tied until they are"
+        return None
+
     def _total(self, group: str, origin: str, period: Period, docs: _Docs, chosen: dict[str, Reading],
                duration: str) -> Reading | None:
         mapping = self.sources.group(group)
