@@ -25,7 +25,7 @@ from .contracts import MEASURES
 from .passages import Passage, SourceText, find_verbatim, normalize, reopen
 from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
 from .statements import (_STRUCTURAL, _VARIANCE, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
-                         SPLIT, UNCHANGED, core, defines, find_definitions, find_group_statements, find_statements,
+                         SPLIT, UNCHANGED, Line, core, defines, find_definitions, find_group_statements, find_statements,
                          is_off_topic, kinds_of, with_document_aliases)
 from .temporal import eligible_sources, wrong_period_years
 from .verifier_contract import format_period_label
@@ -183,8 +183,8 @@ def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) 
                 if i != index and 0 <= i < len(sentences) and sentences[i][0] == sentences[index][0]]
         return [(source.sentence_passage(*sentences[i]).locator, sentences[i][2]) for i in idxs]
 
-    # Reserve at least ~22% of budget so definitions from old/new sources are never starved by noisy statements.
-    stmt_cap = int(limit * 0.72)
+    # Reserve ~30% of budget so old and new definitions (including every constituent part) are never starved.
+    stmt_cap = int(limit * 0.68)
     # 1a. Temporally-matched statements first.
     for statement in _statements(question):
         if (source := sources.get(statement.passage.source)) is None:
@@ -193,11 +193,15 @@ def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) 
             break
         for locator, text in neighbours(source, statement.passage):
             add(source.key, locator, text, "context", cap=stmt_cap)
-    # 1b. Additional raw statements from new_sources (e.g. undated transition sentence whose date is in preceding sentence).
+    # 1b. Additional raw statements from new_sources (dated transition sentences prioritized over undated summaries).
     for key in question.new_sources or ordered_keys:
         if (source := sources.get(key)) is None:
             continue
-        for statement in find_statements(source, question.old, question.new, measure=question.measure)[:6]:
+        raw_stmts = sorted(
+            find_statements(source, question.old, question.new, measure=question.measure),
+            key=lambda s: (not bool(_DATED_HINT.search(s.passage.text)), not bool(s.names_both)),
+        )
+        for statement in raw_stmts[:6]:
             if not add(source.key, statement.passage.locator, statement.passage.text, "statement", cap=stmt_cap):
                 break
             for locator, text in neighbours(source, statement.passage):
@@ -210,14 +214,40 @@ def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) 
                     break
                 for locator, text in neighbours(source, statement.passage, before=1, after=1):
                     add(key, locator, text, "context", cap=stmt_cap)
-    # 3. Definitions (old in old_sources, new in new_sources, then fallback).
-    for side, line, keys in (("old", question.old, question.old_sources), ("new", question.new, question.new_sources)):
-        for key in tuple(k for k in keys if k in sources) + tuple(k for k in ordered_keys if k not in keys):
-            if (source := sources.get(key)) is None:
-                continue
-            for passage in find_definitions(source, line, limit=2, measure=question.measure):
-                if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition"):
-                    return out
+    # 3. Definitions: allocate dedicated per-side budget and iterate per constituent part (for MERGED/SPLIT).
+    old_cap = int(limit * 0.84)
+    for side, line, keys, side_cap in (
+        ("old", question.old, question.old_sources, old_cap),
+        ("new", question.new, question.new_sources, limit),
+    ):
+        part_lines = [Line(parts=(p,), names=p) for p in line.parts] if len(line.parts) > 1 else [line]
+        side_keys = tuple(k for k in keys if k in sources)
+        fallback_keys = tuple(k for k in ordered_keys if k not in keys)
+        for pline in part_lines:
+            found_any = False
+            per_src_lim = 1 if len(part_lines) > 1 else 2
+            for key in side_keys + fallback_keys:
+                if (source := sources.get(key)) is None:
+                    continue
+                for passage in find_definitions(source, pline, limit=per_src_lim, measure=question.measure):
+                    found_any = True
+                    if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition", cap=side_cap):
+                        break
+            if not found_any:
+                # Fallback: top non-variance, non-amount descriptive sentence naming this part in its own side's sources.
+                for key in side_keys:
+                    if (source := sources.get(key)) is None:
+                        continue
+                    aliased = with_document_aliases(source, pline)
+                    for block_id, index, sentence in source.sentences():
+                        if sentence in seen or not aliased.found_in(sentence):
+                            continue
+                        if _AMOUNT.search(sentence) or _VARIANCE.search(sentence) or is_off_topic(sentence, question.measure):
+                            continue
+                        if _REPORTING.search(sentence) or _STRUCTURAL.search(sentence):
+                            p = source.sentence_passage(block_id, index, sentence)
+                            add(key, p.locator, sentence, f"{side}_definition", cap=side_cap)
+                            break
     # 4. High-signal mentions (new_sources first; prioritize naming both lines, dated, or structural cues).
     for key in ordered_keys:
         source = sources[key]

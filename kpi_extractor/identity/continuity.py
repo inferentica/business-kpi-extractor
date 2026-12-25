@@ -441,3 +441,75 @@ def also_relationships(kind: str, statements: list[Statement], renames: list[Sta
                 seen.add(other)
                 out.append({"type": other, "source": statement.passage.source, "quote": statement.passage.text[:300]})
     return out
+
+
+_ISSUER_COST_METRIC = re.compile(
+    r"\b(?:segment\s+expenses?|property(?:\s+and\s+maintenance)?\s+expenses?|operating\s+expenses?|"
+    r"cost\s+of\s+(?:revenue|sales|goods\s+sold)|SG&A|R&D|research\s+and\s+development|expense\s+categories)\b",
+    re.I,
+)
+_ISSUER_POSITION_METRIC = re.compile(
+    r"\b(?:reserves?\s+for\s+losses|loss\s+adjustment\s+expenses?|\bLAE\b|remaining\s+performance\s+obligations?|"
+    r"\bRPO\b|backlog|deferred\s+revenue|total\s+assets|total\s+liabilities|long-term\s+debt)\b",
+    re.I,
+)
+_ISSUER_NAMED_KPI = re.compile(
+    r"\b(?:ARR|annualized\s+recurring\s+(?:revenue|contract\s+value)|net\s+(?:dollar\s+)?retention|"
+    r"same-store\s+sales|comparable\s+sales|RevPAR|ARPU|GMV|TPV|billings|bookings|free\s+cash\s+flow|"
+    r"combined\s+ratio|loss\s+ratio|underwriting\s+results?)\b",
+    re.I,
+)
+
+
+def _metric_slug(label: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")[:60]
+
+
+def resolve_issuer_metric_context(question, *, cutoff=None, strict: bool = False) -> tuple[str | None, str | None]:
+    """Resolve bare `measure='other_kpi'` strictly from cutoff-eligible issuer filings (fail-closed when ungrounded).
+    Returns `(measure_family, canonical_metric)`. Never invents a metric from labels alone without filing evidence."""
+    sc = question.subject_context
+    measure = question.measure or (sc.measure_family if sc else None)
+    canonical = question.canonical_metric or (sc.canonical_metric if sc else None)
+    if measure != "other_kpi" or (canonical and canonical.strip()):
+        return measure, canonical
+    allowed = eligible_sources(question, cutoff, strict=strict)
+    if not allowed:
+        return measure, None
+    sk = subject_kind_of(question)
+    labels = [n for n in (*question.old.names, *question.new.names) if n and len(n.strip()) >= 3]
+    if not labels:
+        return measure, None
+
+    # Confirm at least one cutoff-eligible filing explicitly mentions the subject line.
+    matched_sents: list[str] = []
+    for source in allowed.values():
+        old_a = with_document_aliases(source, question.old)
+        new_a = with_document_aliases(source, question.new)
+        for _, _, sent in source.sentences():
+            if old_a.found_in(sent) or new_a.found_in(sent):
+                matched_sents.append(sent)
+                if len(matched_sents) >= 20:
+                    break
+        if len(matched_sents) >= 20:
+            break
+    if not matched_sents:
+        return measure, None
+
+    # Entity-level subjects (e.g., corporate or segment renames) are grounded in entity identity once filing-confirmed.
+    if sk == "entity":
+        return "other_kpi", "entity_identity"
+
+    # Metric-level subjects require BOTH the line label and a cutoff-eligible issuer sentence to establish the metric.
+    label_text = " ".join(labels)
+    joined_sents = " ".join(matched_sents)
+    primary_slug = _metric_slug(labels[0])
+    if not primary_slug:
+        return measure, None
+    if _ISSUER_COST_METRIC.search(label_text) and _ISSUER_COST_METRIC.search(joined_sents):
+        return "cost_expense", primary_slug
+    if _ISSUER_POSITION_METRIC.search(label_text) and _ISSUER_POSITION_METRIC.search(joined_sents):
+        return "financial_position", primary_slug
+    if _ISSUER_NAMED_KPI.search(label_text) and _ISSUER_NAMED_KPI.search(joined_sents):
+        return "other_kpi", primary_slug
+    return measure, None

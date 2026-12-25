@@ -170,13 +170,13 @@ def enclosing_temporal_context(source: SourceText, locator: dict, quote: str) ->
     for pos, sent in enumerate(sents):
         if quote in sent:
             enclosing = sent if len(sent) > len(quote.strip()) else None
-            return enclosing, sents[max(0, pos - 2):pos]
+            return enclosing, sents[max(0, pos - 3):pos]
     # Multi-sentence quote spanning adjacent sentences inside the same block: return preceding sentences before start.
     pos_char = text.find(quote)
     prefix = text[:pos_char].strip()
     if prefix:
         pre_sents = [s.strip() for s in _SENTENCE_END.split(prefix) if s.strip()]
-        return None, pre_sents[-2:]
+        return None, pre_sents[-3:]
     return None, []
 
 

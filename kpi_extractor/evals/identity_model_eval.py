@@ -58,7 +58,7 @@ class Limits:
     max_calls: int = 150              # every attempt counts, retries included
     max_cny: float = 10.0
     max_retries: int = 1              # transport failures only; a malformed answer is a refused proposal, not retried
-    max_output_tokens: int = 6000     # the output limit, reasoning and answer together (the provider's max_tokens)
+    max_output_tokens: int = 16000    # the output limit, reasoning and answer together (the provider's max_tokens)
     max_prompt_tokens: int = 6000     # the input limit: a prompt over it is not sent (the case keeps its deterministic result)
     max_consecutive_failures: int = 3  # transport failures in a row stop the run
     verifier_output_tokens: int = 4000  # the verifier's output limit (its own, smaller reservation)
@@ -418,6 +418,8 @@ def run(inputs: dict, sources: dict, mode: str, client: Client | None, run_id: s
                 result = run_case(case["id"], question, "A", None, run_id)
                 result.call = {"status": "budget_stop", "reason": stopped}
         results.append(result)
+    from .identity_boundary import reconcile_company_entity_kinds
+    reconcile_company_entity_kinds(results, inputs)
     summary = summarize(results, mode, client, stopped, time.perf_counter() - started)
     return {"run_id": run_id, "dataset_version": inputs.get("dataset_version"), "summary": summary,
             "predictions": {r.id: r.final for r in results}, "cases": [dataclasses.asdict(r) for r in results]}

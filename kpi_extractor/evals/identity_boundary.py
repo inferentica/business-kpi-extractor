@@ -27,6 +27,7 @@ import sys
 from ..identity.decisions import request_sections
 from ..identity.passages import SourceText
 from ..identity.resolver import DECIDED, ENTITY_CHANGES, Question, Resolution
+from ..identity.statements import Line, with_document_aliases
 from ..registry import requests as build
 from ..sources.documents import SourceDocument
 
@@ -41,6 +42,8 @@ MEASURE_TYPE_BY_MEASURE = {
     "revenue": "amount",
     "operating_income": "amount",
     "assets": "amount",
+    "cost_expense": "amount",
+    "financial_position": "amount",
     "users": "count",
 }
 
@@ -76,7 +79,21 @@ def _series(line, group: str) -> list[tuple[str, str]]:
     return [(group, slug(label)) for label in _labels(line)]
 
 
-def registry_request(case_id: str, resolution: Resolution, question: Question, cik: str) -> dict:
+def _evidence_for_label(label: str, side_items: list[dict], sources: dict[str, SourceText],
+                        ref_to_source: dict[str, str], fallback: list[str]) -> list[str]:
+    """Select decision_evidence tokens that specifically name `label` (preserving independent entity evidence)."""
+    line = Line.of(label)
+    matched: list[str] = []
+    for item in side_items:
+        src = sources.get(ref_to_source.get(item.get("document_ref", ""), ""))
+        target = with_document_aliases(src, line) if src is not None else line
+        if target.found_in(item.get("quote", "")):
+            matched.append(f"&{item['ref']}")
+    return matched or fallback
+
+
+def registry_request(case_id: str, resolution: Resolution, question: Question, cik: str, *,
+                     entity_kinds: dict[str, str] | None = None) -> dict:
     """The publication request a model-accepted decision makes: its documents, quotations, entities, metrics,
     definitions, bases, context and relationship."""
     company_id = company_id_of(cik)
@@ -109,14 +126,21 @@ def registry_request(case_id: str, resolution: Resolution, question: Question, c
     all_q = [f"&{q['ref']}" for q in evidence]
 
     entity_kind = "business_unit" if subject_kind == "entity" else "segment"
+    ref_to_source = {dref: key for key, dref in refs.items()}
+    old_items = by_purpose.get("old_definition", [])
+    new_items = by_purpose.get("new_definition", [])
     entities_by_key: dict[str, dict] = {}
     if all_q:
         for label in old_labels:
             ekey = slug(label)
-            entities_by_key.setdefault(ekey, build.entity(company_id, ekey, entity_kind, old_q or rel_q or all_q, description=label))
+            ekind = (entity_kinds or {}).get(ekey, entity_kind)
+            eq = _evidence_for_label(label, old_items, question.sources, ref_to_source, old_q or rel_q or all_q)
+            entities_by_key.setdefault(ekey, build.entity(company_id, ekey, ekind, eq, description=label))
         for label in new_labels:
             ekey = slug(label)
-            entities_by_key.setdefault(ekey, build.entity(company_id, ekey, entity_kind, new_q or rel_q or all_q, description=label))
+            ekind = (entity_kinds or {}).get(ekey, entity_kind)
+            eq = _evidence_for_label(label, new_items, question.sources, ref_to_source, new_q or rel_q or all_q)
+            entities_by_key.setdefault(ekey, build.entity(company_id, ekey, ekind, eq, description=label))
     if entities_by_key:
         sections["entities"] = list(entities_by_key.values())
 
@@ -208,8 +232,40 @@ def registry_request(case_id: str, resolution: Resolution, question: Question, c
             "actor": {"kind": "extractor", "ref": "identity-model-eval"}, **sections}
 
 
+def reconcile_company_entity_kinds(cases: list, inputs: dict | None = None) -> None:
+    """Keep `entity.kind` consistent when the same company publishes both `entity` and `metric` subjects touching
+    the same entity_key (a reported metric entity is always established as `segment` across sibling requests)."""
+    metric_entities: set[tuple[str, str]] = set()
+    for case in (inputs or {}).get("cases") or []:
+        if case.get("subject_kind") != "metric":
+            continue
+        cik = str(case.get("company_id") or "").removeprefix("cik:") or str(case.get("cik") or "")
+        if not cik:
+            continue
+        cid = company_id_of(cik)
+        for field in ("old_label", "new_label"):
+            for piece in re.split(r"\s*(?:/|;)\s*", case.get(field) or ""):
+                if piece.strip():
+                    metric_entities.add((cid, slug(piece.strip())))
+    for item in cases:
+        req = item.get("registry_request") if isinstance(item, dict) else getattr(item, "registry_request", None)
+        if not isinstance(req, dict):
+            continue
+        for ent in req.get("entities") or []:
+            if ent.get("kind") == "segment":
+                metric_entities.add((ent.get("company_id", ""), ent.get("entity_key", "")))
+    for item in cases:
+        req = item.get("registry_request") if isinstance(item, dict) else getattr(item, "registry_request", None)
+        if not isinstance(req, dict):
+            continue
+        for ent in req.get("entities") or []:
+            if (ent.get("company_id", ""), ent.get("entity_key", "")) in metric_entities:
+                ent["kind"] = "segment"
+
+
 def requests_of_run(result: dict) -> list[dict]:
     """The stored requests of an evaluation run's model-accepted decisions."""
+    reconcile_company_entity_kinds(result.get("cases") or [])
     return [{"case": c["id"], "type": c["final"], "request": c["registry_request"]}
             for c in result["cases"] if c.get("registry_request") and c.get("final_by") == "model_assisted"]
 

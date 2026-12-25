@@ -45,7 +45,7 @@ from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, Propo
                         _same_definition, _wrong_measure)
 from .resolver import CONFLICTING, DECIDED, ENTITY_CHANGES, PROPOSED, UNRESOLVED, Question, Resolution, _DELTA
 from .statements import (_GROUP, is_off_topic, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
-                         SPLIT, UNCHANGED, defines, kinds_of, with_document_aliases)
+                         SPLIT, UNCHANGED, Line, defines, kinds_of, with_document_aliases)
 from .temporal import (effective_cutoff_of, eligible_sources, strict_context_problems, target_period_of,
                        temporal_problem)
 from .verifier_contract import (AUTHORITY_TIERS, BOUNDED_VERIFIER, DETERMINISTIC_ONLY, OWNER_ONLY,
@@ -88,7 +88,9 @@ CHANGE_OF = {
     "NEW": _R("begun", ("relationship", "new_definition"), frozenset({BEGUN}),
               "Does the passage state that the company began reporting {new} as a new line?"),
     "DISCONTINUED": _R("ended", ("relationship",), frozenset({ENDED}),
-                       "Does the passage state that {old} is no longer reported as a separate line?"),
+                       "Does the passage state that {old} is no longer reported as a separate continuing line (for "
+                       "example, eliminated, ceased operations, reported as discontinued operations, or its sale, "
+                       "divestiture, spin-off, or separation was completed — not merely planned or announced)?"),
     "RENAMED": _R("rename", ("relationship",), frozenset({RENAME}),
                   "Does the passage state that {old} is now reported under the name {new}?"),
     # Continuity joins two series: only the deterministic recognizer establishes it (a stated "unchanged", or the old
@@ -100,9 +102,9 @@ UNCHANGED_SCOPE = _R("unchanged", ("continuity", "relationship"), frozenset({UNC
                      "Does the passage state that {new} has the same composition and definition as {old} had?",
                      verifiable=False)
 OLD_DEFINITION = _R("old_definition", ("old_definition", "definition", "scope"), frozenset(),
-                    "Does the passage state what {old} includes, where it is reported, or how it is measured?")
+                    "Does the passage state what {old} includes, where it was reported, or how it was defined or measured?")
 NEW_DEFINITION = _R("new_definition", ("new_definition", "definition", "scope"), frozenset(),
-                    "Does the passage state what {new} includes, where it is reported, or how it is measured?")
+                    "Does the passage state what {new} includes, where it is reported, or how it is now defined, refined, or measured?")
 # What each type needs (matching Resolution.complete and registry.relationship_problem): every change type requires both
 # definitions, NEW requires new_definition, DISCONTINUED requires old_definition, and a rename keeps unchanged scope.
 REQUIREMENTS: dict[str, tuple[Requirement, ...]] = {
@@ -263,7 +265,10 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
     text, purpose = a.quote.text, a.quote.purpose
     measure = _measure_of(question)
     canonical = _canonical_metric_of(question)
-    if (other := _wrong_measure(text, measure)) is not None:
+    skip_other_kpi = measure == "other_kpi" and bool(canonical) and (
+        canonical == "entity_identity" or a.names_old or a.names_new
+    )
+    if not skip_other_kpi and (other := _wrong_measure(text, measure)) is not None:
         return f"{purpose}: is about {other.replace('_', ' ')}, not the series' {(measure or '').replace('_', ' ')}"
     if (other_canon := wrong_canonical_measure(text, measure, canonical)) is not None:
         return f"{purpose}: is about {other_canon.replace('_', ' ')}, not {(canonical or '').replace('_', ' ')}"
@@ -427,6 +432,23 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
             "relationship")
         if (purpose, a.passage) not in quotes:
             quotes.append((purpose, a.passage))
+        # Preserve independent definition evidence for each constituent entity in multi-part MERGED/SPLIT transitions.
+        multi_line = question.old if requirement is OLD_DEFINITION else (question.new if requirement is NEW_DEFINITION else None)
+        if multi_line is not None and len(multi_line.parts) > 1:
+            for part in multi_line.parts:
+                pline = Line(parts=(part,), names=part)
+                if with_document_aliases(a.source, pline).found_in(a.quote.text):
+                    continue
+                extra = next(
+                    (cand for cand in offered
+                     if cand is not a and _bound(cand, requirement, question, usable, proposal.type)
+                     and with_document_aliases(cand.source, pline).found_in(cand.quote.text)
+                     and (defines(cand.quote.text, with_document_aliases(cand.source, pline), measure=_measure_of(question))
+                          or cand.quote.purpose in requirement.purposes)),
+                    None,
+                )
+                if extra is not None and (purpose, extra.passage) not in quotes:
+                    quotes.append((purpose, extra.passage))
     return quotes, met_all
 
 

@@ -235,3 +235,162 @@ def test_alias_cardinality_in_structural_and_collective_generic_alias_rejection(
     )
     beta_l = with_document_aliases(coll_doc, Line.of("Segment Beta"))
     assert beta_l.names == ("Segment Beta",)
+
+
+# 6. Output token limit, quarter-of-FY-ended temporal binding, and same-block transition linking
+def test_output_limit_and_temporal_binding_improvements():
+    from kpi_extractor.evals.identity_model_eval import Limits
+    from kpi_extractor.identity.temporal import bind_passage_time, temporal_problem
+
+    assert Limits().max_output_tokens == 16000
+
+    # Quarter of fiscal year ended date -> binds to exact quarter, not FY
+    src_q4 = _doc(
+        "fy24",
+        "During the fourth quarter of our fiscal year ended December 28, 2024, we revised our reportable segments.",
+        disclosed_at="2025-02-20", role="new", reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"},
+    )
+    q_q4 = Question("co_fixture", Line.of("Alpha"), Line.of("Beta"), [], {"fy24": src_q4}, ("fy24",), ("fy24",),
+                    measure="revenue", subject_kind="metric", period={"fiscal_year": "2024", "fiscal_period": "Q4"},
+                    cutoff="2025-03-31", fiscal_year_end="1228")
+    b_q4 = bind_passage_time("During the fourth quarter of our fiscal year ended December 28, 2024, we revised our reportable segments.", src_q4, q_q4)
+    assert b_q4.period is not None and (str(b_q4.period.fiscal_year), b_q4.period.fiscal_period) == ("2024", "Q4")
+    assert temporal_problem("During the fourth quarter of our fiscal year ended December 28, 2024, we revised our reportable segments.",
+                            "relationship", q_q4, src_q4, strict=True) is None
+
+    # Same-block _PARA_LINK after ceased operations / modified segment performance measure binds cleanly; standalone undated still fails closed
+    s1 = "In February 2025, we ceased business operations at our Western plant."
+    s2 = "Accordingly, our Western business, previously disclosed as the Western segment, is reported as a discontinued operation."
+    s3 = "The Western segment is reported as a discontinued operation."
+    src_disc = _doc("q1_25", f"{s1} {s2}", s3, disclosed_at="2025-05-01", role="new",
+                    reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"})
+    q_disc = Question("co_fixture", Line.of("Western"), Line.of(""), [], {"q1_25": src_disc}, ("q1_25",), ("q1_25",),
+                      measure="revenue", subject_kind="entity", period={"fiscal_year": "2025", "fiscal_period": "Q1"},
+                      cutoff="2025-06-30", fiscal_year_end="1231")
+    sents_disc = list(src_disc.sentences())
+    p_s2 = next(src_disc.sentence_passage(b, i, t) for b, i, t in sents_disc if t == s2)
+    p_s3 = next(src_disc.sentence_passage(b, i, t) for b, i, t in sents_disc if t == s3)
+    assert temporal_problem(s2, "relationship", q_disc, src_disc, p_s2, strict=True) is None
+    assert temporal_problem(s3, "relationship", q_disc, src_disc, p_s3, strict=True) is not None
+    # Coarser FY still cannot bind to Q1
+    assert temporal_problem("In fiscal 2025, we changed our segment measure.", "relationship", q_disc, src_disc, strict=True) is not None
+
+
+# 7. Independent per-entity evidence in MERGED transitions & same-company multi-subject reconciliation
+def test_independent_entity_evidence_and_same_company_entity_kind_reconciliation():
+    from kpi_extractor.evals.identity_boundary import reconcile_company_entity_kinds, registry_request
+    from kpi_extractor.identity.proposals import parse_proposal
+    from kpi_extractor.identity.validation import validate_v2
+
+    old_doc = _doc(
+        "0000000000-24-000001/old.htm",
+        "Sparkling Wines includes our domestic wine brands.",
+        "Craft Vodka includes our distilled vodka brands.",
+        "Specialty Portfolio includes ready-to-drink brands.",
+        disclosed_at="2024-06-01", role="old", reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"},
+    )
+    new_doc = _doc(
+        "0000000000-25-000002/new.htm",
+        "Effective Q1 2025, we merged Sparkling Wines and Craft Vodka into Specialty Portfolio.",
+        "Effective Q1 2025, Specialty Portfolio was redefined to include Sparkling Wines and Craft Vodka.",
+        "Specialty Portfolio now includes ready-to-drink, Sparkling Wines, and Craft Vodka brands.",
+        disclosed_at="2025-06-01", role="new", reporting_period={"fiscal_year": "2025", "fiscal_period": "Q1"},
+    )
+    srcs = {old_doc.key: old_doc, new_doc.key: new_doc}
+    q_ent = Question("co_fixture", Line.of("Sparkling Wines / Craft Vodka"), Line.of("Specialty Portfolio"), [],
+                     srcs, (new_doc.key,), (old_doc.key,), measure="revenue", subject_kind="entity",
+                     period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-07-01", fiscal_year_end="1231")
+    ctx = proposal_context(q_ent)
+    assert any("Sparkling Wines includes" in item["text"] for item in ctx)
+    assert any("Craft Vodka includes" in item["text"] for item in ctx)
+
+    prop_ent = parse_proposal({
+        "proposal_id": "merge-ent", "provenance": "synthetic", "type": "MERGED",
+        "quotations": [
+            {"document": new_doc.key, "text": "Effective Q1 2025, we merged Sparkling Wines and Craft Vodka into Specialty Portfolio.", "purpose": "relationship"},
+            {"document": old_doc.key, "text": "Sparkling Wines includes our domestic wine brands.", "purpose": "old_definition"},
+            {"document": old_doc.key, "text": "Craft Vodka includes our distilled vodka brands.", "purpose": "old_definition"},
+            {"document": new_doc.key, "text": "Specialty Portfolio now includes ready-to-drink, Sparkling Wines, and Craft Vodka brands.", "purpose": "new_definition"},
+        ],
+    })
+    res_ent, _ = validate_v2(prop_ent, q_ent, strict=True)
+    assert res_ent.outcome == DECIDED and res_ent.type == "MERGED"
+    req_ent = registry_request("c1#1", res_ent, q_ent, "123456")
+    ents = {e["entity_key"]: e for e in req_ent["entities"]}
+    ev_by_ref = {f"&{e['ref']}": e["quote"] for e in req_ent["decision_evidence"]}
+    # Each entity cites ONLY its own definition evidence, never a sibling's!
+    assert len(ents["sparkling_wines"]["evidence_ids"]) == 1 and "Sparkling Wines" in ev_by_ref[ents["sparkling_wines"]["evidence_ids"][0]]
+    assert len(ents["craft_vodka"]["evidence_ids"]) == 1 and "Craft Vodka" in ev_by_ref[ents["craft_vodka"]["evidence_ids"][0]]
+    assert ents["sparkling_wines"]["evidence_ids"] != ents["craft_vodka"]["evidence_ids"]
+
+    # Same-company sibling metric subject on Specialty Portfolio reconciles entity.kind to "segment" cleanly!
+    q_met = Question("co_fixture", Line.of("Specialty Portfolio"), Line.of("Specialty Portfolio"), [],
+                     srcs, (new_doc.key,), (old_doc.key,), measure="revenue", subject_kind="metric",
+                     period={"fiscal_year": "2025", "fiscal_period": "Q1"}, cutoff="2025-07-01", fiscal_year_end="1231")
+    prop_met = parse_proposal({
+        "proposal_id": "redef-met", "provenance": "synthetic", "type": "REDEFINED",
+        "quotations": [
+            {"document": new_doc.key, "text": "Effective Q1 2025, Specialty Portfolio was redefined to include Sparkling Wines and Craft Vodka.", "purpose": "relationship"},
+            {"document": old_doc.key, "text": "Specialty Portfolio includes ready-to-drink brands.", "purpose": "old_definition"},
+            {"document": new_doc.key, "text": "Specialty Portfolio now includes ready-to-drink, Sparkling Wines, and Craft Vodka brands.", "purpose": "new_definition"},
+        ],
+    })
+    res_met, _ = validate_v2(prop_met, q_met, strict=True)
+    assert res_met.outcome == DECIDED and res_met.type == "REDEFINED"
+    req_met = registry_request("c1#2", res_met, q_met, "123456")
+    batch = [{"registry_request": req_ent}, {"registry_request": req_met}]
+    reconcile_company_entity_kinds(batch)
+    ents_after = {e["entity_key"]: e["kind"] for e in req_ent["entities"]}
+    assert ents_after["specialty_portfolio"] == "segment"
+    assert ents_after["sparkling_wines"] == "business_unit" and ents_after["craft_vodka"] == "business_unit"
+
+
+# 8. Issuer-grounded resolution of unknown `other_kpi` contexts + fail-closed safety + score.py authenticity check
+def test_issuer_grounded_other_kpi_resolution_and_fail_closed_safety():
+    from kpi_extractor.evals.score import score_evaluation
+    from kpi_extractor.identity.assist import scoped_question
+    from kpi_extractor.identity.validation import context_of
+
+    # Grounded metric (LAE expanded to loss adjustment expenses) + grounded ARR + grounded entity
+    doc_kpi = _doc(
+        "new",
+        "Beginning in Q3 2026, the Company introduced net reserve for losses and loss adjustment expenses before impact of ADC.",
+        "Subscription ARR is calculated as the annualized recurring contract value of active customer subscriptions.",
+        "Effective July 1, 2026, Alpha Holdings, Inc. changed its corporate name to Beta Corp.",
+        disclosed_at="2026-10-15", role="new", reporting_period={"fiscal_year": "2026", "fiscal_period": "Q3"},
+    )
+    q_lae = scoped_question(Question("co_fixture", Line.of(""), Line.of("Net reserve for losses and LAE before impact of ADC"), [],
+                                     {"new": doc_kpi}, ("new",), ("new",), measure="other_kpi", subject_kind="metric",
+                                     period={"fiscal_year": "2026", "fiscal_period": "Q3"}, cutoff="2026-11-01"), strict=True)
+    assert q_lae.measure == "financial_position" and q_lae.canonical_metric and context_of(q_lae, q_lae.cutoff)["measure"] == "checked"
+
+    q_arr = scoped_question(Question("co_fixture", Line.of("Subscription ARR"), Line.of("Subscription ARR"), [],
+                                     {"new": doc_kpi}, ("new",), ("new",), measure="other_kpi", subject_kind="metric",
+                                     period={"fiscal_year": "2026", "fiscal_period": "Q3"}, cutoff="2026-11-01"), strict=True)
+    assert q_arr.measure == "other_kpi" and q_arr.canonical_metric == "subscription_arr" and context_of(q_arr, q_arr.cutoff)["measure"] == "checked"
+
+    q_ent = scoped_question(Question("co_fixture", Line.of("Alpha Holdings, Inc."), Line.of("Beta Corp."), [],
+                                     {"new": doc_kpi}, ("new",), ("new",), measure="other_kpi", subject_kind="entity",
+                                     period={"fiscal_year": "2026", "fiscal_period": "Q3"}, cutoff="2026-11-01"), strict=True)
+    assert q_ent.canonical_metric == "entity_identity" and context_of(q_ent, q_ent.cutoff)["measure"] == "checked"
+
+    # Fail-closed: generic label OR post-cutoff-only filing MUST stay unknown!
+    q_generic = scoped_question(Question("co_fixture", Line.of("Custom Metric A"), Line.of("Custom Metric A"), [],
+                                         {"new": doc_kpi}, ("new",), ("new",), measure="other_kpi", subject_kind="metric",
+                                         period={"fiscal_year": "2026", "fiscal_period": "Q3"}, cutoff="2026-11-01"), strict=True)
+    assert q_generic.canonical_metric is None and context_of(q_generic, q_generic.cutoff)["measure"] == "unknown"
+
+    q_late = scoped_question(Question("co_fixture", Line.of("Subscription ARR"), Line.of("Subscription ARR"), [],
+                                      {"new": doc_kpi}, ("new",), ("new",), measure="other_kpi", subject_kind="metric",
+                                      period={"fiscal_year": "2026", "fiscal_period": "Q3"}, cutoff="2026-09-01"), strict=True)
+    assert q_late.canonical_metric is None and context_of(q_late, q_late.cutoff)["measure"] == "unknown"
+
+    # score.py fail-closed when report.authenticity is non-empty
+    auth_bad = {
+        "id": "M3", "company_id": "cik:3", "reference": "REDEFINED",
+        "deterministic": "UNCERTAIN", "final": "REDEFINED", "final_by": "model_assisted",
+        "report": {"authenticity": ["A: quote not found"], "sufficiency": [], "consistency": [], "contradictions": [],
+                   "requirements": {"scope_change": "verified", "old_definition": "deterministic", "new_definition": "deterministic"}},
+        "registry_request": {"decision_evidence": [{"ref": "q1", "verification": {"reopened": True}}]},
+    }
+    assert score_evaluation([auth_bad], expected_ids=["M3"])["gates"]["G1"]["model_unsupported"] == 1

@@ -97,10 +97,11 @@ CUES = {kind: re.compile(pattern, 0 if kind == MERGE else re.I) for kind, patter
 CHANGES = frozenset({SCOPE, MEMBERSHIP, BASIS, SPLIT, MERGE, BEGUN, ENDED})
 PRIMARY = CHANGES | {RENAME, UNCHANGED, REVISED, REPLACE}
 
-_DEFINES = r"(?:includes?|consists? of|consist primarily of|comprises?|(?:is|are) comprised of|(?:is|are) composed of|represents?|" \
+_DEFINES = r"(?:includes?|excludes?|consists? of|consist primarily of|comprises?|(?:is|are) comprised of|(?:is|are) composed of|represents?|" \
            r"primarily (?:of|from|includes?)|(?:is|are) generated (?:from|by)|(?:is|are) derived from|(?:is|are) made up of|" \
            r"(?:is|are) defined as|(?:is|are) calculated as|(?:is|are) measured as|" \
-           r"provides?|offers?|manufactures?|delivers?|distributes?|refines?|sells?|markets?)"
+           r"provides?|offers?|manufactures?|delivers?|distributes?|refines?|sells?|markets?|" \
+           r"focus(?:es|ed)? on|engag(?:es|ed)? in|operat(?:es|ed)? (?:in|through)|serves?|develops?|designs?|produces?)"
 # A period's change explained (management's discussion): "revenues increased 50%, driven by ..." describes the period's
 # figures, not the line's identity.
 _VARIANCE = re.compile(r"\b(?:increased|decreased|grew|declined|rose|fell|improved)\b.{0,160}\b(?:driven|due to|primarily|"
@@ -237,6 +238,12 @@ def label_parts(label: str) -> list[str]:
             candidates.append(net_bare)
         if short and short.group(1) not in candidates:
             candidates.append(short.group(1))
+        for abbr, full in ((r"\bLAE\b", "loss adjustment expenses"),
+                           (r"\bSG&A\b", "selling, general and administrative"),
+                           (r"\bR&D\b", "research and development")):
+            expanded = re.sub(abbr, full, bare)
+            if expanded != bare and expanded not in candidates:
+                candidates.append(expanded)
         for name in candidates:
             if len(name) >= 2 and re.search(r"[A-Za-z]", name) and not _NOT_NAMES.match(name) and name not in out:
                 out.append(name)

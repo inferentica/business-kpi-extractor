@@ -88,7 +88,7 @@ def _all_relationships_supported(case: Mapping, *, path_prefix: str = "") -> tup
 
     report = None if path_prefix else case.get("report")
     if isinstance(report, Mapping):
-        blocking = list(report.get("consistency") or []) + list(report.get("contradictions") or [])
+        blocking = list(report.get("authenticity") or []) + list(report.get("consistency") or []) + list(report.get("contradictions") or [])
         reqs = report.get("requirements") or {}
         bad_reqs = [k for k, v in reqs.items() if v not in ("deterministic", "verified")]
         if not blocking and reqs and not bad_reqs:

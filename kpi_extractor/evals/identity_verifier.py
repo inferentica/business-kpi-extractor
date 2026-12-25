@@ -8,6 +8,7 @@ import json
 from typing import TYPE_CHECKING
 
 from ..ai.calls import _strip_fences
+from ..identity.assist import scoped_question
 from ..identity.proposals import Proposal, ProposedQuote
 from ..identity.resolver import DECIDED
 from ..identity.validation import VALIDATOR_VERSION, VerifierAnswer, VerifierRequest, validate_v2
@@ -23,8 +24,10 @@ concluded. Answer with one valid RFC-8259 JSON object and nothing else:
 Say "yes" only when the passage itself states what the requirement asks about the named line for the specified
 subject_kind, measure, and target_period; "no" when a passage states the opposite; "not_stated" otherwise.
 For old_definition or new_definition requirements, a passage describing what the named segment/business includes,
-provides, or how the metric is measured/reported satisfies the requirement even without repeating target_period or
-measure. Names, numbers, matching figures, prior-year comparative notes, and general wording establish nothing."""
+provides, or how the metric is defined, refined, or reported satisfies the requirement even without repeating
+target_period or measure. For ended, a completed divestiture, sale, spin-off, separation, ceased operations, or
+discontinued-operations classification establishes it (planned or announced deals do not). Names, numbers, matching
+figures, prior-year comparative notes, and general wording establish nothing."""
 
 
 def verifier_prompt(request: VerifierRequest) -> str:
@@ -104,12 +107,16 @@ def replay(recorded: dict, inputs: dict, sources: dict, validator: str = "v2", s
             data["quotations"] = tuple(ProposedQuote(**q) for q in data.get("quotations") or [])
             for name in ("documents", "conflicting_evidence", "missing_evidence", "open_questions"):
                 data[name] = tuple(data.get(name) or ())
-            apply_validator(result, Proposal(**data), question_of(cases[row["id"]], sources), validator, strict=strict)
+            q_case = question_of(cases[row["id"]], sources)
+            active_q = scoped_question(q_case, strict=strict and bool(q_case.cutoff) and bool(q_case.period)) if q_case.cutoff else q_case
+            apply_validator(result, Proposal(**data), active_q, validator, strict=strict)
             finish(result, mode)
         else:
             result.final = "UNCERTAIN" if mode == "C" else result.deterministic
             result.final_by = "model_assisted" if mode == "C" else "deterministic"
         out.append(dataclasses.asdict(result))
+    from .identity_boundary import reconcile_company_entity_kinds
+    reconcile_company_entity_kinds(out, inputs)
     rows = [CaseResult(**{k: v for k, v in r.items() if k in {f.name for f in dataclasses.fields(CaseResult)}}) for r in out]
     # Recomputed from the replayed rows (never the recorded run's summary); the recorded one is kept apart.
     return {**{k: v for k, v in recorded.items() if k not in ("summary", "report")}, "replayed_with": validator,
