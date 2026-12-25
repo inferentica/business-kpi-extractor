@@ -31,3 +31,9 @@ def block_rows(table: Table, block: str | None) -> tuple[int, int]:
     if len(opened) != 1:
         return 0, 0
     return opened[0] + 1, next((index for index, _ in captions if index > opened[0]), len(table.rows))
+
+
+def empty_columns(table: Table, first: int, text_of) -> set[int]:
+    """The columns no row of the table's figures fills: the gaps its grid leaves beside its figures."""
+    width = max((len(row) for row in table.rows), default=0)
+    return {col for col in range(width) if not any(col < len(row) and text_of(row[col]) for row in table.rows[first:])}
