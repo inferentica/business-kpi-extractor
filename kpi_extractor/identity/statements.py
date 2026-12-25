@@ -99,7 +99,8 @@ PRIMARY = CHANGES | {RENAME, UNCHANGED, REVISED, REPLACE}
 
 _DEFINES = r"(?:includes?|consists? of|consist primarily of|comprises?|(?:is|are) comprised of|(?:is|are) composed of|represents?|" \
            r"primarily (?:of|from|includes?)|(?:is|are) generated (?:from|by)|(?:is|are) derived from|(?:is|are) made up of|" \
-           r"(?:is|are) defined as|(?:is|are) calculated as|(?:is|are) measured as)"
+           r"(?:is|are) defined as|(?:is|are) calculated as|(?:is|are) measured as|" \
+           r"provides?|offers?|manufactures?|delivers?|distributes?|refines?|sells?|markets?)"
 # A period's change explained (management's discussion): "revenues increased 50%, driven by ..." describes the period's
 # figures, not the line's identity.
 _VARIANCE = re.compile(r"\b(?:increased|decreased|grew|declined|rose|fell|improved)\b.{0,160}\b(?:driven|due to|primarily|"
@@ -110,9 +111,9 @@ _SUFFIX = re.compile(r"\s+(?:segment|net revenues?|revenues?|net sales|sales|ope
 # Names too common to be a line's own mention alone: they count only with a qualifier word beside them.
 _GENERIC = frozenset({"other", "total", "all other", "corporate", "eliminations", "services", "products", "net", "us", "u.s.",
                       "international", "consumer", "commercial"})
-# Names that are no line of their own (a measure or a column): never a mention.
-_NOT_NAMES = re.compile(r"^(?:(?:total |segment |net )*(?:revenues?|net revenues?|net sales|sales|operating income|income)|"
-                        r"\(?[\d,.]+\)?|(?:fy|q[1-4])?\s*\d{4}|\(outflows\))$", re.I)
+# Names that are no line of their own (a bare column header, figure, or year): never a mention.
+# Multi-word financial statement lines ("Operating income", "Net income", "Total revenues") are valid subjects.
+_NOT_NAMES = re.compile(r"^(?:revenues?|sales|income|\(?[\d,.]+\)?|(?:fy|q[1-4])?\s*\d{4}|\(outflows\))$", re.I)
 # A sentence about balance-sheet or tax items is no statement about a line's reported figures (unless the metric itself
 # belongs to financial_position / assets or cost_expense; see `is_off_topic`).
 _OFF_TOPIC = re.compile(r"\bgoodwill\b|\bintangible|\bincome tax|\bdeferred tax|\blease liabilit|\bshare-based|"
@@ -137,7 +138,7 @@ _BLANKET = re.compile(
 #    or goodwill reporting-unit disaggregation ("segment is disaggregated into two reporting units").
 _REPORTING_UNIT_SAME = re.compile(
     r"\breporting\s+units?\b[^.;]{0,40}\b(?:is|are|was|were)\s+(?:the\s+same\s+as|identical\s+to)\b[^.;]{0,40}\b(?:reportable|operating)?\s*segments?\b|"
-    r"\b(?:is|are|was|were)\s+the\s+same\s+as\s+(?:our|the)\s+(?:reportable|operating)\s+segments?\b",
+    r"\b(?:reporting\s+units?|asset\s+groups?)\b[^.;]{0,40}\b(?:is|are|was|were)\s+the\s+same\s+as\s+(?:our|the)\s+(?:reportable|operating)\s+segments?\b",
     re.I,
 )
 _STATIC_SPLIT_FALSE = re.compile(
@@ -207,6 +208,8 @@ def defines(text: str, line: "Line | None" = None, measure: str | None = None) -
         and not _ON_TOPIC.search(text)
     ):
         return False
+    if _VARIANCE.search(text) and not _STRUCTURAL.search(text):
+        return False
     folded = normalize(text)
     # "X includes our Y business" defines X; "X EBITA includes $5 million of ..." states an amount, not what X is.
     for name in names:
@@ -220,13 +223,21 @@ def defines(text: str, line: "Line | None" = None, measure: str | None = None) -
 
 def label_parts(label: str) -> list[str]:
     """A side's names: "Americas / EMEA / APAC" is three lines; each name as printed (typography folded), and a name
-    with a trailing qualifier in parentheses ("Diabetes (reportable segment)") also without it."""
+    with a trailing qualifier in parentheses ("Diabetes (reportable segment)") or trailing `, net` also without it."""
     out = []
     for part in (normalize(p) for p in re.split(r"\s+/\s+", label or "")):
         bare = re.sub(r"\s*\(.*$", "", part).strip()
+        net_bare = re.sub(r",\s*net$", "", bare, flags=re.I).strip()
         # "Frito-Lay North America (FLNA)": the issuer's own short form in parentheses is the line's name too.
         short = re.search(r"\(([A-Z][A-Z&]{1,7})\)\s*$", part)
-        for name in (part, bare, short.group(1) if short else bare) if bare != part else (part,):
+        candidates = [part]
+        if bare != part:
+            candidates.append(bare)
+        if net_bare and net_bare not in candidates:
+            candidates.append(net_bare)
+        if short and short.group(1) not in candidates:
+            candidates.append(short.group(1))
+        for name in candidates:
             if len(name) >= 2 and re.search(r"[A-Za-z]", name) and not _NOT_NAMES.match(name) and name not in out:
                 out.append(name)
     return out
@@ -240,9 +251,10 @@ def core(name: str) -> str:
 
 
 def _spelled(core_name: str) -> str:
-    """The name as a pattern: "&" and "and" interchangeable, any spacing between words."""
+    """The name as a pattern: "&" and "and" interchangeable, any spacing between words, singular/plural revenue/sale."""
     words = [re.escape(w) for w in re.split(r"\s*(?:&|\band\b)\s*", core_name)]
-    return r"\s*(?:&|and)\s*".join(w.replace(r"\ ", r"\s+") for w in words)
+    pat = r"\s*(?:&|and)\s*".join(w.replace(r"\ ", r"\s+") for w in words)
+    return re.sub(r"\b(revenue|sale)s?$", r"\1s?", pat, flags=re.I)
 
 
 @functools.lru_cache(maxsize=4096)
@@ -250,10 +262,10 @@ def _pattern(name: str) -> re.Pattern | None:
     stem = _SUFFIX.sub("", name).strip() or name
     if len(stem) < 3 and stem.lower() not in ("us",):
         return None
-    if stem.lower() in _GENERIC:
-        if stem == name:      # a bare generic name: only with a qualifier ("Other revenue", "Other segment")
-            return re.compile(rf"(?<![\w-]){re.escape(stem)}{_QUALIFIER}\b")
-        return re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
+    if stem.lower() in _GENERIC or stem.lower() in ("product", "service"):
+        if stem == name:      # a bare generic name: with a qualifier ("Other segment") OR explicitly quoted ("Other")
+            return re.compile(rf"(?<![\w-]){re.escape(stem)}{_QUALIFIER}\b|[\"']{re.escape(stem)}[\"']")
+        return re.compile(rf"(?<![\w-]){_spelled(name)}(?![\w-])", re.I)
     # A one-word name is matched as the issuer capitalizes it ("Casino", not "casino"), and not as the first word of a
     # longer proper name ("Raytheon" is not "Raytheon Missiles & Defense"; "Google" is not "Google Cloud"): a
     # capitalized word after it other than a measure or structure word makes another name. A longer name matches in any
@@ -329,34 +341,91 @@ class Statement:
         return self.kinds & CHANGES
 
 
-def find_statements(source: SourceText, old: Line, new: Line) -> list[Statement]:
+_ALIAS_STOP = frozenset({
+    "USD", "EUR", "GBP", "JPY", "RMB", "GAAP", "ASC", "ASU", "FASB", "SEC", "NYSE", "NASDAQ",
+    "CODM", "EBITDA", "EBIT", "EPS", "ARR", "FY", "Q1", "Q2", "Q3", "Q4", "US", "UK", "EU",
+    "NO", "INC", "LLC", "LP", "CO", "CORP", "LTD", "PLC", "THE", "AND", "FOR", "ALL",
+})
+
+
+@functools.lru_cache(maxsize=256)
+def _declared_aliases(source_sha: str, full_text: str, line_names: tuple[str, ...]) -> tuple[tuple[str, str], ...]:
+    """Find `(original_name, declared_alias)` pairs explicitly defined by the issuer in `full_text`
+    such as `Industrial Precision Solutions ("IPS")` or `Gartner Digital Markets ("Digital Markets")`."""
+    pairs: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for name in line_names:
+        stem = _SUFFIX.sub("", name).strip() or name
+        if " " not in stem or len(stem) < 6:
+            continue
+        pat = re.compile(
+            rf"(?<![\w-]){_spelled(stem)}(?:\s+(?:reportable|operating|business))?(?:\s+segments?)?"
+            rf"\s*\(\s*(?:or\s+|the\s+|collectively,?\s*)?[\"'](?P<abbr>[A-Z][A-Za-z0-9& -]{{1,22}})[\"']\s*\)",
+            re.I,
+        )
+        for m in pat.finditer(full_text):
+            abbr = m.group("abbr").strip()
+            if not abbr or abbr.upper() in _ALIAS_STOP or abbr.lower() in _GENERIC:
+                continue
+            if len(abbr) < 2 or abbr in line_names or abbr in seen:
+                continue
+            seen.add(abbr)
+            pairs.append((name, abbr))
+    return tuple(pairs)
+
+
+def with_document_aliases(source: SourceText, line: Line) -> Line:
+    """Augment `line` with abbreviations explicitly declared by the issuer inside `source`, preserving `parts`
+    cardinality so `(Full Name, Acronym)` still counts as one line."""
+    if not line.names:
+        return line
+    full = normalize(" ".join(s for _, _, s in source.sentences()))
+    pairs = _declared_aliases(source.sha256, full, line.names)
+    if not pairs:
+        return line
+    by_name: dict[str, list[str]] = {}
+    for orig, abbr in pairs:
+        by_name.setdefault(orig, []).append(abbr)
+    new_names = list(line.names)
+    new_parts: list[tuple[str, ...]] = []
+    for part in (line.parts or tuple((n,) for n in line.names)):
+        extra = [a for n in part for a in by_name.get(n, ()) if a not in part]
+        new_parts.append(part + tuple(dict.fromkeys(extra)))
+        for a in extra:
+            if a not in new_names:
+                new_names.append(a)
+    return Line(tuple(new_names), tuple(new_parts))
+
+
+def find_statements(source: SourceText, old: Line, new: Line, *, measure: str | None = None) -> list[Statement]:
     """Every sentence of the document that names a side's line and states a change, continuity or revision. A sentence
     that names a line is read with the next sentence of its paragraph when that one names no line, refers back to it
     ("this change", "the change", "as a result") and states a change ("We renamed X to Y. The change of our segments'
     names reflects the inclusion of Canada."): the quotation is both. A next sentence with a subject of its own ("a
     product line moved from A to B") is not about the line."""
+    old_a, new_a = with_document_aliases(source, old), with_document_aliases(source, new)
     found = []
     sentences = list(source.sentences())
     for position, (block_id, index, sentence) in enumerate(sentences):
-        on_old, on_new = old.found_in(sentence), new.found_in(sentence)
+        on_old, on_new = old_a.found_in(sentence), new_a.found_in(sentence)
         if not (on_old or on_new):
             continue
         text, kinds = sentence, kinds_of(sentence)
         following = sentences[position + 1] if position + 1 < len(sentences) else None
-        if following is not None and following[0] == block_id and not old.found_in(following[2]) \
-                and not new.found_in(following[2]) and kinds_of(following[2]) & (CHANGES | {UNCHANGED}) and _ANAPHORA.match(following[2]):
+        if following is not None and following[0] == block_id and not old_a.found_in(following[2]) \
+                and not new_a.found_in(following[2]) and kinds_of(following[2]) & (CHANGES | {UNCHANGED}) and _ANAPHORA.match(following[2]):
             text, kinds = f"{sentence} {following[2]}", kinds | kinds_of(following[2])
         if UNCHANGED in kinds and _OTHER_UNCHANGED.search(text):
             kinds -= {UNCHANGED}    # "margins remain unchanged" says nothing about the line's own identity
         if not kinds & PRIMARY:     # a correction word alone ("errors" in a risk factor) states nothing about a line
             continue
-        if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
+        if is_off_topic(text, measure):
             continue
         if _BOILERPLATE.search(text):
             continue
         if _VARIANCE.search(text) and not _STRUCTURAL.search(text):
             continue
-        olds, news = old.spans(sentence), new.spans(sentence)
+        olds, news = old_a.spans(sentence), new_a.spans(sentence)
         separate = any(not (a < d and c < b) for a, b in olds for c, d in news)
         found.append(Statement(source.sentence_passage(block_id, index, text), kinds, on_old, on_new, separate))
     return found
@@ -384,17 +453,18 @@ _DISCLOSURE_PRONOUNCE = re.compile(
     r"\b(?:recent accounting pronouncements?|FASB issued|improvements to reportable segment disclosures|"
     r"requires? (?:enhanced |incremental |additional )?disclosures?)\b", re.I)
 _ACTUAL_MEASURE_CHANGE = re.compile(
-    r"\b(?:chang(?:ed|es|ing)|modif(?:ied|ies|ying)|revis(?:ed|ing)|recast)\b.{0,80}"
-    r"\b(?:measure|basis|methodology|allocation|inter-?segment|gross|net|profit(?:ability)?)\b", re.I)
+    r"\b(?:chang(?:ed|es|ing)|modif(?:ied|ies|ying)|revis(?:ed|ing)|recast|began|begun)\b.{0,80}"
+    r"\b(?:measure|basis|methodology|allocat\w*|inter-?segment|gross|net|profit(?:ability)?)\b", re.I)
 
 
 def find_group_statements(source: SourceText, old: Line, new: Line) -> list[Statement]:
     """Sentences stating a change to a whole breakdown that name neither line: candidates for every line of the group,
     which apply to a line only once its membership in the group is established."""
+    old_a, new_a = with_document_aliases(source, old), with_document_aliases(source, new)
     found = []
     for block_id, index, sentence in source.sentences():
         kinds = kinds_of(sentence)
-        if not kinds & CHANGES or not _GROUP.search(sentence) or old.found_in(sentence) or new.found_in(sentence):
+        if not kinds & CHANGES or not _GROUP.search(sentence) or old_a.found_in(sentence) or new_a.found_in(sentence):
             continue
         if _DISCLOSURE_PRONOUNCE.search(sentence) and not _ACTUAL_MEASURE_CHANGE.search(sentence):
             continue
@@ -402,11 +472,12 @@ def find_group_statements(source: SourceText, old: Line, new: Line) -> list[Stat
     return found
 
 
-def find_definitions(source: SourceText, line: Line, limit: int = 3) -> list[Passage]:
+def find_definitions(source: SourceText, line: Line, limit: int = 3, *, measure: str | None = None) -> list[Passage]:
     """Sentences that say what the line includes (its definition as the issuer printed it), first ones first."""
+    line_a = with_document_aliases(source, line)
     found = []
     for block_id, index, sentence in source.sentences():
-        if defines(sentence, line):
+        if defines(sentence, line_a, measure=measure):
             found.append(source.sentence_passage(block_id, index, sentence))
             if len(found) >= limit:
                 break

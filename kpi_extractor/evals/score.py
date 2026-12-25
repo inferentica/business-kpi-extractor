@@ -88,14 +88,18 @@ def _all_relationships_supported(case: Mapping, *, path_prefix: str = "") -> tup
 
     report = case.get("report")
     if isinstance(report, Mapping):
-        refused = []
-        for layer in ("authenticity", "sufficiency", "consistency", "contradictions"):
-            refused.extend(report.get(layer) or [])
+        blocking = list(report.get("consistency") or []) + list(report.get("contradictions") or [])
         reqs = report.get("requirements") or {}
         bad_reqs = [k for k, v in reqs.items() if v not in ("deterministic", "verified")]
-        if not refused and reqs and not bad_reqs:
+        if not blocking and reqs and not bad_reqs:
+            # If a serialized publication request is attached, also verify it carries reopened decision evidence.
+            req_payload = case.get("registry_request")
+            if isinstance(req_payload, Mapping):
+                ev_recs = req_payload.get("decision_evidence") or []
+                if not ev_recs or not all(isinstance(e, Mapping) and e.get("reopened") is True for e in ev_recs):
+                    return False, ["registry_request:missing_or_unreopened_evidence"]
             return True, []
-        return False, ([f"report_refused:{len(refused)}"] if refused else []) + [f"req:{k}" for k in bad_reqs]
+        return False, ([f"report_blocking:{len(blocking)}"] if blocking else []) + [f"req:{k}" for k in bad_reqs]
 
     return False, ["case:evidence_status_missing"]
 

@@ -17,12 +17,14 @@ if TYPE_CHECKING:
     from .identity_model_eval import Client
 
 VERIFIER_SYSTEM = """You check one requirement against the passages given, and nothing else. You are not told what anyone
-concluded. Answer with one JSON object and nothing else:
+concluded. Answer with one valid RFC-8259 JSON object and nothing else:
 {"holds": "yes" | "no" | "not_stated", "passage_id": "<the id of the one passage that establishes it, or empty>",
  "span": "<the exact words of that passage that establish it, copied, or empty>"}
 Say "yes" only when the passage itself states what the requirement asks about the named line for the specified
 subject_kind, measure, and target_period; "no" when a passage states the opposite; "not_stated" otherwise.
-Names, numbers, matching figures, prior-year comparative notes, and general wording establish nothing."""
+For old_definition or new_definition requirements, a passage describing what the named segment/business includes,
+provides, or how the metric is measured/reported satisfies the requirement even without repeating target_period or
+measure. Names, numbers, matching figures, prior-year comparative notes, and general wording establish nothing."""
 
 
 def verifier_prompt(request: VerifierRequest) -> str:
@@ -138,10 +140,13 @@ def apply_validator(result, proposal, question, validator: str, verifier=None, s
 
 def finish(result, mode: str):
     result.final, result.final_by = result.deterministic, "deterministic"
-    if result.validator_outcome == DECIDED:
+    if mode == "C":
+        if result.validator_outcome == DECIDED:
+            result.final, result.final_by = result.validator_type, "model_assisted"
+        else:
+            result.final, result.final_by = "UNCERTAIN", "model_assisted"
+    elif result.deterministic == "UNCERTAIN" and result.validator_outcome == DECIDED:
         result.final, result.final_by = result.validator_type, "model_assisted"
-    elif mode == "C":
-        result.final, result.final_by = "UNCERTAIN", "model_assisted"
     return result
 
 

@@ -24,9 +24,11 @@ from ..registry.view import TYPES
 from .contracts import MEASURES
 from .passages import Passage, SourceText, find_verbatim, normalize, reopen
 from .resolver import CONFLICTING, DECIDED, PROPOSED, UNRESOLVED, Question, Resolution
-from .statements import (_OFF_TOPIC, _ON_TOPIC, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE, SPLIT,
-                         UNCHANGED, core, defines, find_definitions, find_group_statements, kinds_of)
+from .statements import (_STRUCTURAL, _VARIANCE, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
+                         SPLIT, UNCHANGED, core, defines, find_definitions, find_group_statements, find_statements,
+                         is_off_topic, kinds_of, with_document_aliases)
 from .temporal import eligible_sources, wrong_period_years
+from .verifier_contract import format_period_label
 
 PROVENANCES = ("synthetic", "recorded")
 PURPOSES = ("relationship", "continuity", "old_definition", "new_definition", "scope", "basis", "entity", "conflict",
@@ -109,85 +111,144 @@ def parse_proposal(raw: str | dict) -> Proposal:
 
 # Words around a line's name that make a sentence worth reading for identity (wider than the statement cues: a model
 # reads what the patterns did not recognise). Never figures.
-_REPORTING = re.compile(r"\b(?:segments?|reportable|recast|reclassif\w*|restat\w*|realign\w*|reorganiz\w*|renam\w*|formerly|"
-                        r"previously|combin\w*|merg\w*|moved|transferr\w*|separate\w*|discontinued|divest\w*|"
-                        r"includ\w*|exclud\w*|consists?|comprise\w*|effective|beginning|starting|basis|measure\w*|"
-                        r"presentation|conform\w*|allocat\w*|methodolog\w*|adopt\w*)\b", re.I)
-
-
+_REPORTING = re.compile(
+    r"\b(?:segments?|reportable|recast|reclassif\w*|restat\w*|realign\w*|reorganiz\w*|reorganis\w*|renam\w*|formerly|"
+    r"previously|combin\w*|merg\w*|moved|transferr\w*|separate\w*|discontinued|divest\w*|spin-?off|spun-?off|eliminat\w*|"
+    r"includ\w*|exclud\w*|consists?|comprise\w*|effective|beginning|starting|basis|measure\w*|unchanged|unaffected|"
+    r"presentation|conform\w*|allocat\w*|methodolog\w*|adopt\w*|changed (?:the|its|our) names?|began (?:reporting|recognizing|"
+    r"presenting|evaluating)|no longer|CODM|chief operating decision maker|segment profit|EBITD?A)\b",
+    re.I,
+)
+_DATED_HINT = re.compile(r"\b(?:19|20)\d{2}\b|\bQ[1-4]\b|\b(?:first|second|third|fourth)\s+quarter\b|\beffective\b|\bbeginning\b", re.I)
 _AMOUNT = re.compile(r"[$€£¥]\s?\d|\b\d[\d,.]*\s?(?:%|percent|million|billion|thousand)\b|\bRMB\s?\d", re.I)
 
 
-def proposal_context(question: Question, limit: int = 6000, mentions: int = 8) -> list[dict]:
+def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) -> list[dict]:
     """The bounded context a model would read, most decisive first, never whole filings and never figures:
-    1. the issuer's statements about either line (as the resolver reads them), each with the sentence before and after
-       it in its paragraph;
-    2. breakdown-wide changes in the documents that print the new figures;
-    3. each side's definition sentences (old line in the earlier documents, new line in the later ones, then anywhere);
-    4. other sentences naming a line beside reporting words (reorganization notes, comparatives, scope wording the cue
-       patterns did not recognise), without amounts, at most `mentions` per document;
-    5. the table row labels that name a line (labels only: no figures).
-    Each item names its document, locator, role and text; the validator reopens whatever a proposal quotes."""
+    1. issuer statements about either line (temporally-matched first, then undated statements from new_sources), each
+       with up to 2 preceding sentences and 1 following sentence in the same block so dated paragraph intros travel
+       with their transition sentences;
+    2. breakdown-wide changes in the documents that print the new figures (with neighbors);
+    3. each side's definition sentences (old line in earlier documents, new line in later ones, reserved before mentions);
+    4. other sentences naming a line beside reporting words (new_sources first; prioritizing sentences naming both lines
+       or carrying dates; keeping structural transition sentences even when mentioning a dollar/percent impact);
+    5. table row labels naming a line (labels only: no figures).
+    Each item carries opaque source metadata (role, reporting_period, disclosed_at) when available."""
     from .resolver import _statements      # the resolver's reading of the same documents
     sources = eligible_sources(question)
+    ordered_keys = tuple(dict.fromkeys(
+        tuple(k for k in question.new_sources if k in sources)
+        + tuple(k for k in question.old_sources if k in sources)
+        + tuple(sources)
+    ))
     out, seen, size = [], set(), 0
 
-    def add(key: str, locator: dict, text: str, role: str) -> bool:
+    def _meta_of(key: str) -> dict:
+        src = sources.get(key)
+        if src is None:
+            return {}
+        m: dict = {}
+        in_old, in_new = key in question.old_sources, key in question.new_sources
+        if in_old and not in_new:
+            m["source_role"] = "old"
+        elif in_new and not in_old:
+            m["source_role"] = "new"
+        elif (src.meta or {}).get("role"):
+            m["source_role"] = src.meta["role"]
+        if (rp := format_period_label(src.reporting_period)):
+            m["reporting_period"] = rp
+        if src.disclosed_at:
+            m["disclosed_at"] = src.disclosed_at
+        return m
+
+    def add(key: str, locator: dict, text: str, role: str, cap: int | None = None) -> bool:
         nonlocal size
         if text in seen:
             return True
-        if size + len(text) > limit:
+        max_sz = limit if cap is None else min(limit, cap)
+        if size + len(text) > max_sz:
             return False
         seen.add(text)
-        out.append({"document": key, "locator": locator, "role": role, "text": text})
+        out.append({"document": key, "locator": locator, "role": role, "text": text, **_meta_of(key)})
         size += len(text)
         return True
 
-    def neighbours(source: SourceText, passage: Passage) -> list[tuple[dict, str]]:
+    def neighbours(source: SourceText, passage: Passage, before: int = 2, after: int = 1) -> list[tuple[dict, str]]:
         sentences = list(source.sentences())
         index = next((i for i, (b, _, t) in enumerate(sentences)
                       if b == passage.locator.get("block_id") and t in passage.text), None)
         if index is None:
             return []
-        return [(source.sentence_passage(*sentences[i]).locator, sentences[i][2]) for i in (index - 1, index + 1)
-                if 0 <= i < len(sentences) and sentences[i][0] == sentences[index][0]]
+        idxs = [i for i in range(index - before, index + after + 1)
+                if i != index and 0 <= i < len(sentences) and sentences[i][0] == sentences[index][0]]
+        return [(source.sentence_passage(*sentences[i]).locator, sentences[i][2]) for i in idxs]
 
+    # Reserve at least ~22% of budget so definitions from old/new sources are never starved by noisy statements.
+    stmt_cap = int(limit * 0.72)
+    # 1a. Temporally-matched statements first.
     for statement in _statements(question):
         if (source := sources.get(statement.passage.source)) is None:
             continue
-        if not add(source.key, statement.passage.locator, statement.passage.text, "statement"):
-            return out
+        if not add(source.key, statement.passage.locator, statement.passage.text, "statement", cap=stmt_cap):
+            break
         for locator, text in neighbours(source, statement.passage):
-            if not add(source.key, locator, text, "context"):
-                return out
-    for key in question.new_sources or tuple(sources):
+            add(source.key, locator, text, "context", cap=stmt_cap)
+    # 1b. Additional raw statements from new_sources (e.g. undated transition sentence whose date is in preceding sentence).
+    for key in question.new_sources or ordered_keys:
+        if (source := sources.get(key)) is None:
+            continue
+        for statement in find_statements(source, question.old, question.new, measure=question.measure)[:6]:
+            if not add(source.key, statement.passage.locator, statement.passage.text, "statement", cap=stmt_cap):
+                break
+            for locator, text in neighbours(source, statement.passage):
+                add(source.key, locator, text, "context", cap=stmt_cap)
+    # 2. Breakdown-wide changes in new_sources (with neighbors).
+    for key in question.new_sources or ordered_keys:
         if (source := sources.get(key)) is not None:
-            for statement in find_group_statements(source, question.old, question.new)[:3]:
-                if not add(key, statement.passage.locator, statement.passage.text, "breakdown_change"):
-                    return out
+            for statement in find_group_statements(source, question.old, question.new)[:4]:
+                if not add(key, statement.passage.locator, statement.passage.text, "breakdown_change", cap=stmt_cap):
+                    break
+                for locator, text in neighbours(source, statement.passage, before=1, after=1):
+                    add(key, locator, text, "context", cap=stmt_cap)
+    # 3. Definitions (old in old_sources, new in new_sources, then fallback).
     for side, line, keys in (("old", question.old, question.old_sources), ("new", question.new, question.new_sources)):
-        # The old line as the earlier documents define it, the new line as the later ones do; elsewhere a definition
-        # is only "a definition" of the line in that document (its document key says which).
-        for key in tuple(keys) + tuple(k for k in sources if k not in keys):
+        for key in tuple(k for k in keys if k in sources) + tuple(k for k in ordered_keys if k not in keys):
             if (source := sources.get(key)) is None:
                 continue
-            for passage in find_definitions(source, line, limit=2):
+            for passage in find_definitions(source, line, limit=2, measure=question.measure):
                 if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition"):
                     return out
-    for key, source in sources.items():
-        taken = 0
+    # 4. High-signal mentions (new_sources first; prioritize naming both lines, dated, or structural cues).
+    for key in ordered_keys:
+        source = sources[key]
+        old_a, new_a = with_document_aliases(source, question.old), with_document_aliases(source, question.new)
+        cands: list[tuple[tuple[int, int, int], str, int, str]] = []
         for block_id, index, sentence in source.sentences():
-            if taken >= mentions:
-                break
-            if (question.old.found_in(sentence) or question.new.found_in(sentence)) and _REPORTING.search(sentence) \
-                    and not _AMOUNT.search(sentence):
-                if sentence not in seen:
-                    taken += 1
-                    if not add(key, source.sentence_passage(block_id, index, sentence).locator, sentence, "mention"):
-                        return out
-    for key, source in sources.items():
+            if sentence in seen or not _REPORTING.search(sentence):
+                continue
+            on_old, on_new = bool(old_a.found_in(sentence)), bool(new_a.found_in(sentence))
+            if not (on_old or on_new):
+                continue
+            if _AMOUNT.search(sentence) and not _STRUCTURAL.search(sentence):
+                continue
+            if _VARIANCE.search(sentence) and not _STRUCTURAL.search(sentence):
+                continue
+            rank = (int(on_old and on_new), int(bool(_STRUCTURAL.search(sentence))), int(bool(_DATED_HINT.search(sentence))))
+            cands.append((rank, block_id, index, sentence))
+        cands.sort(key=lambda item: item[0], reverse=True)
+        for _, block_id, index, sentence in cands[:mentions]:
+            p = source.sentence_passage(block_id, index, sentence)
+            if not add(key, p.locator, sentence, "mention"):
+                return out
+            if _STRUCTURAL.search(sentence):
+                for locator, text in neighbours(source, p, before=1, after=0):
+                    add(key, locator, text, "context")
+    # 5. Table row labels (labels only: no figures).
+    for key in ordered_keys:
+        source = sources[key]
+        old_a, new_a = with_document_aliases(source, question.old), with_document_aliases(source, question.new)
         for table_index, row_index, label, _ in source.rows():
-            if question.old.found_in(label) or question.new.found_in(label):
+            if old_a.found_in(label) or new_a.found_in(label):
                 if not add(key, {"table_index": table_index, "row_index": row_index, "row_label": label}, label, "row_label"):
                     return out
     return out
@@ -289,7 +350,7 @@ def _subject_problem(quote: ProposedQuote, kinds: frozenset[str], question: Ques
         return "relationship: a merger names the lines it combines and what they combine into"
     if type_ not in ("SAME", "RENAMED") and UNCHANGED in kinds:
         return "relationship: the passage says the change did not affect the line (an unrelated change)"
-    if _OFF_TOPIC.search(text) and not _ON_TOPIC.search(text):
+    if is_off_topic(text, question.measure):
         return "relationship: the passage is about balance-sheet, tax or compensation items, not the line's reported figures"
     return None
 

@@ -1,33 +1,15 @@
 """Isolated live-model evaluation of identity resolution (Phase 3 finalization §13): deterministic-first, then a model's
 structured proposal, then the common validator, on a benchmark's exported inputs. Nothing here publishes, reads a
-database or touches the production control plane; the only network call is the model provider's endpoint, made only in
-`--live` mode with a credential the caller names.
+database or touches production; the only network call is the model endpoint in `--live` mode with an explicit key.
 
     python -m kpi_extractor.evals.identity_model_eval --inputs inputs.json --mode B --dry-run --out dry.json
     QUOTIVA_EVAL_DEEPSEEK_KEY=... python -m kpi_extractor.evals.identity_model_eval --inputs inputs.json --mode B --live \
         --max-calls 150 --max-cny 10 --log calls.jsonl --out run.json          # or --key-file <path>
 
-Inputs: exported benchmark inputs, a frozen holdout's inputs, or the subject-aware shape (per case a `subjects` list of
-{subject, old_label, new_label}): each subject is one question with id `<case id>#<n>` and is predicted and scored on
-its own. No case id, reference or subject description reaches a prompt (labels and passages only).
-
-Modes: A deterministic only; B deterministic first, the model only where it did not decide; C model only (a small
-control). A model's answer is a proposal (`identity.proposals`): parsed, then validated against the question's own
-documents; it decides nothing the validator does not accept. Model proposal, validator acceptance and final decision are
-reported apart.
-
-Credentials: only the environment variable `QUOTIVA_EVAL_DEEPSEEK_KEY` or an explicit `--key-file` is read; nothing is
-searched for, and the key is never printed, logged or written to any output (log lines hold the request id, tokens,
-cost and status only).
-
-Budget (owner, 2026-12-05): peak prices always (CNY 2 / 0.04 / 8 per million cache-miss input / cache-hit input /
-output tokens; off-peak is half and never assumed); at most CNY 10 and 150 calls, retries included. Before every request
-its maximum possible cost is RESERVED (the input limit at the cache-miss price plus the output limit, reasoning included,
-at the output price) and the request is refused when the reservation exceeds the remaining budget; after the response
-the charge is settled from the reported usage. A failed or timed-out request without reported usage is charged its full
-reservation and counts as a call; a retry is a call and reserves again. Every request carries `max_tokens`, and a prompt
-over the input limit is refused before sending. Every attempt, retry and refusal is a line of the local JSONL log. A dry
-run builds and counts every prompt and estimates the cost, with no transport at all."""
+Modes: A deterministic only; B deterministic first, model where unresolved; C model only. Credentials come only from
+`QUOTIVA_EVAL_DEEPSEEK_KEY` or `--key-file` (never logged/printed). Budget reserves worst-case peak CNY before every
+attempt (retries included), settles on reported usage (charging reservation on failure/missing usage), and logs every
+attempt to JSONL."""
 from __future__ import annotations
 
 import argparse
@@ -43,6 +25,7 @@ from pathlib import Path
 from typing import Callable, Protocol
 
 from ..ai.calls import _strip_fences
+from ..identity.assist import scoped_question
 from ..identity.proposals import ProposalError, parse_proposal, proposal_context, validate
 from ..identity.resolver import DECIDED, ESTABLISHED, Question, Resolution, resolve
 from .anonymize import DocumentAnonymizer, assert_no_filename_leaks
@@ -55,7 +38,7 @@ MODES = ("A", "B", "C")
 DEFAULT_MODEL = "deepseek-flash"          # DeepSeek V4.1 Flash, the production extractor's model (reference only)
 DEFAULT_EFFORT = "high"                   # DeepSeek's reasoning_effort: low, high or max
 DEFAULT_ENDPOINT = "https://api.deepseek.com/chat/completions"
-PROMPT_VERSION = "identity-proposal-v1"
+PROMPT_VERSION = "identity-proposal-v2"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -98,22 +81,23 @@ def estimate_tokens(text: str) -> int:
 # ----------------------------------------------------------------------------------------------------------------------
 # The prompt: the proposal contract, the question's labels and the bounded context. Never a reference label or a figure.
 
-SYSTEM = """You help decide whether a company's reported line continues an earlier line. You read only the passages given.
-Answer with one JSON object and nothing else:
+SYSTEM = """You help decide whether a company's reported line continues an earlier line. Read only the passages given.
+Answer with one valid RFC-8259 JSON object (escape any internal double quotes as \\") and nothing else:
 {"type": one of SAME, RENAMED, BASIS_CHANGE, REDEFINED, SPLIT, MERGED, RECLASSIFIED, NEW, DISCONTINUED, UNCERTAIN,
  "old_definition": "...", "new_definition": "...", "scope_change": "...", "measurement_change": "...", "basis_change": "...",
- "quotations": [{"document": "<document key>", "locator": {<the passage's locator, copied>}, "text": "<exact words copied
-   from one passage>", "purpose": one of relationship, continuity, old_definition, new_definition, scope, basis, entity,
-   conflict}],
+ "quotations": [{"document": "<document key>", "locator": {<copied passage locator>}, "text": "<exact verbatim words from one passage>",
+   "purpose": one of relationship, continuity, old_definition, new_definition, scope, basis, entity, conflict}],
  "explanation": "...", "conflicting_evidence": ["..."], "missing_evidence": ["..."], "open_questions": ["..."]}
-Meanings: SAME scope, definition and basis unchanged; RENAMED only the label changed; BASIS_CHANGE the reporting or
-accounting basis changed; REDEFINED the measured definition or economic scope changed; SPLIT one line became several;
-MERGED several became one; RECLASSIFIED reporting membership or presentation hierarchy changed; NEW a documented start;
-DISCONTINUED a documented end; UNCERTAIN the passages do not establish it.
-Rules: quote text exactly as it appears in a passage (a whole sentence or a contiguous part), with its document and
-locator; a relationship quotation must itself state the relationship for these lines; list every passage that points
-the other way under conflicting_evidence; never give amounts, values or figures; matching numbers, labels or tags are no
-evidence; answer UNCERTAIN when the passages do not say what changed."""
+Meanings:
+- SAME: scope, definition, and reporting/measurement basis explicitly unchanged.
+- RENAMED: only the label changed with explicit unchanged scope/composition/results.
+- BASIS_CHANGE: accounting, reporting, measurement, or cost-allocation basis changed (e.g., CODM segment profit measure changed such as Operating Income <-> Adjusted EBITDA <-> Net Income, overhead/SBC/expense allocation methodology changed, gross/net or intersegment presentation changed, or accounting standard adoption changed the reported metric).
+- REDEFINED: the economic scope or constituent businesses/products included in the segment/line changed (when Subject kind is metric, a segment gaining or losing a business is REDEFINED, NOT RECLASSIFIED).
+- RECLASSIFIED: an entity/business/line moved between reporting groups or presentation hierarchy (e.g., from Segment A to Segment B, or out of reportable segments into All Other; typical when Subject kind is entity).
+- SPLIT: one predecessor line divided into 2+ distinct successor lines. MERGED: 2+ predecessor lines combined into one successor line.
+- NEW: documented start of a new line (no predecessor). DISCONTINUED: documented end/divestiture/elimination (no successor).
+- UNCERTAIN: passages do not establish the relationship for the target Period.
+Rules: copy exact verbatim text from a single passage with its document and locator; prefer the complete dated sentence stating the change for purpose "relationship"; for change types (BASIS_CHANGE, REDEFINED, RECLASSIFIED, SPLIT, MERGED) quote BOTH old_definition (from an old document) and new_definition (from a new document); for NEW quote new_definition; for DISCONTINUED quote old_definition; for SAME/RENAMED quote positive continuity; never supply numeric figure keys; matching numbers/labels/tags are no evidence."""
 
 
 def user_prompt(question: Question, context: list[dict]) -> str:
@@ -122,12 +106,18 @@ def user_prompt(question: Question, context: list[dict]) -> str:
              f"New line: {' / '.join(question.new.names) or '(none)'}"]
     if period:
         lines.append(f"Period: {period.get('fiscal_year', '')} {period.get('fiscal_period', '')}".rstrip())
+    if question.subject_kind:
+        lines.append(f"Subject kind: {question.subject_kind}")
     if question.measure:
         lines.append(f"Measure: {question.measure}")
     lines.append("Passages:")
     for index, item in enumerate(context, start=1):
-        lines.append(json.dumps({"n": index, "document": item["document"], "role": item["role"],
-                                 "locator": item["locator"], "text": item["text"]}, ensure_ascii=False))
+        row = {"n": index, "document": item["document"], "role": item["role"],
+               "locator": item["locator"], "text": item["text"]}
+        for k in ("source_role", "reporting_period", "disclosed_at"):
+            if item.get(k):
+                row[k] = item[k]
+        lines.append(json.dumps(row, ensure_ascii=False))
     return "\n".join(lines)
 
 
@@ -365,15 +355,25 @@ def strict(resolution: Resolution) -> str:
 
 
 def run_case(case_id: str, question: Question, mode: str, client: Client | None, run_id: str,
-             context_limit: int = 6000, validator: str = "v1", verify: bool = False, strict_context: bool = True,
+             context_limit: int = 7500, validator: str = "v1", verify: bool = False, strict_context: bool = True,
              anonymize: bool = True) -> CaseResult:
-    resolution = resolve(question)
+    # Runtime/eval parity: scope to cutoff-eligible sources and match strict resolve() when cutoff+period are present.
+    use_strict = strict_context and bool(question.cutoff) and bool(question.period or question.temporal or question.effective_period)
+    active_q = scoped_question(question, strict=use_strict) if question.cutoff else question
+    resolution = resolve(active_q, strict=use_strict)
     result = CaseResult(case_id, strict(resolution), resolution.outcome, final=strict(resolution))
     if mode == "A" or (mode == "B" and result.deterministic != "UNCERTAIN") or client is None:
         return result
-    context = proposal_context(question, limit=context_limit)
-    anon = DocumentAnonymizer(question.sources.keys()) if anonymize else None
-    user = user_prompt(question, anon.anonymize_context(context) if anon is not None else context)
+    context = proposal_context(active_q, limit=context_limit)
+    anon = DocumentAnonymizer(active_q.sources.keys()) if anonymize else None
+    max_est = int(client.limits.max_prompt_tokens / client.limits.estimate_margin)
+    while len(context) > 1:
+        user = user_prompt(active_q, anon.anonymize_context(context) if anon is not None else context)
+        if estimate_tokens(SYSTEM) + estimate_tokens(user) <= max_est:
+            break
+        context = context[:-1]
+    else:
+        user = user_prompt(active_q, anon.anonymize_context(context) if anon is not None else context)
     if anon is not None:
         assert_no_filename_leaks(user, anon.real_documents)
     result.context_items, result.prompt_tokens = len(context), estimate_tokens(SYSTEM) + estimate_tokens(user)
@@ -397,7 +397,7 @@ def run_case(case_id: str, question: Question, mode: str, client: Client | None,
         return result
     result.proposed, result.proposal = proposal.type, dataclasses.asdict(proposal)
     verifier = ModelVerifier(client, case_id, anonymizer=anon) if verify and client else None
-    apply_validator(result, proposal, question, validator, verifier, strict_context)
+    apply_validator(result, proposal, active_q, validator, verifier, strict_context)
     return finish(result, mode)
 
 

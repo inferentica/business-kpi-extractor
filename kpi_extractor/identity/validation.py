@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from .continuity import (anaphoric_continuity_bound as _anaphoric_bound, changed_conflicts as _changed_conflicts,
+                         passage_contradiction as _passage_contradiction,
                          past_old_definition_bound as _past_old_def_bound, subject_kind_of as _subject_kind_of,
                          unchanged_applies_to_measure as _unchanged_applies_to_measure)
 from .contracts import (ELIGIBLE, INELIGIBLE, MEASURE_FAMILIES, SUBJECT_KINDS, UNKNOWN, TimestampValue,
@@ -44,7 +45,7 @@ from .proposals import (_CHANGE_KINDS, _NUMBER_REASON, MEASURES, Proposal, Propo
                         _same_definition, _wrong_measure)
 from .resolver import CONFLICTING, DECIDED, ENTITY_CHANGES, PROPOSED, UNRESOLVED, Question, Resolution, _DELTA
 from .statements import (_GROUP, is_off_topic, BASIS, BEGUN, CORRECTION, ENDED, MEMBERSHIP, MERGE, RENAME, SCOPE,
-                         SPLIT, UNCHANGED, defines, kinds_of)
+                         SPLIT, UNCHANGED, defines, kinds_of, with_document_aliases)
 from .temporal import (effective_cutoff_of, eligible_sources, strict_context_problems, target_period_of,
                        temporal_problem)
 from .verifier_contract import (AUTHORITY_TIERS, BOUNDED_VERIFIER, DETERMINISTIC_ONLY, OWNER_ONLY,
@@ -172,7 +173,8 @@ def context_of(question: Question, cutoff: str | None) -> dict[str, str]:
     """Which context-dependent safeguards this question can actually apply. An unknown check is reported as unknown and
     never counted as passed; `validate_v2(strict=True)` refuses to accept a model decision while any is unknown."""
     sources = list(question.sources.values())
-    roles = set(question.old_sources) != set(question.new_sources) or any((s.meta or {}).get("role") for s in sources)
+    roles = (bool(question.old_sources) and bool(question.new_sources) and set(question.old_sources) != set(question.new_sources)) or any(
+        (s.meta or {}).get("role") for s in sources)
     sc = question.subject_context
     measure_family = question.measure or (sc.measure_family if sc else None)
     canonical_metric = question.canonical_metric or (sc.canonical_metric if sc else None)
@@ -227,8 +229,9 @@ def authenticate(proposal: Proposal, question: Question, cutoff: str | None = No
         if passage is None:
             refused.append(f"A: {quote.purpose}: not found verbatim at its location in {quote.document}")
             continue
-        out.append(Authentic(index, quote, passage, source, bool(question.old.found_in(quote.text)),
-                             bool(question.new.found_in(quote.text)), kinds_of(quote.text)))
+        old_a, new_a = with_document_aliases(source, question.old), with_document_aliases(source, question.new)
+        out.append(Authentic(index, quote, passage, source, bool(old_a.found_in(quote.text)),
+                             bool(new_a.found_in(quote.text)), kinds_of(quote.text)))
     return out, refused
 
 
@@ -271,56 +274,19 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
     return None
 
 
-# Wording that goes against a type, wider than the resolver's cues. It is used only to block a decision, never to
-# support one (a contradiction the cue patterns do not know must still block).
-_UNAFFECTED = re.compile(r"\b(?:not|no|nor|wasn't|weren't|was not|were not|did not|didn't)\b[^.;]{0,30}?\b(?:affected|impacted|"
-                         r"changed?|changes|modified|altered)\b|\bunchanged\b|\bunaffected\b|\bremain(?:s|ed)? (?:the same|"
-                         r"unchanged)\b|\bconsistent with (?:the )?prior\b", re.I)
-_CHANGED = re.compile(r"\b(?:fold(?:ed|ing)?|mov(?:ed|ing)|transferr(?:ed|ing)|combin(?:ed|ing)|merg(?:ed|ing)|split|"
-                      r"divided|separat(?:ed|ing)|reorganiz\w*|realign\w*|reclassif\w*|recast|now (?:also )?(?:includes?|"
-                      r"carries|contains|comprises|excludes?)|no longer (?:includes?|reported)|added to|removed from)\b", re.I)
-
-
-def _against(text: str, names: tuple[str, ...]) -> tuple[bool, bool]:
-    """(states the line unaffected, states a change) by the wider wording. "Unaffected" counts only when the line's own
-    name comes just before the negation (so "X was reorganized; Y was not affected" says nothing against X's change), and
-    a passage stating the line unaffected is not read as a change."""
-    folded = text.lower()
-
-    def clause(m) -> str:        # the clause the negation is in: from the last clause break before it
-        start = max(folded.rfind(b, 0, m.start()) for b in (",", ";", ":", " and ", " but ", " while ", " whereas "))
-        return folded[max(start, 0):m.end()]
-
-    unaffected = any(any(n.lower() in clause(m) for n in names if n) for m in _UNAFFECTED.finditer(text))
-    return unaffected, bool(_CHANGED.search(text)) and not unaffected
-
-
 def _contradiction(a: Authentic, type_: str, question: Question) -> str | None:
-    """Why a relevant passage about the line itself goes against the proposal (a material conflict: it blocks the
-    decision). Only passages naming the old or the new line count; a change of another line is irrelevant, not a conflict."""
-    if not (a.names_old or a.names_new):
-        return None
-    text = a.quote.text[:160]
-    unaffected, changed = _against(a.quote.text, tuple(question.old.names) + tuple(question.new.names))
-    if type_ in _CONTINUITY and (a.kinds & _CHANGE_KINDS or changed) and not unaffected:
-        return f"{a.quote.purpose}: states a change ({', '.join(sorted(a.kinds & _CHANGE_KINDS)) or 'wording'}) of the line, against " \
-               f"{type_}: {text}"
-    if type_ not in _CONTINUITY and (unaffected or UNCHANGED in a.kinds and not a.kinds & _CHANGE_KINDS):
-        return f"{a.quote.purpose}: states the line unaffected, against {type_}: {text}"
-    if a.quote.purpose == "conflict":
-        return f"conflict: the proposal cites a passage about the line that points the other way: {text}"
-    return None
+    return _passage_contradiction(a, type_, question, _CHANGE_KINDS, _CONTINUITY)
 
 
 def _deterministic(requirement: Requirement, a: Authentic, question: Question, proposal: Proposal,
                    usable: list[Authentic] | None = None) -> bool:
     """Whether the resolver's own reading already establishes the requirement from this passage."""
     if requirement is OLD_DEFINITION:
-        return defines(a.quote.text, question.old) or (
+        return defines(a.quote.text, with_document_aliases(a.source, question.old), measure=_measure_of(question)) or (
             proposal.type in ENTITY_CHANGES and a.names_old and bool(_DELTA.search(a.quote.text))
             and bool(a.kinds & (_CHANGE_KINDS | {SPLIT, MERGE})))
     if requirement is NEW_DEFINITION:
-        return defines(a.quote.text, question.new) or (
+        return defines(a.quote.text, with_document_aliases(a.source, question.new), measure=_measure_of(question)) or (
             proposal.type in ENTITY_CHANGES and a.names_new and bool(_DELTA.search(a.quote.text))
             and bool(a.kinds & (_CHANGE_KINDS | {SPLIT, MERGE})))
     if requirement.name == "rename" and not (_names_both(a.quote.text, question)
