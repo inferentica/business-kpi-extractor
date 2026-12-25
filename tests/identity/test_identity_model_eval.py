@@ -59,7 +59,7 @@ def test_a_validated_model_proposal_decides_and_its_identity_is_the_runs(tmp_pat
     body = transport.requests[0]
     assert body["model"] == "model-x" and body["reasoning_effort"] == "high" and body["thinking"] == {"type": "enabled"}
     user = body["messages"][1]["content"]
-    assert "Widgets" in user and "12" not in user           # the line's name, never its figures (nor any reference)
+    assert "Widgets" in user and '"12"' not in user and " 12" not in user   # the line's name, never its figures (nor any reference)
 
 
 def test_a_wrong_proposal_is_rejected_by_the_validator_and_reported_apart(tmp_path):

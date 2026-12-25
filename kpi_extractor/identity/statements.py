@@ -78,8 +78,8 @@ _CUES = {
            r"\baggregated (?:the |our |its )?.{0,60}\band\b.{0,60} (?:with|into)\b|"
            r"\bbrought together\b|\bcombined into\b|\bcombination of\b.{0,200}\binto\b|"
            r"\b(?:reported|presented|managed) together as\b|\bcombined to form\b)",
-    BEGUN: r"\bbegan (?:reporting|to report|disclosing|to disclose|presenting|to present)\b|\bnew(?:ly)? (?:reportable |operating )?"
-           r"segments?\b|\bnewly (?:created|formed|established)\b",
+    BEGUN: r"\bbegan (?:reporting|to report|disclosing|to disclose|presenting|to present|recognizing|to recognize)\b|"
+           r"\bcommenced (?:reporting|recognizing)\b|\bnew(?:ly)? (?:reportable |operating )?segments?\b|\bnewly (?:created|formed|established)\b",
     ENDED: r"\bno longer (?:report|reports|reported|present|presents|disclose|discloses|separately)\b|"
            r"\bno longer (?:considered |deemed )?(?:to be )?(?:a |an )?(?:reportable|separate)\b|"
            r"\beliminated as (?:a |an )?(?:reportable |operating |business )?segments?\b|"
@@ -214,11 +214,19 @@ def defines(text: str, line: "Line | None" = None, measure: str | None = None) -
     folded = normalize(text)
     # "X includes our Y business" defines X; "X EBITA includes $5 million of ..." states an amount, not what X is.
     for name in names:
-        # The name as the issuer prints it, or any case followed by "segment"; then a defining verb, then no figure.
-        for named in (re.escape(name), rf"(?i:{re.escape(name)})\s+segment"):
+        # Multi-word names match case-insensitively (same as `_pattern`); one-word names preserve case unless + "segment".
+        base = rf"(?i:{re.escape(name)})" if " " in name else re.escape(name)
+        for named in (base, rf"(?i:{re.escape(name)})\s+segment"):
             match = re.search(rf"{named}.{{0,60}}?\b(?i:{_DEFINES})\b", folded)
             if match and not re.search(r"[$€£¥]|\bRMB\b|\d", folded[match.end():match.end() + 30]):
                 return True
+        codm = re.search(rf"\b(?:(?:evaluate|assess)\w*\s+(?:our\s+|segment\s+)?performance\s+based\s+on|"
+                         rf"(?:primary\s+)?measure\s+of\s+segment\s+(?:profit|loss|performance|profitability))\b.{{0,50}}?{base}",
+                         folded, re.I)
+        if codm and not re.search(r"\b(?:not|no longer|rather than|instead of|other than|unlike)\b",
+                                  folded[max(0, codm.start() - 25):codm.end()], re.I) \
+                and not re.search(r"[$€£¥]|\bRMB\b|\d", codm.group(0)):
+            return True
     return False
 
 

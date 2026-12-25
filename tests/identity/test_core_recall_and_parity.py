@@ -423,3 +423,139 @@ def test_issuer_grounded_other_kpi_resolution_and_fail_closed_safety():
                      measure="cost_expense", subject_kind="metric", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-01")
     p_split = parse_proposal({"proposal_id": "sga-split", "provenance": "synthetic", "type": "SPLIT", "quotations": []})
     assert cardinality_and_subject_problems(p_split, q_sga, []) == []
+
+
+# 9. Em-dash bullets, multi-word lowercase & CODM defines(), BEGUN recognizing, RECLASSIFIED cardinality, entity measure
+def test_em_dash_codm_defines_begun_reclassified_cardinality_and_entity_evidence():
+    from kpi_extractor.identity.proposals import parse_proposal
+    from kpi_extractor.identity.statements import BEGUN, defines, kinds_of
+    from kpi_extractor.identity.validation import validate_v2
+    from kpi_extractor.identity.verifier_contract import cardinality_and_subject_problems
+
+    # Em-dash bullet normalization & multi-word lowercase defines()
+    bullet = "•Signal and Power Solutions—This segment, which includes connectors and cables, provides engineered assemblies."
+    assert Line.of("Signal and Power Solutions").found_in(bullet)
+    assert defines(bullet, Line.of("Signal and Power Solutions"))
+
+    lower_def = "Other consists of a non-reportable operating segment (beverage packaging, other) that manufactures aluminum cans."
+    assert defines(lower_def, Line.of("Beverage packaging, other"))
+
+    # CODM performance-measure definition (with negation/contrast guard) & BEGUN recognizing & goodwill core separation
+    from kpi_extractor.identity.statements import core
+    codm_def = "We evaluate our performance based on income from operations before interest expense and taxes."
+    assert defines(codm_def, Line.of("Income from operations before interest expense and taxes"), measure="operating_income")
+    assert not defines("We evaluate segment performance based on Adjusted EBITDA rather than Operating income.",
+                       Line.of("Operating income"), measure="operating_income")
+    assert core("Alpha goodwill") != core("Alpha")
+    assert BEGUN in kinds_of("The Company began recognizing product revenues following regulatory approval in August 2026.")
+
+    # Layer C RECLASSIFIED cardinality: 2->1 must be MERGED, 1->2 must be SPLIT; 1->1 allowed
+    q_2to1 = Question("co_fixture", Line.of("Region A / Region Other"), Line.of("Region A"), [], {}, (), (),
+                      measure="revenue", subject_kind="entity", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-01")
+    p_rec = parse_proposal({"proposal_id": "r1", "provenance": "synthetic", "type": "RECLASSIFIED", "quotations": []})
+    assert any("use MERGED" in m for m in cardinality_and_subject_problems(p_rec, q_2to1, []))
+    q_1to2 = Question("co_fixture", Line.of("Legacy"), Line.of("Core A / Core B"), [], {}, (), (),
+                      measure="revenue", subject_kind="entity", period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-01")
+    assert any("use SPLIT" in m for m in cardinality_and_subject_problems(p_rec, q_1to2, []))
+
+    # Entity-level structural SPLIT mentioning segment profit measure is NOT falsely rejected as cross-measure;
+    # Metric-level cross-measure (operating_income passage for revenue metric) is STILL rejected!
+    d_old = _doc("old", "We operate as one reportable segment.", disclosed_at="2025-05-01", role="old",
+                 reporting_period={"fiscal_year": "2025", "fiscal_period": "FY"})
+    d_new = _doc(
+        "new",
+        "Effective Q1 2026, our portfolio was split into two reportable segments, Alpha Platform and Beta Solutions, with segment profit updated to operating income.",
+        "Alpha Platform includes security software.",
+        "Beta Solutions includes identity services.",
+        disclosed_at="2026-05-01", role="new", reporting_period={"fiscal_year": "2026", "fiscal_period": "Q1"},
+    )
+    q_ent = Question("co_fixture", Line.of("One reportable segment"), Line.of("Alpha Platform / Beta Solutions"), [],
+                     {"old": d_old, "new": d_new}, ("new",), ("old",), measure="revenue", subject_kind="entity",
+                     period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30", fiscal_year_end="1231")
+    p_sp = parse_proposal({
+        "proposal_id": "ent-split", "provenance": "synthetic", "type": "SPLIT",
+        "quotations": [
+            {"document": "new", "text": "Effective Q1 2026, our portfolio was split into two reportable segments, Alpha Platform and Beta Solutions, with segment profit updated to operating income.", "purpose": "relationship"},
+            {"document": "old", "text": "We operate as one reportable segment.", "purpose": "old_definition"},
+            {"document": "new", "text": "Alpha Platform includes security software.", "purpose": "new_definition"},
+            {"document": "new", "text": "Beta Solutions includes identity services.", "purpose": "new_definition"},
+        ],
+    })
+    res_e, rep_e = validate_v2(p_sp, q_ent, strict=True)
+    assert res_e.outcome != "conflicting" and not any("not the series' revenue" in s for s in rep_e.sufficiency)
+    q_met = Question("co_fixture", Line.of("Alpha Platform"), Line.of("Alpha Platform"), [],
+                     {"old": d_old, "new": d_new}, ("new",), ("old",), measure="revenue", subject_kind="metric",
+                     period={"fiscal_year": "2026", "fiscal_period": "Q1"}, cutoff="2026-06-30", fiscal_year_end="1231")
+    p_met_xm = parse_proposal({
+        "proposal_id": "met-xm", "provenance": "synthetic", "type": "BASIS_CHANGE",
+        "quotations": [{"document": "new", "text": "Effective Q1 2026, our portfolio was split into two reportable segments, Alpha Platform and Beta Solutions, with segment profit updated to operating income.", "purpose": "relationship"}],
+    })
+    res_m, rep_m = validate_v2(p_met_xm, q_met, strict=True)
+    assert res_m.outcome != DECIDED and any("not the series' revenue" in s for s in rep_m.sufficiency)
+
+    # _evidence_for_label falls back to all_items naming the entity before falling back to a sibling's definition
+    from kpi_extractor.evals.identity_boundary import _evidence_for_label
+    ev_sel = _evidence_for_label(
+        "Craft Vodka",
+        [{"ref": "q2", "quote": "Sparkling Wines includes wine brands."}],
+        [{"ref": "q1", "quote": "We merged Sparkling Wines and Craft Vodka into Specialty."},
+         {"ref": "q2", "quote": "Sparkling Wines includes wine brands."}],
+        {}, {}, ["&q2"],
+    )
+    assert ev_sel == ["&q1"]
+
+    # Identical unchanged definition in both old and new docs is preserved on BOTH sides in proposal_context()
+    same_sent = "Alpha Platform provides cloud security subscriptions."
+    d1 = _doc("d1", same_sent, disclosed_at="2025-03-01", role="old", reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"})
+    d2 = _doc("d2", same_sent, disclosed_at="2026-03-01", role="new", reporting_period={"fiscal_year": "2025", "fiscal_period": "FY"})
+    q_dup = Question("co_fixture", Line.of("Alpha Platform"), Line.of("Alpha Platform"), [],
+                     {"d1": d1, "d2": d2}, ("d2",), ("d1",), measure="revenue", subject_kind="metric",
+                     period={"fiscal_year": "2025", "fiscal_period": "FY"}, cutoff="2026-04-01", fiscal_year_end="1231")
+    ctx_dup = proposal_context(q_dup)
+    assert {item["document"] for item in ctx_dup if item["text"] == same_sent} == {"d1", "d2"}
+
+    # G3 false-split guard: routine M&A equity-interest sale notice cannot establish REDEFINED scope_change!
+    from kpi_extractor.identity.verifier_contract import VerifierAnswer
+    ma_doc = _doc(
+        "new",
+        "On December 27, 2024, the Company completed the sale of its 50% equity interest in the Beta closures business, which was fully consolidated under the Global Rigid segment, for cash consideration of $123 million.",
+        "Global Rigid manufactures containers and closures globally.",
+        disclosed_at="2025-08-15", role="new", reporting_period={"fiscal_year": "2025", "fiscal_period": "FY"},
+    )
+    old_r = _doc("old", "Rigid Packaging manufactures containers.", disclosed_at="2024-08-15", role="old",
+                 reporting_period={"fiscal_year": "2024", "fiscal_period": "FY"})
+    q_ma = Question("co_fixture", Line.of("Rigid Packaging"), Line.of("Global Rigid"), [],
+                    {"old": old_r, "new": ma_doc}, ("new",), ("old",), measure="revenue", subject_kind="entity",
+                    period={"fiscal_year": "2025", "fiscal_period": "FY"}, cutoff="2025-09-01", fiscal_year_end="0630")
+    p_ma = parse_proposal({
+        "proposal_id": "ma-redef", "provenance": "synthetic", "type": "REDEFINED",
+        "quotations": [
+            {"document": "new", "text": "On December 27, 2024, the Company completed the sale of its 50% equity interest in the Beta closures business, which was fully consolidated under the Global Rigid segment, for cash consideration of $123 million.", "purpose": "scope"},
+            {"document": "old", "text": "Rigid Packaging manufactures containers.", "purpose": "old_definition"},
+            {"document": "new", "text": "Global Rigid manufactures containers and closures globally.", "purpose": "new_definition"},
+        ],
+    })
+    class _AlwaysYes:
+        def verify(self, req):
+            return VerifierAnswer("yes", req.passages[0].id, req.passages[0].text, requirement=req.requirement)
+    res_ma, rep_ma = validate_v2(p_ma, q_ma, _AlwaysYes(), strict=True)
+    assert res_ma.outcome != DECIDED and rep_ma.verifier_calls == 0
+
+    # Same-company sibling basis_ref/definition_ref deduplication
+    from kpi_extractor.evals.identity_boundary import reconcile_company_entity_kinds
+    r1 = {"registry_request": {
+        "bases": [{"basis_ref": "basis:co_1:segment_income:1"}, {"basis_ref": "basis:co_1:segment_income:2"}],
+        "definitions": [{"definition_ref": "def:co_1:segment_income:op:1", "version": 1}],
+        "relationships": [{"context": {"from": {"basis_ref": "basis:co_1:segment_income:1", "definition_ref": "def:co_1:segment_income:op:1"},
+                                       "to": {"basis_ref": "basis:co_1:segment_income:2"}}}],
+    }}
+    r2 = {"registry_request": {
+        "bases": [{"basis_ref": "basis:co_1:segment_income:1"}, {"basis_ref": "basis:co_1:segment_income:2"}],
+        "definitions": [{"definition_ref": "def:co_1:segment_income:op:1", "version": 1}],
+        "relationships": [{"context": {"from": {"basis_ref": "basis:co_1:segment_income:1", "definition_ref": "def:co_1:segment_income:op:1"},
+                                       "to": {"basis_ref": "basis:co_1:segment_income:2"}}}],
+    }}
+    reconcile_company_entity_kinds([r1, r2])
+    assert [b["basis_ref"] for b in r2["registry_request"]["bases"]] == ["basis:co_1:segment_income:3", "basis:co_1:segment_income:4"]
+    assert r2["registry_request"]["relationships"][0]["context"]["from"]["basis_ref"] == "basis:co_1:segment_income:3"
+    assert r2["registry_request"]["definitions"][0]["definition_ref"] == "def:co_1:segment_income:op:2"

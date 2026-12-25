@@ -79,17 +79,22 @@ def _series(line, group: str) -> list[tuple[str, str]]:
     return [(group, slug(label)) for label in _labels(line)]
 
 
-def _evidence_for_label(label: str, side_items: list[dict], sources: dict[str, SourceText],
+def _evidence_for_label(label: str, side_items: list[dict], all_items: list[dict], sources: dict[str, SourceText],
                         ref_to_source: dict[str, str], fallback: list[str]) -> list[str]:
     """Select decision_evidence tokens that specifically name `label` (preserving independent entity evidence)."""
+    if not side_items:
+        return fallback
     line = Line.of(label)
-    matched: list[str] = []
-    for item in side_items:
-        src = sources.get(ref_to_source.get(item.get("document_ref", ""), ""))
-        target = with_document_aliases(src, line) if src is not None else line
-        if target.found_in(item.get("quote", "")):
-            matched.append(f"&{item['ref']}")
-    return matched or fallback
+    for pool in (side_items, all_items):
+        matched: list[str] = []
+        for item in pool:
+            src = sources.get(ref_to_source.get(item.get("document_ref", ""), ""))
+            target = with_document_aliases(src, line) if src is not None else line
+            if target.found_in(item.get("quote", "")):
+                matched.append(f"&{item['ref']}")
+        if matched:
+            return matched
+    return fallback
 
 
 def registry_request(case_id: str, resolution: Resolution, question: Question, cik: str, *,
@@ -134,12 +139,12 @@ def registry_request(case_id: str, resolution: Resolution, question: Question, c
         for label in old_labels:
             ekey = slug(label)
             ekind = (entity_kinds or {}).get(ekey, entity_kind)
-            eq = _evidence_for_label(label, old_items, question.sources, ref_to_source, old_q or rel_q or all_q)
+            eq = _evidence_for_label(label, old_items, evidence, question.sources, ref_to_source, old_q or rel_q or all_q)
             entities_by_key.setdefault(ekey, build.entity(company_id, ekey, ekind, eq, description=label))
         for label in new_labels:
             ekey = slug(label)
             ekind = (entity_kinds or {}).get(ekey, entity_kind)
-            eq = _evidence_for_label(label, new_items, question.sources, ref_to_source, new_q or rel_q or all_q)
+            eq = _evidence_for_label(label, new_items, evidence, question.sources, ref_to_source, new_q or rel_q or all_q)
             entities_by_key.setdefault(ekey, build.entity(company_id, ekey, ekind, eq, description=label))
     if entities_by_key:
         sections["entities"] = list(entities_by_key.values())
@@ -261,6 +266,60 @@ def reconcile_company_entity_kinds(cases: list, inputs: dict | None = None) -> N
         for ent in req.get("entities") or []:
             if (ent.get("company_id", ""), ent.get("entity_key", "")) in metric_entities:
                 ent["kind"] = "segment"
+    # Deduplicate colliding same-company basis_ref / definition_ref / relationship_id keys across sibling requests.
+    import uuid
+    seen_basis: set[str] = set()
+    seen_def: set[str] = set()
+    seen_rel: set[str] = set()
+    for item in cases:
+        req = item.get("registry_request") if isinstance(item, dict) else getattr(item, "registry_request", None)
+        if not isinstance(req, dict):
+            continue
+        b_map, d_map = {}, {}
+        for b in req.get("bases") or []:
+            ref = b.get("basis_ref") or ""
+            if ref in seen_basis:
+                prefix, _, _ = ref.rpartition(":")
+                n = 1
+                while f"{prefix}:{n}" in seen_basis:
+                    n += 1
+                new_ref = f"{prefix}:{n}"
+                b_map[ref] = new_ref
+                b["basis_ref"] = new_ref
+                ref = new_ref
+            if ref:
+                seen_basis.add(ref)
+        for d in req.get("definitions") or []:
+            ref = d.get("definition_ref") or ""
+            if ref in seen_def:
+                prefix, _, _ = ref.rpartition(":")
+                n = 1
+                while f"{prefix}:{n}" in seen_def:
+                    n += 1
+                new_ref = f"{prefix}:{n}"
+                d_map[ref] = new_ref
+                d["definition_ref"] = new_ref
+                d["version"] = n
+                ref = new_ref
+            if ref:
+                seen_def.add(ref)
+        for rel in req.get("relationships") or []:
+            rid = rel.get("relationship_id") or ""
+            if rid and rid in seen_rel:
+                rid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"quotiva:rel:{rid}:{req.get('operation_id', '')}"))
+                rel["relationship_id"] = rid
+            if rid:
+                seen_rel.add(rid)
+            if b_map or d_map:
+                ctx = rel.get("context")
+                if isinstance(ctx, dict):
+                    for side in ("from", "to"):
+                        sc = ctx.get(side)
+                        if isinstance(sc, dict):
+                            if sc.get("basis_ref") in b_map:
+                                sc["basis_ref"] = b_map[sc["basis_ref"]]
+                            if sc.get("definition_ref") in d_map:
+                                sc["definition_ref"] = d_map[sc["definition_ref"]]
 
 
 def requests_of_run(result: dict) -> list[dict]:

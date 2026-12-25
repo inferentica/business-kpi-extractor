@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from .continuity import (anaphoric_continuity_bound as _anaphoric_bound, changed_conflicts as _changed_conflicts,
+                         is_routine_ma_transaction as _is_routine_ma,
                          passage_contradiction as _passage_contradiction,
                          past_old_definition_bound as _past_old_def_bound, subject_kind_of as _subject_kind_of,
                          unchanged_applies_to_measure as _unchanged_applies_to_measure)
@@ -72,8 +73,9 @@ class Requirement:
 _R = Requirement
 CHANGE_OF = {
     "REDEFINED": _R("scope_change", ("relationship",), frozenset({SCOPE}),
-                    "Does the passage state that what {new} includes or how it is defined or calculated changed (naming "
-                    "what was added, removed, or revised)?"),
+                    "Does the passage state that what {new} includes or how it is defined changed due to a segment or "
+                    "reporting-structure change (for example, moving or transferring a business into/out of {new}; "
+                    "routine subsidiary or equity-interest acquisitions/sales within an existing segment do not count)?"),
     "RECLASSIFIED": _R("membership_change", ("relationship",), frozenset({MEMBERSHIP, SCOPE}),
                        "Does the passage state that a business, product or activity moved from {old} to {new} (or out of "
                        "{old})?"),
@@ -82,11 +84,11 @@ CHANGE_OF = {
                        "example gross or net of inter-segment amounts, an allocation method, an accounting basis)?",
                        breakdown_wide=True),
     "SPLIT": _R("split", ("relationship",), frozenset({SPLIT}),
-                "Does the passage state that {old} was divided into separate lines, naming them?"),
+                "Does the passage state that {old} (or the prior single/combined segment) was divided or realigned into separate named lines ({new})?"),
     "MERGED": _R("merger", ("relationship",), frozenset({MERGE}),
                  "Does the passage state that two or more lines, including {old}, were combined into {new}?"),
     "NEW": _R("begun", ("relationship", "new_definition"), frozenset({BEGUN}),
-              "Does the passage state that the company began reporting {new} as a new line?"),
+              "Does the passage state that the company began reporting, presenting, recognizing, or providing {new} as a new line or metric?"),
     "DISCONTINUED": _R("ended", ("relationship",), frozenset({ENDED}),
                        "Does the passage state that {old} is no longer reported as a separate continuing line (for "
                        "example, eliminated, ceased operations, reported as discontinued operations, or its sale, "
@@ -266,10 +268,9 @@ def _irrelevant(a: Authentic, question: Question, *, strict: bool = False) -> st
     measure = _measure_of(question)
     canonical = _canonical_metric_of(question)
     sk = _subject_kind_of(question)
-    entity_id_ok = measure == "other_kpi" and sk == "entity" and canonical == "entity_identity"
-    if not entity_id_ok and (other := _wrong_measure(text, measure)) is not None:
-        # Grounded recurring-revenue KPI (e.g. ARR): its own definition legitimately mentions revenue/customers,
-        # while unrelated measures (operating income, debt, assets, expenses) are STILL rejected fail-closed!
+    # Entity-level structural questions (SPLIT/MERGED/RECLASSIFIED/DISCONTINUED/NEW/RENAMED; Layer C forbids BASIS_CHANGE)
+    # describe the business/segment entity itself rather than a single metric's measurement basis.
+    if sk != "entity" and (other := _wrong_measure(text, measure)) is not None:
         arr_self = (measure == "other_kpi" and sk == "metric" and bool(canonical)
                     and bool(re.search(r"(?:^|_)arr(?:_|$)|recurring_revenue", canonical, re.I))
                     and other in ("revenue", "users", "operating_scale_and_activity")
@@ -399,7 +400,8 @@ def sufficiency(proposal: Proposal, question: Question, authentic: list[Authenti
                     and _deterministic(requirement, a, question, proposal, usable)), None)
         tier = requirement_authority(requirement.name)
         if how is None and verifier is not None and requirement.verifiable and tier == BOUNDED_VERIFIER:
-            bound = [a for a in offered if _bound(a, requirement, question, usable, proposal.type)]
+            bound = [a for a in offered if _bound(a, requirement, question, usable, proposal.type)
+                     and not (requirement.name == "scope_change" and _is_routine_ma(a.quote.text))]
             if bound:
                 candidates = {f"p{a.index}": a for a in bound}
                 request = _build_verifier_request(requirement, question, candidates, usable)

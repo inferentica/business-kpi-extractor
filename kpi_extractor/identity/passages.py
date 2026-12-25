@@ -29,7 +29,7 @@ MAX_SENTENCE = 1200        # a longer "sentence" is run-together text (a table r
 def normalize(text: str) -> str:
     """Typography folded for matching only (quotations stay verbatim): curly quotes and dashes, spaces."""
     text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    return clean(text.replace("–", "-").replace("—", "-"))
+    return clean(text.replace("–", "-").replace("—", " - "))
 
 
 @functools.lru_cache(maxsize=32)

@@ -116,7 +116,8 @@ _REPORTING = re.compile(
     r"previously|combin\w*|merg\w*|moved|transferr\w*|separate\w*|discontinued|divest\w*|spin-?off|spun-?off|eliminat\w*|"
     r"includ\w*|exclud\w*|consists?|comprise\w*|effective|beginning|starting|basis|measure\w*|unchanged|unaffected|"
     r"presentation|conform\w*|allocat\w*|methodolog\w*|adopt\w*|changed (?:the|its|our) names?|began (?:reporting|recognizing|"
-    r"presenting|evaluating)|no longer|CODM|chief operating decision maker|segment profit|EBITD?A)\b",
+    r"presenting|evaluating)|no longer|CODM|chief operating decision maker|segment profit|EBITD?A|"
+    r"(?:evaluate|assess)\w*\s+(?:our\s+|segment\s+)?performance|computation\s+of|income\s+from\s+operations)\b",
     re.I,
 )
 _DATED_HINT = re.compile(r"\b(?:19|20)\d{2}\b|\bQ[1-4]\b|\b(?:first|second|third|fourth)\s+quarter\b|\beffective\b|\bbeginning\b", re.I)
@@ -163,12 +164,12 @@ def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) 
 
     def add(key: str, locator: dict, text: str, role: str, cap: int | None = None) -> bool:
         nonlocal size
-        if text in seen:
+        if (key, text) in seen:
             return True
         max_sz = limit if cap is None else min(limit, cap)
         if size + len(text) > max_sz:
             return False
-        seen.add(text)
+        seen.add((key, text))
         out.append({"document": key, "locator": locator, "role": role, "text": text, **_meta_of(key)})
         size += len(text)
         return True
@@ -234,27 +235,35 @@ def proposal_context(question: Question, limit: int = 7500, mentions: int = 10) 
                     if not add(key, passage.locator, passage.text, f"{side}_definition" if key in keys else "definition", cap=side_cap):
                         break
             if not found_any:
-                # Fallback: top non-variance, non-amount descriptive sentence naming this part in its own side's sources.
+                # Fallback: top non-variance, non-amount descriptive sentences naming this part in its own side's sources.
+                added_fb = 0
                 for key in side_keys:
                     if (source := sources.get(key)) is None:
                         continue
                     aliased = with_document_aliases(source, pline)
                     for block_id, index, sentence in source.sentences():
-                        if sentence in seen or not aliased.found_in(sentence):
+                        if (key, sentence) in seen or not aliased.found_in(sentence):
                             continue
                         if _AMOUNT.search(sentence) or _VARIANCE.search(sentence) or is_off_topic(sentence, question.measure):
                             continue
                         if _REPORTING.search(sentence) or _STRUCTURAL.search(sentence):
                             p = source.sentence_passage(block_id, index, sentence)
-                            add(key, p.locator, sentence, f"{side}_definition", cap=side_cap)
-                            break
+                            if not add(key, p.locator, sentence, f"{side}_definition", cap=side_cap):
+                                break
+                            for nloc, ntxt in neighbours(source, p, before=0, after=1):
+                                add(key, nloc, ntxt, "context", cap=side_cap)
+                            added_fb += 1
+                            if added_fb >= 2:
+                                break
+                    if added_fb >= 2:
+                        break
     # 4. High-signal mentions (new_sources first; prioritize naming both lines, dated, or structural cues).
     for key in ordered_keys:
         source = sources[key]
         old_a, new_a = with_document_aliases(source, question.old), with_document_aliases(source, question.new)
         cands: list[tuple[tuple[int, int, int], str, int, str]] = []
         for block_id, index, sentence in source.sentences():
-            if sentence in seen or not _REPORTING.search(sentence):
+            if (key, sentence) in seen or not _REPORTING.search(sentence):
                 continue
             on_old, on_new = bool(old_a.found_in(sentence)), bool(new_a.found_in(sentence))
             if not (on_old or on_new):

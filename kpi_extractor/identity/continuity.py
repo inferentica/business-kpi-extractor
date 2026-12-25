@@ -517,3 +517,22 @@ def resolve_issuer_metric_context(question, *, cutoff=None, strict: bool = False
         if pat.search(label_text) and pat.search(joined_sents):
             return family, primary_slug
     return measure, None
+
+
+_ROUTINE_MA = re.compile(
+    r"\b(?:(?:completed|closed|consummated)\s+the\s+(?:sale|acquisition|purchase|divestiture)\s+of|"
+    r"for\s+(?:cash\s+)?consideration\s+of|equity\s+interest\s+in)\b",
+    re.I,
+)
+_SEGMENT_SCOPE_STRUCT = re.compile(
+    r"\b(?:redefin\w*|reorganiz\w*|realign\w*|reclassif\w*|recast|restat\w*|moved|transferr\w*|aggregat\w*|"
+    r"segment\s+(?:structure|reporting|composition|changes?)|no\s+longer\s+includes?|now\s+includes?|"
+    r"previously\s+(?:reported|included)|now\s+spans?\s+\w+\s+reportable\s+segments?)\b",
+    re.I,
+)
+
+
+def is_routine_ma_transaction(text: str) -> bool:
+    """Routine subsidiary/equity-interest M&A notice without segment reporting-structure change wording
+    must not falsely trigger a segment REDEFINED split (`G3`)."""
+    return bool(_ROUTINE_MA.search(text)) and not bool(_SEGMENT_SCOPE_STRUCT.search(text))

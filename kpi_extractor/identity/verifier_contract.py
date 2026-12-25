@@ -248,6 +248,11 @@ def cardinality_and_subject_problems(proposal: Proposal, question: Question,
         problems.append("C: BASIS_CHANGE applies to a metric, not an entity")
     if subject_kind == "metric" and proposal.type == "RECLASSIFIED" and old_cores and old_cores == new_cores:
         problems.append("C: RECLASSIFIED on a metric series with unchanged line name is a scope change (REDEFINED), not RECLASSIFIED")
+    if proposal.type == "RECLASSIFIED":
+        if len(old_cores) >= 2 and len(new_cores) == 1:
+            problems.append("C: RECLASSIFIED cannot combine 2+ predecessors into 1 successor (use MERGED)")
+        elif len(old_cores) == 1 and len(new_cores) >= 2:
+            problems.append("C: RECLASSIFIED cannot divide 1 predecessor into 2+ successors (use SPLIT)")
     if proposal.type == "RENAMED":
         if not old_cores or not new_cores or old_cores == new_cores:
             problems.append("C: RENAMED requires distinct old and new line names")
