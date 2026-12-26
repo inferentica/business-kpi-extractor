@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from ..domain.derivation import less, rounded
+from .fiscal_headers import fiscal_label
 from .periods import Period, Reading, _Docs, is_interim
 from .remainder import cell_key, less_remainder
 from .resolve import NONE, ONE, Found
@@ -111,5 +112,6 @@ class GroupTotals:
         if total.found.status != ONE:
             return total
         taken = frozenset(cell_key(r.found) for r in parts if r.ref is not None and r.ref.accession == ref.accession)
-        found = less_remainder(self._doc_of(ref), source, total.found, mapping.release_remainder, end, duration, taken)
+        found = less_remainder(self._doc_of(ref), source, total.found, mapping.release_remainder, end, duration, taken,
+                               fiscal_label(end, duration, self.values))
         return replace(total, found=found, remainder_problem=None if found.status == ONE else found.reason)

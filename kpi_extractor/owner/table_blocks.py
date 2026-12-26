@@ -37,3 +37,12 @@ def empty_columns(table: Table, first: int, text_of) -> set[int]:
     """The columns no row of the table's figures fills: the gaps its grid leaves beside its figures."""
     width = max((len(row) for row in table.rows), default=0)
     return {col for col in range(width) if not any(col < len(row) and text_of(row[col]) for row in table.rows[first:])}
+
+
+def names_below(rows: list[list[str]], text_of) -> int:
+    """How many rows right under a caption name its columns: Viatris repeats "(In millions) | Developed Markets | ... | Total
+    Reportable Segments" under "Nine Months Ended", the same table's second block. Such a row holds two texts or more and
+    neither a digit nor a dash."""
+    texts = [[text for cell in row[1:] if (text := text_of(cell))] for row in rows]
+    return next((index for index, cells in enumerate(texts) if len(cells) < 2
+                 or any(re.search(r"\d", cell) or not re.search(r"[A-Za-z]", cell) for cell in cells)), len(rows))

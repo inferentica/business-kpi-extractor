@@ -19,9 +19,10 @@ from .fiscal_year_rows import fiscal_year_columns
 from .labelled_tables import labelled_columns
 from .period_captions import captioned_columns
 from .period_groups import grouped_columns
+from .quarter_headers import quarter_header_columns
 from .sentence_periods import sentence_columns
 from .sources import TableSource, XbrlSource
-from .table_blocks import block_rows, empty_columns
+from .table_blocks import block_rows, empty_columns, names_below
 from .versus_captions import prints_zero, versus_caption, versus_columns
 
 ONE, NONE, MANY = "one", "none", "many"
@@ -287,7 +288,7 @@ def _strip_text_footnote(cell: str) -> str:
     """Drop footnote marks after text ("Multi-asset(2)", "% Change(1)"); keep figures ("(2)", "US$(2)", "(2) million")."""
     if not cell or re.match(rf"^(?:{_CURRENCY}\s*)?\(", cell):
         return cell
-    bare = _FOOTNOTE.sub("", cell)
+    bare = _FOOTNOTE.sub("", cell.replace(")(", ") ("))  # "Operational Change (1)(2)" (Viatris)
     return bare if re.search(r"[A-Za-z]", bare) and not re.search(r"\d", bare) else cell
 
 
@@ -379,7 +380,8 @@ def _header_rows(table: Table, row: int | None = None) -> list[list[str]]:
                 start = index
                 while start - 1 > first and _subheader(table.rows[start - 1]):
                     start -= 1
-                return table.rows[start:index + 1]
+                names = names_below(table.rows[index + 1:row], lambda cell: _strip_text_footnote(_text(cell)))
+                return table.rows[start:index + 1 + names]
     return table.rows[:first]
 
 
@@ -547,6 +549,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
             columns = [source.column] if source.column is not None else versus if versus is not None else \
                 compared_columns(table, row, end, duration, source, _dates, _duration)
             columns = fiscal_year_columns(table, row, duration, source, label) if columns is None else columns
+            columns = quarter_header_columns(table, row, end, duration, source, label, _dates, _duration) if columns is None else columns
             if columns is None:
                 columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration)
             if columns is None:
@@ -561,7 +564,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 without_column += 1
                 continue
             for col in columns:
-                zero = bool(versus) and prints_zero(table, row, col)  # "—%": printed as no change, not left out
+                zero = source.unit == "percent" and prints_zero(table, row, col)  # "—%": printed as no change, not left out
                 amount = 0.0 if zero else _cell(table.cell(row, col), source.unit)
                 if amount is None:
                     continue

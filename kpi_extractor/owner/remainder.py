@@ -31,10 +31,11 @@ def _named_column(source: TableSource, got: Found, total: Found) -> bool:
 
 
 def less_remainder(document: Document | None, total_source: TableSource, total: Found, rows: list[TableSource],
-                   end: date, duration: str, taken: frozenset = frozenset()) -> Found:
+                   end: date, duration: str, taken: frozenset = frozenset(), label: tuple[str, str] | None = None) -> Found:
     """The figure a group's lines tie to: the total (already read, one figure) less its remainder rows, with the printed
     total and each row in the locator. `taken` holds the cells the group's lines read, which no remainder row may count
-    again. Where any row cannot be read: no figure, and why."""
+    again; `label` is the period in the company's calendar, as the total was read with. Where any row cannot be read: no
+    figure, and why."""
     problems, read, used = [], [], set(taken)
     own = cell_key(total)
     for source in rows:
@@ -42,7 +43,7 @@ def less_remainder(document: Document | None, total_source: TableSource, total: 
         if source.unit != "amount" or source.scale != total_source.scale:
             problems.append(f"{name} is not read as the total is (an amount at {total_source.scale:g})")
             continue
-        got = resolve_table(document, source, end, duration, table_id=own[0])
+        got = resolve_table(document, source, end, duration, table_id=own[0], label=label)
         if got.status != ONE:
             problems.append(f"{name} in the total's table: {got.reason}")
             continue
