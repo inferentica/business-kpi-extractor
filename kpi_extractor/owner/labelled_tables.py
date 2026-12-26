@@ -54,12 +54,12 @@ def labelled_columns(table: Table, row: int, duration: str, source, label: tuple
     """The column of the period `label` names; [] where neither layout holds or more than one column answers. `columns`
     are the header's own readings (dates, duration, text) and `anchor` the source's, whose match nearest the table is its
     title."""
-    if label is None or source.instant or any(dates or span for dates, span, _ in columns.values()):
+    if label is None or any(dates or span for dates, span, _ in columns.values()):
         return []
     found: list[int] = []
     if source.column_header:
         titles = [match.group(0) for match in anchor.finditer(clean(table.context[-400:]))]
-        if source.unit == "percent" and titles and _titled_period(titles[-1]) == label:
+        if source.unit == "percent" and not source.instant and titles and _titled_period(titles[-1]) == label:
             found = _named_columns(table, row, re.compile(source.column_header, re.I))
     elif table.annual and duration == "fy" and label[1] == "FY" and not _PART_OF_YEAR.search(clean(table.context[-300:])) \
             and not any(_PART_OF_YEAR.search(clean(cell or "")) for cells in table.rows[:row] for cell in cells):

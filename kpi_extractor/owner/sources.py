@@ -263,7 +263,8 @@ class LineMapping(_Strict):
     text: TextSource | None = Field(default=None, exclude_if=lambda value: value is None)
     # Why the line has no code source: it is read by hand every quarter (the hand-reading queue).
     hand: str | None = None
-    # A point-in-time figure (backlog, subscribers): no FY row, and its Q4 is read at the year's end, not derived.
+    # A point-in-time figure (backlog, subscribers): its Q4 is read at the year's end, not derived, and is its FY row too
+    # where the owner stores the year so (owner/year_rows.py).
     balance: bool = False
     # The owner's check that a source whose row (or fact) shares no word with the line is still the line's (MSTR's
     # "Crypto Asset Number Of Units Sale" for Bitcoins Sold): clears owner/validate.py's name check, never its others.

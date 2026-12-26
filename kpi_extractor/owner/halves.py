@@ -144,6 +144,7 @@ class HalfYears:
                         coded[key] = line
             readings = {key: [self._second(line, period, docs, h1.get(key))] for key, line in coded.items()}
             self._settle(plan, period, readings, coded, existing, readonly, docs, "half")
+            self._year_end_rows(plan, period, year, lines, existing, start)
         rows, queued = len(plan.rows) - start[0], len(plan.hand) - start[1]
         held = sum(1 for row in plan.rows[start[0]:] if row["validation_status"] == "needs_review")
         notes.insert(0, f"owner-locked refresh, {period.label}: {rows} figures written ({held} held), {queued} to read by hand")

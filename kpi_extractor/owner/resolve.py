@@ -280,7 +280,8 @@ _SCALE_LABEL = re.compile(rf"\(\s*(?:{_CURRENCY}\s*)?(?:(?:dollars |(?:dollar )?
                           r"(?:thousands|millions|billions)(?: of (?:u\.s\. )?dollars)?\s*\)", re.I)
 _SCALE_EXCEPT_LABEL = re.compile(r"\([^()]*\b(?:thousands|millions|billions)\b[^()]*,\s*except\b[^()]*\)", re.I)
 _DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")  # e.g. "Quarter Ended September 30,"
-_HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?|in (?:thousands|millions|billions)", re.I)
+_HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?|in (?:thousands|millions|billions)"
+                           r"|(?:in )?(?:thousands|millions|billions) of (?:u\.?s\.? )?dollars", re.I)
 
 def _strip_text_footnote(cell: str) -> str:
     """Drop footnote marks after text ("Multi-asset(2)", "% Change(1)"); keep figures ("(2)", "US$(2)", "(2) million")."""
