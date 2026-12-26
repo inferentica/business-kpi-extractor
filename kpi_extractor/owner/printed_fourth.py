@@ -13,6 +13,9 @@ nine months 308 is 133 in the release's Table 3 and 132 from the rounded segment
   that no longer tie to the group's total leave the whole group on FY less nine months, and a group FY less nine months
   would not build (members no line maps, parts that do not tie) is no group the printed figures build. A printed Q4 is
   never partly applied.
+- a line the owner marked as re-based (`rebased`: Builders FirstSource reclassifies its product categories in each filing, so
+  the year is on a later basis than the nine months) takes its printed Q4 however far, when its whole group prints one that
+  ties to the release's own total; else it goes to the hand-reading queue as any other;
 - a printed Q4 the owner decided stands while FY less nine months is within that rounding: no hand read asks about it.
 Lines with no release source, or whose release does not print the quarter, keep FY less nine months.
 """
@@ -78,32 +81,39 @@ class PrintedFourths:
                 if not within_rounding(got.found.value, derived[key].found.value, units):
                     far[key] = (f"held: the release prints {got.found.value:,.0f} for {period.label}, FY less nine months "
                                 f"gives {derived[key].found.value:,.0f}, further apart than rounding: read it by hand")
-            if far:
+            rebased = bool(far) and all((self.sources.line(lines[key].group, lines[key].kpi)).rebased for key in far)
+            if far and not rebased:
                 held.update(far)
                 continue
-            if any(rounding(got, document) > rounding(derived[key]) for key, got in printed.items()):
-                kept[group] = f"a printed {period.label} is coarser than the facts FY less nine months is made of, so they stay"
+            if why := self._unbuilt(group, period, docs, chosen, lines, duration, keys, printed, derived, document, rebased):
+                held.update({key: f"{reason} ({why})" for key, reason in far.items()} if rebased else {})
+                kept[group] = why
                 continue
-            if why := self._derived_group_problem(group, period, docs, chosen, lines, duration):
-                kept[group] = f"FY less nine months does not build {group} ({why}), so the printed {period.label} lines do not either"
-                continue
-            if len(printed) < len(keys):
-                kept[group] = (f"{', '.join(sorted(set(keys) - set(printed)))} print no {period.label} in the release, so "
-                               f"the group stays on FY less nine months")
-                continue
-            trial = {**chosen, **{key: replace(got, fourth=f"{derived[key].found.value:,.0f}") for key, got in printed.items()}}
-            total = self._printed_total(group, period, docs, trial, duration)
-            parts = [reading for key, reading in trial.items() if lines[key].group == group]
-            if total is not None:
-                if total.found.status != ONE or total.remainder_problem:
-                    kept[group] = (f"the printed {period.label} lines' total is not read as one figure, so the group stays on "
-                                   f"FY less nine months")
-                    continue
-                if why := mismatch(sum(r.found.value for r in parts), parts, total):
-                    kept[group] = f"the printed {period.label} lines do not tie ({why}), so the group stays on FY less nine months"
-                    continue
-            applied.update({key: trial[key] for key in printed})
+            applied.update({key: replace(got, fourth=f"{derived[key].found.value:,.0f}", rebased=key in far)
+                            for key, got in printed.items()})
         return applied, held, kept
+
+    def _unbuilt(self, group: str, period: Period, docs: _Docs, chosen: dict[str, Reading], lines: dict, duration: str, keys: list[str],
+                 printed: dict[str, Reading], derived: dict[str, Reading], document, rebased: bool) -> str | None:
+        """Why the group does not take its printed fourth quarters; None where it does."""
+        if not rebased and any(rounding(got, document) > rounding(derived[key]) for key, got in printed.items()):
+            return f"a printed {period.label} is coarser than the facts FY less nine months is made of, so they stay"
+        if why := self._derived_group_problem(group, period, docs, chosen, lines, duration):
+            return f"FY less nine months does not build {group} ({why}), so the printed {period.label} lines do not either"
+        if len(printed) < len(keys):
+            return (f"{', '.join(sorted(set(keys) - set(printed)))} print no {period.label} in the release, so "
+                    f"the group stays on FY less nine months")
+        trial = {**chosen, **printed}
+        total = self._printed_total(group, period, docs, trial, duration) if not rebased else \
+            self._total(group, "release", period, docs, trial, duration)
+        parts = [reading for key, reading in trial.items() if lines[key].group == group]
+        if total is None:
+            return f"no release total ties the printed {period.label} lines of a re-based group" if rebased else None
+        if total.found.status != ONE or total.remainder_problem:
+            return f"the printed {period.label} lines' total is not read as one figure, so the group stays on FY less nine months"
+        if why := mismatch(sum(r.found.value for r in parts), parts, total):
+            return f"the printed {period.label} lines do not tie ({why}), so the group stays on FY less nine months"
+        return None
 
     @staticmethod
     def _printed_fourth_stands(reading: Reading, stored: dict) -> bool:

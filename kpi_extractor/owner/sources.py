@@ -186,6 +186,9 @@ class TextSource(_Strict):
     # The figure's sign is the sentence's own word for its direction ("grew 13%", "decreased 2% (5% increase in constant
     # currency)"): owner/text_direction.py. Additive like the period guard: unset leaves the rule and its hash as before.
     direction_words: bool = False
+    # The nearest heading over the sentence must name the period read ("Fourth Quarter 2025 Financial Performance
+    # Highlights", then "Full-Year 2025 ..."), for a release that words both alike (owner/text_headings.py). Additive.
+    period_heading: bool = False
     provenance: TextProvenance
     replay: TextReplay | None = None
     enabled: bool = False
@@ -238,6 +241,8 @@ def text_rule_hash(source: TextSource) -> str:
         rule.update(period_words=source.period_words, period_scope=source.period_scope)
     if source.direction_words:
         rule.update(direction_words=True)
+    if source.period_heading:
+        rule.update(period_heading=True)
     return hashlib.sha256(json.dumps(rule, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -261,6 +266,13 @@ class LineMapping(_Strict):
     interim: LineSource | None = None
     # A sentence the line is read from (owner/text_source.py), left out of the stored JSON when none.
     text: TextSource | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The sentence that gives the line's fiscal year, for a line whose quarters are read from sentences: in the Q4 release
+    # ("In 2025, the Company delivered approximately $48 million in productivity savings") or the annual report
+    # (owner/year_rows.py). It may be `text`'s own rule where that names its period by its heading. Left out when none.
+    text_year: TextSource | None = Field(default=None, exclude_if=lambda value: value is None)
+    # The owner's note that no filing prints the line: it is its table's total less the table's other lines, worked out
+    # by code (owner/remainder_line.py). It has no source then. Left out when none.
+    remainder: str | None = Field(default=None, exclude_if=lambda value: value is None)
     # Why the line has no code source: it is read by hand every quarter (the hand-reading queue).
     hand: str | None = None
     # A point-in-time figure (backlog, subscribers): its Q4 is read at the year's end, not derived, and is its FY row too
@@ -273,7 +285,14 @@ class LineMapping(_Strict):
     # ASV and organic revenues leave out the last twelve months' acquisitions, dispositions and currency, so each release
     # prints last year's figure anew): a year-ago column that differs from the stored first print is then no restatement
     # (owner/restated.py). Left out of the stored JSON when none.
+    # A printed fourth quarter then stands however far FY less nine months is from it (owner/printed_fourth.py).
     rebased: str | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def _remainder_has_no_source(self) -> "LineMapping":
+        if self.remainder is not None and any((self.release, self.report, self.interim, self.text, self.text_year, self.hand)):
+            raise ValueError("a remainder line is worked out: it has no source of its own")
+        return self
 
 
 class GroupMapping(_Strict):
@@ -312,6 +331,13 @@ class OwnerSources(_Strict):
             if key.count(".") != 1 or not all(key.split(".")):
                 raise ValueError(f"line key {key!r} is not group.kpi")
         return lines
+
+    @model_validator(mode="after")
+    def _one_remainder(self) -> "OwnerSources":
+        groups = [key.split(".")[0] for key, line in self.lines.items() if line.remainder is not None]
+        if twice := sorted({group for group in groups if groups.count(group) > 1}):
+            raise ValueError(f"only one line of a table is its remainder: {twice}")
+        return self
 
     def line(self, group: str, kpi: str) -> LineMapping | None:
         return self.lines.get(f"{group}.{kpi}")

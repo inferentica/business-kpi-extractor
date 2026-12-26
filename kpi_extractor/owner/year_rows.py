@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from ..domain.derivation import NON_ADDITIVE_UNITS
 from ..rules.scale import _PER_UNIT_KPI
-from .periods import Period, Reading, _Docs
+from .periods import Period, Reading, _day, _Docs
 from .resolve import NONE, Found
 from .sources import LineMapping, TableSource
-from .text_source import enabled_text
+from .text_source import enabled_rule, enabled_text
 
 
 # What a row this refresh writes holds (owner/refresh.py `_row`): a stored row's own bookkeeping is never copied.
@@ -27,8 +27,29 @@ class YearRows:
                 row["group_key"] == line.group and row["kpi_key"] == line.kpi and row["fiscal_period"] == "FY"
                 and row.get("value") is not None for row in self.values)
 
+    def _year_lines(self, lines: dict, annual: dict) -> dict:
+        """The lines a 10-K's year is asked of: those its report or the Q4 release gives it for, and those whose year the
+        owner keeps although only their quarter's sentence is mapped (it goes to the hand queue, never unsaid)."""
+        out = {}
+        for key, line in {**lines, **annual}.items():
+            mapping = self.sources.line(line.group, line.kpi) or LineMapping()
+            if self.sources.group(line.group).fy_rows and not mapping.balance and (
+                    mapping.report is not None or key in annual or self._year_in_release(line)
+                    or ((mapping.text or mapping.text_year or mapping.remainder) and self._keeps_year(line))):
+                out[key] = line
+        return out
+
+    def _keeps_year(self, line) -> bool:
+        """Whether the owner stores the line's years still: an FY row within two years of its newest quarter."""
+        return any(row["group_key"] == line.group and row["kpi_key"] == line.kpi and row["fiscal_period"] == "FY"
+                   and row.get("value") is not None and (line.last_end - _day(row["period_end"])).days <= 740 for row in self.values)
+
     def _year(self, line, year: Period, docs: _Docs) -> list[Reading]:
         mapping = self.sources.line(line.group, line.kpi)
+        if mapping is not None and (text := enabled_rule(mapping.text_year)) is not None:
+            ref = docs.release_of_year if text.document == "release" else docs.report
+            return [self._read(text, ref, year.end, "fy", "release" if text.document == "release" else "report", year) if ref is not None
+                    else Reading(Found(NONE, reason="the year's Q4 release is not listed"), "release", docs.report, "")]
         if mapping is not None and mapping.report is None and self._year_in_release(line):
             release = docs.release_of_year
             if release is None:
@@ -43,6 +64,8 @@ class YearRows:
             # A line the owner keeps by year alone (Teledyne's share of sales outside the United States): the annual
             # report's sentence gives the year. A quarterly line's sentence there is not taken for its year.
             return [self._read(text, docs.report, year.end, "fy", "report", year)]
+        if mapping is not None and mapping.report is None and mapping.text is not None and line.cadence != "fy":
+            return [Reading(Found(NONE, reason="its sentence is mapped for the quarter, none for the year"), "report", docs.report, "")]
         if mapping is None or mapping.report is None:
             return []
         return [self._read(mapping.report, docs.report, year.end, "fy", "report")]

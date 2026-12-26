@@ -25,6 +25,7 @@ from .measure import PER_SHARE, SHARE_COUNT
 from .resolve import NONE, ONE, Found
 from .sources import TEXT_SCALES, YEAR_WORD, TextReplay, TextSource, text_rule_hash
 from .text_direction import direction
+from .text_headings import period_over
 
 _FIGURE_RE = re.compile(_FIGURE, re.I)
 _DIGITS = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?|\.\d+")
@@ -134,9 +135,12 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
                 continue
             if source.period_scope == "sentence" and not all(p.search(block.text[start:end]) for p in guard):
                 continue
+            if source.period_heading and (period is None or period_over(document, block_id, start) != tuple(map(str, period))):
+                continue
             hits.append((index, block_id, block.text, match, end))
     if not hits:
         dated = f" naming {' '.join(period)}" if guard and source.period_scope == "sentence" else ""
+        dated += f" under a heading naming {' '.join(map(str, period or ()))}" if source.period_heading else ""
         return TextReading(Found(NONE, reason=f"no sentence{dated} has the words {wanted!r} (the wording changed, the "
                                               "figure is not given, or the sentence is another period's)"))
     readings = [_read_hit(source, wanted, *hit) for hit in hits]
@@ -235,7 +239,10 @@ def enable_text_source(source: TextSource, replay: TextReplay) -> TextSource:
 
 def enabled_text(mapping) -> TextSource | None:
     """The line's text source when it may read (enabled by a passing replay of its rule), else None."""
-    text = getattr(mapping, "text", None) if mapping is not None else None
+    return enabled_rule(getattr(mapping, "text", None) if mapping is not None else None)
+
+
+def enabled_rule(text: TextSource | None) -> TextSource | None:
     if text is None or not text.enabled or text.replay is None or not text.replay.passed \
             or text.replay.rule != text_rule_hash(text):
         return None
