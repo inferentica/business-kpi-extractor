@@ -39,6 +39,8 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
+from .text_patterns import pattern_problem
+
 # What a figure covers: the period's own three months, the fiscal year to date (a Q3 report's nine months, which
 # Q4 = FY - nine months needs), the whole fiscal year, or a balance at the period's end (backlog, subscribers).
 Duration = Literal["quarter", "ytd", "fy", "instant"]
@@ -171,7 +173,10 @@ class TextSource(_Strict):
     kind: Literal["text"] = "text"
     schema_version: Literal[2] = 2
     document: Literal["release", "report", "interim"] = "release"
-    phrase: list[str] = Field(min_length=2)
+    phrase: list[str] = Field(default_factory=list)
+    # Its wordings instead of a phrase, each a pattern naming its `figure` (and `direction`), for a figure no words stand
+    # before or whose wording alternates (owner/text_patterns.py). Additive: left out of the JSON and the hash when none.
+    patterns: list[str] = Field(default_factory=list, exclude_if=lambda value: not value)
     sentence: str | None = None
     number: int = Field(default=0, ge=0)
     unit_words: list[str] = Field(default_factory=list)
@@ -197,7 +202,7 @@ class TextSource(_Strict):
     @classmethod
     def _words(cls, phrase: list[str]) -> list[str]:
         words = [word for word in phrase if word != YEAR_WORD]
-        if not words or any(not word.isalpha() or word != word.lower() for word in words):
+        if phrase and not words or any(not word.isalpha() or word != word.lower() for word in words):
             raise ValueError(f"a phrase is lower-case words, the fiscal year as {YEAR_WORD}")
         return phrase
 
@@ -220,10 +225,25 @@ class TextSource(_Strict):
         return [word.lower() for word in words]
 
     @model_validator(mode="after")
+    def _one_way_to_find_it(self) -> "TextSource":
+        if bool(self.patterns) == bool(self.phrase) or len(self.phrase) == 1:
+            raise ValueError("a text source has a phrase of two words or more, or patterns, not both")
+        if self.patterns and self.number:
+            raise ValueError("a pattern names its figure: it takes no number")
+        if problem := next(filter(None, map(pattern_problem, self.patterns)), None):
+            raise ValueError(problem)
+        return self
+
+    @model_validator(mode="after")
     def _enabled_by_replay(self) -> "TextSource":
         if self.enabled and (self.replay is None or not self.replay.passed or self.replay.rule != text_rule_hash(self)):
             raise ValueError("a text mapping is enabled only by a passing replay of this very rule")
         return self
+
+    @property
+    def where(self) -> str:
+        """The sentence it reads, in a note's words."""
+        return "the sentence its patterns match" if self.patterns else f"the sentence after {' '.join(self.phrase)!r}"
 
     @property
     def scale(self) -> float:
@@ -241,6 +261,8 @@ def text_rule_hash(source: TextSource) -> str:
         rule.update(period_words=source.period_words, period_scope=source.period_scope)
     if source.direction_words:
         rule.update(direction_words=True)
+    if source.patterns:
+        rule.update(patterns=source.patterns)
     if source.period_heading:
         rule.update(period_heading=True)
     return hashlib.sha256(json.dumps(rule, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

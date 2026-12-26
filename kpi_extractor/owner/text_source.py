@@ -26,6 +26,7 @@ from .resolve import NONE, ONE, Found
 from .sources import TEXT_SCALES, YEAR_WORD, TextReplay, TextSource, text_rule_hash
 from .text_direction import direction
 from .text_headings import period_over
+from .text_patterns import figure_word, filled, pattern_matches, sign_of
 
 _FIGURE_RE = re.compile(_FIGURE, re.I)
 _DIGITS = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?|\.\d+")
@@ -126,11 +127,13 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
     words = _phrase_words(source, period)
     if words is None:
         return TextReading(Found(NONE, reason="the mapping's words name the fiscal year, and none is being read"))
-    phrase, wanted = _phrase(words), " ".join(words)
+    if (patterns := filled(source.patterns, period)) is None:
+        return TextReading(Found(NONE, reason="the mapping's patterns name a quarter or a year that this period does not have"))
+    phrase, wanted = _phrase(words) if words else None, " ".join(words) or "of its patterns"
     hits = []
     for index, (block_id, block) in enumerate(blocks.items()):
-        for match in phrase.finditer(block.text):
-            start, end = _sentence_of(block.text, match.start())
+        for match, start, end in (((m, *_sentence_of(block.text, m.start())) for m in phrase.finditer(block.text)) if phrase
+                                  else pattern_matches(patterns, block.text, _SENTENCE_END)):
             if source.sentence and not re.search(source.sentence, block.text[start:end], re.I):
                 continue
             if source.period_scope == "sentence" and not all(p.search(block.text[start:end]) for p in guard):
@@ -143,7 +146,7 @@ def read_text(document: Document | None, source: TextSource, period: tuple[str, 
         dated += f" under a heading naming {' '.join(map(str, period or ()))}" if source.period_heading else ""
         return TextReading(Found(NONE, reason=f"no sentence{dated} has the words {wanted!r} (the wording changed, the "
                                               "figure is not given, or the sentence is another period's)"))
-    readings = [_read_hit(source, wanted, *hit) for hit in hits]
+    readings = [(_read_pattern if source.patterns else _read_hit)(source, wanted, *hit) for hit in hits]
     if len({(reading.exact, tuple(reading.unit_words)) for reading in readings}) > 1 \
             or len(readings) > 1 and any(reading.found.status != ONE for reading in readings):
         return TextReading(Found(NONE, reason=f"{len(hits)} sentences have the words {wanted!r}: which one is meant is "
@@ -185,6 +188,37 @@ def _read_hit(source: TextSource, wanted: str, index: int, block_id: str, text: 
                        index, sha256_hex(text), begin - match.start(), words)
 
 
+def _read_pattern(source: TextSource, wanted: str, index: int, block_id: str, text: str, match: re.Match, end: int) -> TextReading:
+    """The figure a pattern names, or why it gives none."""
+    sentence, raw = match.string, match.group("figure")
+    printed, begin = raw.strip(), match.start("figure") + len(raw) - len(raw.lstrip())
+    word = figure_word(printed, sentence[match.end("figure"):], growth=source.direction_words, count=source.unit == "count")
+    digits, words, direction_word, negative = "0", list(source.unit_words), None, False
+    if word is None:
+        found = _DIGITS.search(printed)
+        if found is None:
+            return TextReading(Found(NONE, reason=f"the sentence gives {printed!r}, no figure"))
+        digits, words = found.group(0).replace(",", ""), printed_unit_words(printed)
+        if words != source.unit_words:
+            return TextReading(Found(NONE, reason=f"the figure is printed {printed!r} with unit words {words}, not "
+                                                  f"{source.unit_words}: the unit or scale changed"))
+        negative = "(" in printed and ")" in printed or sentence[max(begin - 1, 0):begin] in ("-", "−")
+        if source.direction_words:
+            given = sign_of(match)
+            if given is None or negative and given[0] > 0:
+                return TextReading(Found(NONE, reason=f"the sentence does not say whether {printed!r} is a rise or a fall"))
+            negative, direction_word = given[0] < 0, given[1]
+    scale = (Decimal(int(source.scale)) if float(source.scale).is_integer() else exact(source.scale)) if word is None else 1
+    value = Decimal(digits if word is None else word) * scale * (-1 if negative else 1) * source.sign
+    decimals = len(digits.split(".")[1]) if "." in digits else 0
+    quote = match.group(0).strip()
+    before = sentence[match.start():begin].strip()
+    locator = {"block": block_id, "quote": quote, "value_text": printed, "anchor": before or quote,
+               **({"direction": direction_word or printed} if source.direction_words else {})}
+    return TextReading(Found(ONE, float(value), locator=locator), value, float(Decimal(10) ** -decimals) * source.scale, index,
+                       sha256_hex(text), begin - match.start() - (len(match.group(0)) - len(match.group(0).lstrip())), words)
+
+
 def resolve_text(document: Document | None, source: TextSource) -> Found:
     return read_text(document, source).found
 
@@ -193,14 +227,15 @@ def text_problems(line: dict, source: TextSource, found: Found | None = None) ->
     """What a text source fails for its line: a per-share or share-count phrase for a line that is neither, a percent
     read for an amount or the other way round, or a zero for a line whose figures are not."""
     problems = []
-    words = " ".join(source.phrase)
+    words = " ".join(source.phrase or source.patterns)
     label = f"{line.get('kpi_label') or ''} {line.get('kpi_key') or ''}".replace("_", " ")
     if (PER_SHARE.search(words) or SHARE_COUNT.search(words)) and not (PER_SHARE.search(label) or SHARE_COUNT.search(label)):
         problems.append(f"its words {words!r} name a per-share figure or share count, the line does not")
     unit = (line.get("unit") or "currency").lower()
     if (unit == "percent") != (source.unit == "percent"):
         problems.append(f"a {unit} line read as a {source.unit} figure")
-    if found is not None and found.status == ONE and found.value == 0 and float(line.get("value") or 1) != 0:
+    if found is not None and found.status == ONE and found.value == 0 and float(line.get("value") or 1) != 0 \
+            and re.search(r"\d", found.locator.get("value_text") or "0"):       # "flat" says a zero growth in words
         problems.append("it gives zero, which proves nothing")
     return problems
 

@@ -29,13 +29,14 @@ class YearRows:
 
     def _year_lines(self, lines: dict, annual: dict) -> dict:
         """The lines a 10-K's year is asked of: those its report or the Q4 release gives it for, and those whose year the
-        owner keeps although only their quarter's sentence is mapped (it goes to the hand queue, never unsaid)."""
+        owner keeps although only their quarter's sentence is mapped, or none is: read by hand, the year is queued beside
+        its fourth quarter (Packaging Corp's 2025: 10 years left unsaid), never unsaid."""
         out = {}
         for key, line in {**lines, **annual}.items():
             mapping = self.sources.line(line.group, line.kpi) or LineMapping()
             if self.sources.group(line.group).fy_rows and not mapping.balance and (
                     mapping.report is not None or key in annual or self._year_in_release(line)
-                    or ((mapping.text or mapping.text_year or mapping.remainder) and self._keeps_year(line))):
+                    or ((mapping.text or mapping.text_year or mapping.remainder or mapping.hand) and self._keeps_year(line))):
                 out[key] = line
         return out
 

@@ -15,6 +15,7 @@ fourth quarter worked out as the year less the Q3 report's nine months keeps bot
 """
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 from ..evidence import Evidence
@@ -33,9 +34,10 @@ def reading_evidence(reading: Reading, document, captured, mapping_ref: str | No
     if found.status != ONE or source is None:
         return None
     where = found.locator or {}
-    if where.get("direction") and found.value < 0:
+    if where.get("direction") and found.value < 0 or isinstance(source, TextSource) and not re.search(r"\d", str(where.get("value_text"))):
         # "decreased 2%" prints 2, the figure is -2: evidence contract version 2 compares printed text and value with their
-        # signs and has no field for a direction word, so no record is claimed. The row keeps its quote and direction.
+        # signs and has no field for a direction word, so no record is claimed. The row keeps its quote and direction. The
+        # same for a figure printed as a word ("flat", "ten mills").
         return None
     try:
         if isinstance(source, TableSource) and document is not None and where.get("table") is not None:

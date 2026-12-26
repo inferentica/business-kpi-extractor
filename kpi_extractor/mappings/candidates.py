@@ -145,7 +145,7 @@ def _place(source, reading: VerifiedReading) -> tuple:
     if isinstance(source, TableSource):
         where = resolve_table(reading.document, source, reading.end, _duration(reading)).locator or {}
         return ("table", where.get("table"), where.get("row"), where.get("col"))
-    return ("text", tuple(source.phrase))
+    return ("text", tuple(source.phrase or source.patterns))
 
 
 def _distinct(pool: list, reading: VerifiedReading) -> list:
