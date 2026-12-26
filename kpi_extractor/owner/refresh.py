@@ -272,6 +272,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             fy_readings = {key: self._year(line, year, docs) for key, line in fy_lines.items()}
             self._settle(plan, year, fy_readings, fy_lines, fy_existing,
                          any(row.get("owner_decision") for row in fy_existing.values()), docs, "fy", quiet=set(lines))
+            self._year_end_rows(plan, period, year, lines, existing, start)
             self._reprint(plan, year, docs, fy_lines, "fy")
         rows, hand = len(plan.rows) - start[0], len(plan.hand) - start[1]
         held = sum(1 for row in plan.rows[start[0]:] if row["validation_status"] == "needs_review")
@@ -332,7 +333,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             # as it stands, like a balance.
             balance = mapping.balance or getattr(source, "instant", False) or getattr(source, "span", None) is not None
             if not docs.annual or balance:
-                out.append(self._read(source, docs.report, period.end, "quarter", "report"))
+                out.append(self._year_end(source, period, docs) if docs.annual else
+                           self._read(source, docs.report, period.end, "quarter", "report"))
             elif not self._adds_up(line):
                 # A share, a rate or a count at period end is no sum: the year's 61.4% less nine months' is no fourth
                 # quarter, nor is MGM's year ADR less its nine months' ADR ($1). A person reads it.
@@ -391,6 +393,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             usable = [reading for reading in got if reading.found.status != NONE]
             if usable:
                 chosen[key] = usable[-1]  # the report, the filing of record, over its release
+            elif not self._asked(line, period, duration):
+                continue  # given at year end alone: another quarter's filing leaves it out, no change of layout
             elif got and duration == "fy" and mapping.report is None and mapping.release is not None:
                 # A line read only from releases whose Q4 release does not print the year: the 10-K has it, a person reads it.
                 if key not in existing:
