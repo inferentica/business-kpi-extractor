@@ -268,7 +268,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             fy_lines = self._year_lines(lines, annual)
             fy_readings = {key: self._year(line, year, docs) for key, line in fy_lines.items()}
             self._settle(plan, year, fy_readings, fy_lines, fy_existing,
-                         any(row.get("owner_decision") for row in fy_existing.values()), docs, "fy", quiet=set(lines))
+                         any(row.get("owner_decision") for row in fy_existing.values()), docs, "fy", quiet=set(lines) - set(fy_lines))
             self._year_end_rows(plan, period, year, lines, existing, start)
             self._reprint(plan, year, docs, fy_lines, "fy")
         rows, hand = len(plan.rows) - start[0], len(plan.hand) - start[1]
@@ -300,8 +300,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
     def _read(self, source, ref: FilingRef, end: date, duration: str, origin: str, period=None) -> Reading:
         if isinstance(source, TextSource):  # a sentence (owner/text_source.py), read only once its replay passed
             got = read_text(self._doc_of(ref), source, (period.fiscal_year, period.fiscal_period) if period else None)
-            return Reading(got.found, origin, ref, f"{ref.form} {ref.accession}, the sentence after "
-                           f"{' '.join(source.phrase)!r}", got.step, source)
+            return Reading(got.found, origin, ref, f"{ref.form} {ref.accession}, "
+                           f"{source.where}", got.step, source)
         if isinstance(source, XbrlSource):
             facts = self._facts_of(ref)
             found = (Found(NONE, reason="the report has no XBRL", basis=True) if facts is None

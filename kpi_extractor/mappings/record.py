@@ -69,6 +69,8 @@ def locator_of(source, side: str, prefixes: dict[str, str] | None = None) -> dic
     if isinstance(source, TableSource):
         return {**source.model_dump(mode="json"), "side": side, "row_label": source.row}
     if isinstance(source, TextSource):
+        if source.patterns:
+            raise MappingError("a sentence read by patterns has no registry locator: the registry checks a phrase")
         rule = source.model_dump(mode="json", include=set(_TEXT_RULE))
         if not source.direction_words:      # additive: a rule without it keeps its locator, and so its mapping id
             rule.pop("direction_words")

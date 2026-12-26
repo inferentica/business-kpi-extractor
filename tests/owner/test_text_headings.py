@@ -95,3 +95,8 @@ def test_a_kept_year_without_a_sentence_is_asked_for():
     rule = enabled(period_heading=True)
     assert yearly({"text": rule}) == ({"Q4": -15.4}, [("FY", "missing")])
     assert yearly({"text": rule}, kept=("2020",)) == ({"Q4": -15.4}, [])      # the owner's years stopped long ago
+
+
+def test_a_line_read_by_hand_is_asked_for_its_year_too():
+    assert yearly({"hand": "no fixed wording"}) == ({}, [("Q4", "hand"), ("FY", "hand")])
+    assert yearly({"hand": "no fixed wording"}, kept=()) == ({}, [("Q4", "hand")])            # no year is kept
