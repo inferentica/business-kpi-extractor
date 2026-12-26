@@ -45,6 +45,7 @@ from .read_evidence import ReadEvidence
 from .year_rows import YearRows
 from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, HandRead, OwnerPlan, Period,
                       Reading, _Docs, _day, derived_inputs, differs, differs_from_printed, is_interim, period_kind, report_source, table_read)
+from .remainder_line import RemainderLines
 from .replaced import Reprints
 from .restated import RestatedComparatives
 from .resolve import MANY, NONE, ONE, Fact, Found, fiscal_label, new_members, resolve_table, resolve_xbrl
@@ -82,12 +83,11 @@ class OwnerLine:
         return self.template.get("group_kind") == "revenue_breakdown"
 
     @property
-    def cadence(self) -> str:
-        """The line's series, read from its newest stored row: "quarter", "half" or (an annual-only line) "fy"."""
+    def cadence(self) -> str:  # from its newest stored row: "quarter", "half" or (an annual-only line) "fy"
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, PrintedFourths, YearRows, ReadEvidence):
+class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, PrintedFourths, YearRows, ReadEvidence, RemainderLines):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
@@ -265,10 +265,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             fy_existing = self._rows_in(year.fiscal_year, "FY", lines)
             annual = {key: line for key, line in self.lines(annual=True).items()
                       if line.last_end >= year.end - timedelta(days=400)}
-            fy_lines = {key: line for key, line in {**lines, **annual}.items() if self.sources.group(line.group).fy_rows
-                        and not (self.sources.line(line.group, line.kpi) or LineMapping()).balance
-                        and ((self.sources.line(line.group, line.kpi) or LineMapping()).report is not None or key in annual
-                             or self._year_in_release(line))}
+            fy_lines = self._year_lines(lines, annual)
             fy_readings = {key: self._year(line, year, docs) for key, line in fy_lines.items()}
             self._settle(plan, year, fy_readings, fy_lines, fy_existing,
                          any(row.get("owner_decision") for row in fy_existing.values()), docs, "fy", quiet=set(lines))
@@ -276,11 +273,9 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             self._reprint(plan, year, docs, fy_lines, "fy")
         rows, hand = len(plan.rows) - start[0], len(plan.hand) - start[1]
         held = sum(1 for row in plan.rows[start[0]:] if row["validation_status"] == "needs_review")
-        notes = [f"owner-locked refresh, {period.label}: {rows} figures written ({held} held), {hand} to read by hand"]
-        if readonly:
-            notes.append("the period is owner-decided: its figures were kept, only lines with no figure were filled")
-        if waiting:
-            notes.append(f"{len(waiting)} lines wait for the {period.label} report: {', '.join(sorted(waiting))}")
+        notes = [f"owner-locked refresh, {period.label}: {rows} figures written ({held} held), {hand} to read by hand",
+                 *(["the period is owner-decided: its figures were kept, only lines with no figure were filled"] if readonly else []),
+                 *([f"{len(waiting)} lines wait for the {period.label} report: {', '.join(sorted(waiting))}"] if waiting else [])]
         refs = [ref for ref in (docs.release, docs.report) if ref is not None]
         for ref in refs:
             plan.filings.append(FilingOutcome(ref, "needs_review" if hand or held else "processed", notes,
@@ -380,6 +375,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         unread: set[str] = set()  # lines whose only source is a report that never comes for this period: read by hand
         for key, line in lines.items():
             mapping = self.sources.line(line.group, line.kpi)
+            if self._is_remainder(line):  # worked out below, once the table's other lines are read
+                continue
             if mapping is None or (mapping.release is None and mapping.report is None and mapping.interim is None
                                    and enabled_text(mapping) is None):
                 # A quarterly line's own quarter queues it once; its FY row then waits with it. A line read at year end
@@ -420,6 +417,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         applied, self._printed_holds, kept = self._printed_fourths(period, docs, chosen, lines, duration)
         chosen.update(applied)
         self._printed_kept = {**self._printed_kept, **{f"{period.label} {k}": v for k, v in kept.items()}}
+        self._remainder_lines(period, docs, lines, chosen, missing, waiting, duration)
         self._suspect = self._checked(lines, chosen)
         for group in sorted({line.group for line in lines.values()}):
             members = {key: line for key, line in lines.items() if line.group == group
@@ -566,23 +564,25 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         found, template, ref = reading.found, line.template, reading.ref
         held = found.status == MANY or held_why is not None
         notes = [f"{CODE_NOTE}: {period.label} from {reading.where}"]
-        if reading.origin == "derived" and period.fiscal_period == "H2":
+        if reading.worked_out:
+            notes = [f"{CODE_NOTE}: {period.label}, printed by no filing, is {reading.where}"]
+        elif reading.origin == "derived" and period.fiscal_period == "H2":
             notes = [f"{CODE_NOTE}: H2 {period.fiscal_year} = FY {period.fiscal_year} ({ref.form}) less H1 "
                      f"{period.fiscal_year} (stored): {reading.where}"]
         elif reading.origin == "derived":
             notes = [f"{CODE_NOTE}: Q4 {period.fiscal_year} = FY {period.fiscal_year} (10-K) less nine months (Q3 report): "
                      f"{reading.where}"]
         if reading.fourth is not None:
-            notes.append(f"{period.label} as the release prints it: FY less nine months gives {reading.fourth}, within rounding")
+            notes.append(f"{period.label} as the release prints it: FY less nine months gives {reading.fourth}, "
+                         + ("the year and the nine months being on different bases (a re-based line)" if reading.rebased else "within rounding"))
         if found.status == MANY:
             notes.append(f"held: {found.reason}")
         elif held_why:
             notes.append(held_why)
         if stored is not None:
-            notes.append(f"replaces the earnings release's {float(stored['value']):,.0f}: the report gives "
-                         f"{found.value:,.0f}")
+            notes.append(f"replaces the earnings release's {float(stored['value']):,.0f}: the report gives {found.value:,.0f}")
         value = found.value if found.status == ONE else found.candidates[0]
-        method = "derived" if reading.origin == "derived" else "xbrl" if "XBRL" in reading.where else (
+        method = "derived" if reading.origin == "derived" or reading.worked_out else "xbrl" if "XBRL" in reading.where else (
             template.get("method") if template.get("method") not in ("xbrl", "derived", None) else "ai")
         locator = {**found.locator, "source": "owner_sources", **({"total": total} if total is not None else {}),
                    **({"fy_less_nine_months": reading.fourth} if reading.fourth is not None else {}),

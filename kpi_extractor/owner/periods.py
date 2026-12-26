@@ -109,6 +109,10 @@ class Reading:
     # A fourth quarter read as the release prints it, where FY less nine months is within rounding of it (owner/printed_fourth.py):
     # what FY less nine months gives, for the row's note.
     fourth: str | None = None
+    # Whether that printed quarter stands although FY less nine months is further from it, its line being re-based.
+    rebased: bool = False
+    # Whether the figure is its table's total less the other lines (owner/remainder_line.py): derived, whatever `origin`.
+    worked_out: bool = False
     # A derived figure's own readings (Q4 = FY less nine months: the year's and the nine months'), for their evidence.
     inputs: tuple = ()
 

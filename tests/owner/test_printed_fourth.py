@@ -153,6 +153,31 @@ def test_a_printed_fourth_quarter_further_than_rounding_goes_to_a_hand_read_and_
     assert "further apart than rounding" in next(h.reason for h in plan.hand if h.kpi_key == "spec")
 
 
+def _reclassified(*, rebased=("east", "spec"), east="$771", total="$1,534"):
+    """The issuer moved 5 from East to Specialties in the 10-K: the year is on a later basis than the nine months."""
+    segments = [list(row) for row in SEGMENTS]
+    segments[7][1], segments[10][1], segments[11][1] = east, "137", total
+    sources = _sources()
+    for key in rebased:
+        sources["lines"][f"segments.{key}"]["rebased"] = "each filing reclassifies the year-ago columns"
+    return _plan(_release(segments=segments), sources=sources)
+
+
+def test_a_rebased_lines_printed_fourth_quarter_stands_however_far():
+    plan = _reclassified()
+    rows = _q4(plan)
+    assert {k: (r["value"], r["validation_status"]) for k, r in rows.items()} == {
+        "east": (771e6, "verified"), "west": (626e6, "verified"), "spec": (137e6, "verified")}
+    assert not [h for h in plan.hand if h.group_key == "segments"]
+    assert "different bases" in " ".join(rows["spec"]["notes"]) and "within rounding" in " ".join(rows["west"]["notes"])
+
+
+def test_a_rebased_lines_printed_fourth_quarter_needs_its_whole_table_and_its_mark():
+    for plan, asked in ((_reclassified(total="$1,560"), {"east", "spec"}), (_reclassified(rebased=("spec",)), {"east", "spec"})):
+        assert {h.kpi_key for h in plan.hand if h.group_key == "segments" and h.fiscal_period == "Q4"} == asked
+        assert {k: r["value"] for k, r in _q4(plan).items()} == {"west": 626e6}
+
+
 def test_a_group_with_a_line_that_prints_no_fourth_quarter_stays_on_the_difference():
     plan = _plan(sources=_sources(spec_release=False))
     assert {k: r["value"] for k, r in _q4(plan).items()} == {"east": 775e6, "west": 626e6, "spec": 132e6}
