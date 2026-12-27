@@ -95,3 +95,23 @@ def test_a_phrase_rule_is_as_it_was():
     assert text_rule_hash(plain) != text_rule_hash(rule([r"(?P<figure>\d+)"]))
     with pytest.raises(MappingError):
         locator_of(rule([r"(?P<figure>\d+)"]), "report")
+
+
+def test_one_rule_reads_the_quarter_and_the_year_by_their_titles():
+    table = "As Reported Organic % Change Volume/ Mix Price % Change Total Consumer"
+    doc = document(f"Fourth Quarter 2025 {table} 3.9 % 1.0 % 2.1 % 3.1 % Fiscal Year 2025 {table} 2.6 % 2.1 % — % 2.4 %")
+    price = rule([r"{period}\s+As Reported(?:(?!Fiscal\s+Year).)*?Total Consumer (?:\S+ % ){2}(?P<figure>[\d.]+ %|— %)"],
+                 unit="percent", unit_words=["%"])
+    assert value(doc, price, ("2025", "Q4")) == 2.1
+    got = read_text(doc, price, ("2025", "FY"))
+    assert (got.found.status, got.found.value) == ("one", 0)                       # "— %" is a printed zero
+    assert not text_problems({"value": 0.3, "unit": "percent"}, price, got.found)
+    assert value(doc, price, ("2024", "FY")) is None
+    assert value(doc, price, ("2025", "H1")) is None
+
+
+def test_a_printed_zero_percent_is_a_figure_and_a_zero_amount_is_not():
+    growth = rule([r"volume was (?P<figure>[\d.]+%)"], unit="percent", unit_words=["%"])
+    assert not text_problems({"value": 4, "unit": "percent"}, growth, read_text(document("Our volume was 0.0% in the quarter."), growth).found)
+    count = rule([r"We operate (?P<figure>\d+) mills"], unit="count")
+    assert text_problems({"value": 4, "unit": "count"}, count, read_text(document("We operate 0 mills."), count).found)

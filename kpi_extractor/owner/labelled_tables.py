@@ -1,7 +1,9 @@
-"""Tables whose columns carry no date, read by the period's fiscal label (owner/fiscal_headers.py), in two layouts:
+"""Tables whose columns carry no date, read by the period's fiscal label (owner/fiscal_headers.py), in three layouts:
 
 - The title names the period and the header only the measures: IFF's release prints "Full year 2025 Segment Summary" and
   "Fourth Quarter 2025 Segment Summary" over "Reported (GAAP) Sales | Comparable Currency Neutral (Non-GAAP) Sales".
+- The period is a header row of its own over the measures: Stanley Black & Decker's release prints "THIRD QUARTER 2026", then
+  "GAAP Revenue Growth | Less: Currency | Non-GAAP Organic Growth".
 - An annual report heads its columns with years alone: IFF's 10-K prints "2025 | 2024 | 2023" over its sales in the United
   States, where every table is the year's unless it says otherwise.
 
@@ -27,11 +29,28 @@ def _titled_period(text: str) -> tuple[str, str] | None:
     return found.pop() if len(found) == 1 else None
 
 
-def _named_columns(table: Table, row: int, pattern: re.Pattern) -> list[int]:
-    """The columns whose own cells in the header, the rows over the table's first label, match; none when one holds a year."""
+def _header(table: Table, row: int) -> list[list[str]]:
+    """The rows over the table's first label."""
     first = next((index for index, cells in enumerate(table.rows[:row + 1]) if cells and clean(cells[0])), 0)
+    return table.rows[:first]
+
+
+def _title_row(header: list[list[str]]) -> tuple[int, tuple[str, str]] | None:
+    """The header's one row that says nothing but a fiscal period ("THIRD QUARTER 2026"), and that period; None where no row
+    does, two do, or another row names a span of its own."""
+    texts = [{clean(cell) for cell in cells if clean(cell or "")} for cells in header]
+    titles = [(index, period) for index, row in enumerate(texts)
+              if len(row) == 1 and _TITLE.fullmatch(text := next(iter(row))) and (period := _titled_period(text))]
+    if len(titles) != 1 or any(_PART_OF_YEAR.search(text) for index, row in enumerate(texts) if index != titles[0][0]
+                               for text in row):
+        return None
+    return titles[0]
+
+
+def _named_columns(header: list[list[str]], pattern: re.Pattern) -> list[int]:
+    """The columns whose own cells in the header match; none when one holds a year."""
     texts: dict[int, str] = {}
-    for cells in table.rows[:first]:
+    for cells in header:
         for col, cell in enumerate(cells):
             if text := clean(cell or ""):
                 texts[col] = f"{texts[col]} {text}" if col in texts else text
@@ -54,13 +73,19 @@ def labelled_columns(table: Table, row: int, duration: str, source, label: tuple
     """The column of the period `label` names; [] where neither layout holds or more than one column answers. `columns`
     are the header's own readings (dates, duration, text) and `anchor` the source's, whose match nearest the table is its
     title."""
-    if label is None or any(dates or span for dates, span, _ in columns.values()):
+    if label is None or any(dates for dates, _, _ in columns.values()):
+        return []
+    header = _header(table, row)
+    if source.column_header and source.unit == "percent" and not source.instant and (title := _title_row(header)):
+        named = _named_columns(header[:title[0]] + header[title[0] + 1:], re.compile(source.column_header, re.I))
+        return named if title[1] == label and len(named) == 1 else []
+    if any(span for _, span, _ in columns.values()):
         return []
     found: list[int] = []
     if source.column_header:
         titles = [match.group(0) for match in anchor.finditer(clean(table.context[-400:]))]
         if source.unit == "percent" and not source.instant and titles and _titled_period(titles[-1]) == label:
-            found = _named_columns(table, row, re.compile(source.column_header, re.I))
+            found = _named_columns(header, re.compile(source.column_header, re.I))
     elif table.annual and duration == "fy" and label[1] == "FY" and not _PART_OF_YEAR.search(clean(table.context[-300:])) \
             and not any(_PART_OF_YEAR.search(clean(cell or "")) for cells in table.rows[:row] for cell in cells):
         found = _year_columns(table, row, label[0])

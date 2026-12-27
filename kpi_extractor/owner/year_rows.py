@@ -118,8 +118,10 @@ class YearRows:
 
     def _adds_up(self, line) -> bool:
         """Whether the line's quarters make its year, so that Q4 = year less nine months is a quarter. The owner's own
-        stored years say it (ADR, RevPAR, active customers: four quarters are four times the year); a line with no whole
-        stored year is judged by its unit and its label (percent, ratio, per-unit price)."""
+        stored years say it (ADR, RevPAR, active customers: four quarters are four times the year). A line whose fourth
+        quarter no filing prints has no whole year: its first three quarters say it, each of them about as large as the year
+        (NRG's average and ending customers). A line with neither is judged by its unit and its label (percent, ratio,
+        per-unit price)."""
         if line.template.get("unit") in NON_ADDITIVE_UNITS:
             return False
         years: dict[str, dict[str, float]] = {}
@@ -128,6 +130,9 @@ class YearRows:
                 years.setdefault(str(row["fiscal_year"]), {})[row["fiscal_period"]] = float(row["value"])
         whole = [y for y in years.values() if "FY" in y and all(q in y for q in ("Q1", "Q2", "Q3", "Q4"))]
         if not whole:
+            three = [y for y in years.values() if y.get("FY") and all(q in y for q in ("Q1", "Q2", "Q3"))]
+            if three and all(0.5 <= y[q] / y["FY"] <= 2 for y in three for q in ("Q1", "Q2", "Q3")):
+                return False
             return not _PER_UNIT_KPI.search(str(line.template.get("kpi_label") or ""))
         # Restated quarters and rounding move a sum by a few percent; four quarters of a rate or a count are 300% off.
         return any(abs(sum(y[q] for q in ("Q1", "Q2", "Q3", "Q4")) - y["FY"]) <= 0.1 * max(
