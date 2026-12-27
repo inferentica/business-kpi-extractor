@@ -22,7 +22,7 @@ from .period_groups import grouped_columns
 from .quarter_headers import quarter_header_columns
 from .sentence_periods import sentence_columns
 from .sources import TableSource, XbrlSource
-from .table_blocks import block_rows, empty_columns, names_below
+from .table_blocks import block_rows, empty_columns, names_below, repeated_header, unmarked
 from .versus_captions import prints_zero, versus_caption, versus_columns
 
 ONE, NONE, MANY = "one", "none", "many"
@@ -85,11 +85,9 @@ def _precision(decimals) -> float:
 
 
 def _day(text) -> date | None:
-    if text is None or (isinstance(text, float) and math.isnan(text)):
-        return None
     try:
         return date.fromisoformat(str(text)[:10])
-    except ValueError:
+    except ValueError:  # None and NaN too
         return None
 
 
@@ -284,6 +282,7 @@ _DAY_CAPTION = re.compile(r"[A-Za-z]{3,9}\.? ?\d{1,2},?")  # e.g. "Quarter Ended
 _HEADER_LABEL = re.compile(r"description|line item|item|caption|\(?unaudited\)?|in (?:thousands|millions|billions)"
                            r"|(?:in )?(?:thousands|millions|billions) of (?:u\.?s\.? )?dollars", re.I)
 
+
 def _strip_text_footnote(cell: str) -> str:
     """Drop footnote marks after text ("Multi-asset(2)", "% Change(1)"); keep figures ("(2)", "US$(2)", "(2) million")."""
     if not cell or re.match(rf"^(?:{_CURRENCY}\s*)?\(", cell):
@@ -327,7 +326,7 @@ def _dated_header_row(row: list[str]) -> bool:
 
 def _years_row(row: list[str]) -> bool:
     """A header row with a label of its own whose only figures are the columns' years (e.g. "2026 | 2025 | % Change(1)")."""
-    cells = [_strip_text_footnote(cell) for cell in map(_text, row[1:]) if cell]
+    cells = [unmarked(_strip_text_footnote(cell)) for cell in map(_text, row[1:]) if cell]
     return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
         and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
 
@@ -376,6 +375,8 @@ def _header_rows(table: Table, row: int | None = None) -> list[list[str]]:
     first = _first_data_row(table)
     if row is not None:
         for index in range(row - 1, first, -1):
+            if (start := repeated_header(table.rows, index, _years_row, _duration)) is not None:
+                return table.rows[start:index + 1]
             if _subheader(table.rows[index]):
                 start = index
                 while start - 1 > first and _subheader(table.rows[start - 1]):

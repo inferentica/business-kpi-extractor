@@ -46,3 +46,21 @@ def names_below(rows: list[list[str]], text_of) -> int:
     texts = [[text for cell in row[1:] if (text := text_of(cell))] for row in rows]
     return next((index for index, cells in enumerate(texts) if len(cells) < 2
                  or any(re.search(r"\d", cell) or not re.search(r"[A-Za-z]", cell) for cell in cells)), len(rows))
+
+
+_GLUED_MARK = re.compile(r"(?<=[a-z]{3})\d$")
+
+
+def unmarked(cell: str) -> str:
+    """A header's word without the footnote number set right against it: "Constant currency2", "Other3" (Solventum)."""
+    return _GLUED_MARK.sub("", cell)
+
+
+def repeated_header(rows: list[list[str]], index: int, years_row, duration_of) -> int | None:
+    """Where the header of a table's later block starts, when `index` is its row of years: Solventum prints "Six months
+    ended June 30, | Increase/(Decrease)" over "2026 | 2025 | ... | Organic growth" below the quarter's own rows. The
+    row above the years carries no label and names the block's duration; None for any other row."""
+    above = rows[index - 1] if index else []
+    if not above or clean(above[0]) or not years_row(rows[index]) or not any(duration_of(clean(cell)) for cell in above[1:]):
+        return None
+    return index - 1
