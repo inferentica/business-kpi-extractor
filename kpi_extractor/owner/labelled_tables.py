@@ -5,7 +5,7 @@
 - The period is a header row of its own over the measures: Stanley Black & Decker's release prints "THIRD QUARTER 2026", then
   "GAAP Revenue Growth | Less: Currency | Non-GAAP Organic Growth".
 - An annual report heads its columns with years alone: IFF's 10-K prints "2025 | 2024 | 2023" over its sales in the United
-  States, where every table is the year's unless it says otherwise.
+  States, where every table is the year's unless it says otherwise. A comparison may stand beside them ("2025 vs. 2024", PPL).
 
 Used only where the header's own dates and captions gave no column (owner/resolve.py)."""
 from __future__ import annotations
@@ -19,6 +19,7 @@ _TITLE = re.compile(r"\b(?:(first|second|third|fourth) quarter|Q([1-4])|(?:full|
 _ORDINALS = ("first", "second", "third", "fourth")
 _YEAR_ONLY = re.compile(r"(?:19|20)\d{2}")
 _YEAR = re.compile(r"\b(?:19|20)\d{2}\b")
+_COMPARED = re.compile(r"(?:change )?(?:19|20)\d{2} (?:vs?\.?|versus) (?:19|20)\d{2}", re.I)
 _PART_OF_YEAR = re.compile(r"\bquarter(?:s|ly)?\b|\bQ[1-4]\b|\b(?:three|six|nine)[- ]months?\b|year[- ]to[- ]date", re.I)
 
 
@@ -60,10 +61,13 @@ def _named_columns(header: list[list[str]], pattern: re.Pattern) -> list[int]:
 
 
 def _year_columns(table: Table, row: int, year: str) -> list[int]:
-    """The columns `year` heads in the nearest row over `row` whose cells, its label apart, are years alone."""
+    """The columns `year` heads in the nearest row over `row` whose cells, its label apart, are years alone, or two years or
+    more and comparisons of years."""
     for cells in reversed(table.rows[:row]):
         texts = {col: text for col, cell in enumerate(cells[1:], 1) if (text := clean(cell or ""))}
-        if texts and all(_YEAR_ONLY.fullmatch(text) for text in texts.values()):
+        years = [text for text in texts.values() if _YEAR_ONLY.fullmatch(text)]
+        if years and (len(years) == len(texts) or len(years) > 1 and all(
+                _YEAR_ONLY.fullmatch(text) or _COMPARED.fullmatch(text) for text in texts.values())):
             return [col for col, text in texts.items() if text == year]
     return []
 

@@ -48,12 +48,21 @@ def names_below(rows: list[list[str]], text_of) -> int:
                  or any(re.search(r"\d", cell) or not re.search(r"[A-Za-z]", cell) for cell in cells)), len(rows))
 
 
+_YEAR = re.compile(r"(?:19|20)\d{2}")
 _GLUED_MARK = re.compile(r"(?<=[a-z]{3})\d$")
 
 
 def unmarked(cell: str) -> str:
     """A header's word without the footnote number set right against it: "Constant currency2", "Other3" (Solventum)."""
     return _GLUED_MARK.sub("", cell)
+
+
+def without_mark(cells: list[str]) -> list[str]:
+    """A header row's cells without the footnote number that stands in a cell of its own between the label and the years:
+    "Revenues by Type of Service | 2 | 2026 | 2025" (FirstEnergy). One figure cell alone, right before two years or more."""
+    filled = [cell for cell in cells if cell]
+    marked = len(filled) > 2 and re.fullmatch(r"\(?\d\)?", filled[0]) and all(_YEAR.fullmatch(cell) for cell in filled[1:3])
+    return filled[1:] if marked else cells
 
 
 def repeated_header(rows: list[list[str]], index: int, years_row, duration_of) -> int | None:

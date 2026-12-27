@@ -22,7 +22,7 @@ from .period_groups import grouped_columns
 from .quarter_headers import quarter_header_columns
 from .sentence_periods import sentence_columns
 from .sources import TableSource, XbrlSource
-from .table_blocks import block_rows, empty_columns, names_below, repeated_header, unmarked
+from .table_blocks import block_rows, empty_columns, names_below, repeated_header, unmarked, without_mark
 from .versus_captions import prints_zero, versus_caption, versus_columns
 
 ONE, NONE, MANY = "one", "none", "many"
@@ -326,7 +326,7 @@ def _dated_header_row(row: list[str]) -> bool:
 
 def _years_row(row: list[str]) -> bool:
     """A header row with a label of its own whose only figures are the columns' years (e.g. "2026 | 2025 | % Change(1)")."""
-    cells = [unmarked(_strip_text_footnote(cell)) for cell in map(_text, row[1:]) if cell]
+    cells = [unmarked(_strip_text_footnote(cell)) for cell in without_mark(list(map(_text, row[1:]))) if cell]
     return bool(cells) and all(_YEAR_ONLY.fullmatch(cell) or not re.search(r"\d", cell) for cell in cells) \
         and any(_YEAR_ONLY.fullmatch(cell) for cell in cells)
 
