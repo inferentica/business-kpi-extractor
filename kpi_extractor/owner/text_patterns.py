@@ -7,10 +7,13 @@ word one growth figure four ways. Each pattern is one wording, a regular express
 group `figure` is the figure as printed and whose group `direction` (with `direction_words`) is the word giving its sign.
 
 A pattern may name the period being read: {quarter} (first ... fourth) and {fy}, {last_fy} (the year before), and
-{prior_quarter} with {prior_fy} (the quarter before): "tons compared to the {quarter} quarter of {last_fy}".
+{prior_quarter} with {prior_fy} (the quarter before): "tons compared to the {quarter} quarter of {last_fy}". {period} is the
+period's own title, a quarter's or a year's: McCormick's release prints one growth table under "Fourth Quarter 2025" and again
+under "Fiscal Year 2025", so one rule reads both and one replay proves it.
 
 A figure may be a word in two cases only: "flat" (or "in line", "matched", "unchanged") is a growth of zero where the source
-reads directions, and "ten" is a count. Every wording that matches must give one figure, or nothing is read."""
+reads directions, and "ten" is a count. A dash with its percent sign ("— %") is a printed zero percent. Every wording that
+matches must give one figure, or nothing is read."""
 from __future__ import annotations
 
 import re
@@ -22,7 +25,8 @@ FLAT = re.compile(r"flat|unchanged|in line|matched", re.I)
 _EXACT_AFTER = re.compile(r"\s*\(?\s*-?\d")   # "flat (0.18%)": the figure is the number, not zero
 _BULLET = re.compile(r"[•◦▪●○]")              # a release's bullets run on in one block, with no full stop between
 _ORDINALS = ("first", "second", "third", "fourth")
-_TOKEN = re.compile(r"\{(quarter|fy|last_fy|prior_quarter|prior_fy)\}")
+_TOKEN = re.compile(r"\{(quarter|fy|last_fy|prior_quarter|prior_fy|period)\}")
+_ZERO_PERCENT = re.compile(r"(?:0(?:\.0+)?|[–—-])\s*%")
 _COUNTS = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen "
            "eighteen nineteen twenty").split()
 
@@ -47,8 +51,11 @@ def filled(patterns: list[str], period: tuple[str, str] | None) -> list[str] | N
         return None
     year, quarter = int(period[0]), {"Q1": 0, "Q2": 1, "Q3": 2, "Q4": 3}.get(str(period[1]))
     words = {"fy": str(year), "last_fy": str(year - 1)}
+    if period[1] == "FY":
+        words["period"] = rf"(?:Full|Fiscal)[-\s]+Year\s+{year}"
     if quarter is not None:
-        words |= {"quarter": _ORDINALS[quarter], "prior_quarter": _ORDINALS[quarter - 1], "prior_fy": str(year - (quarter == 0))}
+        words |= {"period": rf"{_ORDINALS[quarter]}\s+Quarter\s+{year}",
+                  "quarter": _ORDINALS[quarter], "prior_quarter": _ORDINALS[quarter - 1], "prior_fy": str(year - (quarter == 0))}
     return [_TOKEN.sub(lambda token: words[token.group(1)], p) for p in patterns] if named <= set(words) else None
 
 
@@ -66,8 +73,16 @@ def pattern_matches(patterns: list[str], text: str, sentence_end: re.Pattern) ->
         start = cut.end() if cut else end
 
 
-def figure_word(printed: str, after: str, *, growth: bool, count: bool) -> int | None:
-    """What a figure printed as a word is: 0 for "flat" in a growth sentence, 10 for "ten" in a count; else None."""
+def prints_zero_percent(printed: str) -> bool:
+    """Whether a figure is a zero percent the filing prints: "0%", "0.0 %", or a dash with its percent sign."""
+    return bool(_ZERO_PERCENT.fullmatch(printed.strip()))
+
+
+def figure_word(printed: str, after: str, *, growth: bool, count: bool, percent: bool = False) -> int | None:
+    """What a figure printed without digits is: 0 for "flat" in a growth sentence or "— %" in a percent one, 10 for "ten" in
+    a count; else None."""
+    if percent and prints_zero_percent(printed) and not re.search(r"\d", printed):
+        return 0
     if growth and FLAT.fullmatch(printed) and not _EXACT_AFTER.match(after):
         return 0
     return _COUNTS.index(printed.lower()) if count and printed.lower() in _COUNTS else None

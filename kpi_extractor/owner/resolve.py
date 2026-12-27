@@ -17,7 +17,7 @@ from .compared_headers import compared_header_columns
 from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
 from .fiscal_year_rows import fiscal_year_columns
 from .labelled_tables import labelled_columns
-from .period_captions import captioned_columns
+from .period_captions import captioned_columns, segment_columns
 from .period_groups import grouped_columns
 from .quarter_headers import quarter_header_columns
 from .sentence_periods import sentence_columns
@@ -550,6 +550,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 compared_columns(table, row, end, duration, source, _dates, _duration)
             columns = fiscal_year_columns(table, row, duration, source, label) if columns is None else columns
             columns = quarter_header_columns(table, row, end, duration, source, label, _dates, _duration) if columns is None else columns
+            if columns is None:
+                columns = segment_columns(table, row, end, duration, source, _first_data_row(table), label, _dates, _duration)
             if columns is None:
                 columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration)
             if columns is None:

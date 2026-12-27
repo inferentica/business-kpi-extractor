@@ -26,7 +26,7 @@ from .resolve import NONE, ONE, Found
 from .sources import TEXT_SCALES, YEAR_WORD, TextReplay, TextSource, text_rule_hash
 from .text_direction import direction
 from .text_headings import period_over
-from .text_patterns import figure_word, filled, pattern_matches, sign_of
+from .text_patterns import figure_word, filled, pattern_matches, prints_zero_percent, sign_of
 
 _FIGURE_RE = re.compile(_FIGURE, re.I)
 _DIGITS = re.compile(r"\d(?:[\d,]*\d)?(?:\.\d+)?|\.\d+")
@@ -192,7 +192,8 @@ def _read_pattern(source: TextSource, wanted: str, index: int, block_id: str, te
     """The figure a pattern names, or why it gives none."""
     sentence, raw = match.string, match.group("figure")
     printed, begin = raw.strip(), match.start("figure") + len(raw) - len(raw.lstrip())
-    word = figure_word(printed, sentence[match.end("figure"):], growth=source.direction_words, count=source.unit == "count")
+    word = figure_word(printed, sentence[match.end("figure"):], growth=source.direction_words, count=source.unit == "count",
+                       percent=source.unit == "percent")
     digits, words, direction_word, negative = "0", list(source.unit_words), None, False
     if word is None:
         found = _DIGITS.search(printed)
@@ -235,7 +236,8 @@ def text_problems(line: dict, source: TextSource, found: Found | None = None) ->
     if (unit == "percent") != (source.unit == "percent"):
         problems.append(f"a {unit} line read as a {source.unit} figure")
     if found is not None and found.status == ONE and found.value == 0 and float(line.get("value") or 1) != 0 \
-            and re.search(r"\d", found.locator.get("value_text") or "0"):       # "flat" says a zero growth in words
+            and re.search(r"\d", printed := found.locator.get("value_text") or "0") \
+            and not (source.unit == "percent" and prints_zero_percent(printed)):  # "flat" and "0%" say a zero growth
         problems.append("it gives zero, which proves nothing")
     return problems
 

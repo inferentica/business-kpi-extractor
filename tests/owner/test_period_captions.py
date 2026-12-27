@@ -81,3 +81,41 @@ def test_a_printed_dash_waits_for_the_owner():
     found = read([*HEAD, *NINE, QUARTER[0], [*QUARTER[1][:7], "—"]])
     assert (found.status, found.basis) == (NONE, False)  # one line's gap: the other lines of its group are still read
     assert read(end=AGO).basis  # no block for the period at all: the layout, or the wrong filing
+
+
+# McCormick's segment note (10-Q for August 31, 2025, and 10-K for 2025): the rows name the period, the columns the segments.
+INCOME = "Operating income excluding special charges"
+SEGMENTS = [["", "Consumer", "Flavor Solutions", "Total"], ["", "", "(in millions)", ""],
+            ["Three months ended August 31, 2025", "", "", ""], [INCOME, "$193.8", "$99.8", "$293.6"],
+            ["Three months ended August 31, 2024", "", "", ""], [INCOME, "$186.8", "$101.6", "$288.4"],
+            ["Nine months ended August 31, 2025", "", "", ""], [INCOME, "$504.1", "$273.3", "$777.4"],
+            ["", "Nine months ended August 31, 2024", "", ""], [INCOME, "$512.4", "$249.6", "$762.0"]]
+YEARS = [["(millions)", "Consumer", "Flavor Solutions", "Total"], ["2025", "", "", ""], [INCOME, "$734.9", "$359.1", "$1,094.0"],
+         ["2024", "", "", ""], [INCOME, "$740.3", "$329.5", "$1,069.8"]]
+
+
+def segment(header="^Total$", end=date(2025, 8, 31), duration="quarter", rows=SEGMENTS, annual=False, label=None):
+    document = Document("https://www.sec.gov/x.htm", tables={"T1": Table("T1", "reconciliation of operating income", rows)})
+    document.set_period(end, annual=annual)
+    source = TableSource(anchor="reconciliation of operating income", row=INCOME, column_header=header, scale=1e6)
+    return resolve_table(document, source, end, duration, label=label)
+
+
+@pytest.mark.parametrize("header, duration, end, value", [
+    ("^Total$", "quarter", date(2025, 8, 31), 293.6e6), ("^Total$", "ytd", date(2025, 8, 31), 777.4e6),
+    ("^Consumer$", "quarter", date(2024, 8, 31), 186.8e6), ("^Flavor Solutions", "ytd", date(2024, 8, 31), 249.6e6)])
+def test_the_period_row_over_a_line_dates_its_segment_columns(header, duration, end, value):
+    assert (segment(header, end, duration).status, segment(header, end, duration).value) == (ONE, value)
+
+
+def test_a_period_no_row_names_is_not_read_from_another():
+    assert segment(end=date(2025, 5, 31)).status == NONE
+    assert segment(duration="fy").status == NONE
+    assert segment("Consumer|Total").status != ONE        # two columns answer
+
+
+def test_an_annual_reports_year_rows():
+    year = dict(rows=YEARS, end=date(2025, 11, 30), duration="fy")
+    assert segment(**year, annual=True, label=("2025", "FY")).value == 1094e6
+    assert segment(**year, annual=True, label=("2023", "FY")).status == NONE
+    assert segment(**year, annual=False, label=("2025", "FY")).status == NONE

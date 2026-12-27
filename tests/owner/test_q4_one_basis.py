@@ -82,3 +82,13 @@ def test_a_wrapper_fact_alone_still_gives_the_figure():
                         members={"StatementBusinessSegmentsAxis": "FasteningSystemsMember"})
     found = resolve_xbrl(facts_of(frame), source, date(2025, 12, 31), "fy")
     assert found.status == ONE and found.value == 1746e6
+
+
+def test_a_count_whose_fourth_quarter_no_filing_prints_is_no_sum():
+    # NRG prints its customers for the year and the first three quarters; its year less nine months is no quarter.
+    home = _rows("kpi_operating", "average_home_customers", "count", "Average Home Customers",
+                 {"Q1": 5763000.0, "Q2": 5789000.0, "Q3": 5649000.0, "FY": 5708000.0})
+    power = _rows("kpi_operating", "home_electricity_gwh", "count", "Home Electricity Sold",
+                  {"Q1": 13303.0, "Q2": 14079.0, "Q3": 17258.0, "FY": 56767.0})
+    assert _adds_up(home, "count", "Average Home Customers") is False
+    assert _adds_up(power, "count", "Home Electricity Sold") is True

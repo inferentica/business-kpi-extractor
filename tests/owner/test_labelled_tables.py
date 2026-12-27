@@ -70,3 +70,28 @@ def test_a_years_only_header_in_an_annual_report_is_the_fiscal_years():
 ])
 def test_a_years_only_header_is_not_read_elsewhere(changed):
     assert _sales(**changed).status == NONE
+
+
+# Stanley Black & Decker, 8-K of 2026-11-04: the period is a row of the header, over the measures.
+ORGANIC = [["", "THIRD QUARTER 2026", "", "", "", "", ""],
+           ["", "GAAPRevenueGrowth", "Plus:Divestitures", "", "Less:Currency", "", "Non-GAAPOrganicGrowth1"],
+           ["North America", "3%", "-", "%", "-", "%", "6%"], ["Europe", "-1%", "-", "%", "-2%", "", "1%"],
+           ["Engineered Fastening", "-21%", "22%", "", "-1%", "", "2%"]]
+
+
+def _titled(row="Engineered Fastening", label=("2026", "Q3"), duration="quarter", rows=ORGANIC, header=r"Non-GAAP\s*Organic\s*Growth"):
+    document = Document("https://www.sec.gov/x.htm", tables={"T0": Table("T0", "RECONCILIATION OF GAAP REVENUE GROWTH", rows)})
+    source = TableSource(anchor="GAAP REVENUE GROWTH", row=row, unit="percent", column_header=header)
+    return resolve_table(document, source, date(2026, 10, 3), duration, label=label)
+
+
+def test_a_header_row_that_only_names_the_period_dates_its_table():
+    assert (_titled().status, _titled().value) == (ONE, 2.0)
+    assert _titled("North America").value == 6.0
+
+
+def test_such_a_row_answers_for_its_own_period_only():
+    assert _titled(label=("2026", "FY"), duration="fy").status == NONE
+    assert _titled(label=("2025", "Q3")).status == NONE
+    assert _titled(header="Growth").status == NONE                                      # two columns
+    assert _titled(rows=[ORGANIC[0], ["", "SECOND QUARTER 2026", *[""] * 5], *ORGANIC[1:]]).status == NONE
