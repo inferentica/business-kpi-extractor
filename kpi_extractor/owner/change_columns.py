@@ -5,6 +5,16 @@ import re
 from datetime import date
 
 
+_QUARTER = re.compile(r"\bquarter\b|\bthree months\b", re.I)
+_TO_DATE = re.compile(r"\b(?:six|nine|twelve) months\b|\byear[- ]to[- ]date\b|\b(?:full|fiscal) year\b|\byears? ended\b", re.I)
+
+
+def _names_both(header: str) -> bool:
+    """A title over the whole table that names both its blocks ("Net Sales for Second Quarter and First Six Months")
+    says nothing of one column's duration: the block's dated columns do."""
+    return bool(_QUARTER.search(header) and _TO_DATE.search(header))
+
+
 def undated_change_columns(columns: dict[int, tuple[list[date], str | None, str]], picked: list[int],
                            pattern: re.Pattern) -> list[int]:
     """The columns a percent source's `column_header` names that carry no date of their own: Willis Towers Watson's
@@ -21,4 +31,4 @@ def undated_change_columns(columns: dict[int, tuple[list[date], str | None, str]
     if not any(latest in columns[col][0] for col in picked):
         return []
     return [col for col, (dates, duration, header) in columns.items()
-            if not dates and duration in (None, *durations) and pattern.search(header)]
+            if not dates and (duration in (None, *durations) or _names_both(header)) and pattern.search(header)]
