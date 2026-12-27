@@ -119,3 +119,44 @@ def test_a_phrase_needs_a_word_and_older_rules_keep_their_hash():
     plain = TextSource(document="report", phrase=["turnover", "was", "approximately"], unit_words=["%"], unit="percent",
                        provenance=PROVENANCE)
     assert text_rule_hash(plain) == "9b2da397768b6ee896921909ff8e05c695722bb18903dad3934baa01649ec4dd"  # as before "{fy}"
+
+
+def _segment_table(rows, row="Adjusted Net Revenue", column="PA Consulting", end=date(2025, 12, 26), duration="quarter"):
+    source = TableSource(anchor="Segment Information", row=row, scale=1000.0, column_header=column)
+    document = Document("https://www.sec.gov/x.htm", tables={"T1": Table("T1", "Segment Information", rows)})
+    return resolve_table(document, source, end, duration)
+
+
+# Jacobs' first quarter fiscal 2026 release: one date over every segment.
+ONE_DATE = [["", "For the Three Months Ended", "", ""], ["", "December 26, 2025", "", ""],
+            ["Unaudited", "Infrastructure & Advanced Facilities", "PA Consulting", "Total"],
+            ["Adjusted Net Revenue", "$1,898,195", "$354,433", "$2,252,628"]]
+# Its fourth quarter release, whose date row has a label of its own.
+YEAR_END = [["", "For the Three Months Ended", "", "", "For the Year Ended", "", ""],
+            ["Quarterly data unaudited", "October 2, 2026", "", "", "October 2, 2026", "", ""],
+            ["", "Infrastructure & Advanced Facilities", "PA Consulting", "Total",
+             "Infrastructure & Advanced Facilities", "PA Consulting", "Total"],
+            ["Adjusted Net Revenue", "$2,229,943", "$364,878", "$2,594,821", "$8,184,573", "$1,407,394", "$9,591,967"]]
+
+
+def test_one_date_over_a_table_is_every_columns():
+    assert _segment_table(ONE_DATE).value == 354_433_000
+    assert _segment_table(ONE_DATE, column="Infrastructure").value == 1_898_195_000
+    assert _segment_table(ONE_DATE, end=date(2024, 12, 27)).status == NONE
+    assert _segment_table(ONE_DATE, duration="fy").status == NONE
+
+
+def test_a_table_with_a_second_heading_or_a_year_among_its_columns_is_not_of_one_date():
+    second = [["", "For the Three Months Ended", "", "Change"], *ONE_DATE[1:]]
+    assert _segment_table(second).status == NONE
+    ago = [*ONE_DATE[:2], ["", "Infrastructure & Advanced Facilities", "PA Consulting 2024", "Total"], ONE_DATE[3]]
+    assert _segment_table(ago).status == NONE
+    assert _segment_table([ONE_DATE[1], *ONE_DATE[2:]]).status == NONE  # no duration names the date's span
+
+
+def test_a_date_row_labelled_quarterly_data_unaudited_is_header():
+    end = date(2026, 10, 2)
+    assert _segment_table(YEAR_END, end=end).value == 364_878_000
+    assert _segment_table(YEAR_END, end=end, duration="fy").value == 1_407_394_000
+    assert _segment_table(YEAR_END, column="Infrastructure", end=end).value == 2_229_943_000
+    assert _segment_table(YEAR_END, column="Infrastructure", end=end, duration="fy").value == 8_184_573_000
