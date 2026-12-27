@@ -13,6 +13,7 @@ from ..readers.segment_income import (GROUP_KEY as INCOME_GROUP, LEFT_OVER_KEY, 
 from ..xbrl import extract_breakdowns, member_children, member_key, official_labels
 from ..xbrl.report_standard import report_standard_and_currency
 from ..xbrl.labels import without_footnote
+from .continuing_group import continuing_group
 from .shared import _XBRL_READER, value_key
 
 _AI_PENDING = "AI review unavailable; retried next run"
@@ -93,6 +94,8 @@ class ReportReading:
                     groups.append((group, ["rows chosen by review"]))
                     taken.add(group.key)
             groups = [(self._continuing_split(group, breakdowns.period_end), notes) for group, notes in groups]
+            read = {group.key for group, _notes in groups}
+            groups = [(continuing_group(group, read, self.values.values()), notes) for group, notes in groups]
             records = []
             for group, extra_notes in groups:
                 named = self.names.get(group.key) or {}

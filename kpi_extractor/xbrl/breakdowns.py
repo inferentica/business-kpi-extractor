@@ -9,7 +9,7 @@ import re
 from .labels import _as_date, _axis_name, _fiscal_year, _member_labels, _snake, _title, drop_declared_parents, humanize, local_name
 from .members import _by_key, _PRODUCT_OR_SERVICE, _two_partitions, drop_overlaps, member_key, remove_subtotals, subtotal_tree
 from .frames import _plain_total, _single_axis_members, printed_segment_revenues
-from .rounding import refined_rest as _refined_rest
+from .rounding import completing_rows, refined_rest as _refined_rest
 from .model import _CONSOLIDATION_NAMES, _IGNORED_AXES, _NEUTRAL_MEMBERS, _PART_AXES, _RECONCILING, _SEGMENT_AXES, _STANDARD_AXES, _UNALLOCATED, MAX_RECONCILIATION_ERROR, MAX_UNALLOCATED, REVENUE_CONCEPTS, XbrlBreakdowns, XbrlCandidate, XbrlGroup
 
 
@@ -241,15 +241,15 @@ def extract_breakdowns(facts: pd.DataFrame, entity: dict, form: str,
             members: dict[str, float] = {}
             for dimensions, value in items:
                 members.setdefault(dimensions[other], value)
-            # The fixed member's siblings tagged alone on its axis are the rest of revenue (Netflix's regions are its
-            # Streaming revenue, DVD the rest until 2023): joined only when the split then adds up and not before. A
-            # segment axis is left to _completed_by_segments (Alphabet's products under Google Services).
-            the_member = items[0][0][fixed]
-            siblings = {member: value for member, value in single.get((concept, fixed), {}).items() if member != the_member}
-            whole = total_for(concept, other)
+            # The fixed member's siblings alone on its axis are the rest of revenue (Netflix's DVD beside its Streaming
+            # regions), joined only when the split then adds up; a segment axis is left to _completed_by_segments.
+            the_member, whole = items[0][0][fixed], total_for(concept, other)
+            siblings = completing_rows(members, single.get((concept, fixed), {}), the_member, whole)
             if fixed not in _SEGMENT_AXES and siblings and not adds_up(members, whole):
                 exact = _refined_rest(members, siblings, whole)
-                if adds_up({**members, **siblings}, whole) or exact:
+                if adds_up(both := {**members, **siblings}, whole) or exact:
+                    if not (exact or set(drop_overlaps(remove_subtotals(both, whole), whole)) & set(members)):
+                        continue  # the siblings' own split adds up without these lines: a copy of it
                     members = {**members, **(exact or siblings)}
                     siblings_for[(other, concept)] = (fixed, set(siblings))
                     with_siblings.add(id(members))
