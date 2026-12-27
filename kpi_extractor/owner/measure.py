@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+ZERO = "it gives a dash or zero, which proves nothing"  # a problem of a line's cell (owner/validate.py)
 # A row's label that is a figure per share, or a count of shares.
 PER_SHARE = re.compile(r"\bper\s+(?:basic\s+|diluted\s+)?(?:common\s+|ordinary\s+|weighted[- ]average\s+)?(?:share|ADS|ADR|unit(?:holder)?)s?\b"
                        r"|\bEPS\b|\bearnings per\b|/\s*share\b|\bper[- ]share\b", re.I)

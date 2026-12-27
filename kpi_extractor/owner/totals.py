@@ -6,6 +6,7 @@ from dataclasses import replace
 
 from ..domain.derivation import less, rounded
 from .fiscal_headers import fiscal_label
+from .measure import ZERO
 from .periods import Period, Reading, _Docs, is_interim
 from .remainder import cell_key, less_remainder
 from .resolve import NONE, ONE, Found
@@ -115,3 +116,13 @@ class GroupTotals:
         found = less_remainder(self._doc_of(ref), source, total.found, mapping.release_remainder, end, duration, taken,
                                fiscal_label(end, duration, self.values))
         return replace(total, found=found, remainder_problem=None if found.status == ONE else found.reason)
+
+
+def unless_tied_zero(why: str | None, tie: float | None, parts: list[Reading], total: Reading | None) -> str | None:
+    """Why a line is held, or None where all that speaks against it is that its figure is zero and the table's lines add
+    up to the printed total with that zero, to the last digit printed: a dash is then the figure (IDEX's intersegment
+    eliminations). A sum within rounding alone does not prove it: a small figure could be missing."""
+    if not why or not why.endswith(f"({ZERO})") or tie is None or total is None:
+        return why
+    scale = max([reading.scale for reading in parts] + [total.scale])
+    return None if abs(sum(reading.found.value for reading in parts) - tie) <= 0.01 * scale else why

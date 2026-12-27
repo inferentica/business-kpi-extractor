@@ -34,3 +34,18 @@ def quarterly_line_keys(values: Iterable[dict]) -> set[str]:
               if group in tables[True] and end < tables[True][group] - _TABLE_QUARTERS_BESIDE_YEAR}
     return {key for key, end in newest[False].items()
             if key not in newest[True] or (end >= newest[True][key] - _QUARTERS_BESIDE_YEAR and key.split(".")[0] not in annual)}
+
+
+def metric_year_ends(values: Iterable[dict], sources) -> dict[str, date]:
+    """The newest owner-decided FY row's end of every metric a source reads. A quarterly metric with a recent year is still
+    reported: CNA Specialty's rate change stood blank in Q2 and Q3 2024 and was printed for the year, and its first
+    quarter of 2025 was neither read nor queued. A breakdown's line is left to its quarters: one that has stopped would
+    hold the whole table."""
+    ends: dict[str, date] = {}
+    for value in values:
+        if value.get("owner_decision") and value["fiscal_period"] == "FY" and value.get("group_kind") != "revenue_breakdown" \
+                and value.get("value") is not None and (mapping := sources.line(value["group_key"], value["kpi_key"])) \
+                and (mapping.release or mapping.report or mapping.interim):
+            key, end = f"{value['group_key']}.{value['kpi_key']}", _day(value["period_end"])
+            ends[key] = max(end, ends.get(key, end))
+    return ends
