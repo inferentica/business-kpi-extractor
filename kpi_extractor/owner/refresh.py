@@ -39,7 +39,7 @@ from ..documents.document import Document
 from ..domain.derivation import less, rounded
 from ..sources.base import FilingRef
 from .halves import HalfYears, _merged
-from .line_cadence import quarterly_line_keys
+from .line_cadence import metric_year_ends, quarterly_line_keys
 from .printed_fourth import PrintedFourths
 from .read_evidence import ReadEvidence
 from .year_rows import YearRows
@@ -51,8 +51,8 @@ from .restated import RestatedComparatives
 from .resolve import MANY, NONE, ONE, Fact, Found, fiscal_label, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, OwnerSources, TableSource, TextSource, XbrlSource, parse_sources
 from .text_source import enabled_text, read_text, text_hand_reason, text_problems, text_readings
-from .totals import GroupTotals, mismatch, tied
-from .validate import check, same_period_rows, shared_cells
+from .totals import GroupTotals, mismatch, tied, unless_tied_zero
+from .validate import ZERO, check, same_period_rows, shared_cells
 
 OWNER_MODEL = "owner"
 CODE_NOTE = "read by code from the owner's line sources (no AI)"
@@ -130,10 +130,9 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         return lines
 
     def current_lines(self, cadence: str | None = None, year_end: bool = False) -> dict[str, OwnerLine]:
-        """The owner's lines still reporting: a figure within about two quarters of the newest (Dell's VMware, spun off in
-        2021, is a line of the history, not one a new filing is read for). `cadence` keeps the quarterly or half-year
-        lines only, each measured against its own newest. `year_end` keeps too a line read at year end only (see
-        `year_end_only`) whose newest figure is within about a year: a fourth quarter is its next."""
+        """The owner's lines still reporting: a figure, or a metric's year, within about two quarters of the newest (Dell's
+        VMware, spun off in 2021, is history). `cadence` keeps the quarterly or half-year lines only, each against its own
+        newest. `year_end` keeps too a line read at year end only (`year_end_only`) with a figure within about a year."""
         # A line a reorganization replaced (owner/replaced.py) gets no new period: its replacing lines do.
         gone = {(entry.group, kpi) for entries in self.replaced.values() for entry in entries for kpi in entry.lines}
         lines = {key: line for key, line in self.lines().items() if (cadence is None or line.cadence == cadence)
@@ -141,7 +140,8 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         if not lines:
             return {}
         newest = max(line.last_end for line in lines.values())
-        return {key: line for key, line in lines.items() if line.last_end >= newest - _CURRENT
+        years = metric_year_ends(self.values, self.sources)
+        return {key: line for key, line in lines.items() if max(line.last_end, years.get(key, line.last_end)) >= newest - _CURRENT
                 or (year_end and self.year_end_only(line) and line.last_end >= newest - _YEAR_END)}
 
     def year_end_only(self, line: OwnerLine) -> bool:
@@ -444,7 +444,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
                 held[key] = f"held: the line's stored source fails its check ({'; '.join(problems)})"
         for key, other in shared_cells({key: r for key, r in chosen.items() if r.origin != "derived"}).items():
             mine, theirs = same_period_rows(self.values, lines[key], lines[other])
-            if key not in held and differs(float(mine.get("value") or 0), float(theirs.get("value") or 0)):
+            if (key not in held or held[key].endswith(f"({ZERO})")) and differs(float(mine.get("value") or 0), float(theirs.get("value") or 0)):
                 held[key] = (f"held: {key} and {other} read the same cell ({chosen[key].where}), and their stored figures "
                              "differ: one source is not its line's")
         return held
@@ -507,7 +507,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             if key in self._printed_holds:
                 hand(line.group, line.kpi, "differs", f"{self._printed_holds[key]} ({reading.where})", reading.ref)
                 continue
-            line_held = held_why or self._suspect.get(key)
+            line_held = held_why or unless_tied_zero(self._suspect.get(key), tie, parts, total)
             if tie is None and line_held is None:
                 # With no total to tie to, a release and a report that disagree prove neither.
                 others = [r for r in readings_of.get(key, []) if r is not reading and r.found.status == ONE

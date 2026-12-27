@@ -25,7 +25,7 @@ import re
 from ..documents.document import Document, Table, TextBlock, clean
 from ..rules.scale import _TABLE_SCALE, _body_scale, _column_scale, _row_scale, _row_scale_words
 from ..rules.table import _heading, _nearest_heading
-from .measure import PER_SHARE, SHARE_COUNT, UNIT_SCALES, concept_problem, xbrl_unit_problem
+from .measure import PER_SHARE, SHARE_COUNT, UNIT_SCALES, ZERO, concept_problem, xbrl_unit_problem
 from .remainder import remainder_problems
 from .resolve import _DASH, _first_data_row, row_label
 from .sources import TableSource, XbrlSource
@@ -497,7 +497,7 @@ def check(line: dict, source, found=None, document: Document | None = None, name
     printed_zero = bool((getattr(found, "locator", None) or {}).get("printed_zero"))  # "—%" (owner/versus_captions.py)
     if found is not None and getattr(found, "status", None) == "one" and found.value == 0 \
             and _nonzero(line) and not printed_zero:
-        problems.append("it gives a dash or zero, which proves nothing")
+        problems.append(ZERO)
     if isinstance(source, XbrlSource) and found is not None and getattr(found, "fact", None) is not None:
         if problem := xbrl_unit_problem(line, getattr(found.fact, "unit", None)):
             problems.append(problem)
@@ -505,7 +505,7 @@ def check(line: dict, source, found=None, document: Document | None = None, name
         return problems
     table, index, col, cell = located
     if _DASH.match((cell or "").strip().lstrip("$").strip()) and _nonzero(line) and not printed_zero:
-        if "it gives a dash or zero, which proves nothing" not in problems:
+        if ZERO not in problems:
             problems.append("its cell is a dash")
     label = _footnotes(row_label(table.rows[index][0])) if table.rows[index] else ""
     if not _per_share_line(line) and not specific(label) and PER_SHARE.search(_headings(table, index)):

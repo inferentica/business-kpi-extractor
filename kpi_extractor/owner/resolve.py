@@ -14,6 +14,7 @@ from .anchors import anchor_pattern
 from .change_columns import undated_change_columns
 from .compared_blocks import compared_columns
 from .compared_headers import compared_header_columns
+from .dated_rows import period_rows
 from .fiscal_headers import fiscal_label, header_label, in_year  # noqa: F401 - fiscal_label for owner/refresh.py
 from .fiscal_year_rows import fiscal_year_columns
 from .labelled_tables import labelled_columns
@@ -541,7 +542,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
     cells, scales, without_column, captioned = [], set(), 0, False
     duration = source.span or duration
     for table in tables:
-        rows = _rows(table, source)
+        rows = period_rows(table, _rows(table, source), end, _dates)
         if not rows:
             continue
         declared = table.declared_scale() or document.default_scale()
@@ -551,10 +552,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                 compared_columns(table, row, end, duration, source, _dates, _duration)
             columns = fiscal_year_columns(table, row, duration, source, label) if columns is None else columns
             columns = quarter_header_columns(table, row, end, duration, source, label, _dates, _duration) if columns is None else columns
-            if columns is None:
-                columns = segment_columns(table, row, end, duration, source, _first_data_row(table), label, _dates, _duration)
-            if columns is None:
-                columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration)
+            columns = segment_columns(table, row, end, duration, source, _first_data_row(table), label, _dates, _duration) if columns is None else columns
+            columns = grouped_columns(_header_rows(table, row), table.rows[:row], end, duration, source, _dates, _duration) if columns is None else columns
             if columns is None:
                 columns = _pick_columns(table, end, duration, source.instant, source.column_header, row, label, source.unit == "percent")
                 if not columns:
@@ -569,7 +568,8 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
             for col in columns:
                 zero = source.unit == "percent" and prints_zero(table, row, col)  # "—%": printed as no change, not left out
                 amount = 0.0 if zero else _cell(table.cell(row, col), source.unit)
-                if amount is None:
+                if amount is None:  # the period's column is there, its cell blank (Loews' rate change, Q2 2026)
+                    captioned = True
                     continue
                 # A count or percent row is outside the declared scale ("in millions, except production volumes").
                 if source.unit == "amount" and declared and abs(declared - source.scale) > 1e-9 * source.scale:
@@ -586,7 +586,7 @@ def resolve_table(document: Document | None, source: TableSource, end: date, dur
                      locator=locator, basis=True)
     values = sorted({value for value, _ in cells})
     if not values and captioned:
-        # The period's column was found and its cell holds no figure ("—"): the line's own gap, not a changed layout.
+        # The period's column was found and its cell holds no figure: the line's own gap, not a changed layout.
         return Found(NONE, reason=f"the {duration} to {end.isoformat()} prints no figure for {source.row!r}", locator=locator)
     if not values:
         why = (f"no column for the {duration} to {end.isoformat()}" if without_column
