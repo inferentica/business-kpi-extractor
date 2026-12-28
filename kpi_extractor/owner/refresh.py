@@ -47,6 +47,7 @@ from .periods import (_NEXT_QUARTER, _QUARTERS, _SAME_PERIOD, FilingOutcome, Han
                       Reading, _Docs, _day, derived_inputs, differs, differs_from_printed, is_interim, period_kind, report_source, table_read)
 from .remainder_line import RemainderLines
 from .replaced import Reprints
+from .returning import Returning
 from .restated import RestatedComparatives
 from .resolve import MANY, NONE, ONE, Fact, Found, fiscal_label, new_members, resolve_table, resolve_xbrl
 from .sources import LineMapping, OwnerSources, TableSource, TextSource, XbrlSource, parse_sources
@@ -87,7 +88,8 @@ class OwnerLine:
         return period_kind(self.template["fiscal_period"])
 
 
-class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, PrintedFourths, YearRows, ReadEvidence, RemainderLines):
+class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, PrintedFourths, YearRows, Returning, ReadEvidence,
+                   RemainderLines):
     """Plans the rows, hand-reading entries and filing records one run adds for an owner-built company. Reads nothing
     itself: `facts` and `document` give a filing's XBRL facts and parsed document (None when unreadable)."""
 
@@ -143,12 +145,6 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
         years = metric_year_ends(self.values, self.sources)
         return {key: line for key, line in lines.items() if max(line.last_end, years.get(key, line.last_end)) >= newest - _CURRENT
                 or (year_end and self.year_end_only(line) and line.last_end >= newest - _YEAR_END)}
-
-    def year_end_only(self, line: OwnerLine) -> bool:
-        """Whether the line is given at year end alone: its newest two stored quarters are Q4 (VEEV's and OKTA's customer counts)."""
-        quarters = sorted((str(row["period_end"]), row["fiscal_period"]) for row in self.values if row["group_key"] == line.group
-                          and row["kpi_key"] == line.kpi and row["fiscal_period"] in _QUARTERS and row.get("value") is not None)
-        return {period for _, period in quarters[-2:]} == {"Q4"}
 
     def _asked(self, line: OwnerLine, period: Period, duration: str) -> bool:
         return period.fiscal_period == "Q4" or duration != "quarter" or not self.year_end_only(line)
@@ -248,6 +244,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             r = self._registry_resolver.resolve_for_period({"fiscal_year": period.fiscal_year, "fiscal_period": period.fiscal_period}, self._base_sources)
             self.sources, self.registry_held = r.sources, r.held
         start = (len(plan.rows), len(plan.hand))
+        lines = {**lines, **self._returning(period, docs, lines)}
         existing = self._rows_in(period.fiscal_year, period.fiscal_period, lines)
         readonly = any(row.get("owner_decision") for row in existing.values())
         readings = {key: self._quarter(line, period, docs) for key, line in lines.items()}
@@ -265,7 +262,7 @@ class OwnerRefresh(HalfYears, Reprints, RestatedComparatives, GroupTotals, Print
             fy_existing = self._rows_in(year.fiscal_year, "FY", lines)
             annual = {key: line for key, line in self.lines(annual=True).items()
                       if line.last_end >= year.end - timedelta(days=400)}
-            fy_lines = self._year_lines(lines, annual)
+            fy_lines = self._year_lines(lines, {**annual, **self._returning(year, docs, {**lines, **annual}, annual=True)})
             fy_readings = {key: self._year(line, year, docs) for key, line in fy_lines.items()}
             self._settle(plan, year, fy_readings, fy_lines, fy_existing,
                          any(row.get("owner_decision") for row in fy_existing.values()), docs, "fy", quiet=set(lines) - set(fy_lines))
