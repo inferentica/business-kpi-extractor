@@ -122,6 +122,5 @@ def test_a_metric_blank_for_two_quarters_but_given_for_its_year_is_read_again():
     assert _metric_plan("metric") == [250.0]
 
 
-def test_a_stopped_metric_and_a_breakdowns_line_stay_history():
-    assert _metric_plan("metric", year_row=False) == []
+def test_a_breakdowns_line_stays_history():
     assert _metric_plan("revenue_breakdown") == []

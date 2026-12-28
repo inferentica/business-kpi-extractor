@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..domain.derivation import NON_ADDITIVE_UNITS
 from ..rules.scale import _PER_UNIT_KPI
-from .periods import Period, Reading, _day, _Docs
+from .periods import _QUARTERS, Period, Reading, _day, _Docs
 from .resolve import NONE, Found
 from .sources import LineMapping, TableSource
 from .text_source import enabled_rule, enabled_text
@@ -26,6 +26,12 @@ class YearRows:
             and not mapping.balance and any(
                 row["group_key"] == line.group and row["kpi_key"] == line.kpi and row["fiscal_period"] == "FY"
                 and row.get("value") is not None for row in self.values)
+
+    def year_end_only(self, line: OwnerLine) -> bool:
+        """Whether the line is given at year end alone: its newest two stored quarters are Q4 (VEEV's and OKTA's customer counts)."""
+        quarters = sorted((str(row["period_end"]), row["fiscal_period"]) for row in self.values if row["group_key"] == line.group
+                          and row["kpi_key"] == line.kpi and row["fiscal_period"] in _QUARTERS and row.get("value") is not None)
+        return {period for _, period in quarters[-2:]} == {"Q4"}
 
     def _year_lines(self, lines: dict, annual: dict) -> dict:
         """The lines a 10-K's year is asked of: those its report or the Q4 release gives it for, and those whose year the

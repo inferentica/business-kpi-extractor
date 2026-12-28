@@ -12,7 +12,7 @@ from datetime import date
 from ..documents.document import Table, clean
 
 _SENTENCE = re.compile(r"\bfor the ((?:[a-z]+|\d{1,2})(?:[- ][a-z]+){0,2} ended) ([A-Z][a-z]{2,8}\.? \d{1,2}), ((?:19|20)\d{2})"
-                       r"(?:,? (?:and|compared (?:to|with)) (?:[A-Z][a-z]{2,8}\.? \d{1,2}, )?((?:19|20)\d{2}))?"
+                       r"(?:,? (?:and|compared (?:to|with)) (?:[A-Z][a-z]{2,8}\.? \d{1,2}, )?((?:19|20)\d{2}))?,?"
                        r"\s*(?:\([^()]*\))?\s*[:.]?\s*$")
 _YEAR = re.compile(r"(?:19|20)\d{2}")
 
@@ -45,7 +45,10 @@ def sentence_columns(table: Table, row: int, end: date, duration: str, source, d
     year = next((named for named in (latest, before) if named
                  and any(abs((found - end).days) <= 6 for found in dates_of(f"{day}, {named}"))), None)
     header = _block_header(table, row)
-    if not header and year is not None and before is None and source.column_header:
+    # A change from one year "compared to" the one before is the later one's: "Financial Volume | Price and Sales Mix" (Molson Coors).
+    dated = before is None or source.unit == "percent" and " compared " in sentence.group(0) and year == latest \
+        and before == str(int(latest) - 1)
+    if not header and year is not None and dated and source.column_header:
         names = _undated_header(table)
         found = [col for col, text in names.items() if re.search(source.column_header, text, re.I)]
         return found if len(found) == 1 and not any(duration_of(text) for text in names.values()) else []
