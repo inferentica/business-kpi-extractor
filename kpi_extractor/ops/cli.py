@@ -19,6 +19,7 @@ from .offpeak import is_peak, seconds_until_offpeak
 from ..owner.refresh import is_owner_spec
 from ..pipeline import SymbolPipeline, SymbolResult
 from ..sources.sec import _temporary, configure_identity
+from ..sources.shared_sec import SharedSecRetryExhaustedError
 from .reread import FILING_SELECTORS, NOTE_SET_SELECTORS, SELECTORS, SET_SELECTORS
 
 _SYMBOL = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
@@ -68,7 +69,7 @@ def run_symbol(symbol: str, run, log=print) -> SymbolResult:
             return run()
         except Exception as error:  # noqa: BLE001 - one company must not stop the run
             traceback.print_exc()
-            if attempt == 1 and _temporary(error):
+            if attempt == 1 and (_temporary(error) or isinstance(error, SharedSecRetryExhaustedError)):
                 log(f"{symbol}: {type(error).__name__} from SEC; running the company again in {COMPANY_RETRY_WAIT} s")
                 time.sleep(COMPANY_RETRY_WAIT)
                 continue

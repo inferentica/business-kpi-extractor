@@ -69,6 +69,25 @@ def test_a_company_is_run_again_once_after_a_temporary_sec_failure(monkeypatch):
         return cli.SymbolResult("PRU", values=3)
 
     assert cli.run_symbol("PRU", flaky, log=lambda *_: None).values == 3 and len(calls) == 2
+    # Transient shared SEC retry exhaustion (e.g. grant_concurrency_limit burst) is retried once at company level.
+    from kpi_extractor.sources.shared_sec import SharedSecAccessError, SharedSecRetryExhaustedError
+    sec_calls = []
+
+    def contended():
+        sec_calls.append(1)
+        if len(sec_calls) == 1:
+            raise SharedSecRetryExhaustedError("Exhausted retries waiting for grant_concurrency_limit")
+        return cli.SymbolResult("ERIC", values=5)
+
+    assert cli.run_symbol("ERIC", contended, log=lambda *_: None).values == 5 and len(sec_calls) == 2
+    # Fail-closed shared SEC auth/budget refusals are never retried.
+    denied_calls = []
+
+    def denied():
+        denied_calls.append(1)
+        raise SharedSecAccessError("Shared SEC acquisition refused (HTTP 403: grant_scope_denied)")
+
+    assert "SharedSecAccessError" in cli.run_symbol("Y", denied, log=lambda *_: None).errors[0] and len(denied_calls) == 1
     # A failure trying again cannot cure is the company's result at once.
     broken = lambda: (_ for _ in ()).throw(ValueError("bad list"))  # noqa: E731
     assert cli.run_symbol("X", broken, log=lambda *_: None).errors == ["ValueError: bad list"]
