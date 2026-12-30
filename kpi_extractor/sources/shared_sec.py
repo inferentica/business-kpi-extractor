@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import os
+import random
 import re
 import time
 import urllib.parse
@@ -26,6 +27,7 @@ _TRUTHY = frozenset({"1", "true", "yes", "on"})
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 _RETRYABLE_409 = frozenset({"acquisition_in_progress", "lease_lost"})
 _RETRYABLE_429 = frozenset({"grant_concurrency_limit", "global_concurrency_limit"})
+_RETRYABLE_5XX = frozenset({502, 504})
 
 
 class SharedSecError(RuntimeError):
@@ -193,7 +195,7 @@ class SharedSecConfig:
     purpose: str = "extractor"
     cf_access_client_id: str | None = None
     cf_access_client_secret: str | None = None
-    max_retries: int = 5
+    max_retries: int = 20
     default_backoff_seconds: float = 2.0
     timeout_seconds: float = 120.0
 
@@ -240,6 +242,7 @@ class SharedSecClient:
         self.config = config
         self._transport = _default_transport if transport is None else transport
         self._sleep = time.sleep if sleep is None else sleep
+        self._jitter = sleep is None
         self._base = _validate_base_url(config.base_url)
 
     def acquire(
@@ -320,12 +323,18 @@ class SharedSecClient:
                 self._sleep(_retry_delay(parsed, self.config.default_backoff_seconds))
                 continue
 
-            if (resp.status == 409 and error_code in _RETRYABLE_409) or (
-                resp.status == 429 and error_code in _RETRYABLE_429
+            if (
+                (resp.status == 409 and error_code in _RETRYABLE_409)
+                or (resp.status == 429 and error_code in _RETRYABLE_429)
+                or resp.status in _RETRYABLE_5XX
             ):
                 if attempt >= self.config.max_retries:
-                    raise SharedSecRetryExhaustedError(f"Exhausted retries waiting for {error_code}")
-                self._sleep(_retry_delay(parsed, self.config.default_backoff_seconds))
+                    reason = error_code or f"HTTP {resp.status}"
+                    raise SharedSecRetryExhaustedError(f"Exhausted retries waiting for {reason}")
+                delay = _retry_delay(parsed, self.config.default_backoff_seconds)
+                if self._jitter:
+                    delay += random.uniform(0.0, 0.5)
+                self._sleep(delay)
                 continue
 
             if resp.status == 409 and error_code in ("invalid_cached_artifact", "canonical_content_conflict"):

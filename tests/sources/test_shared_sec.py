@@ -355,6 +355,31 @@ def test_retry_exhausted_fails_closed():
     assert waits == [0.1, 0.1]
 
 
+def test_default_retry_budget_rides_out_concurrency_burst_and_retries_upstream_502():
+    cfg = SharedSecConfig(base_url="https://sec-ingest-internal.quotiva.co", grant_id="g", secret="s")
+    assert cfg.max_retries >= 20
+    plain = SUBMISSION.encode()
+    replies = [
+        *[_json_response(429, {"error": "grant_concurrency_limit", "retry_after_ms": 2000}) for _ in range(8)],
+        _json_response(502, {"error": "upstream_fetch_failed"}),
+        _json_response(504, {"error": "gateway_timeout"}),
+        _acquire_ok(plain, f"filings/{CIK}/raw/{ACCESSION}.txt.gz"),
+    ]
+    waits: list[float] = []
+    client = SharedSecClient(cfg, transport=lambda req: replies.pop(0), sleep=waits.append)
+    outcome = client.acquire(CIK, {"kind": "submission", "accession": ACCESSION})
+    assert outcome.cache_status == "miss" and len(waits) == 10
+
+    exhausted_cfg = SharedSecConfig(base_url="https://sec-ingest-internal.quotiva.co", grant_id="g", secret="s", max_retries=1)
+    exhausted = SharedSecClient(
+        exhausted_cfg,
+        transport=lambda req: _json_response(502, {"error": "upstream_fetch_failed"}),
+        sleep=lambda _: None,
+    )
+    with pytest.raises(SharedSecRetryExhaustedError, match="upstream_fetch_failed"):
+        exhausted.acquire(CIK, {"kind": "submission", "accession": ACCESSION})
+
+
 # 6. No direct SEC fallback in integrated Quotiva mode (QUOTIVA_DISABLE_DIRECT_SEC=1 / QUOTIVA_SEC_MODE=shared_only)
 @pytest.mark.parametrize("env_key,env_val", [("QUOTIVA_DISABLE_DIRECT_SEC", "1"), ("QUOTIVA_SEC_MODE", "shared_only")])
 def test_integrated_quotiva_mode_blocks_all_direct_sec_fallbacks(monkeypatch, env_key, env_val):
