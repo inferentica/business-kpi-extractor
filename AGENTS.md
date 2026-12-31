@@ -2,6 +2,12 @@
 
 How to change this repository, for people and coding agents. What the extractor does is in `README.md`.
 
+Permanent Quotiva Engineering & Product Design Principles (binding, 2026-12-09 — **read during Context Bootstrap before
+designing or implementing**): `docs/architecture/quotiva-engineering-and-product-design-principles.md` in the backend
+repository (`quotiva-co/quotiva`) — *Simple to use. Financially rigorous. Built on industry standards.* (Standards
+First, Minimal Sufficient Architecture, Uniform Customer Access, Progressive Disclosure, Stable Public Contract,
+Financial Truth First, and the 8-question review checklist).
+
 ## Rules that never bend
 
 - **AI never supplies numbers.** A model may classify a document, propose a metric or point to a cell or sentence;
